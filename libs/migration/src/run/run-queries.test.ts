@@ -22,6 +22,7 @@ vi.mock("@hmcts/postgres-prisma", () => ({
     $transaction: vi.fn(async (operations: unknown) => (Array.isArray(operations) ? Promise.all(operations) : operations)),
     migrationRun: { create: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn() },
     migrationRunTally: { update: vi.fn() },
+    migrationRunSkip: { upsert: vi.fn() },
     migrationFailure: { createMany: vi.fn(), findMany: vi.fn(), count: vi.fn() }
   }
 }));
@@ -101,7 +102,7 @@ describe("run-queries", () => {
   it("should set the source totals and increment the tallies of each record type", async () => {
     // Act
     await setSourceTotals(RUN_ID, { USER: 8, SUBSCRIPTION: 12 });
-    await incrementTallies(RUN_ID, { USER: { migrated: 1, skipped: 2, failed: 3 } });
+    await incrementTallies(RUN_ID, { USER: { migrated: 1, skipped: 2, failed: 3 } }, {});
 
     // Assert
     expect(prisma.migrationRunTally.update).toHaveBeenCalledWith({
@@ -112,6 +113,41 @@ describe("run-queries", () => {
       where: { runId_recordType: { runId: RUN_ID, recordType: "USER" } },
       data: { migrated: { increment: 1 }, skipped: { increment: 2 }, failed: { increment: 3 } }
     });
+  });
+
+  it("should add each skip reason count in the same transaction as the tallies, leaving out zero counts", async () => {
+    // Act
+    await incrementTallies(
+      RUN_ID,
+      { USER: { migrated: 0, skipped: 2, failed: 0 }, SUBSCRIPTION: { migrated: 0, skipped: 3, failed: 0 } },
+      { USER: { THIRD_PARTY: 2 }, SUBSCRIPTION: { THIRD_PARTY: 1, NON_EMAIL_CHANNEL: 2, ALREADY_IN_AI_CATH: 0 } }
+    );
+
+    // Assert
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(prisma.$transaction).mock.calls[0][0]).toHaveLength(5);
+    expect(prisma.migrationRunSkip.upsert).toHaveBeenCalledTimes(3);
+    expect(prisma.migrationRunSkip.upsert).toHaveBeenCalledWith({
+      where: { runId_recordType_reason: { runId: RUN_ID, recordType: "SUBSCRIPTION", reason: "NON_EMAIL_CHANNEL" } },
+      create: { runId: RUN_ID, recordType: "SUBSCRIPTION", reason: "NON_EMAIL_CHANNEL", count: 2 },
+      update: { count: { increment: 2 } }
+    });
+    expect(prisma.migrationRunSkip.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { runId_recordType_reason: { runId: RUN_ID, recordType: "USER", reason: "THIRD_PARTY" } } })
+    );
+    expect(prisma.migrationRunSkip.upsert).not.toHaveBeenCalledWith(
+      expect.objectContaining({ create: expect.objectContaining({ reason: "ALREADY_IN_AI_CATH" }) })
+    );
+  });
+
+  it("should select each run's skip reasons with its tallies", async () => {
+    // Act
+    await findRunById(RUN_ID);
+
+    // Assert
+    expect(prisma.migrationRun.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ select: expect.objectContaining({ skips: { select: { recordType: true, reason: true, count: true } } }) })
+    );
   });
 
   it("should record failures against the run and skip an empty list", async () => {

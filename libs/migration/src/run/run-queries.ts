@@ -19,7 +19,8 @@ const RUN_SELECT = {
   startedByProvenance: true,
   startedAt: true,
   finishedAt: true,
-  tallies: { select: { recordType: true, sourceTotal: true, migrated: true, skipped: true, failed: true } }
+  tallies: { select: { recordType: true, sourceTotal: true, migrated: true, skipped: true, failed: true } },
+  skips: { select: { recordType: true, reason: true, count: true } }
 } satisfies Prisma.MigrationRunSelect;
 
 export async function createRun(run: NewRun): Promise<string> {
@@ -57,15 +58,26 @@ export async function setSourceTotals(runId: string, totals: Record<string, numb
   );
 }
 
-export async function incrementTallies(runId: string, tallies: Record<string, TallyCounts>): Promise<void> {
-  await prisma.$transaction(
-    Object.entries(tallies).map(([recordType, counts]) =>
+// One transaction, so the skip reason counts always add up to the skipped tallies
+export async function incrementTallies(runId: string, tallies: Record<string, TallyCounts>, skips: Record<string, SkipCounts>): Promise<void> {
+  const skipCounts = Object.entries(skips).flatMap(([recordType, counts]) =>
+    Object.entries(counts).flatMap(([reason, count]) => (count > 0 ? [{ recordType, reason, count }] : []))
+  );
+  await prisma.$transaction([
+    ...Object.entries(tallies).map(([recordType, counts]) =>
       prisma.migrationRunTally.update({
         where: { runId_recordType: { runId, recordType } },
         data: { migrated: { increment: counts.migrated }, skipped: { increment: counts.skipped }, failed: { increment: counts.failed } }
       })
+    ),
+    ...skipCounts.map(({ recordType, reason, count }) =>
+      prisma.migrationRunSkip.upsert({
+        where: { runId_recordType_reason: { runId, recordType, reason } },
+        create: { runId, recordType, reason, count },
+        update: { count: { increment: count } }
+      })
     )
-  );
+  ]);
 }
 
 export async function recordFailures(runId: string, failures: NewFailure[]): Promise<void> {
@@ -168,6 +180,9 @@ export interface TallyCounts {
   skipped: number;
   failed: number;
 }
+
+// Skipped records by reason code; the reasons belong to each area
+export type SkipCounts = Record<string, number>;
 
 export interface NewFailure {
   recordType: string;

@@ -44,6 +44,7 @@ function buildRun(overrides = {}) {
       { recordType: "USER", sourceTotal: 8, migrated: 6, skipped: 1, failed: 1 },
       { recordType: "SUBSCRIPTION", sourceTotal: 12, migrated: 7, skipped: 3, failed: 2 }
     ],
+    skips: [],
     ...overrides
   };
 }

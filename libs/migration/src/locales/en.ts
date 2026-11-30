@@ -38,6 +38,13 @@ export const en = {
     UNMAPPED_LANGUAGE: "List language has no equivalent in AI CaTH",
     WRITE_FAILED: "Could not be saved to AI CaTH"
   },
+  skipReasons: {
+    THIRD_PARTY: "Third-party account (not migrated, managed separately)",
+    ALREADY_IN_AI_CATH: "Already in AI CaTH",
+    NON_EMAIL_CHANNEL: "Non-email channel (API_COURTEL)",
+    DUPLICATE_IN_OG_CATH: "Duplicate in OG CaTH",
+    USER_NOT_MIGRATED: "User was not migrated"
+  },
   stopReasons: {
     SOURCE_UNAVAILABLE: "OG CaTH could not be reached",
     SOURCE_UNAUTHORISED: "OG CaTH could not be reached: not authorised",

@@ -2,11 +2,13 @@ import { buildFailureCsv, type FailureRow, type MigrationLocale, toFailureRow } 
 import { RUN_MODE } from "../run/run-lifecycle.js";
 import { findAllFailures, findFailuresPage, findRecentRuns, findRunById, type MigrationRunRecord } from "../run/run-queries.js";
 import { USER_RECORD_TYPES } from "./batch-tally.js";
+import { RECORD_TYPE, SKIP_REASON } from "./mapping.js";
 import { parseUserMigrationOptions } from "./options-validation.js";
 import { USER_MIGRATION_AREA } from "./user-migration.js";
 
 const HISTORY_SIZE = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SKIP_REASON_ORDER: string[] = Object.values(SKIP_REASON);
 
 const STATUS_TAG_CLASSES: Record<string, string> = {
   COMPLETED: "govuk-tag--green",
@@ -59,7 +61,8 @@ export function toUserRunView(run: MigrationRunRecord, t: MigrationLocale): User
         skipped: tally?.skipped ?? 0,
         failed: tally?.failed ?? 0
       };
-    })
+    }),
+    skipReasons: toSkipReasonRows(run.skips, t)
   };
 }
 
@@ -74,6 +77,20 @@ export function describeUserMigrationOptions(value: unknown, t: MigrationLocale)
 
 export function toFailureRows(report: UserMigrationRunReport, t: MigrationLocale): FailureRow[] {
   return report.failures.map((failure) => toFailureRow(failure, t));
+}
+
+// One row per reason with a skipped user or subscription, in a fixed order; a code with no label sorts last
+function toSkipReasonRows(skips: MigrationRunRecord["skips"], t: MigrationLocale): SkipReasonRow[] {
+  const countOf = (reason: string, recordType: string) => skips.find((skip) => skip.reason === reason && skip.recordType === recordType)?.count ?? 0;
+  const unknownReasons = [...new Set(skips.map((skip) => skip.reason))].filter((reason) => !SKIP_REASON_ORDER.includes(reason));
+
+  return [...SKIP_REASON_ORDER, ...unknownReasons]
+    .map((reason) => ({
+      reason: t.skipReasons[reason as keyof MigrationLocale["skipReasons"]] ?? reason,
+      users: countOf(reason, RECORD_TYPE.USER),
+      subscriptions: countOf(reason, RECORD_TYPE.SUBSCRIPTION)
+    }))
+    .filter((row) => row.users > 0 || row.subscriptions > 0);
 }
 
 export interface UserMigrationRunReport {
@@ -94,4 +111,11 @@ export interface UserRunView {
   reasonText?: string;
   optionsText: string;
   tallies: { recordType: string; sourceTotal?: number; migrated: number; skipped: number; failed: number }[];
+  skipReasons: SkipReasonRow[];
+}
+
+export interface SkipReasonRow {
+  reason: string;
+  users: number;
+  subscriptions: number;
 }

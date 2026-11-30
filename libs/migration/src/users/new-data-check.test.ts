@@ -49,8 +49,25 @@ describe("checkBatch", () => {
     expect(findSubscriptionKeys).toHaveBeenCalledWith(["ai-1"]);
     expect(result).toEqual({
       tallies: { USER: { migrated: 1, skipped: 2, failed: 0 }, SUBSCRIPTION: { migrated: 2, skipped: 3, failed: 0 } },
+      skips: {
+        USER: { ALREADY_IN_AI_CATH: 1, THIRD_PARTY: 1 },
+        SUBSCRIPTION: { ALREADY_IN_AI_CATH: 1, NON_EMAIL_CHANNEL: 1, THIRD_PARTY: 1 }
+      },
       failures: [],
       processed: 3
     });
+  });
+
+  it("should count a check of only new users with no skip reasons", async () => {
+    // Arrange
+    vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set() });
+    vi.mocked(findSubscriptionKeys).mockResolvedValue(new Map());
+
+    // Act
+    const result = await checkBatch([NEW_USER]);
+
+    // Assert
+    expect(result.tallies).toEqual({ USER: { migrated: 1, skipped: 0, failed: 0 }, SUBSCRIPTION: { migrated: 1, skipped: 0, failed: 0 } });
+    expect(result.skips).toEqual({ USER: {}, SUBSCRIPTION: {} });
   });
 });

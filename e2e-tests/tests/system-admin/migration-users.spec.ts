@@ -75,6 +75,12 @@ test.describe("Migration > Users (including subscriptions)", () => {
     await expect(page.locator("#run-status")).toContainText("Dry run");
     await expect(page.locator("#run-status")).toContainText("Completed with errors");
     await expectTallies(page, { user: ["8", "6", "1", "1"], subscription: ["12", "7", "3", "2"] });
+    // The third party (and its one subscription), the CFT user's API_COURTEL subscription, and the super admin's subscription
+    await expectSkipReasons(page, [
+      ["Third-party account (not migrated, managed separately)", "1", "1"],
+      ["Non-email channel (API_COURTEL)", "0", "1"],
+      ["User was not migrated", "0", "1"]
+    ]);
     await expect(page.locator("#run-failures")).toContainText("Location does not exist in AI CaTH");
     await expect(page.locator("#run-failures")).toContainText("999999999");
     await expect(page.locator("#run-failures")).not.toContainText("@test.hmcts.net");
@@ -124,6 +130,12 @@ test.describe("Migration > Users (including subscriptions)", () => {
     await page.waitForURL(/\/migration-users-run\/[0-9a-f-]{36}$/);
     await waitForRunToFinish(page);
     await expectTallies(page, { user: ["8", "0", "7", "1"], subscription: ["12", "0", "10", "2"] });
+    await expectSkipReasons(page, [
+      ["Third-party account (not migrated, managed separately)", "1", "1"],
+      ["Already in AI CaTH", "6", "7"],
+      ["Non-email channel (API_COURTEL)", "0", "1"],
+      ["User was not migrated", "0", "1"]
+    ]);
 
     // Run history and the audit log record the runs
     await page.goto("/migration-users");
@@ -221,6 +233,12 @@ async function expectTallies(page: Page, expected: { user: string[]; subscriptio
   const rows = page.locator("#run-tallies tbody tr");
   await expect(rows.nth(0).locator("td")).toHaveText(expected.user);
   await expect(rows.nth(1).locator("td")).toHaveText(expected.subscription);
+}
+
+async function expectSkipReasons(page: Page, expected: [reason: string, users: string, subscriptions: string][]) {
+  const table = page.getByRole("table", { name: "Why records were skipped" });
+  await expect(table.locator("tbody tr th")).toHaveText(expected.map(([reason]) => reason));
+  await expect(table.locator("tbody tr td")).toHaveText(expected.flatMap(([, users, subscriptions]) => [users, subscriptions]));
 }
 
 async function summaryValue(page: Page, key: string): Promise<string> {

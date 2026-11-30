@@ -2,6 +2,7 @@
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
 {% from "govuk/components/tag/macro.njk" import govukTag %}
 
 {% block backLink %}
@@ -60,6 +61,30 @@
         {% endfor %}
       </tbody>
     </table>
+
+    {% if run.skipReasons | length %}
+      {% set skipReasonRows = [] %}
+      {% for skip in run.skipReasons %}
+        {% set skipReasonRows = (skipReasonRows.push([
+          { text: skip.reason },
+          { text: skip.users | string, format: "numeric" },
+          { text: skip.subscriptions | string, format: "numeric" }
+        ]), skipReasonRows) %}
+      {% endfor %}
+      <h2 class="govuk-heading-m" id="run-skip-reasons-heading">{{ skipReasonsCaption }}</h2>
+      {{ govukTable({
+        caption: skipReasonsCaption,
+        captionClasses: "govuk-visually-hidden",
+        firstCellIsHeader: true,
+        attributes: { id: "run-skip-reasons" },
+        head: [
+          { text: skipReasonHeadings.reason },
+          { text: skipReasonHeadings.users, format: "numeric" },
+          { text: skipReasonHeadings.subscriptions, format: "numeric" }
+        ],
+        rows: skipReasonRows
+      }) }}
+    {% endif %}
 
     <h2 class="govuk-heading-m">{{ failuresHeading }}</h2>
     {% if totalFailures == 0 %}
