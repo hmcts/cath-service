@@ -21,6 +21,14 @@ vi.mock("node:fs", async () => {
   };
 });
 
+const callOrder: string[] = [];
+
+vi.mock("@hmcts/migration", () => ({
+  stopActiveMigrationRuns: vi.fn(async () => {
+    callOrder.push("stopMigrations");
+  })
+}));
+
 // Mock the app creation to avoid actually starting a server
 vi.mock("./app.js", () => ({
   createApp: vi.fn(async () => {
@@ -73,5 +81,24 @@ describe("Web Server", () => {
 
     const listeners = process.listeners("SIGINT");
     expect(listeners.length).toBeGreaterThan(0);
+  });
+
+  it.each(["SIGTERM", "SIGINT"] as const)("should stop active migration runs before the server closes and exits on %s", async (signal) => {
+    // Arrange
+    await import("./server.js");
+    const { stopActiveMigrationRuns } = await import("@hmcts/migration");
+    callOrder.length = 0;
+    mockExit.mockImplementation(() => callOrder.push("exit"));
+    vi.mocked(stopActiveMigrationRuns).mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const handlers = process.listeners(signal);
+
+    // Act
+    handlers[handlers.length - 1](signal);
+    await vi.waitFor(() => expect(mockExit).toHaveBeenCalledWith(0));
+
+    // Assert
+    expect(stopActiveMigrationRuns).toHaveBeenCalledTimes(1);
+    expect(callOrder).toEqual(["stopMigrations", "exit"]);
   });
 });

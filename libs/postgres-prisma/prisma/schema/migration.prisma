@@ -1,0 +1,58 @@
+// Runs that move data from OG CaTH (PIP) to AI CaTH. Keyed by area (USERS, later PUBLICATIONS and
+// SYNC_STATUS) so later migrations reuse the same run, tally and failure tables.
+model MigrationRun {
+  runId               String    @id @default(uuid()) @map("run_id") @db.Uuid
+  area                String    @db.VarChar(30)
+  mode                String    @db.VarChar(20)
+  options             Json
+  status              String    @db.VarChar(30)
+  failureReason       String?   @map("failure_reason") @db.VarChar(50)
+  // 'MIGRATION' while a run is active. Unique and nullable, so only one run of any area holds it
+  activeLock          String?   @unique @map("active_lock") @db.VarChar(30)
+  ownerPod            String?   @map("owner_pod") @db.VarChar(255)
+  heartbeatAt         DateTime? @map("heartbeat_at")
+  startedByUserId     String    @map("started_by_user_id") @db.VarChar(255)
+  startedByEmail      String    @map("started_by_email") @db.VarChar(255)
+  startedByRole       String    @map("started_by_role") @db.VarChar(50)
+  startedByProvenance String    @map("started_by_provenance") @db.VarChar(50)
+  startedAt           DateTime  @default(now()) @map("started_at")
+  finishedAt          DateTime? @map("finished_at")
+
+  tallies  MigrationRunTally[]
+  failures MigrationFailure[]
+
+  @@index([area, startedAt])
+  @@map("migration_run")
+}
+
+model MigrationRunTally {
+  runId       String @map("run_id") @db.Uuid
+  recordType  String @map("record_type") @db.VarChar(30)
+  sourceTotal Int?   @map("source_total")
+  // DRY_RUN: would migrate. CHECK: new in OG CaTH
+  migrated    Int    @default(0)
+  skipped     Int    @default(0)
+  failed      Int    @default(0)
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@id([runId, recordType])
+  @@map("migration_run_tally")
+}
+
+// Holds no migrated-user email or name: only the OG user ID, the subscription search type and value, and the reason
+model MigrationFailure {
+  failureId      String   @id @default(uuid()) @map("failure_id") @db.Uuid
+  runId          String   @map("run_id") @db.Uuid
+  recordType     String   @map("record_type") @db.VarChar(30)
+  sourceId       String   @map("source_id") @db.VarChar(255)
+  parentSourceId String?  @map("parent_source_id") @db.VarChar(255)
+  reason         String   @db.VarChar(50)
+  detail         String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@index([runId, createdAt])
+  @@map("migration_failure")
+}

@@ -1,0 +1,483 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { logRunFinished } from "../run/run-audit.js";
+import { acquireRun, stopActiveMigrationRuns } from "../run/run-lifecycle.js";
+import { findRunById, finishRun, incrementTallies, recordFailures, recordHeartbeat, setSourceTotals } from "../run/run-queries.js";
+import { createFixtureUserSource } from "./fixture-source.js";
+import { loadReferenceData } from "./reference-data.js";
+import { SourceUnavailableError, type SourceUser } from "./source.js";
+import { createUserSource } from "./source-factory.js";
+import { findExistingUsers, findSubscriptionKeys, writeMigratedUser } from "./target-queries.js";
+import { runUserMigration, startUserMigration } from "./user-migration.js";
+
+vi.mock("../run/run-queries.js", () => ({
+  findRunById: vi.fn(),
+  finishRun: vi.fn(),
+  incrementTallies: vi.fn(),
+  recordFailures: vi.fn(),
+  recordHeartbeat: vi.fn(async () => true),
+  setSourceTotals: vi.fn()
+}));
+
+vi.mock("../run/run-lifecycle.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../run/run-lifecycle.js")>()),
+  acquireRun: vi.fn()
+}));
+
+vi.mock("../run/run-audit.js", () => ({ logRunFinished: vi.fn() }));
+vi.mock("./source-factory.js", () => ({ createUserSource: vi.fn() }));
+vi.mock("./reference-data.js", () => ({ loadReferenceData: vi.fn() }));
+vi.mock("./target-queries.js", () => ({
+  findExistingUsers: vi.fn(),
+  findSubscriptionKeys: vi.fn(),
+  writeMigratedUser: vi.fn()
+}));
+
+const RUN_ID = "7f1d6c1e-6b1d-4c1a-9a4b-1f2e3d4c5b6a";
+const REFERENCE = { locationIds: new Set([1, 2]), listTypeIdByName: new Map([["CIVIL_DAILY_CAUSE_LIST", 11]]) };
+const ACTOR = { userId: "admin-id", email: "admin@example.com", role: "SYSTEM_ADMIN", provenance: "SSO" };
+
+function buildRun(mode: string, options: unknown = { scope: "ALL" }) {
+  return { runId: RUN_ID, area: "USERS", mode, options, startedByUserId: "admin-id", startedByEmail: "admin@example.com", tallies: [] };
+}
+
+function givenRun(mode: string, options?: unknown) {
+  vi.mocked(findRunById).mockResolvedValue(buildRun(mode, options) as never);
+}
+
+function givenSource(users: SourceUser[]) {
+  vi.mocked(createUserSource).mockReturnValue({ fetchUsers: async () => users });
+}
+
+function finishedWith() {
+  return vi.mocked(finishRun).mock.calls[0][1];
+}
+
+function totals() {
+  return vi.mocked(logRunFinished).mock.calls[0][2];
+}
+
+function recordedFailures() {
+  return vi.mocked(recordFailures).mock.calls.flatMap(([, failures]) => failures);
+}
+
+function nothingExists() {
+  vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set() });
+  vi.mocked(findSubscriptionKeys).mockResolvedValue(new Map());
+}
+
+function superAdmins(count: number): SourceUser[] {
+  return Array.from({ length: count }, (_, index) => ({
+    userId: `7f1d6c1e-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    userProvenance: "PI_AAD",
+    provenanceUserId: `super-${index}`,
+    email: `super-${index}@example.com`,
+    roles: "INTERNAL_SUPER_ADMIN_CTSC"
+  }));
+}
+
+describe("runUserMigration", () => {
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+  let consoleInfoSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.mocked(createUserSource).mockReturnValue(createFixtureUserSource());
+    vi.mocked(loadReferenceData).mockResolvedValue(REFERENCE);
+    vi.mocked(finishRun).mockResolvedValue(true);
+    nothingExists();
+    vi.mocked(writeMigratedUser).mockImplementation(async (plan) => ({
+      kind: "written",
+      userId: plan.user.userId,
+      isUserCreated: !plan.existingUserId,
+      subscriptionsCreated: plan.subscriptions.length
+    }));
+  });
+
+  afterEach(() => {
+    consoleErrorSpy.mockRestore();
+    consoleInfoSpy.mockRestore();
+  });
+
+  it("should dry run all users: count what would migrate, skip and fail, and write nothing", async () => {
+    // Arrange
+    givenRun("DRY_RUN");
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(setSourceTotals).toHaveBeenCalledWith(RUN_ID, { USER: 8, SUBSCRIPTION: 12 });
+    expect(totals()).toEqual({ USER: { migrated: 6, skipped: 1, failed: 1 }, SUBSCRIPTION: { migrated: 7, skipped: 3, failed: 2 } });
+    expect(writeMigratedUser).not.toHaveBeenCalled();
+    expect(recordedFailures().map((failure) => failure.reason)).toEqual(["LOCATION_NOT_FOUND", "LIST_TYPE_NOT_FOUND", "UNMAPPED_SEARCH_TYPE", "UNMAPPED_ROLE"]);
+    expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
+    expect(logRunFinished).toHaveBeenCalledWith(expect.objectContaining({ runId: RUN_ID }), { status: "COMPLETED_WITH_ERRORS" }, expect.any(Object));
+  });
+
+  it("should migrate all users, writing each mappable user once, with the same counts as the dry run", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(writeMigratedUser).toHaveBeenCalledTimes(6);
+    expect(writeMigratedUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: expect.objectContaining({ userId: "e2e00000-0000-4000-8000-000000000001" }),
+        existingUserId: undefined,
+        listTypeIds: [11],
+        listLanguage: ["ENGLISH"]
+      })
+    );
+    expect(totals()).toEqual({ USER: { migrated: 6, skipped: 1, failed: 1 }, SUBSCRIPTION: { migrated: 7, skipped: 3, failed: 2 } });
+    expect(incrementTallies).toHaveBeenCalledWith(RUN_ID, totals());
+  });
+
+  it("should skip every user and subscription already migrated when re-run, creating no duplicates", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    const users = await createFixtureUserSource().fetchUsers({});
+    const migrated = users.filter((user) => user.userProvenance !== "THIRD_PARTY" && user.roles !== "INTERNAL_SUPER_ADMIN_CTSC");
+    vi.mocked(findExistingUsers).mockResolvedValue({
+      userIdByProvenanceId: new Map(migrated.map((user) => [user.provenanceUserId, user.userId as string])),
+      takenUserIds: new Set(migrated.map((user) => user.userId as string))
+    });
+    vi.mocked(findSubscriptionKeys).mockResolvedValue(
+      new Map(
+        migrated.map((user) => [
+          user.userId as string,
+          new Set((user.subscriptions ?? []).map((subscription) => `${subscription.searchType}|${subscription.searchValue}`))
+        ])
+      )
+    );
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(totals()).toEqual({ USER: { migrated: 0, skipped: 7, failed: 1 }, SUBSCRIPTION: { migrated: 0, skipped: 10, failed: 2 } });
+    expect(vi.mocked(writeMigratedUser).mock.calls.every(([plan]) => plan.existingUserId && plan.subscriptions.length === 0)).toBe(true);
+  });
+
+  it("should migrate only users who last signed in within the date range", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "DATE_RANGE", lastSignedInFrom: "2026-01-15", lastSignedInTo: "2026-02-01" });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(setSourceTotals).toHaveBeenCalledWith(RUN_ID, { USER: 3, SUBSCRIPTION: 4 });
+    expect(totals()).toEqual({ USER: { migrated: 2, skipped: 1, failed: 0 }, SUBSCRIPTION: { migrated: 3, skipped: 1, failed: 0 } });
+    expect(finishedWith()).toEqual({ status: "COMPLETED" });
+  });
+
+  it("should migrate an individual user found by user ID", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(setSourceTotals).toHaveBeenCalledWith(RUN_ID, { USER: 1, SUBSCRIPTION: 2 });
+    expect(writeMigratedUser).toHaveBeenCalledTimes(1);
+    expect(finishedWith()).toEqual({ status: "COMPLETED" });
+  });
+
+  it("should complete with nothing processed when the individual user is no longer in OG CaTH", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "gone@example.com" });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(setSourceTotals).toHaveBeenCalledWith(RUN_ID, { USER: 0, SUBSCRIPTION: 0 });
+    expect(finishedWith()).toEqual({ status: "COMPLETED" });
+  });
+
+  it("should count new users and subscriptions in a check, without loading reference data or writing", async () => {
+    // Arrange
+    givenRun("CHECK");
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(loadReferenceData).not.toHaveBeenCalled();
+    expect(writeMigratedUser).not.toHaveBeenCalled();
+    expect(totals()).toEqual({ USER: { migrated: 7, skipped: 1, failed: 0 }, SUBSCRIPTION: { migrated: 10, skipped: 2, failed: 0 } });
+    expect(finishedWith()).toEqual({ status: "COMPLETED" });
+  });
+
+  it("should fail a user whose PIP user ID belongs to a different AI CaTH user, and write nothing for them", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
+    vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000001"]) });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(writeMigratedUser).not.toHaveBeenCalled();
+    expect(recordedFailures()).toEqual([{ recordType: "USER", sourceId: "e2e00000-0000-4000-8000-000000000001", reason: "USER_ID_CONFLICT" }]);
+    expect(totals()).toEqual({ USER: { migrated: 0, skipped: 0, failed: 1 }, SUBSCRIPTION: { migrated: 0, skipped: 2, failed: 0 } });
+  });
+
+  it("should fail a user the database reports as a conflict while writing", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
+    vi.mocked(writeMigratedUser).mockResolvedValue({ kind: "user-id-conflict" });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(recordedFailures()).toEqual([expect.objectContaining({ reason: "USER_ID_CONFLICT" })]);
+  });
+
+  it("should record a user that cannot be written and carry on with the rest", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    vi.mocked(writeMigratedUser).mockRejectedValueOnce(new Error("deadlock"));
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(writeMigratedUser).toHaveBeenCalledTimes(6);
+    expect(recordedFailures()).toContainEqual({ recordType: "USER", sourceId: "e2e00000-0000-4000-8000-000000000001", reason: "WRITE_FAILED" });
+    expect(totals().USER).toEqual({ migrated: 5, skipped: 1, failed: 2 });
+    expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
+  });
+
+  it.each([
+    { error: new SourceUnavailableError("unreachable"), failureReason: "SOURCE_UNAVAILABLE" },
+    { error: new SourceUnavailableError("not-authorised"), failureReason: "SOURCE_UNAUTHORISED" },
+    { error: new SourceUnavailableError("unexpected-response"), failureReason: "UNEXPECTED_ERROR" },
+    { error: new Error("boom"), failureReason: "UNEXPECTED_ERROR" }
+  ])("should fail the run with $failureReason when fetching from OG CaTH throws $error.message", async ({ error, failureReason }) => {
+    // Arrange
+    givenRun("MIGRATE");
+    vi.mocked(createUserSource).mockReturnValue({
+      fetchUsers: async () => {
+        throw error;
+      }
+    });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason });
+    expect(logRunFinished).toHaveBeenCalled();
+    expect(writeMigratedUser).not.toHaveBeenCalled();
+  });
+
+  it("should fail as unavailable when the source is no longer configured", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    vi.mocked(createUserSource).mockReturnValue(undefined);
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "SOURCE_UNAVAILABLE" });
+  });
+
+  it("should fail unexpectedly when the run's options cannot be read", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "NONSENSE" });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "UNEXPECTED_ERROR" });
+    expect(logRunFinished).toHaveBeenCalled();
+  });
+
+  it("should stop with THRESHOLD_EXCEEDED once too many users fail", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    givenSource(superAdmins(250));
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(incrementTallies).toHaveBeenCalledTimes(1);
+    expect(totals().USER).toEqual({ migrated: 0, skipped: 0, failed: 100 });
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "THRESHOLD_EXCEEDED" });
+  });
+
+  it("should never stop a dry run on the threshold", async () => {
+    // Arrange
+    givenRun("DRY_RUN");
+    givenSource(superAdmins(250));
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(incrementTallies).toHaveBeenCalledTimes(3);
+    expect(totals().USER.failed).toBe(250);
+    expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
+  });
+
+  it("should finish the current user, then stop as INTERRUPTED when the pod is asked to stop", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    let stopping: Promise<void> | undefined;
+    vi.mocked(writeMigratedUser).mockImplementationOnce(async (plan) => {
+      stopping = stopActiveMigrationRuns();
+      return { kind: "written", userId: plan.user.userId, isUserCreated: true, subscriptionsCreated: plan.subscriptions.length };
+    });
+
+    // Act
+    await runUserMigration(RUN_ID);
+    await stopping;
+
+    // Assert
+    expect(writeMigratedUser).toHaveBeenCalledTimes(1);
+    expect(totals().USER).toEqual({ migrated: 1, skipped: 0, failed: 0 });
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
+  });
+
+  it("should complete, not interrupt, a run asked to stop after its last user", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
+    let stopping: Promise<void> | undefined;
+    vi.mocked(writeMigratedUser).mockImplementationOnce(async (plan) => {
+      stopping = stopActiveMigrationRuns();
+      return { kind: "written", userId: plan.user.userId, isUserCreated: true, subscriptionsCreated: plan.subscriptions.length };
+    });
+
+    // Act
+    await runUserMigration(RUN_ID);
+    await stopping;
+
+    // Assert
+    expect(finishedWith()).toEqual({ status: "COMPLETED" });
+  });
+
+  it("should stop as INTERRUPTED and write nothing when the run lost its lock during the fetch", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    vi.mocked(recordHeartbeat).mockResolvedValueOnce(false);
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(setSourceTotals).not.toHaveBeenCalled();
+    expect(writeMigratedUser).not.toHaveBeenCalled();
+    expect(incrementTallies).not.toHaveBeenCalled();
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
+    expect(JSON.stringify(consoleErrorSpy.mock.calls)).toContain(`Migrate users run lost its lock and stopped: runId=${RUN_ID}`);
+  });
+
+  it("should stop before the next batch when the run lost its lock between batches", async () => {
+    // Arrange
+    givenRun("DRY_RUN");
+    givenSource(superAdmins(250));
+    vi.mocked(recordHeartbeat).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(incrementTallies).toHaveBeenCalledTimes(1);
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
+  });
+
+  it("should stop a check before the next batch when the run lost its lock between batches", async () => {
+    // Arrange
+    givenRun("CHECK");
+    givenSource(superAdmins(250));
+    vi.mocked(recordHeartbeat).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(incrementTallies).toHaveBeenCalledTimes(1);
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
+  });
+
+  it("should not write a second completion audit when the run was already recovered elsewhere", async () => {
+    // Arrange
+    givenRun("DRY_RUN");
+    vi.mocked(finishRun).mockResolvedValue(false);
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(logRunFinished).not.toHaveBeenCalled();
+  });
+
+  it("should log the outcome with run ID, status and counts but no email", async () => {
+    // Arrange
+    givenRun("DRY_RUN");
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    const logged = JSON.stringify(consoleErrorSpy.mock.calls);
+    expect(logged).toContain(`runId=${RUN_ID}`);
+    expect(logged).toContain("status=COMPLETED_WITH_ERRORS");
+    expect(logged).not.toContain("@test.hmcts.net");
+  });
+
+  it("should not throw when the run cannot be finished", async () => {
+    // Arrange
+    givenRun("DRY_RUN");
+    vi.mocked(finishRun).mockRejectedValue(new Error("db down"));
+
+    // Act & Assert
+    await expect(runUserMigration(RUN_ID)).resolves.toBeUndefined();
+  });
+});
+
+describe("startUserMigration", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.mocked(findRunById).mockResolvedValue(null);
+    vi.mocked(finishRun).mockResolvedValue(true);
+  });
+
+  it("should take the lock for a users run and start it without waiting", async () => {
+    // Arrange
+    vi.mocked(acquireRun).mockResolvedValue({ kind: "acquired", runId: RUN_ID });
+
+    // Act
+    const result = await startUserMigration({ mode: "DRY_RUN", options: { scope: "ALL" }, actor: ACTOR });
+
+    // Assert
+    expect(result).toEqual({ kind: "acquired", runId: RUN_ID });
+    expect(acquireRun).toHaveBeenCalledWith({ area: "USERS", mode: "DRY_RUN", options: { scope: "ALL" }, recordTypes: ["USER", "SUBSCRIPTION"], actor: ACTOR });
+    await vi.waitFor(() => expect(finishRun).toHaveBeenCalled());
+  });
+
+  it("should start nothing when a migration is already running", async () => {
+    // Arrange
+    vi.mocked(acquireRun).mockResolvedValue({ kind: "already-running", activeRun: null });
+
+    // Act
+    const result = await startUserMigration({ mode: "MIGRATE", options: { scope: "ALL" }, actor: ACTOR });
+
+    // Assert
+    expect(result).toEqual({ kind: "already-running", activeRun: null });
+    expect(findRunById).not.toHaveBeenCalled();
+  });
+});

@@ -6,6 +6,11 @@ export const en = {
       title: "Check PIP connection",
       description: "Test a connection from CaTH to a PIP API",
       href: "/migration-connection-check"
+    },
+    {
+      title: "Users (including subscriptions)",
+      description: "Move users and their subscriptions from OG CaTH to AI CaTH",
+      href: "/migration-users"
     }
   ]
 };

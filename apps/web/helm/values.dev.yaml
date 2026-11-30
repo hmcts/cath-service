@@ -19,6 +19,9 @@ nodejs:
     ENABLE_B2C: 'true'
     B2C_CUSTOM_DOMAIN: 'sign-in.pip-frontend.staging.platform.hmcts.net'
     B2C_CUSTOM_DOMAIN_PATH: 'pip-frontend.staging.platform.hmcts.net'
+    # System admin > Migration > Users (#1483). Documents the AAT value: locally, set both in .env (apps/web/.env.example)
+    PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.staging.platform.hmcts.net'
+    MIGRATION_USER_SOURCE: 'http'
   keyVaults:
     cath:
       secrets:

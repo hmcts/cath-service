@@ -1,0 +1,101 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{% block backLink %}
+  <a href="/migration-users{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    <p class="govuk-body" id="run-status">
+      {% if run.isDryRun %}{{ govukTag({ text: run.modeText, classes: "govuk-tag--grey" }) }}{% endif %}
+      {{ govukTag({ text: run.statusTag.text, classes: run.statusTag.classes }) }}
+    </p>
+    {% if run.reasonText %}
+      <p class="govuk-body" id="run-reason">{{ run.reasonText }}</p>
+    {% endif %}
+
+    {# No meta refresh, so the page never changes under the admin (WCAG 2.2.1) #}
+    {% if run.isInProgress %}
+      {% set inProgressHtml %}
+        <p class="govuk-body">{{ inProgressHint }}</p>
+        <p class="govuk-body"><a class="govuk-link" href="{{ refreshHref }}" id="refresh-link">{{ refreshLink }}</a></p>
+      {% endset %}
+      {{ govukInsetText({ html: inProgressHtml }) }}
+    {% endif %}
+
+    {{ govukSummaryList({ rows: detailRows, attributes: { id: "run-details" } }) }}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    <h2 class="govuk-heading-m">{{ talliesHeading }}</h2>
+    <table class="govuk-table" id="run-tallies">
+      <caption class="govuk-table__caption govuk-visually-hidden">{{ talliesCaption }}</caption>
+      <thead class="govuk-table__head">
+        <tr class="govuk-table__row">
+          <th scope="col" class="govuk-table__header">{{ tallies.recordType }}</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ tallies.sourceTotal }}</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ tallies.wouldMigrate if run.isDryRun else tallies.migrated }}</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ tallies.skipped }}</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ tallies.failed }}</th>
+        </tr>
+      </thead>
+      <tbody class="govuk-table__body">
+        {% for tally in run.tallies %}
+          <tr class="govuk-table__row">
+            <th scope="row" class="govuk-table__header">{{ tally.recordType }}</th>
+            <td class="govuk-table__cell govuk-table__cell--numeric">{{ tally.sourceTotal if tally.sourceTotal is defined else tallies.notCountedYet }}</td>
+            <td class="govuk-table__cell govuk-table__cell--numeric">{{ tally.migrated }}</td>
+            <td class="govuk-table__cell govuk-table__cell--numeric">{{ tally.skipped }}</td>
+            <td class="govuk-table__cell govuk-table__cell--numeric">{{ tally.failed }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h2 class="govuk-heading-m">{{ failuresHeading }}</h2>
+    {% if totalFailures == 0 %}
+      <p class="govuk-body" id="no-failures">{{ noFailures }}</p>
+    {% else %}
+      <p class="govuk-body">{{ failuresCount(totalFailures) }}</p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ csvHref }}" id="download-csv" download>{{ downloadCsv }}</a></p>
+      <table class="govuk-table govuk-table--small-text-until-tablet" id="run-failures">
+        <caption class="govuk-table__caption govuk-visually-hidden">{{ failuresCaption }}</caption>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header">{{ failureHeadings.ogUserId }}</th>
+            <th scope="col" class="govuk-table__header">{{ failureHeadings.recordType }}</th>
+            <th scope="col" class="govuk-table__header">{{ failureHeadings.searchType }}</th>
+            <th scope="col" class="govuk-table__header">{{ failureHeadings.searchValue }}</th>
+            <th scope="col" class="govuk-table__header">{{ failureHeadings.reason }}</th>
+            <th scope="col" class="govuk-table__header">{{ failureHeadings.detail }}</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          {% for failure in failures %}
+            <tr class="govuk-table__row">
+              <td class="govuk-table__cell">{{ failure.ogUserId }}</td>
+              <td class="govuk-table__cell">{{ failure.recordType }}</td>
+              <td class="govuk-table__cell">{{ failure.searchType }}</td>
+              <td class="govuk-table__cell">{{ failure.searchValue }}</td>
+              <td class="govuk-table__cell">{{ failure.reason }}</td>
+              <td class="govuk-table__cell">{{ failure.detail }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if pagination %}
+        {{ govukPagination(pagination) }}
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
