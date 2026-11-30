@@ -8,8 +8,7 @@ export const en = {
   dryRunTag: "Dry run",
   modes: {
     MIGRATE: "Migration",
-    DRY_RUN: "Dry run",
-    CHECK: "Check for new data"
+    DRY_RUN: "Dry run"
   },
   scopes: {
     ALL: "All users",

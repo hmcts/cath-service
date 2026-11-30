@@ -21,12 +21,12 @@ export const en = {
     aiSubscriptions: "Subscriptions in AI CaTH",
     newData: "New data available",
     lastMigration: "Last migration",
-    notCountedYet: "Not counted yet. Run a dry run or check for new data of all users.",
-    notCheckedYet: "Not checked yet",
+    notCountedYet: "Not counted yet. Run a dry run of all users.",
+    newDataNeedsDryRun: "Run a dry run of all users to see what would be migrated",
     noMigrationsYet: "No migrations yet",
     asAt: (count: number, time: string) => `${count} (as at ${time})`,
-    newDataValue: (users: number, subscriptions: number, time: string, email: string) =>
-      `${users} users and ${subscriptions} subscriptions, checked at ${time} by ${email}`,
+    newDataFromDryRun: (users: number, subscriptions: number, time: string, email: string) =>
+      `${users} ${users === 1 ? "user" : "users"} and ${subscriptions} ${subscriptions === 1 ? "subscription" : "subscriptions"} would be migrated, from the dry run of all users at ${time} by ${email}`,
     lastMigrationValue: (time: string, email: string, status: string) => `${time} by ${email} (${status})`
   },
   formLegend: "Which users do you want to migrate?",
@@ -39,9 +39,6 @@ export const en = {
   dryRunButton: "Dry run",
   startButton: "Start migration",
   dryRunHint: "A dry run checks every selected record and reports what would be migrated, skipped or fail, without changing anything.",
-  checkHeading: "Check for new data",
-  checkHint: "Count the users and subscriptions in OG CaTH that are not yet in AI CaTH, without migrating anything.",
-  checkButton: "Check for new data",
   viewActiveRun: "View the migration in progress",
   latestRunProblem: "The latest run needs attention",
   latestRunFailed: (time: string, status: string) => `The run started at ${time} finished as ${status.toLowerCase()}.`,
@@ -50,7 +47,6 @@ export const en = {
   noRuns: "No migrations or dry runs have been run yet.",
   historyLabels: {
     started: "Started",
-    startedBy: "Started by",
     type: "Type",
     options: "Users selected",
     status: "Status",
@@ -60,8 +56,16 @@ export const en = {
     view: "View",
     viewRunLabel: (time: string) => `run started at ${time}`
   },
-  tally: (migrated: number, skipped: number, failed: number) => `${migrated} migrated, ${skipped} skipped, ${failed} failed`,
-  dryRunTally: (migrated: number, skipped: number, failed: number) => `${migrated} would migrate, ${skipped} skipped, ${failed} would fail`,
+  counts: {
+    migrated: (count: number) => `${count} migrated`,
+    skipped: (count: number) => `${count} skipped`,
+    failed: (count: number) => `${count} failed`
+  },
+  dryRunCounts: {
+    migrated: (count: number) => `${count} would migrate`,
+    skipped: (count: number) => `${count} skipped`,
+    failed: (count: number) => `${count} would fail`
+  },
   lookupErrors: {
     notFound: "No user found in OG CaTH with that email address or user ID",
     ambiguous: "More than one user has this email address. Search by user ID instead."

@@ -17,7 +17,7 @@ Taken from the pip-account-management OpenAPI spec (`/v3/api-docs`, checked loca
   - `userId` (uuid), `userProvenance` (`CFT_IDAM | CRIME_IDAM | PI_AAD | THIRD_PARTY | SSO`), `provenanceUserId` (required), `email`, `roles`, `forenames`, `surname`, `lastVerifiedDate`, `lastSignedInDate`
   - `subscriptions[]`: `channel` (`EMAIL | API_COURTEL`), `searchType` (`LOCATION_ID | CASE_NUMBER | CASE_NAME | LIST_TYPE`), `searchValue`, `caseNumber`, `caseName`, `locationName`, `lastUpdatedDate`
   - `subscriptionListType`: `listType[]` (names), `listLanguage[]`. **This is per user, the same shape as AI CaTH's `subscription_list_type`.**
-- **What it doesn't have:** pagination, a count endpoint, search by email or user ID, a "since" filter, or `createdDate` in the response. Every count, check and individual lookup fetches the full (optionally date-filtered) set and works on it in CaTH.
+- **What it doesn't have:** pagination, a count endpoint, search by email or user ID, a "since" filter, or `createdDate` in the response. Every count, dry run and individual lookup fetches the full (optionally date-filtered) set and works on it in CaTH.
 
 ### Architecture decisions
 
@@ -59,7 +59,7 @@ Taken from the pip-account-management OpenAPI spec (`/v3/api-docs`, checked loca
 
 5. **Mapping is pure and data-driven.** Reference data (location IDs, and list type `name` to `id`, with `deleted_at IS NULL`) is loaded once per run. List types are mapped by **name, never by numeric ID** (CLAUDE.md "List Type Implementation").
 
-6. **Summary counts don't call PIP on page load.** OG CaTH counts come from the latest run or check (shown with "as at" times). AI CaTH counts are queried live. The page still loads when PIP is down, and PIP isn't hit on every view.
+6. **Summary counts don't call PIP on page load.** OG CaTH counts come from the latest all-users run that has source totals (shown with "as at" times). "New data available" comes from the latest finished all-users dry run (Decision 10). AI CaTH counts are queried live. The page still loads when PIP is down, and PIP isn't hit on every view.
 
 7. **Audit:** the request writes the start entry through the existing `auditLogMiddleware` (`req.auditMetadata = { shouldLog: true, action, entityInfo }`, the same pattern as `migration-connection-check`). The runner writes the completion entry, with counts, directly through `logAction` (the same pattern as `jurisdiction-management/service.ts`), using the actor fields stored on the run row.
 
@@ -122,8 +122,8 @@ libs/migration/
         ├── reference-data.ts    # loadReferenceData(): { locationIds: Set<number>, listTypeIdByName: Map }
         ├── target-queries.ts    # findUsersByProvenanceIds, findUsersByIds, writeMigratedUser (tx)
         ├── user-migration.ts    # runUserMigration(runId): MIGRATE / DRY_RUN pipeline
-        ├── new-data-check.ts    # CHECK mode: classify new vs existing, no mapping writes
-        ├── summary.ts           # getUserMigrationSummary(): AI counts live + OG counts from latest run/check
+        ├── summary.ts           # getUserMigrationSummary(): AI counts live, OG counts from the latest all-users run,
+                                 # would-migrate counts from the latest all-users dry run
         └── session.ts           # express-session augmentation: migrationUsers.pendingOptions
 
 libs/pip-api-client/src/
@@ -137,8 +137,6 @@ apps/web/src/pages/(system-admin)/
 ├── migration/                   # add Users tile (en.ts, cy.ts, tests)
 ├── migration-users/             # summary panel, options form, run history
 │   ├── index.ts  index.njk  en.ts  cy.ts  index.test.ts  index.njk.test.ts
-├── migration-users-check/       # POST only: start CHECK run, redirect
-│   ├── index.ts  index.test.ts
 ├── migration-users-confirm/     # counts (+ preview for individual), Confirm/Cancel
 │   ├── index.ts  index.njk  en.ts  cy.ts  index.test.ts  index.njk.test.ts
 └── migration-users-run/
@@ -163,9 +161,8 @@ apps/web/.env.example                                         # PIP_ACCOUNT_MANA
 | URL | Method | Purpose |
 |---|---|---|
 | `/migration` | GET | Existing. Add the tile "Users (including subscriptions)" linking to `/migration-users` |
-| `/migration-users` | GET | Calls `recoverStaleRuns()`, then renders the summary panel, the options form (disabled with an inset message while a run is active, or when the source is not configured) and the 20 most recent runs (`area='USERS'`, `mode != 'CHECK'`) |
+| `/migration-users` | GET | Calls `recoverStaleRuns()`, then renders the summary panel, the options form (disabled with an inset message while a run is active, or when the source is not configured) and the 20 most recent runs (`area='USERS'`, `mode IN ('MIGRATE', 'DRY_RUN')`) |
 | `/migration-users` | POST | `action=dryRun` validates, then starts a `DRY_RUN` run and redirects to `/migration-users-run/:runId`. `action=start` validates, stores the options in the session and redirects to `/migration-users-confirm` |
-| `/migration-users-check` | POST | Separate form with a secondary button, so options validation never blocks it. Starts a `CHECK` run and redirects back |
 | `/migration-users-confirm` | GET | Reads options from the session (otherwise redirects to `/migration-users`). Calls `fetchUsers(filter)` and shows `countSource` (a full fetch, see Risks). For an individual user, it filters with `findSourceUser` and also shows a summary list of the user and a table of their subscriptions |
 | `/migration-users-confirm` | POST | `confirm`: acquires the lock and starts a `MIGRATE` run, clears the session and redirects to `/migration-users-run/:runId`. `cancel`: redirects to `/migration-users` |
 | `/migration-users-run/:runId` | GET | Run detail: options, status tag, tallies (users and subscriptions), a "Why records were skipped" table, failures table (paginated 50 a page), Download CSV link. If the run is in progress, shows a "Refresh" link (no meta refresh, WCAG 2.2.1) |
@@ -189,7 +186,7 @@ The individual preview is on the confirmation page rather than inline. That avoi
 | `THIRD_PARTY` | Third-party account (not migrated, managed separately) | A third-party user (provenance `THIRD_PARTY` or a third-party role), and every subscription of that user |
 | `ALREADY_IN_AI_CATH` | Already in AI CaTH | A user whose provenance ID is already in AI CaTH (including one who signed in during the run), or a subscription whose search type and value the AI CaTH user already has, or that `createMany({ skipDuplicates })` did not create |
 | `NON_EMAIL_CHANNEL` | Non-email channel (API_COURTEL) | A subscription on a channel other than `EMAIL` |
-| `DUPLICATE_IN_OG_CATH` | Duplicate in OG CaTH | The same mapped search type and value a second time for one user (MIGRATE and DRY_RUN; CHECK does not map, so it does not detect these) |
+| `DUPLICATE_IN_OG_CATH` | Duplicate in OG CaTH | The same mapped search type and value a second time for one user |
 | `USER_NOT_MIGRATED` | User was not migrated | Every subscription of a user that failed (mapping, `USER_ID_CONFLICT` or `WRITE_FAILED`), whatever the subscription would otherwise have done |
 
 Every skipped user and subscription gets exactly one reason, in every mode, so for each record type the reason counts add up to the `skipped` tally. `batch-tally.ts` `countUser` derives `skipped` from the reasons, so the two cannot drift.
@@ -202,7 +199,7 @@ Every skipped user and subscription gets exactly one reason, in every mode, so f
 model MigrationRun {
   runId               String    @id @default(uuid()) @map("run_id") @db.Uuid
   area                String    @db.VarChar(30)                      // USERS (later PUBLICATIONS, SYNC_STATUS)
-  mode                String    @db.VarChar(20)                      // MIGRATE | DRY_RUN | CHECK
+  mode                String    @db.VarChar(20)                      // MIGRATE | DRY_RUN
   options             Json                                           // typed per area, e.g. { scope, lastSignedInFrom, lastSignedInTo, query }
   status              String    @db.VarChar(30)                      // IN_PROGRESS | COMPLETED | COMPLETED_WITH_ERRORS | FAILED
   failureReason       String?   @map("failure_reason") @db.VarChar(50) // SOURCE_UNAVAILABLE | THRESHOLD_EXCEEDED | INTERRUPTED | UNEXPECTED_ERROR
@@ -228,7 +225,7 @@ model MigrationRunTally {
   runId       String @map("run_id") @db.Uuid
   recordType  String @map("record_type") @db.VarChar(30) // USER | SUBSCRIPTION (later ARTEFACT | FILE)
   sourceTotal Int?   @map("source_total")
-  migrated    Int    @default(0)                       // DRY_RUN: would migrate; CHECK: new in OG CaTH
+  migrated    Int    @default(0)                       // DRY_RUN: would migrate
   skipped     Int    @default(0)
   failed      Int    @default(0)
 
@@ -340,7 +337,7 @@ There are no new public API endpoints. The only new route is a test-support API 
 | 401/403 from the source | Treated as unavailable, with reason detail "not authorised". This is a config issue, so retrying won't help |
 | Partial failure (some users or subscriptions fail mapping or writing) | The run carries on. Failures are written to `migration_failure`, and the final status is `COMPLETED_WITH_ERRORS` |
 | Failures pass the threshold | Stop: `FAILED` / `THRESHOLD_EXCEEDED` (Decision 2) |
-| Concurrent start (two admins, double-click, two pods, or a Publications run from #1484) | `P2002` on `active_lock` redirects to `/migration-users` with the "already in progress" banner, naming the area that's running. Dry runs and checks take the same lock, so their counts can't be skewed by a live run |
+| Concurrent start (two admins, double-click, two pods, or a Publications run from #1484) | `P2002` on `active_lock` redirects to `/migration-users` with the "already in progress" banner, naming the area that's running. Dry runs take the same lock, so their counts can't be skewed by a live run |
 | OG CaTH returns 400 for the date filter | Shouldn't happen after CaTH's own validation. If it does, treat it as `UNEXPECTED_ERROR` and log the status without the query values |
 | Pod dies mid-run | The heartbeat goes stale and `recoverStaleRuns()` marks the run `FAILED` / `INTERRUPTED` on the next page load or start, then releases the lock and writes the completion audit |
 | SIGTERM (deploy, scale-down) | Finishes the current user transaction, marks `INTERRUPTED` and releases the lock |
@@ -387,7 +384,7 @@ There are no new public API endpoints. The only new route is a test-support API 
 |---|---|---|
 | Only System Admins can see and use Migration > Users | The tile is on `/migration` (already system-admin-only). Every new handler is `[requireRole([SYSTEM_ADMIN]), …]` | Controller unit tests assert the middleware arrays. In E2E, an internal admin is redirected from `/migration-users` |
 | A dry run validates and reports without writing data | `DRY_RUN` runs the same map and plan steps and skips `writeMigratedUser`. Only `migration_run`, tally and failure rows are written | A unit test asserts no `user`/`subscription`/`subscription_list_type` calls in dry run. In E2E, a dry run shows the counts, and AI CaTH user counts in the summary don't change |
-| Migrate all, by date range, individual, and check for new data work with correct counts | One runner, with filters from `options-validation.ts`. `CHECK` classifies new vs existing | Unit tests per scope against the fixture source with exact expected tallies. E2E asserts exact counts from the fixture |
+| Migrate all, by date range, individual, and see what new data is available, with correct counts | One runner, with filters from `options-validation.ts`. "New data available" shows the latest all-users dry run's would-migrate counts (Decision 10) | Unit tests per scope against the fixture source with exact expected tallies. E2E asserts exact counts from the fixture |
 | Re-running creates no duplicates | Natural-key idempotency (section 3) | Unit tests on second-run behaviour. In E2E, a second "all users" run reports all users and subscriptions skipped and 0 migrated |
 | Run history and failures shown, audit log updated | History table, run detail, CSV, start plus completion audit entries | Template tests for every status tag and the failures table. CSV unit test. In E2E, the Audit Log Viewer shows "Migrate users" and "Migrate users run finished" entries |
 | WCAG 2.2 AA, GOV.UK error summary | GOV.UK macros, fieldset/legend, linked error summary, tag text, no meta refresh, Dry run as the default button | Axe (`wcag22aa`) at each page in the E2E journeys. Template tests for the error summary and `href`s |
@@ -403,7 +400,7 @@ There is one scenario per user journey. Each has a matching task in `tasks.md` (
 | S3 | Migrate all users through the confirmation page, then see the completed run | Lock acquire, runner `MIGRATE`, `deriveFinalStatus`, completion audit | Confirm page counts. History row tags (all 4 statuses + Dry run) | Journey A |
 | S4 | Migrate by date range, including date validation errors | `validateUserMigrationOptions`: required, partial, unreal, future, From after To, inclusive boundaries | Error summary links and inline date errors. Conditional reveal markup | Journey A (validation errors along the way) |
 | S5 | Migrate an individual user: search, not found, ambiguous email, preview, migrate | Query validation, `findSourceUser` outcomes (email case-insensitive, user ID, none, several) | Confirm page summary list and subscriptions table. Not-found error | Journey B |
-| S6 | Check for new data updates the summary panel | `CHECK` mode counts new vs existing users and subscriptions | Summary panel with "as at" times and the "never checked" state | Journey A |
+| S6 | The summary panel shows what a dry run of all users would migrate | `getUserMigrationSummary`: would-migrate counts from the latest finished all-users dry run; out of date once a migration has run since; ignored while in progress, when it failed, or for a date range or individual dry run; OG CaTH "as at" counts from the latest all-users run with source totals | Summary panel with "as at" times, the would-migrate text and the "Run a dry run of all users" text. No Check for new data form | Journey A (after the dry run, and after the migration) |
 | S7 | Re-running a migration creates no duplicates | Existing user skipped, `skipDuplicates`, list type union, `P2002` race retry | | Journey A (second run, all skipped) |
 | S8 | Review run history, failure details, CSV download and audit entries | `buildFailureCsv` headings, en/cy, `escapeFormulae`. Audit `entityInfo` text | Failures pagination, empty state, CSV link | Journey A (download + Audit Log Viewer) |
 | S9 | Source unavailable before or during a run (not named in the AC) | Retry/backoff then `SOURCE_UNAVAILABLE`. 401/403 path | "Could not be reached" error, "not configured" state | |
@@ -414,17 +411,17 @@ There is one scenario per user journey. Each has a matching task in `tasks.md` (
 | S14 | Welsh and accessibility across the journey | en/cy key parity | Welsh render for each template | Axe and a `?lng=cy` check inline in journeys A and B |
 
 **E2E journeys (two tests, serial, because they share the per-area lock):**
-- **A:** "system admin dry runs, migrates all users and re-runs without duplicates @nightly". Login, then dashboard > Migration > Users. Submit with no option (error summary), date range From after To (error), Welsh check, axe. Dry run all and poll the run page until Completed with errors, checking exact counts, the failure row (`LOCATION_NOT_FOUND`) and the CSV download. Check for new data and assert the count. Start migration, confirm the counts, then poll until done. Run again and assert 0 migrated, all skipped. Finally, the Audit Log Viewer shows the entries.
+- **A:** "system admin dry runs, migrates all users and re-runs without duplicates @nightly". Login, then dashboard > Migration > Users. Submit with no option (error summary), date range From after To (error), Welsh check, axe. Dry run all and poll the run page until Completed with errors, checking exact counts, the failure row (`LOCATION_NOT_FOUND`) and the CSV download. Back on `/migration-users`, New data available shows the dry run's would-migrate counts (6 users and 7 subscriptions). Start migration, confirm the counts, then poll until done, and New data available now asks for a dry run of all users. Run again and assert 0 migrated, all skipped. Finally, the Audit Log Viewer shows the entries.
 - **B:** "system admin migrates an individual user @nightly". Search for an unknown email (error), then a valid fixture user ID. The confirm page preview shows the subscriptions. Confirm and poll until Completed. Axe and Welsh on the confirm page. Sign in as an internal admin and get redirected from `/migration-users`.
 - Cleanup goes through the new test-support route (fixture-created users, subscriptions and runs) in `afterAll` and `global-teardown.ts`.
 
 ## 6. Risks
 
-- **The contract is unpaged.** `GET /migration-support/account` returns every user with their subscriptions in one response. The confirm page, Check for new data and the individual-user lookup all do a full fetch:
+- **The contract is unpaged.** `GET /migration-support/account` returns every user with their subscriptions in one response. The confirm page, every run and the individual-user lookup all do a full fetch:
   - The confirm page and individual lookup fetch inside the request, so a large data set could hit the request timeout.
   - The run holds the full set in memory.
   
-  Measure the AAT response time and size in Phase 6. If it's too slow, the fallback is to show counts from the latest dry run or check on the confirm page, and to ask PIP for paging and email/userId filters. Don't build either ahead of the measurement.
+  Measure the AAT response time and size in Phase 6. If it's too slow, the fallback is to show counts from the latest dry run on the confirm page, and to ask PIP for paging and email/userId filters. Don't build either ahead of the measurement.
 - **The contract may not be in AAT yet.** It's been checked against a local pip-account-management only. Mapping correctness can't be proven until an AAT dry run of all users returns real data.
 - **The borrowed identity is a decision, not a risk to resolve here.** The web pod calls PIP as PIP frontend (`pip-frontend-id`) in every environment, PROD included (Decision 5). Any DPIA or approval still open under #1482 (T19) remains a gate for PROD, but it's not tracked in this ticket.
 - **Login identity.** Migrated users are only useful if AI CaTH sign-in yields the same `user_provenance_id` that OG CaTH stored (the B2C object ID for PI_AAD, the IDAM ID for CFT_IDAM, the Entra OID for SSO). If any of these differ, users get a second account on first sign-in.
@@ -449,13 +446,13 @@ There is one scenario per user journey. Each has a matching task in `tasks.md` (
    - b. `API_COURTEL` is skipped and counted.
    - c. Hidden list types are migrated.
 9. **Date range:** filters on OG CaTH `lastSignedInDate` (or the created date when the user has never signed in), inclusive, through the contract's query params. The radio is labelled "Users who last signed in between dates". Migrated users get `created_date` = migration time, because the contract doesn't return `createdDate`.
-10. **Check for new data:** counts OG CaTH users and subscriptions not present in AI CaTH at check time, computed as a background `CHECK` run. This also picks up earlier failures.
+10. **New data available (Check for new data removed; New data available comes from the latest all-users dry run, decided 2026-11-30).** There is no `CHECK` mode or Check for new data button. It duplicated a dry run, which also fetches and maps every OG CaTH user, and its count included records that can never migrate (failing `LIST_TYPE` or missing-location subscriptions), so it never reached 0. The summary's "New data available" row shows the USER and SUBSCRIPTION `migrated` tallies of the latest all-users dry run that finished (`COMPLETED` or `COMPLETED_WITH_ERRORS`): "{users} users and {subscriptions} subscriptions would be migrated, from the dry run of all users at {time} by {admin}". A dry run in progress, a failed one (it stopped part way) and a date-range or individual one don't count. Once a migration of any scope has started after that dry run, or when there is no such dry run, it shows "Run a dry run of all users to see what would be migrated", because the figure would be out of date. Only one run holds the lock at a time, so a migration started after the dry run has finished after it or is still running.
 11. **Individual-user preview:** on the confirmation page, not inline. The lookup filters the full fetch by email (case-insensitive) or user ID.
 12. **Location IDs:** the same in both systems. A missing ID fails with `LOCATION_NOT_FOUND` and is never remapped.
 13. **Lock scope:** global. Only one migration of any area runs at a time.
 14. **Retention and PII:** migrated users' emails and names are not stored in `migration_failure` or written to the CSV. Only the OG user ID, the subscription search type and value, and the reason are kept.
-15. **Check runs:** not shown in the run history. They only feed the summary panel's "new data available" figure, with when it ran and who ran it.
-16. **Skip reasons shown on the run page (decided 2026-11-30).** Every skip records a reason code (`migration_run_skip`), shown in a "Why records were skipped" table on `/migration-users-run/:runId`. CHECK runs record them too.
+15. **Run history:** lists migrations and dry runs (`mode IN ('MIGRATE', 'DRY_RUN')`). Check runs were removed (Decision 10); the filter stays so any `CHECK` row left in an environment's database from before the removal is not listed.
+16. **Skip reasons shown on the run page (decided 2026-11-30).** Every skip records a reason code (`migration_run_skip`), shown in a "Why records were skipped" table on `/migration-users-run/:runId`.
 
 ## 8. CLARIFICATIONS NEEDED
 

@@ -221,7 +221,7 @@ describe("run-queries", () => {
 
   it("should filter the latest run by status, scope and having source totals", async () => {
     // Act
-    await findLatestRun("USERS", { modes: ["CHECK"], status: ["COMPLETED"], scope: "ALL", hasSourceTotals: true });
+    await findLatestRun("USERS", { modes: ["DRY_RUN"], status: ["COMPLETED"], scope: "ALL", hasSourceTotals: true });
     await findLatestRun("USERS", { modes: ["MIGRATE"] });
 
     // Assert
@@ -230,7 +230,7 @@ describe("run-queries", () => {
       expect.objectContaining({
         where: {
           area: "USERS",
-          mode: { in: ["CHECK"] },
+          mode: { in: ["DRY_RUN"] },
           status: { in: ["COMPLETED"] },
           options: { path: ["scope"], equals: "ALL" },
           tallies: { some: { sourceTotal: { not: null } } }

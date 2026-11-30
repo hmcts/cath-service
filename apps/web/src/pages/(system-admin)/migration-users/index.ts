@@ -100,7 +100,7 @@ async function renderPage(res: Response, state: PageState) {
             activeRun.startedByEmail,
             m.formatDateTime(activeRun.startedAt)
           ),
-          href: activeRun.area === "USERS" && activeRun.mode !== RUN_MODE.CHECK ? `/migration-users-run/${activeRun.runId}${lngParam}` : undefined
+          href: activeRun.area === "USERS" ? `/migration-users-run/${activeRun.runId}${lngParam}` : undefined
         }
       : undefined,
     summaryRows: toSummaryRows(summary, t, m),
@@ -120,7 +120,7 @@ function getLocale(res: Response) {
 
 function toSummaryRows(summary: UserMigrationSummary, t: Content, m: MigrationLocale) {
   const asAt = (count: number, at: Date) => t.summary.asAt(count, m.formatDateTime(at));
-  const { ogCath, newData, lastMigration } = summary;
+  const { ogCath, wouldMigrate, lastMigration } = summary;
 
   return [
     { key: t.summary.ogUsers, value: ogCath ? asAt(ogCath.users, ogCath.asAt) : t.summary.notCountedYet },
@@ -129,9 +129,9 @@ function toSummaryRows(summary: UserMigrationSummary, t: Content, m: MigrationLo
     { key: t.summary.aiSubscriptions, value: String(summary.aiCath.subscriptions) },
     {
       key: t.summary.newData,
-      value: newData
-        ? t.summary.newDataValue(newData.users, newData.subscriptions, m.formatDateTime(newData.asAt), newData.checkedByEmail)
-        : t.summary.notCheckedYet
+      value: wouldMigrate
+        ? t.summary.newDataFromDryRun(wouldMigrate.users, wouldMigrate.subscriptions, m.formatDateTime(wouldMigrate.asAt), wouldMigrate.startedByEmail)
+        : t.summary.newDataNeedsDryRun
     },
     {
       key: t.summary.lastMigration,
@@ -159,15 +159,19 @@ function toLatestRunBanner(summary: UserMigrationSummary, t: Content, m: Migrati
 }
 
 function toHistoryRow(view: UserRunView, t: Content, lngParam: string) {
-  const tally = view.isDryRun ? t.dryRunTally : t.tally;
   const [users, subscriptions] = view.tallies;
   return {
     ...view,
-    usersText: tally(users.migrated, users.skipped, users.failed),
-    subscriptionsText: tally(subscriptions.migrated, subscriptions.skipped, subscriptions.failed),
+    usersCounts: toCountLines(users, view.isDryRun, t),
+    subscriptionsCounts: toCountLines(subscriptions, view.isDryRun, t),
     href: `/migration-users-run/${view.runId}${lngParam}`,
     linkLabel: t.historyLabels.viewRunLabel(view.startedAt)
   };
+}
+
+function toCountLines(tally: { migrated: number; skipped: number; failed: number }, isDryRun: boolean, t: Content): string[] {
+  const labels = isDryRun ? t.dryRunCounts : t.counts;
+  return [labels.migrated(tally.migrated), labels.skipped(tally.skipped), labels.failed(tally.failed)];
 }
 
 type Content = typeof en | typeof cy;

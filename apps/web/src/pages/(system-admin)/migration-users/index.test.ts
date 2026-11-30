@@ -1,4 +1,4 @@
-import { findRecentUserRuns, getUserMigrationSummary, isUserSourceConfigured, recoverStaleRuns, startUserMigration } from "@hmcts/migration";
+import { findRecentUserRuns, getUserMigrationSummary, isUserSourceConfigured, migrationCy, recoverStaleRuns, startUserMigration } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "./cy.js";
@@ -91,8 +91,8 @@ describe("migration-users page", () => {
         expect.objectContaining({
           runId: RUN_ID,
           isDryRun: true,
-          usersText: "6 would migrate, 1 skipped, 1 would fail",
-          subscriptionsText: "7 would migrate, 3 skipped, 2 would fail",
+          usersCounts: ["6 would migrate", "1 skipped", "1 would fail"],
+          subscriptionsCounts: ["7 would migrate", "3 skipped", "2 would fail"],
           href: `/migration-users-run/${RUN_ID}`
         })
       ]);
@@ -108,19 +108,59 @@ describe("migration-users page", () => {
         en.summary.notCountedYet,
         "40",
         "90",
-        en.summary.notCheckedYet,
+        en.summary.newDataNeedsDryRun,
         en.summary.noMigrationsYet
       ]);
       expect(rendered().latestRunBanner).toBeUndefined();
       expect(rendered().activeRun).toBeUndefined();
     });
 
-    it("should show OG CaTH counts, new data and the last migration with when and who", async () => {
+    it("should show OG CaTH counts, what the all-users dry run would migrate and the last migration with when and who", async () => {
       // Arrange
       vi.mocked(getUserMigrationSummary).mockResolvedValue({
         ...EMPTY_SUMMARY,
         ogCath: { users: 8, subscriptions: 12, asAt: STARTED_AT },
-        newData: { users: 2, subscriptions: 3, asAt: STARTED_AT, checkedByEmail: "checker@example.com" },
+        wouldMigrate: { users: 6, subscriptions: 7, asAt: STARTED_AT, startedByEmail: "dry-runner@example.com" },
+        lastMigration: { runId: RUN_ID, startedAt: new Date("2026-11-29T09:00:00Z"), startedByEmail: "admin@example.com", status: "COMPLETED" }
+      });
+
+      // Act
+      await getHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(rendered().summaryRows.map((row: any) => [row.key.text, row.value.text])).toEqual([
+        [en.summary.ogUsers, "8 (as at 30 November 2026 at 10:00)"],
+        [en.summary.ogSubscriptions, "12 (as at 30 November 2026 at 10:00)"],
+        [en.summary.aiUsers, "40"],
+        [en.summary.aiSubscriptions, "90"],
+        [
+          en.summary.newData,
+          "6 users and 7 subscriptions would be migrated, from the dry run of all users at 30 November 2026 at 10:00 by dry-runner@example.com"
+        ],
+        [en.summary.lastMigration, "29 November 2026 at 09:00 by admin@example.com (Completed)"]
+      ]);
+    });
+
+    it("should use the singular for one user and one subscription", async () => {
+      // Arrange
+      vi.mocked(getUserMigrationSummary).mockResolvedValue({
+        ...EMPTY_SUMMARY,
+        wouldMigrate: { users: 1, subscriptions: 1, asAt: STARTED_AT, startedByEmail: "dry-runner@example.com" }
+      });
+
+      // Act
+      await getHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(rendered().summaryRows[4].value.text).toBe(
+        "1 user and 1 subscription would be migrated, from the dry run of all users at 30 November 2026 at 10:00 by dry-runner@example.com"
+      );
+    });
+
+    it("should ask for a dry run of all users when there is no up-to-date dry run figure, even after a migration", async () => {
+      // Arrange
+      vi.mocked(getUserMigrationSummary).mockResolvedValue({
+        ...EMPTY_SUMMARY,
         lastMigration: { runId: RUN_ID, startedAt: STARTED_AT, startedByEmail: "admin@example.com", status: "COMPLETED" }
       });
 
@@ -128,14 +168,28 @@ describe("migration-users page", () => {
       await getHandler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(rendered().summaryRows.map((row: any) => row.value.text)).toEqual([
-        "8 (as at 30 November 2026 at 10:00)",
-        "12 (as at 30 November 2026 at 10:00)",
-        "40",
-        "90",
-        "2 users and 3 subscriptions, checked at 30 November 2026 at 10:00 by checker@example.com",
-        "30 November 2026 at 10:00 by admin@example.com (Completed)"
-      ]);
+      expect(rendered().summaryRows[4]).toEqual({
+        key: { text: en.summary.newData },
+        value: { text: "Run a dry run of all users to see what would be migrated" }
+      });
+    });
+
+    it("should show the would-migrate figure in Welsh", async () => {
+      // Arrange
+      res.locals = { locale: "cy" };
+      vi.mocked(getUserMigrationSummary).mockResolvedValue({
+        ...EMPTY_SUMMARY,
+        wouldMigrate: { users: 6, subscriptions: 7, asAt: STARTED_AT, startedByEmail: "dry-runner@example.com" }
+      });
+
+      // Act
+      await getHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(rendered().summaryRows[4]).toEqual({
+        key: { text: cy.summary.newData },
+        value: { text: cy.summary.newDataFromDryRun(6, 7, migrationCy.formatDateTime(STARTED_AT), "dry-runner@example.com") }
+      });
     });
 
     it("should alert on the latest run when it failed or completed with errors", async () => {
@@ -209,7 +263,7 @@ describe("migration-users page", () => {
       // Assert
       expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
       expect(rendered().history[0].href).toBe(`/migration-users-run/${RUN_ID}?lng=cy`);
-      expect(rendered().history[0].usersText).toBe(cy.tally(6, 1, 1));
+      expect(rendered().history[0].usersCounts).toEqual([cy.counts.migrated(6), cy.counts.skipped(1), cy.counts.failed(1)]);
     });
 
     it("should show an individual user the confirmation page could not find as a field error, once", async () => {

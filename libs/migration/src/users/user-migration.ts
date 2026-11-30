@@ -36,7 +36,6 @@ import {
   type UserTallies
 } from "./batch-tally.js";
 import { FAILURE_REASON, planUser, RECORD_TYPE, SKIP_REASON, subscriptionKey, type UserPlan } from "./mapping.js";
-import { checkBatch } from "./new-data-check.js";
 import { parseUserMigrationOptions, toSourceFilter, type UserMigrationOptions } from "./options-validation.js";
 import { loadReferenceData, type ReferenceData } from "./reference-data.js";
 import { SourceUnavailableError, type SourceUser } from "./source.js";
@@ -99,12 +98,12 @@ export async function runUserMigration(runId: string): Promise<void> {
     await setSourceTotals(runId, { [RECORD_TYPE.USER]: counts.users, [RECORD_TYPE.SUBSCRIPTION]: counts.subscriptions });
 
     const isDryRun = run.mode !== RUN_MODE.MIGRATE;
-    const reference = run.mode === RUN_MODE.CHECK ? undefined : await loadReferenceData();
+    const reference = await loadReferenceData();
     let processedUsers = 0;
 
     for (let start = 0; start < users.length; start += BATCH_SIZE) {
       const batch = users.slice(start, start + BATCH_SIZE);
-      const result = reference ? await migrateBatch(batch, reference, isDryRun, shouldStop) : await checkBatch(batch);
+      const result = await migrateBatch(batch, reference, isDryRun, shouldStop);
 
       await incrementTallies(runId, result.tallies, result.skips);
       await recordFailures(runId, result.failures);

@@ -99,13 +99,10 @@ test.describe("Migration > Users (including subscriptions)", () => {
     expect(await summaryValue(page, "Users in AI CaTH")).toBe(aiUsersBefore);
     await expect(page.locator("#run-history")).toContainText("Dry run");
 
-    // Check for new data: every fixture user except the third party is not yet in AI CaTH
-    await page.getByRole("button", { name: "Check for new data" }).click();
-    await page.waitForURL("**/migration-users");
-    await expect(async () => {
-      await page.reload();
-      expect(await summaryValue(page, "New data available")).toContain("7 users and 10 subscriptions");
-    }).toPass({ timeout: RUN_TIMEOUT_MS });
+    // New data available shows what the all-users dry run would migrate
+    const newData = await summaryValue(page, "New data available");
+    expect(newData).toContain("6 users and 7 subscriptions would be migrated, from the dry run of all users at");
+    expect(newData).toContain(`by ${adminEmail()}`);
 
     // Migrate all users through the confirmation page
     await startMigration(page, async () => {
@@ -121,8 +118,11 @@ test.describe("Migration > Users (including subscriptions)", () => {
     await expect(page.locator("#run-status")).toContainText("Completed with errors");
     await expectTallies(page, { user: ["8", "6", "1", "1"], subscription: ["12", "7", "3", "2"] });
 
-    // Running it again creates no duplicates: every user and subscription already there is skipped
+    // The migration has made the dry run's figure out of date
     await page.goto("/migration-users");
+    expect(await summaryValue(page, "New data available")).toBe("Run a dry run of all users to see what would be migrated");
+
+    // Running it again creates no duplicates: every user and subscription already there is skipped
     await startMigration(page, async () => {
       await page.getByLabel("All users").check();
     });
@@ -142,7 +142,9 @@ test.describe("Migration > Users (including subscriptions)", () => {
     const historyRows = page.locator("#run-history tbody tr");
     await expect(historyRows.nth(0)).toContainText("Migration");
     await expect(historyRows.nth(1)).toContainText("Migration");
-    await expect(historyRows.nth(2).locator(".govuk-tag--grey")).toHaveText("Dry run");
+    // Columns: started, type, users selected, status, users, subscriptions, details
+    await expect(historyRows.nth(2).locator("td").nth(1).locator(".govuk-tag--grey")).toHaveText("Dry run");
+    await expect(historyRows.nth(0).locator("td").nth(4).locator("li")).toHaveCount(3);
     await page.goto(`/audit-log-list?email=${encodeURIComponent(adminEmail())}`);
     await expect(page.locator("table.govuk-table")).toContainText("Migrate Users Run Finished");
     await expect(page.locator("table.govuk-table")).toContainText("Migrate Users Dry Run");

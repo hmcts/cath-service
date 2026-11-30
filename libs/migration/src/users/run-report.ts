@@ -17,7 +17,7 @@ const STATUS_TAG_CLASSES: Record<string, string> = {
   COMPLETED_WITH_ERRORS: "govuk-tag--orange"
 };
 
-// Check runs only feed the summary panel (Decision 15), so the history shows migrations and dry runs
+// Migrations and dry runs only, so a run of a retired mode still in an environment's database is not listed
 export async function findRecentUserRuns(): Promise<MigrationRunRecord[]> {
   return findRecentRuns(USER_MIGRATION_AREA, { modes: [RUN_MODE.MIGRATE, RUN_MODE.DRY_RUN], take: HISTORY_SIZE });
 }

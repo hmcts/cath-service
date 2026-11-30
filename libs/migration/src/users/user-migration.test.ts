@@ -245,22 +245,6 @@ describe("runUserMigration", () => {
     expect(finishedWith()).toEqual({ status: "COMPLETED" });
   });
 
-  it("should count new users and subscriptions in a check, without loading reference data or writing", async () => {
-    // Arrange
-    givenRun("CHECK");
-
-    // Act
-    await runUserMigration(RUN_ID);
-
-    // Assert
-    expect(loadReferenceData).not.toHaveBeenCalled();
-    expect(writeMigratedUser).not.toHaveBeenCalled();
-    expect(totals()).toEqual({ USER: { migrated: 7, skipped: 1, failed: 0 }, SUBSCRIPTION: { migrated: 10, skipped: 2, failed: 0 } });
-    expect(recordedSkips()).toEqual({ USER: { THIRD_PARTY: 1 }, SUBSCRIPTION: { THIRD_PARTY: 1, NON_EMAIL_CHANNEL: 1 } });
-    expectSkipReasonsToAddUp();
-    expect(finishedWith()).toEqual({ status: "COMPLETED" });
-  });
-
   it("should fail a user whose PIP user ID belongs to a different AI CaTH user, and write nothing for them", async () => {
     // Arrange
     givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
@@ -524,20 +508,6 @@ describe("runUserMigration", () => {
     expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
   });
 
-  it("should stop a check before the next batch when the run lost its lock between batches", async () => {
-    // Arrange
-    givenRun("CHECK");
-    givenSource(superAdmins(250));
-    vi.mocked(recordHeartbeat).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-
-    // Act
-    await runUserMigration(RUN_ID);
-
-    // Assert
-    expect(incrementTallies).toHaveBeenCalledTimes(1);
-    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
-  });
-
   it("should not write a second completion audit when the run was already recovered elsewhere", async () => {
     // Arrange
     givenRun("DRY_RUN");
@@ -620,7 +590,7 @@ describe("runUserMigration skip reasons", () => {
     { name: "a large batch of failing users", arrange: async () => givenSource(superAdmins(250)) }
   ];
 
-  it.each(["DRY_RUN", "MIGRATE", "CHECK"].flatMap((mode) => SCENARIOS.map((scenario) => ({ mode, ...scenario }))))(
+  it.each(["DRY_RUN", "MIGRATE"].flatMap((mode) => SCENARIOS.map((scenario) => ({ mode, ...scenario }))))(
     "should record skip reasons adding up to the skipped tallies for a $mode run of $name",
     async ({ mode, arrange }) => {
       // Arrange
