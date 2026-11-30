@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { closeFeatureFlags } from "@hmcts/feature-flags";
 import { getPropertiesVolumeSecrets, MonitoringService } from "@hmcts-cft/cloud-native-platform";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -33,6 +34,7 @@ export const main = async () => {
       throw new Error(`The script "${scriptName}" does not export a default function.`);
     }
   } finally {
+    await closeFeatureFlags().catch((error) => console.error("Failed to close feature flags:", error));
     await monitoring?.flush();
   }
 };

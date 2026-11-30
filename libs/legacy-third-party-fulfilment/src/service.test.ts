@@ -3,6 +3,11 @@ import { sendThirdPartyDeletion, sendThirdPartyPublications } from "./service.js
 
 const mockPushLogCreate = vi.hoisted(() => vi.fn());
 
+vi.mock("@hmcts/feature-flags", () => ({
+  canSendOnChannel: vi.fn(),
+  OUTBOUND_CHANNEL: { COURTEL: "cath-send-courtel" }
+}));
+
 vi.mock("@hmcts/location", () => ({
   getLocationWithDetails: vi.fn().mockResolvedValue({ name: "Test Court", regions: [], subJurisdictions: [] })
 }));
@@ -27,6 +32,8 @@ vi.mock("./queries.js", () => ({
   findSubscribersByListType: vi.fn()
 }));
 
+const { canSendOnChannel } = await import("@hmcts/feature-flags");
+const { buildPushHeaders } = await import("./push/headers.js");
 const { pushWithRetry } = await import("./push/retry.js");
 const { findSubscribersByListType } = await import("./queries.js");
 
@@ -45,6 +52,7 @@ const BASE_PARAMS = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(canSendOnChannel).mockResolvedValue(true);
   vi.mocked(pushWithRetry).mockResolvedValue({ statusCode: 200, success: true });
   vi.mocked(findSubscribersByListType).mockResolvedValue([{ id: "sub-1", user: { id: "user-1", name: "courtel" } }] as never);
   mockPushLogCreate.mockResolvedValue({});
@@ -173,5 +181,72 @@ describe("sendThirdPartyDeletion", () => {
 
     expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining("Failed to write push log:"), "DB write failed");
     consoleWarnSpy.mockRestore();
+  });
+});
+
+describe("Courtel outbound channel gate", () => {
+  it("should ask the Courtel flag and push a publication when it is on", async () => {
+    // Act
+    await sendThirdPartyPublications(BASE_PARAMS);
+
+    // Assert
+    expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-courtel", { operation: "publish", artefactId: "artefact-1", recipientCount: 1 });
+    expect(pushWithRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not push a publication or write a push log when the flag is off", async () => {
+    // Arrange
+    vi.mocked(canSendOnChannel).mockResolvedValue(false);
+
+    // Act
+    await sendThirdPartyPublications(BASE_PARAMS);
+
+    // Assert
+    expect(buildPushHeaders).not.toHaveBeenCalled();
+    expect(pushWithRetry).not.toHaveBeenCalled();
+    expect(mockPushLogCreate).not.toHaveBeenCalled();
+  });
+
+  it("should not ask the flag for a publication when there are no subscribers", async () => {
+    // Arrange
+    vi.mocked(findSubscribersByListType).mockResolvedValue([]);
+
+    // Act
+    await sendThirdPartyPublications(BASE_PARAMS);
+
+    // Assert
+    expect(canSendOnChannel).not.toHaveBeenCalled();
+  });
+
+  it("should ask the Courtel flag and push a deletion when it is on", async () => {
+    // Act
+    await sendThirdPartyDeletion(BASE_PARAMS);
+
+    // Assert
+    expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-courtel", { operation: "delete", artefactId: "artefact-1", recipientCount: 1 });
+    expect(pushWithRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not push a deletion or write a push log when the flag is off", async () => {
+    // Arrange
+    vi.mocked(canSendOnChannel).mockResolvedValue(false);
+
+    // Act
+    await sendThirdPartyDeletion(BASE_PARAMS);
+
+    // Assert
+    expect(pushWithRetry).not.toHaveBeenCalled();
+    expect(mockPushLogCreate).not.toHaveBeenCalled();
+  });
+
+  it("should not ask the flag for a deletion when there are no subscribers", async () => {
+    // Arrange
+    vi.mocked(findSubscribersByListType).mockResolvedValue([]);
+
+    // Act
+    await sendThirdPartyDeletion(BASE_PARAMS);
+
+    // Assert
+    expect(canSendOnChannel).not.toHaveBeenCalled();
   });
 });

@@ -133,6 +133,8 @@ cath-web:
             alias: PIP_DATA_MANAGEMENT_SCOPE
           - name: pip-account-management-scope
             alias: PIP_ACCOUNT_MANAGEMENT_SCOPE
+          - name: cath-ld-sdk-key
+            alias: CATH_LD_KEY
 
 # API application configuration
 cath-api:

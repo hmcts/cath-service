@@ -21,6 +21,13 @@ vi.mock("@hmcts/email-rate-limit", () => ({
   validateEmailRateLimit: mockValidateEmailRateLimit
 }));
 
+const mockCanSendOnChannel = vi.fn();
+
+vi.mock("@hmcts/feature-flags", () => ({
+  canSendOnChannel: mockCanSendOnChannel,
+  OUTBOUND_CHANNEL: { ACCOUNT_EMAILS: "cath-send-account-emails" }
+}));
+
 // Import after mocking
 const { sendMediaDuplicateAccountEmail, sendMediaNewAccountEmail, sendMediaRejectionEmail } = await import("./govuk-notify-service.js");
 
@@ -28,6 +35,7 @@ describe("GOV Notify Service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockValidateEmailRateLimit.mockResolvedValue(undefined);
+    mockCanSendOnChannel.mockResolvedValue(true);
   });
 
   it("should apply the standard rate limit to media emails", async () => {
@@ -210,6 +218,48 @@ describe("GOV Notify Service", () => {
       await expect(testFunc({ email: "test@example.com", fullName: "Test" })).rejects.toThrow("MEDIA_SIGN_IN_LINK environment variable is not configured");
 
       process.env.MEDIA_SIGN_IN_LINK = original;
+    });
+  });
+
+  describe("account emails outbound channel gate", () => {
+    const rejectionData = {
+      fullName: "John Smith",
+      email: "john@example.com",
+      rejectReasons: "The applicant is not an accredited member of the media.",
+      linkToService: "https://example.com"
+    };
+    const accountData = { email: "test@example.com", fullName: "Test Reporter" };
+
+    it.each([
+      ["sendMediaRejectionEmail", () => sendMediaRejectionEmail(rejectionData), "media-rejection"],
+      ["sendMediaNewAccountEmail", () => sendMediaNewAccountEmail(accountData), "media-new-account"],
+      ["sendMediaDuplicateAccountEmail", () => sendMediaDuplicateAccountEmail(accountData), "media-duplicate-account"]
+    ])("%s should call Notify when the flag is on", async (_name, send, operation) => {
+      // Arrange
+      mockSendEmail.mockResolvedValue({ data: { id: "notification-id" } });
+
+      // Act
+      await send();
+
+      // Assert
+      expect(mockCanSendOnChannel).toHaveBeenCalledWith("cath-send-account-emails", { operation });
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["sendMediaRejectionEmail", () => sendMediaRejectionEmail(rejectionData)],
+      ["sendMediaNewAccountEmail", () => sendMediaNewAccountEmail(accountData)],
+      ["sendMediaDuplicateAccountEmail", () => sendMediaDuplicateAccountEmail(accountData)]
+    ])("%s should resolve without calling Notify when the flag is off", async (_name, send) => {
+      // Arrange
+      mockCanSendOnChannel.mockResolvedValue(false);
+
+      // Act
+      const result = send();
+
+      // Assert
+      await expect(result).resolves.toBeUndefined();
+      expect(mockSendEmail).not.toHaveBeenCalled();
     });
   });
 });

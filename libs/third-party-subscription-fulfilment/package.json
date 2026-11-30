@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@hmcts/azure-blob": "workspace:*",
+    "@hmcts/feature-flags": "workspace:*",
     "@hmcts/location": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/redis": "workspace:*",
