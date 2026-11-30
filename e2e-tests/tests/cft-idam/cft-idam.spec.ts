@@ -141,9 +141,7 @@ test.describe("CFT IDAM Login Flow", () => {
 });
 
 test.describe("CFT IDAM Session Management", () => {
-  // Skipped until app-cath-frontend registers post_logout_redirect_uris in hmcts/idam-access-config.
-  // It has none in any environment, so IDAM's /o/endSession answers 204 instead of redirecting to
-  // /session-logged-out, and page.goto("/logout") fails with net::ERR_ABORTED. Re-enable then.
+  // Skipped until app-cath-frontend registers post_logout_redirect_uris in hmcts/idam-access-config; re-enable then.
   test.fixme("Complete session lifecycle: login, navigation, reload, and logout @nightly", {
     annotation: { type: "issue", description: "https://hmcts.atlassian.net/browse/VIBE-737" }
   }, async ({ page }) => {

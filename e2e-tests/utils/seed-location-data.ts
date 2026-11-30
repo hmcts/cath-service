@@ -17,7 +17,6 @@ function parseSeedCsv() {
   return parseResult.data;
 }
 
-// The location IDs global setup seeds, so verification checks the fixture rather than a hard-coded count
 export function getSeedLocationIds(): number[] {
   return parseSeedCsv().map((loc) => loc.locationId);
 }
