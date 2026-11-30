@@ -186,3 +186,8 @@
 .connection-result__title {
   font-weight: 700;
 }
+
+// Migration run status tags (#1483): GOV.UK caps tags at 160px, which wraps "Completed with errors" onto two lines
+.migration-status-tag {
+  max-width: none;
+}
