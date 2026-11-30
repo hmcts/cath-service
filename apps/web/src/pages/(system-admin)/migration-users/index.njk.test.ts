@@ -57,6 +57,7 @@ describe("migration-users template", () => {
     expect($("h1").text()).toContain(en.pageTitle);
     expect($("#migration-summary .govuk-summary-list__key").text()).toContain(en.summary.aiUsers);
     expect($("#migration-summary .govuk-summary-list__value").text()).toContain("40");
+    expect($("#migration-summary").closest(".govuk-grid-column-full")).toHaveLength(1);
     expect($('form#migration-options[method="post"][action="/migration-users"][novalidate]')).toHaveLength(1);
     expect($("legend").first().text()).toContain(en.formLegend);
     expect(
@@ -118,6 +119,8 @@ describe("migration-users template", () => {
 
     assertErrorSummary($, ["The date users last signed in from must include a month", en.validation.lastSignedInTo.required]);
     expect($('.govuk-error-summary a[href="#lastSignedInFrom-month"]')).toHaveLength(1);
+    expect($(".govuk-error-summary").closest(".govuk-grid-column-full")).toHaveLength(1);
+    expect($("form#migration-options").closest(".govuk-grid-column-two-thirds")).toHaveLength(1);
     expect($("#lastSignedInFrom-error").text()).toContain("must include a month");
     expect($("#lastSignedInFrom-month").hasClass("govuk-input--error")).toBe(true);
     expect($("#lastSignedInFrom-day").hasClass("govuk-input--error")).toBe(false);
@@ -209,6 +212,7 @@ describe("migration-users template", () => {
     expect($(".govuk-notification-banner__title").text()).toContain(en.latestRunProblem);
     expect($(".govuk-notification-banner").text()).toContain("The run finished as failed.");
     expect($('.govuk-notification-banner a[href="/migration-users-run/run-1"]').text()).toBe(en.viewRun);
+    expect($(".govuk-notification-banner").closest(".govuk-grid-column-full")).toHaveLength(1);
   });
 
   it("should render Welsh content and keep the language on form actions", () => {
