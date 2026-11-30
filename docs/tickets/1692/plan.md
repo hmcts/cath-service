@@ -105,7 +105,7 @@ Unit and template tests (Vitest, AAA, co-located):
 
 E2E (Playwright, one journey):
 
-- **TS7 Admin uploads an AST list with Tribunal and the public views it** (`e2e-tests/tests/admin/non-strategic-upload.spec.ts`, task 8), as one `@nightly` journey:
+- **TS7 Admin uploads an AST list with Tribunal and the public views it** (`e2e-tests/tests/admin/non-strategic-upload.spec.ts`, task 8), as one journey in the PR E2E suite (not `@nightly`, so it runs on every PR):
   1. Admin selects AST Daily Hearing List and uploads a workbook **without** a Tribunal column. The error summary shows the missing-column message (error path not named in the AC).
   2. Admin re-uploads a workbook with Tribunal, then goes through summary and success, running an axe check.
   3. Open `/ast-daily-hearing-list?artefactId=...`. The table headers are in order with "Tribunal" between "Hearing time" and "Additional information", and the uploaded tribunal value appears in that column. Typing the tribunal value into the case search filters to that row.

@@ -746,7 +746,7 @@ test.describe("Non-Strategic Upload", () => {
     await expectPdfAndExcelLinksInEmail(fttRptArtefactId);
   });
 
-  test("AST Daily Hearing List upload requires a Tribunal column and shows it between Hearing time and Additional information @nightly", async ({ page }) => {
+  test("AST Daily Hearing List upload requires a Tribunal column and shows it between Hearing time and Additional information", async ({ page }) => {
     const astListType = (await getListTypeByName(AST_LIST_TYPE_NAME)) as { id: number } | null;
     if (!astListType) {
       throw new Error(`${AST_LIST_TYPE_NAME} is not seeded`);

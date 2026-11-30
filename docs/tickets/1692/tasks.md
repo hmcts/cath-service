@@ -24,7 +24,7 @@
   - Add the Tribunal `<th>`/`<td>` to `libs/list-types/ast-daily-hearing-list/src/pdf/pdf-template.njk`.
   - Add a template render test asserting the column order in en and cy.
 - [x] **Task 7: Email summary (TS6a).** Add a `{ label: "Tribunal", value: hearing.tribunal || "" }` entry to `email-summary/summary-builder.ts` and its test.
-- [x] **Task 8: E2E journey (TS7).** Add one `@nightly` AST journey to `e2e-tests/tests/admin/non-strategic-upload.spec.ts`:
+- [x] **Task 8: E2E journey (TS7).** Add one AST journey (runs in the PR E2E job, not `@nightly`) to `e2e-tests/tests/admin/non-strategic-upload.spec.ts`:
   - Rejected upload without Tribunal.
   - Successful upload with Tribunal, with an axe check.
   - Public list page shows the column order, the tribunal value and search on that value.
