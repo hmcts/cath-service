@@ -190,4 +190,11 @@
 // Migration run status tags (#1483): GOV.UK caps tags at 160px, which wraps "Completed with errors" onto two lines
 .migration-status-tag {
   max-width: none;
+  white-space: nowrap;
+}
+
+// Run history counts: one per line, and "645 skipped" never splits across lines
+.migration-counts li {
+  margin-bottom: 0;
+  white-space: nowrap;
 }

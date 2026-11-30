@@ -5,7 +5,7 @@
 **Author:** junaidiqbalmoj
 **Labels:** type:story
 **Created:** 2026-11-16T12:13:58Z
-**Updated:** 2026-11-30T09:45:15Z
+**Updated:** 2026-11-30T15:01:24Z
 
 ## Description
 
@@ -18,7 +18,6 @@ Depends on the SDS to CFT connectivity spike (#1482). Related: #1484 (Publicatio
 - **Migrate by date range:** moves only users created between two chosen dates. It uses GOV.UK date inputs, and the From date must not be after the To date.
 - **Migrate an individual user:** search OG CaTH by email or user ID, preview the user and their subscriptions, and migrate just that one record. This is useful for fixing failures or mismatches from #1485.
 - **Dry run:** runs the migration with the selected options (all, date range, individual user) and validates and maps every record, but writes nothing. The result shows how many records would be migrated, skipped or fail, with the validation errors listed and downloadable as a CSV. Dry runs appear in the run history with a grey **Dry run** tag.
-- **Check for new data:** shows how many users and subscriptions exist in OG CaTH but not yet in AI CaTH since the last run, without migrating anything.
 - **Confirmation:** a confirmation page shows how many records will be moved before the migration starts.
 - **Running in the background:**
   - The migration runs as a background job, so the page doesn't time out.
@@ -30,9 +29,9 @@ Depends on the SDS to CFT connectivity spike (#1482). Related: #1484 (Publicatio
 ## Page layout (GOV.UK Design System)
 - **Summary panel:**
   - users and subscriptions in OG CaTH compared with AI CaTH
-  - a "new data available" count
+  - a "new data available" count, taken from the latest dry run of all users (how many users and subscriptions would be migrated)
   - when the last run happened and who ran it
-- **Options form:** radios for "All users", "Users created between dates" (the date inputs appear when chosen) or "Individual user" (an email or user ID search, then a preview of the user and subscriptions), then a **Dry run** button, a **Start migration** button and a **Check for new data** button.
+- **Options form:** radios for "All users", "Users created between dates" (the date inputs appear when chosen) or "Individual user" (an email or user ID search, then a preview of the user and subscriptions), then a **Dry run** button and a **Start migration** button.
 - **Run history table:**
   - when each run started and who ran it
   - the options used
@@ -48,10 +47,11 @@ Depends on the SDS to CFT connectivity spike (#1482). Related: #1484 (Publicatio
 ## Acceptance criteria
 - Only System Admins can see and use the Migration > Users tile.
 - A dry run validates the selected records and reports what would be migrated or would fail, without writing any data.
-- Migrate all, migrate by date range, migrate an individual user, and check for new data all work, and the counts are correct.
+- Migrate all, migrate by date range and migrate an individual user all work, and the counts are correct.
 - Running the same migration again creates no duplicate users or subscriptions.
 - Run history and failures are shown, and the audit log is updated.
 - The page meets the WCAG 2.2 AA accessibility standard, and validation errors use the GOV.UK error summary.
+
 
 
 

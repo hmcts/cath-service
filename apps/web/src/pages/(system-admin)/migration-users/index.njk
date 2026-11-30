@@ -30,6 +30,14 @@
   <a href="/migration{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
+{% macro countLines(lines) %}
+  <ul class="govuk-list govuk-!-margin-bottom-0 migration-counts">
+    {% for line in lines %}
+      <li>{{ line }}</li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
 {% block page_content %}
 {# The banner, error summary and summary list span the page; the forms stay at two-thirds, as GOV.UK recommends for line length #}
 <div class="govuk-grid-row">
@@ -107,12 +115,6 @@
           {{ govukButton({ text: startButton, name: "action", value: "start", classes: "govuk-button--warning", preventDoubleClick: true, attributes: { id: "start-button" } }) }}
         </div>
       </form>
-
-      <h2 class="govuk-heading-m">{{ checkHeading }}</h2>
-      <form method="post" action="/migration-users-check{{ lngParam }}" novalidate id="check-for-new-data">
-        <p class="govuk-body">{{ checkHint }}</p>
-        {{ govukButton({ text: checkButton, classes: "govuk-button--secondary", preventDoubleClick: true }) }}
-      </form>
     {% endif %}
   </div>
 </div>
@@ -128,7 +130,6 @@
         <thead class="govuk-table__head">
           <tr class="govuk-table__row">
             <th scope="col" class="govuk-table__header">{{ historyLabels.started }}</th>
-            <th scope="col" class="govuk-table__header">{{ historyLabels.startedBy }}</th>
             <th scope="col" class="govuk-table__header">{{ historyLabels.type }}</th>
             <th scope="col" class="govuk-table__header">{{ historyLabels.options }}</th>
             <th scope="col" class="govuk-table__header">{{ historyLabels.status }}</th>
@@ -141,7 +142,6 @@
           {% for run in history %}
             <tr class="govuk-table__row">
               <td class="govuk-table__cell">{{ run.startedAt }}</td>
-              <td class="govuk-table__cell">{{ run.startedByEmail }}</td>
               <td class="govuk-table__cell">
                 {% if run.isDryRun %}{{ govukTag({ text: run.modeText, classes: "govuk-tag--grey" }) }}{% else %}{{ run.modeText }}{% endif %}
               </td>
@@ -150,8 +150,8 @@
                 {{ govukTag({ text: run.statusTag.text, classes: run.statusTag.classes + " migration-status-tag" }) }}
                 {% if run.reasonText %}<p class="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-0">{{ run.reasonText }}</p>{% endif %}
               </td>
-              <td class="govuk-table__cell">{{ run.usersText }}</td>
-              <td class="govuk-table__cell">{{ run.subscriptionsText }}</td>
+              <td class="govuk-table__cell">{{ countLines(run.usersCounts) }}</td>
+              <td class="govuk-table__cell">{{ countLines(run.subscriptionsCounts) }}</td>
               <td class="govuk-table__cell">
                 <a class="govuk-link" href="{{ run.href }}">{{ historyLabels.view }}<span class="govuk-visually-hidden"> {{ run.linkLabel }}</span></a>
               </td>

@@ -22,12 +22,12 @@ export const cy = {
     aiSubscriptions: "[WELSH TRANSLATION REQUIRED: 'Subscriptions in AI CaTH']",
     newData: "[WELSH TRANSLATION REQUIRED: 'New data available']",
     lastMigration: "[WELSH TRANSLATION REQUIRED: 'Last migration']",
-    notCountedYet: "[WELSH TRANSLATION REQUIRED: 'Not counted yet. Run a dry run or check for new data of all users.']",
-    notCheckedYet: "[WELSH TRANSLATION REQUIRED: 'Not checked yet']",
+    notCountedYet: "[WELSH TRANSLATION REQUIRED: 'Not counted yet. Run a dry run of all users.']",
+    newDataNeedsDryRun: "[WELSH TRANSLATION REQUIRED: 'Run a dry run of all users to see what would be migrated']",
     noMigrationsYet: "[WELSH TRANSLATION REQUIRED: 'No migrations yet']",
     asAt: (count: number, time: string) => `${count} ([WELSH TRANSLATION REQUIRED: 'as at'] ${time})`,
-    newDataValue: (users: number, subscriptions: number, time: string, email: string) =>
-      `[WELSH TRANSLATION REQUIRED: '${users} users and ${subscriptions} subscriptions, checked at ${time} by ${email}']`,
+    newDataFromDryRun: (users: number, subscriptions: number, time: string, email: string) =>
+      `[WELSH TRANSLATION REQUIRED: '${users} users and ${subscriptions} subscriptions would be migrated, from the dry run of all users at ${time} by ${email}']`,
     lastMigrationValue: (time: string, email: string, status: string) => `[WELSH TRANSLATION REQUIRED: '${time} by ${email} (${status})']`
   },
   formLegend: "[WELSH TRANSLATION REQUIRED: 'Which users do you want to migrate?']",
@@ -41,9 +41,6 @@ export const cy = {
   startButton: "[WELSH TRANSLATION REQUIRED: 'Start migration']",
   dryRunHint:
     "[WELSH TRANSLATION REQUIRED: 'A dry run checks every selected record and reports what would be migrated, skipped or fail, without changing anything.']",
-  checkHeading: "[WELSH TRANSLATION REQUIRED: 'Check for new data']",
-  checkHint: "[WELSH TRANSLATION REQUIRED: 'Count the users and subscriptions in OG CaTH that are not yet in AI CaTH, without migrating anything.']",
-  checkButton: "[WELSH TRANSLATION REQUIRED: 'Check for new data']",
   viewActiveRun: "[WELSH TRANSLATION REQUIRED: 'View the migration in progress']",
   latestRunProblem: "[WELSH TRANSLATION REQUIRED: 'The latest run needs attention']",
   latestRunFailed: (time: string, status: string) => `[WELSH TRANSLATION REQUIRED: 'The run started at ${time} finished as ${status.toLowerCase()}.']`,
@@ -52,7 +49,6 @@ export const cy = {
   noRuns: "[WELSH TRANSLATION REQUIRED: 'No migrations or dry runs have been run yet.']",
   historyLabels: {
     started: "[WELSH TRANSLATION REQUIRED: 'Started']",
-    startedBy: "[WELSH TRANSLATION REQUIRED: 'Started by']",
     type: "Math",
     options: "[WELSH TRANSLATION REQUIRED: 'Users selected']",
     status: "Statws",
@@ -62,9 +58,16 @@ export const cy = {
     view: "Gweld",
     viewRunLabel: (time: string) => `[WELSH TRANSLATION REQUIRED: 'run started at ${time}']`
   },
-  tally: (migrated: number, skipped: number, failed: number) => `[WELSH TRANSLATION REQUIRED: '${migrated} migrated, ${skipped} skipped, ${failed} failed']`,
-  dryRunTally: (migrated: number, skipped: number, failed: number) =>
-    `[WELSH TRANSLATION REQUIRED: '${migrated} would migrate, ${skipped} skipped, ${failed} would fail']`,
+  counts: {
+    migrated: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} migrated']`,
+    skipped: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} skipped']`,
+    failed: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} failed']`
+  },
+  dryRunCounts: {
+    migrated: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} would migrate']`,
+    skipped: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} skipped']`,
+    failed: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} would fail']`
+  },
   lookupErrors: {
     notFound: "[WELSH TRANSLATION REQUIRED: 'No user found in OG CaTH with that email address or user ID']",
     ambiguous: "[WELSH TRANSLATION REQUIRED: 'More than one user has this email address. Search by user ID instead.']"

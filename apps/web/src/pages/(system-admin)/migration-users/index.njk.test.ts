@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { migrationCy, migrationEn } from "@hmcts/migration";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
+import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
 import { cy } from "./cy.js";
@@ -9,7 +10,7 @@ import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = "(system-admin)/migration-users/index.njk";
-const COLUMN = { started: 0, startedBy: 1, type: 2, options: 3, status: 4, users: 5, subscriptions: 6, details: 7 };
+const COLUMN = { started: 0, type: 1, options: 2, status: 3, users: 4, subscriptions: 5, details: 6 };
 
 let env: nunjucks.Environment;
 
@@ -26,12 +27,21 @@ function buildHistoryRow(overrides = {}) {
     isDryRun: false,
     statusTag: { text: "Completed", classes: "govuk-tag--green" },
     optionsText: "All users",
-    usersText: "6 migrated, 1 skipped, 1 failed",
-    subscriptionsText: "7 migrated, 3 skipped, 2 failed",
+    usersCounts: ["6 migrated", "1 skipped", "1 failed"],
+    subscriptionsCounts: ["7 migrated", "3 skipped", "2 failed"],
     href: "/migration-users-run/run-1",
     linkLabel: "run started at 30 November 2026 at 10:00",
     ...overrides
   };
+}
+
+function newDataRow(locale: typeof en | typeof cy, value: string) {
+  return { key: { text: locale.summary.newData }, value: { text: value } };
+}
+
+function summaryValueFor($: CheerioAPI, key: string) {
+  const row = $("#migration-summary .govuk-summary-list__row").filter((_, element) => $(element).find(".govuk-summary-list__key").text().trim() === key);
+  return row.find(".govuk-summary-list__value").text().trim();
 }
 
 function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
@@ -96,12 +106,29 @@ describe("migration-users template", () => {
     expect(buttons.eq(1).hasClass("govuk-button--warning")).toBe(true);
   });
 
-  it("should post Check for new data from a separate form with a secondary button", () => {
+  it("should have only the options form, with no Check for new data form", () => {
     const { $ } = renderPage();
 
-    const form = $('form#check-for-new-data[action="/migration-users-check"]');
-    expect(form).toHaveLength(1);
-    expect(form.find("button.govuk-button--secondary").text()).toContain(en.checkButton);
+    expect($("form")).toHaveLength(1);
+    expect($("form#check-for-new-data")).toHaveLength(0);
+    expect($('form[action^="/migration-users-check"]')).toHaveLength(0);
+    expect($(".govuk-button--secondary")).toHaveLength(0);
+  });
+
+  it("should show what the all-users dry run would migrate under New data available", () => {
+    const value = en.summary.newDataFromDryRun(6, 7, "30 November 2026 at 10:00", "dry-runner@example.com");
+    const { $ } = renderPage({ summaryRows: [newDataRow(en, value)] });
+
+    expect(summaryValueFor($, en.summary.newData)).toBe(
+      "6 users and 7 subscriptions would be migrated, from the dry run of all users at 30 November 2026 at 10:00 by dry-runner@example.com"
+    );
+  });
+
+  it("should ask for a dry run of all users under New data available when there is no up-to-date figure", () => {
+    const { $ } = renderPage({ summaryRows: [newDataRow(en, en.summary.newDataNeedsDryRun)] });
+
+    expect(summaryValueFor($, en.summary.newData)).toBe("Run a dry run of all users to see what would be migrated");
+    expect($("#migration-summary").text()).not.toContain("would be migrated, from");
   });
 
   it("should link the error summary to the fields and mark them in error", () => {
@@ -193,17 +220,31 @@ describe("migration-users template", () => {
     expect(rows.eq(0).find("td").eq(COLUMN.type).find(".govuk-tag")).toHaveLength(0);
   });
 
-  it("should show who started each run, the options, the counts and a link with hidden context", () => {
+  it("should show the start time, options, counts and a link with hidden context, but not who started the run", () => {
     const { $ } = renderPage({ history: [buildHistoryRow()] });
 
     const cells = $("#run-history tbody tr").first().find("td");
     expect(cells.eq(COLUMN.started).text()).toBe("30 November 2026 at 10:00");
-    expect(cells.eq(COLUMN.startedBy).text()).toBe("admin@example.com");
     expect(cells.eq(COLUMN.options).text()).toBe("All users");
-    expect(cells.eq(COLUMN.users).text()).toBe("6 migrated, 1 skipped, 1 failed");
-    expect(cells.eq(COLUMN.subscriptions).text()).toBe("7 migrated, 3 skipped, 2 failed");
     expect(cells.eq(COLUMN.details).find('a[href="/migration-users-run/run-1"] .govuk-visually-hidden').text()).toContain("run started at");
-    expect($("#run-history thead th")).toHaveLength(8);
+    expect($("#run-history thead th")).toHaveLength(7);
+    expect($("#run-history").text()).not.toContain("admin@example.com");
+  });
+
+  it("should show each count on its own line as plain text, without tags", () => {
+    const { $ } = renderPage({ history: [buildHistoryRow()] });
+
+    const cells = $("#run-history tbody tr").first().find("td");
+    const lines = (column: number) =>
+      cells
+        .eq(column)
+        .find("ul.migration-counts > li")
+        .map((_, line) => $(line).text().trim())
+        .get();
+    expect(lines(COLUMN.users)).toEqual(["6 migrated", "1 skipped", "1 failed"]);
+    expect(lines(COLUMN.subscriptions)).toEqual(["7 migrated", "3 skipped", "2 failed"]);
+    expect(cells.eq(COLUMN.users).find(".govuk-tag")).toHaveLength(0);
+    expect(cells.eq(COLUMN.subscriptions).find(".govuk-tag")).toHaveLength(0);
   });
 
   it("should show a notification banner for a latest run that needs attention", () => {
@@ -220,9 +261,20 @@ describe("migration-users template", () => {
 
     expect($("h1").text()).toContain(cy.pageTitle);
     expect($('form#migration-options[action="/migration-users?lng=cy"]')).toHaveLength(1);
-    expect($('form#check-for-new-data[action="/migration-users-check?lng=cy"]')).toHaveLength(1);
+    expect($("form")).toHaveLength(1);
     expect($('label[for="scope"]').text()).toContain(migrationCy.scopes.ALL);
     expect($("#run-history thead th").first().text()).toBe(cy.historyLabels.started);
     expect($('a.govuk-back-link[href="/migration?lng=cy"]').text()).toBe(cy.back);
+  });
+
+  it("should show the Welsh New data available text", () => {
+    const { $ } = renderPage({ summaryRows: [newDataRow(cy, cy.summary.newDataNeedsDryRun)] }, cy);
+
+    expect(summaryValueFor($, cy.summary.newData)).toBe(cy.summary.newDataNeedsDryRun);
+  });
+
+  it("should have the same content keys in English and Welsh", () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
+    expect(Object.keys(en.summary).sort()).toEqual(Object.keys(cy.summary).sort());
   });
 });

@@ -8,8 +8,7 @@ export const cy = {
   dryRunTag: "[WELSH TRANSLATION REQUIRED: 'Dry run']",
   modes: {
     MIGRATE: "[WELSH TRANSLATION REQUIRED: 'Migration']",
-    DRY_RUN: "[WELSH TRANSLATION REQUIRED: 'Dry run']",
-    CHECK: "[WELSH TRANSLATION REQUIRED: 'Check for new data']"
+    DRY_RUN: "[WELSH TRANSLATION REQUIRED: 'Dry run']"
   },
   scopes: {
     ALL: "[WELSH TRANSLATION REQUIRED: 'All users']",

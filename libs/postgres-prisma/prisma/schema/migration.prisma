@@ -30,7 +30,7 @@ model MigrationRunTally {
   runId       String @map("run_id") @db.Uuid
   recordType  String @map("record_type") @db.VarChar(30)
   sourceTotal Int?   @map("source_total")
-  // DRY_RUN: would migrate. CHECK: new in OG CaTH
+  // DRY_RUN: would migrate
   migrated    Int    @default(0)
   skipped     Int    @default(0)
   failed      Int    @default(0)

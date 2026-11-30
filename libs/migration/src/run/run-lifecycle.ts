@@ -21,8 +21,7 @@ export const RUN_STATUS = {
 
 export const RUN_MODE = {
   MIGRATE: "MIGRATE",
-  DRY_RUN: "DRY_RUN",
-  CHECK: "CHECK"
+  DRY_RUN: "DRY_RUN"
 } as const;
 
 export const STOP_REASON = {

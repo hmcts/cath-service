@@ -19,7 +19,7 @@ The source contract is `GET /migration-support/account` (plan.md section 1), and
 - [x] `run/run-lifecycle.ts`: `acquireRun` (global `active_lock`; P2002 means a migration of any area is already running), `recoverStaleRuns` (conditional `updateMany`), `deriveFinalStatus`, a stop registry, `stopActiveMigrationRuns()`, plus unit tests [S10, S11]
 - [x] `run/failure-threshold.ts` with boundary unit tests (99/100 users, 10%, 500 total, dry run exempt) [S12]
 - [x] `run/failure-csv.ts` (papaparse, `escapeFormulae`, en/cy headings and reasons; columns are OG user ID, record type, search type and value, and reason, with no email or name) with unit tests [S8]
-- [x] `run/run-audit.ts`: start `entityInfo` text and completion `logAction` from the run's actor fields. Add `AuditLogAction` values (`MIGRATE_USERS`, `MIGRATE_USERS_DRY_RUN`, `CHECK_USERS_MIGRATION`, `MIGRATE_USERS_RUN_FINISHED`) in `libs/system-admin-pages/src/audit-log/logger.ts`. Add unit tests [S8, S11]
+- [x] `run/run-audit.ts`: start `entityInfo` text and completion `logAction` from the run's actor fields. Add `AuditLogAction` values (`MIGRATE_USERS`, `MIGRATE_USERS_DRY_RUN`, `MIGRATE_USERS_RUN_FINISHED`; `CHECK_USERS_MIGRATION` was added and removed in Phase 6c) in `libs/system-admin-pages/src/audit-log/logger.ts`. Add unit tests [S8, S11]
 - [x] Wire `stopActiveMigrationRuns()` into the SIGTERM/SIGINT handlers in `apps/web/src/server.ts`, and update `server.test.ts` [S11]
 
 ### Phase 3: Users pipeline (against the fixture source)
@@ -31,24 +31,24 @@ The source contract is `GET /migration-support/account` (plan.md section 1), and
 - [x] `users/mapping.ts`: the plan.md section 2 tables (super admin fails, third party skipped, SSO admin migrated, `LIST_TYPE` fails, `API_COURTEL` skipped, hidden list types included, `created_date` left to the default), `mapUser` and `mapSubscription`, with table-driven unit tests [S13]
 - [x] `users/target-queries.ts`: find by provenance IDs and IDs, `writeMigratedUser` interactive transaction (user, then `createMany` with `skipDuplicates`, then list type union upsert), and P2002 race retry. Add unit tests [S7, S13]
 - [x] `users/user-migration.ts`: `runUserMigration(runId)` with one `fetchUsers` call, batches of 100, batch tallies, heartbeat, threshold, stop signal, `SourceUnavailableError` leading to `FAILED`, and `DRY_RUN` skipping writes. Add unit tests for each outcome [S2, S3, S7, S9, S11, S12]
-- [x] `users/new-data-check.ts` (`CHECK` mode) with unit tests [S6]
-- [x] `users/summary.ts`: live AI CaTH counts, OG counts from the latest run or check, last migrate run and who ran it, with unit tests [S6]
+- [x] ~~`users/new-data-check.ts` (`CHECK` mode) with unit tests [S6]~~ Removed 2026-11-30 (Phase 6c)
+- [x] `users/summary.ts`: live AI CaTH counts, OG counts from the latest all-users run, last migrate run and who ran it, with unit tests [S6]. The new-data figure now comes from the latest all-users dry run (Phase 6c)
 - [x] `users/session.ts`: express-session augmentation for `migrationUsers.pendingOptions`
 
 ### Phase 4: Pages (apps/web)
 - [x] `/migration`: add the "Users (including subscriptions)" tile to en/cy. Update `index.test.ts` and `index.njk.test.ts` (2 tiles, `lngParam`, key parity) [S1, S14]
 - [x] `/migration-users` controller (GET: recover stale runs, then summary, form and history; POST: `dryRun`/`start`, validation, PRG, already-running banner, not-configured state), en/cy and `index.test.ts` [S1, S2, S3, S4, S9, S10]
 - [x] `/migration-users` template: summary panel, radios with conditional date inputs and search, Dry run first then Start migration, history table with tags for all statuses plus Dry run, latest-run notification banner, and the date range labelled "Users who last signed in between dates" with its hint. Add `index.njk.test.ts` covering errors, conditional reveals, tags, disabled-while-active, not configured and Welsh [S3, S4, S6, S10, S11, S12, S14]
-- [x] `/migration-users-check` POST controller and `index.test.ts` [S6]
+- [x] ~~`/migration-users-check` POST controller and `index.test.ts` [S6]~~ Removed 2026-11-30 (Phase 6c)
 - [x] `/migration-users-confirm` controller and template: session guard, `fetchUsers` plus `countSource`, individual preview through `findSourceUser` (summary list and subscriptions table), not found, ambiguous email, unreachable, Confirm/Cancel. Add en/cy, `index.test.ts` and `index.njk.test.ts` [S3, S5, S9, S14]
 - [x] `/migration-users-run/[runId]`: run detail, tallies, paginated failures, CSV link, Refresh link, 404 on a bad ID. Add en/cy, `index.test.ts` and `index.njk.test.ts` [S2, S8, S11, S12, S14]
 - [x] `/migration-users-run/[runId]/failures` CSV download and `failures.test.ts` [S8]
-- [x] Set `req.auditMetadata` on every start POST (dry run, migrate, check). Assert it in the controller tests [S8]
+- [x] Set `req.auditMetadata` on every start POST (dry run, migrate; check removed in Phase 6c). Assert it in the controller tests [S8]
 
 ### Phase 5: E2E
 - [x] Add a test-support route `libs/test-support/src/routes/test-support/migration-runs.ts` (delete fixture-created users, subscriptions and runs) and hook it into `afterAll` and `global-teardown.ts`
 - [x] Set `MIGRATION_USER_SOURCE=fixture` for local E2E and in `helm/cath-service/values.preview.template.yaml`
-- [x] `e2e-tests/tests/system-admin/migration-users.spec.ts`, serial, journey A: validation errors, Welsh, axe, dry run counts and failure, CSV, check for new data, migrate all, re-run with no duplicates, audit log viewer [S2, S3, S4, S6, S7, S8, S13, S14]
+- [x] `e2e-tests/tests/system-admin/migration-users.spec.ts`, serial, journey A: validation errors, Welsh, axe, dry run counts and failure, CSV, ~~check for new data~~ New data available from the dry run and out of date after the migration (Phase 6c), migrate all, re-run with no duplicates, audit log viewer [S2, S3, S4, S6, S7, S8, S13, S14]
 - [x] Same spec, journey B: individual user not found, preview, migrate, axe and Welsh on the confirm page, internal admin redirected [S1, S5, S14]
 
 ### Phase 6: Real source
@@ -64,7 +64,10 @@ The source contract is `GET /migration-support/account` (plan.md section 1), and
   - PROD host is `https://pip-account-management.platform.hmcts.net` (no `.prod`), and the template now drops the segment for prod. Any #1482 T19 PROD approval is outside this ticket
 
 ### Phase 6b: Skip reasons
-- [x] Record a reason for every skipped user and subscription (`THIRD_PARTY`, `ALREADY_IN_AI_CATH`, `NON_EMAIL_CHANNEL`, `DUPLICATE_IN_OG_CATH`, `USER_NOT_MIGRATED`) in MIGRATE, DRY_RUN and CHECK, store them in `migration_run_skip` (migration `20261130143629_add_migration_run_skip`) alongside the tally increment, and show a "Why records were skipped" table on `/migration-users-run/:runId`. Unit tests check the reason counts add up to the skipped tallies in every mode and scenario; template, controller, run-queries and E2E (Journey A) tests cover the table
+- [x] Record a reason for every skipped user and subscription (`THIRD_PARTY`, `ALREADY_IN_AI_CATH`, `NON_EMAIL_CHANNEL`, `DUPLICATE_IN_OG_CATH`, `USER_NOT_MIGRATED`) in MIGRATE and DRY_RUN (and CHECK, until Phase 6c), store them in `migration_run_skip` (migration `20261130143629_add_migration_run_skip`) alongside the tally increment, and show a "Why records were skipped" table on `/migration-users-run/:runId`. Unit tests check the reason counts add up to the skipped tallies in every mode and scenario; template, controller, run-queries and E2E (Journey A) tests cover the table
+
+### Phase 6c: Remove Check for new data
+- [x] Check for new data removed; New data available comes from the latest all-users dry run (decided 2026-11-30, plan.md Decisions 10 and 15). Deleted the `/migration-users-check` page, the check form and its en/cy keys, `users/new-data-check.ts`, `RUN_MODE.CHECK` and its runner branch, and the `CHECK_USERS_MIGRATION` audit action. `users/summary.ts` takes the would-migrate USER and SUBSCRIPTION tallies from the latest finished (`COMPLETED` or `COMPLETED_WITH_ERRORS`) all-users dry run, and shows "Run a dry run of all users to see what would be migrated" when there is none or a migration has started since. Unit, controller, template and E2E (Journey A) tests updated [S6]
 
 ### Phase 7: Finish
 - [x] Run `yarn lint:fix`, `yarn test` and the E2E specs. Check that coverage on `libs/migration` business logic is above 80%
