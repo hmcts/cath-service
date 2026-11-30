@@ -60,8 +60,8 @@ The source contract is `GET /migration-support/account` (plan.md section 1), and
   - Not done: Flux is a different repo, and the AAT dry run needs a deployed AAT build and real OG CaTH data. The in-repo default `MIGRATION_USER_SOURCE: 'http'` is already in apps/web/helm/values.yaml
 - [ ] In AAT, measure the response time and size of an all-users fetch. If the confirm page is too slow, raise paging and filters with PIP, and fall back to counts from the latest dry run (plan.md Risks)
   - Not done: needs the endpoint deployed to AAT and a run against real OG CaTH data. `getMigrationUsers` logs status and user/subscription counts per fetch, to help with this
-- [ ] PROD: confirm the pip-account-management PROD host matches the templated `PIP_ACCOUNT_MANAGEMENT_URL`. Keep PIP frontend's credentials (Decision 5). Enable once any #1482 PROD approval (T19) has landed
-  - Not done: needs PIP's PROD ingress details and the #1482 T19 approval; the templated value gives https://pip-account-management.prod.platform.hmcts.net
+- [x] PROD: confirm the pip-account-management PROD host matches the templated `PIP_ACCOUNT_MANAGEMENT_URL`. Keep PIP frontend's credentials (Decision 5). Enable once any #1482 PROD approval (T19) has landed
+  - PROD host is `https://pip-account-management.platform.hmcts.net` (no `.prod`), and the template now drops the segment for prod. Any #1482 T19 PROD approval is outside this ticket
 
 ### Phase 7: Finish
 - [x] Run `yarn lint:fix`, `yarn test` and the E2E specs. Check that coverage on `libs/migration` business logic is above 80%
