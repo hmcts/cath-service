@@ -9,14 +9,16 @@ function isValidFilename(filename: string): boolean {
 }
 
 // Only types that cannot run script in the admin origin are previewed inline. PDFs may carry
-// JavaScript, but it runs inside the browser's sandboxed PDF viewer, not the page. Everything
-// else (HTML, XML that may carry an XHTML namespace, unknown types) is downloaded as an opaque
-// octet-stream, so it stays inert even if a proxy strips Content-Disposition.
+// JavaScript, but it runs inside the browser's sandboxed PDF viewer, not the page. XML is shown
+// as text/plain because, served as application/xml, an XHTML namespace would make it run script.
+// Everything else (HTML, unknown types) is downloaded as an opaque octet-stream, so it stays
+// inert even if a proxy strips Content-Disposition.
 const INLINE_CONTENT_TYPES: Record<string, string> = {
   ".pdf": "application/pdf",
   ".csv": "text/csv",
   ".txt": "text/plain",
-  ".json": "application/json"
+  ".json": "application/json",
+  ".xml": "text/plain"
 };
 
 const getHandler = async (req: Request, res: Response) => {
