@@ -120,6 +120,17 @@ const FTT_RPT_CY_HEADINGS = [
   "Gwybodaeth ychwanegol"
 ];
 
+const AST_LIST_TYPE_NAME = "AST_DAILY_HEARING_LIST";
+const AST_SHEET_NAME = "AST hearings";
+const AST_UPLOADED_HEADER = ["Appellant", "Appeal reference number", "Case type", "Hearing type", "Hearing time", "Tribunal", "Additional information"];
+const AST_TRIBUNAL = "Asylum Support Tribunal East London";
+const AST_ROWS = [
+  ["A Smith", "AS/2026/001", "Section 95", "Oral", "10.30am", AST_TRIBUNAL, "Interpreter required"],
+  ["B Jones", "AS/2026/002", "Section 4", "Paper", "2pm", "Asylum Support Tribunal Croydon", "None"]
+];
+const AST_EN_HEADINGS = ["Appellant", "Appeal reference number", "Case type", "Hearing type", "Hearing time", "Tribunal", "Additional information"];
+const AST_CY_TRIBUNAL_HEADING = "Tribiwnlys";
+
 let testLocationId: number;
 let cstListTypeLabel: string;
 
@@ -202,6 +213,13 @@ async function createTribunalExcelFile(sheetName: string, header: string[], row:
     [...header, "Internal notes"],
     [...row, "Appellant is vulnerable"]
   ]);
+
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+}
+
+async function createAstExcelFile(header: string[], rows: string[][]): Promise<Buffer> {
+  const workbook = new Workbook();
+  workbook.addWorksheet(AST_SHEET_NAME).addRows([header, ...rows]);
 
   return Buffer.from(await workbook.xlsx.writeBuffer());
 }
@@ -726,6 +744,70 @@ test.describe("Non-Strategic Upload", () => {
     ]);
     expect(rowValues(fttRptWorksheet, 1)).not.toContain("Internal notes");
     await expectPdfAndExcelLinksInEmail(fttRptArtefactId);
+  });
+
+  test("AST Daily Hearing List upload requires a Tribunal column and shows it between Hearing time and Additional information @nightly", async ({ page }) => {
+    const astListType = (await getListTypeByName(AST_LIST_TYPE_NAME)) as { id: number } | null;
+    if (!astListType) {
+      throw new Error(`${AST_LIST_TYPE_NAME} is not seeded`);
+    }
+    const tribunalIndex = AST_UPLOADED_HEADER.indexOf("Tribunal");
+    const withoutTribunal = (row: string[]) => row.filter((_, column) => column !== tribunalIndex);
+
+    // STEP 1: An old-template upload without the Tribunal column is rejected with the missing-column error
+    const today = new Date();
+    await page.goto(`/non-strategic-upload?locationId=${testLocationId}`);
+    await page.selectOption('select[name="listType"]', String(astListType.id));
+    await fillDate(page, "hearingStartDate", today);
+    await page.selectOption('select[name="sensitivity"]', "PUBLIC");
+    await page.selectOption('select[name="language"]', "ENGLISH");
+    await fillDate(page, "displayFrom", today);
+    await fillDate(page, "displayTo", new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000));
+    await page.locator('input[name="file"]').setInputFiles({
+      name: "ast-old-template.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer: await createAstExcelFile(withoutTribunal(AST_UPLOADED_HEADER), AST_ROWS.map(withoutTribunal))
+    });
+    await page.getByRole("button", { name: /continue/i }).click();
+    await expect(page).toHaveURL(/\/non-strategic-upload/);
+    const errorSummary = page.locator(".govuk-error-summary");
+    await expect(errorSummary).toBeVisible();
+    await expect(errorSummary.getByRole("link", { name: /Missing: Tribunal/ })).toBeVisible();
+    expect((await axeCheck(page).disableRules(["target-size", "link-name"]).analyze()).violations).toEqual([]);
+
+    // STEP 2: The new template with Tribunal uploads through summary and success, with accessibility checks
+    const artefactId = await uploadExcelAndConfirm(page, {
+      listTypeId: astListType.id,
+      language: "ENGLISH",
+      fileName: "ast-daily-hearing-list.xlsx",
+      buffer: await createAstExcelFile(AST_UPLOADED_HEADER, AST_ROWS),
+      checkAccessibility: true
+    });
+
+    // STEP 3: The public list shows Tribunal between Hearing time and Additional information, with its value in that column
+    // The success page check switched the session to Welsh, so English is requested explicitly
+    await page.goto(`/ast-daily-hearing-list?artefactId=${artefactId}&lng=en`);
+    const table = page.getByRole("table");
+    await expect(table.getByRole("columnheader")).toHaveText(AST_EN_HEADINGS);
+    const firstRow = table.locator("tbody tr").first();
+    await expect(firstRow.getByRole("cell").nth(tribunalIndex)).toHaveText(AST_TRIBUNAL);
+    await expect(firstRow.getByRole("cell").nth(tribunalIndex + 1)).toHaveText("Interpreter required");
+    expect((await axeCheck(page).disableRules(["target-size", "link-name"]).analyze()).violations).toEqual([]);
+
+    // STEP 4: Searching by the tribunal value filters the table to that hearing
+    await page.getByLabel("Search by appellant, appeal reference number, or other details").fill(AST_TRIBUNAL);
+    await expect(table.locator("tbody tr:visible")).toHaveCount(1);
+    await expect(table.locator("tbody tr:visible").getByRole("cell").first()).toHaveText("A Smith");
+
+    // STEP 5: The Welsh list shows the Tribiwnlys heading in the same position
+    await page.goto(`/ast-daily-hearing-list?artefactId=${artefactId}&lng=cy`);
+    await expect(page.getByRole("table").getByRole("columnheader").nth(tribunalIndex)).toHaveText(AST_CY_TRIBUNAL_HEADING);
+    expect((await axeCheck(page).disableRules(["target-size", "link-name"]).analyze()).violations).toEqual([]);
+
+    // STEP 6: The reformatted Excel keeps Tribunal between Hearing time and Additional information
+    const worksheet = await downloadReformattedWorksheet(page, artefactId, AST_SHEET_NAME);
+    expect(rowValues(worksheet, 1)).toEqual(AST_EN_HEADINGS);
+    expect(rowValues(worksheet, 2)).toEqual(["A Smith", "AS/2026/001", "Section 95", "Oral", "10:30am", AST_TRIBUNAL, "Interpreter required"]);
   });
 
   test("court name validation and autocomplete functionality @nightly", async ({ page }) => {

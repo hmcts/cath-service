@@ -4,6 +4,7 @@ export interface AstDailyHearing {
   caseType: string;
   hearingType: string;
   hearingTime: string;
+  tribunal?: string;
   additionalInformation: string;
 }
 

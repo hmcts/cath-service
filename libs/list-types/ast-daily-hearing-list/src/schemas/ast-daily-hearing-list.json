@@ -33,6 +33,11 @@
         "pattern": "^\\d{1,2}([:.]\\d{2})?[ap]m\\s*$",
         "examples": ["10am", "2:30pm"]
       },
+      "tribunal": {
+        "title": "Tribunal",
+        "type": "string",
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+      },
       "additionalInformation": {
         "title": "Additional information",
         "type": "string",
