@@ -37,4 +37,4 @@
   - the E2E journey locally.
 
   Then manually check web, PDF and Excel output for a new artefact and a pre-existing artefact without tribunal, in both `?lng=cy` and English.
-- [ ] **Task 11: Release note.** In the PR description, state that from deploy AST uploads without a Tribunal column are rejected. The AST uploaders requested the change and already have the template.
+- [x] **Task 11: Release note.** In the PR description, state that from deploy AST uploads without a Tribunal column are rejected. The AST uploaders requested the change and already have the template.
