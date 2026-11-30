@@ -269,6 +269,16 @@ export const locationData: {
       regionId: 13,
       name: "South West",
       welshName: "De-orllewin Lloegr"
+    },
+    {
+      regionId: 14,
+      name: "East Midlands",
+      welshName: "Dwyrain Canolbarth Lloegr"
+    },
+    {
+      regionId: 15,
+      name: "West Midlands",
+      welshName: "Gorllewin Canolbarth Lloegr"
     }
   ],
   jurisdictions: [
