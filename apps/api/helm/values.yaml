@@ -44,5 +44,10 @@ nodejs:
           alias: AZURE_STORAGE_CONNECTION_STRING
         - name: storageaccount-name
           alias: AZURE_STORAGE_ACCOUNT_NAME
+        # Third-party push secrets (Courtel)
+        - name: auto-pip-<ENV>-courtel-api
+          alias: COURTEL_API_URL
+        - name: courtel-certificate
+          alias: COURTEL_CERTIFICATE
         - name: cath-ld-sdk-key
           alias: CATH_LD_KEY
