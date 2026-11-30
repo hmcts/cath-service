@@ -1,20 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
-import { findAllFailures, findFailuresPage, findRecentRuns, findRunById } from "../run/run-queries.js";
-import { buildUserMigrationFailureCsv, findRecentUserRuns, getUserMigrationRun, toFailureRows, toUserRunView } from "./run-report.js";
+import { findFailureSections } from "../run/failure-sections.js";
+import { findAllFailures, findRecentRuns, findRunById } from "../run/run-queries.js";
+import { buildUserMigrationFailureCsv, findRecentUserRuns, getUserMigrationRun, toUserRunView } from "./run-report.js";
 
 vi.mock("../run/run-queries.js", () => ({
   findAllFailures: vi.fn(),
-  findFailuresPage: vi.fn(),
   findRecentRuns: vi.fn(),
   findRunById: vi.fn()
 }));
+
+vi.mock("../run/failure-sections.js", () => ({ findFailureSections: vi.fn() }));
 
 vi.mock("./user-migration.js", () => ({ USER_MIGRATION_AREA: "USERS" }));
 
 const RUN_ID = "7f1d6c1e-6b1d-4c1a-9a4b-1f2e3d4c5b6a";
 const FAILURE = { recordType: "SUBSCRIPTION", sourceId: "LOCATION_ID:9999", parentSourceId: "user-2", reason: "LOCATION_NOT_FOUND", detail: null };
+const ROLE_FAILURE = { recordType: "USER", sourceId: "user-5", parentSourceId: null, reason: "UNMAPPED_ROLE", detail: "role INTERNAL_SUPER_ADMIN_CTSC" };
+
+function buildSection(reason: string, overrides = {}) {
+  return { reason, total: 1, page: 1, totalPages: 1, hasDetail: false, isExpanded: false, failures: [], ...overrides };
+}
 
 function buildRun(overrides = {}) {
   return {
@@ -55,22 +62,102 @@ describe("run-report", () => {
   });
 
   describe("getUserMigrationRun", () => {
-    it("should return the run and a page of its failures", async () => {
+    it("should return the run, its failure total and a labelled section per reason", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun());
-      vi.mocked(findFailuresPage).mockResolvedValue({ failures: [FAILURE], total: 51 });
+      vi.mocked(findFailureSections).mockResolvedValue([
+        buildSection("UNMAPPED_ROLE", { total: 1, hasDetail: true, failures: [ROLE_FAILURE] }),
+        buildSection("LOCATION_NOT_FOUND", { total: 51, page: 2, totalPages: 2, isExpanded: true, failures: [FAILURE] })
+      ]);
 
       // Act
-      const report = await getUserMigrationRun(RUN_ID, 2, 50);
+      const report = await getUserMigrationRun(RUN_ID, { reason: "LOCATION_NOT_FOUND", page: 2 }, 50, en);
 
       // Assert
-      expect(findFailuresPage).toHaveBeenCalledWith(RUN_ID, 2, 50);
-      expect(report).toEqual({ run: buildRun(), failures: [FAILURE], totalFailures: 51 });
+      expect(report).toEqual({
+        run: buildRun(),
+        totalFailures: 52,
+        failureSections: [
+          {
+            reason: "UNMAPPED_ROLE",
+            label: en.failureReasons.UNMAPPED_ROLE,
+            total: 1,
+            page: 1,
+            totalPages: 1,
+            hasDetail: true,
+            isExpanded: false,
+            rows: [
+              {
+                ogUserId: "user-5",
+                recordType: "User",
+                searchType: "",
+                searchValue: "",
+                reason: en.failureReasons.UNMAPPED_ROLE,
+                detail: "role INTERNAL_SUPER_ADMIN_CTSC"
+              }
+            ]
+          },
+          {
+            reason: "LOCATION_NOT_FOUND",
+            label: en.failureReasons.LOCATION_NOT_FOUND,
+            total: 51,
+            page: 2,
+            totalPages: 2,
+            hasDetail: false,
+            isExpanded: true,
+            rows: [
+              {
+                ogUserId: "user-2",
+                recordType: "Subscription",
+                searchType: "LOCATION_ID",
+                searchValue: "9999",
+                reason: en.failureReasons.LOCATION_NOT_FOUND,
+                detail: ""
+              }
+            ]
+          }
+        ]
+      });
+    });
+
+    it("should order the sections by the failure reason labels and pass the requested reason and page", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun());
+      vi.mocked(findFailureSections).mockResolvedValue([]);
+
+      // Act
+      const report = await getUserMigrationRun(RUN_ID, { reason: "UNMAPPED_ROLE", page: 3 }, 50, en);
+
+      // Assert
+      expect(findFailureSections).toHaveBeenCalledWith(RUN_ID, {
+        reasonOrder: Object.keys(en.failureReasons),
+        reason: "UNMAPPED_ROLE",
+        page: 3,
+        pageSize: 50
+      });
+      expect(report).toEqual({ run: buildRun(), totalFailures: 0, failureSections: [] });
+    });
+
+    it("should label a reason it has no label for by its code, and use Welsh labels for Welsh", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun());
+      vi.mocked(findFailureSections).mockResolvedValue([
+        buildSection("LOCATION_NOT_FOUND", { failures: [FAILURE] }),
+        buildSection("NEW_REASON", { failures: [{ ...FAILURE, reason: "NEW_REASON" }] })
+      ]);
+
+      // Act
+      const report = await getUserMigrationRun(RUN_ID, { page: 1 }, 50, cy);
+
+      // Assert
+      expect(report?.failureSections.map((section) => section.label)).toEqual([cy.failureReasons.LOCATION_NOT_FOUND, "NEW_REASON"]);
+      expect(report?.failureSections[0].rows[0].recordType).toBe(cy.recordTypes.SUBSCRIPTION);
     });
 
     it("should not look up an ID that is not a UUID", async () => {
-      expect(await getUserMigrationRun("../etc", 1, 50)).toBeUndefined();
+      expect(await getUserMigrationRun("../etc", { page: 1 }, 50, en)).toBeUndefined();
       expect(findRunById).not.toHaveBeenCalled();
+      expect(findFailureSections).not.toHaveBeenCalled();
     });
 
     it.each([null, buildRun({ area: "PUBLICATIONS" })])("should return nothing for a missing or other-area run", async (run) => {
@@ -78,7 +165,8 @@ describe("run-report", () => {
       vi.mocked(findRunById).mockResolvedValue(run);
 
       // Act & Assert
-      expect(await getUserMigrationRun(RUN_ID, 1, 50)).toBeUndefined();
+      expect(await getUserMigrationRun(RUN_ID, { page: 1 }, 50, en)).toBeUndefined();
+      expect(findFailureSections).not.toHaveBeenCalled();
     });
   });
 
@@ -92,7 +180,34 @@ describe("run-report", () => {
       const csv = await buildUserMigrationFailureCsv(RUN_ID, en);
 
       // Assert
-      expect(csv).toContain("user-2,Subscription,LOCATION_ID,9999");
+      expect(findAllFailures).toHaveBeenCalledWith(RUN_ID, undefined);
+      expect(csv?.split("\r\n")[0]).toBe("OG CaTH user ID,Record type,Search type,Search value,Reason,Detail");
+      expect(csv).toContain("user-2,Subscription,LOCATION_ID,9999,Location does not exist in AI CaTH,");
+    });
+
+    it("should build the CSV of one reason's failures with the same columns", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun());
+      vi.mocked(findAllFailures).mockResolvedValue([FAILURE]);
+
+      // Act
+      const csv = await buildUserMigrationFailureCsv(RUN_ID, en, "LOCATION_NOT_FOUND");
+
+      // Assert
+      expect(findAllFailures).toHaveBeenCalledWith(RUN_ID, "LOCATION_NOT_FOUND");
+      expect(csv?.split("\r\n")).toEqual([
+        "OG CaTH user ID,Record type,Search type,Search value,Reason,Detail",
+        "user-2,Subscription,LOCATION_ID,9999,Location does not exist in AI CaTH,"
+      ]);
+    });
+
+    it("should return nothing for a reason with no failures in the run", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun());
+      vi.mocked(findAllFailures).mockResolvedValue([]);
+
+      // Act & Assert
+      expect(await buildUserMigrationFailureCsv(RUN_ID, en, "WRITE_FAILED")).toBeUndefined();
     });
 
     it("should return nothing for an unknown run", async () => {
@@ -212,18 +327,5 @@ describe("run-report", () => {
         expect.objectContaining({ modeText: "OTHER", statusTag: { text: "QUEUED", classes: "govuk-tag--grey" }, reasonText: "NEW_REASON" })
       );
     });
-  });
-
-  it("should turn the report's failures into rows", () => {
-    expect(toFailureRows({ run: buildRun(), failures: [FAILURE], totalFailures: 1 }, en)).toEqual([
-      {
-        ogUserId: "user-2",
-        recordType: "Subscription",
-        searchType: "LOCATION_ID",
-        searchValue: "9999",
-        reason: en.failureReasons.LOCATION_NOT_FOUND,
-        detail: ""
-      }
-    ]);
   });
 });

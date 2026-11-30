@@ -1,4 +1,5 @@
 {% extends "layouts/base-template.njk" %}
+{% from "govuk/components/accordion/macro.njk" import govukAccordion %}
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
@@ -95,35 +96,72 @@
       <p class="govuk-body" id="no-failures">{{ noFailures }}</p>
     {% else %}
       <p class="govuk-body">{{ failuresCount(totalFailures) }}</p>
-      <p class="govuk-body"><a class="govuk-link" href="{{ csvHref }}" id="download-csv" download>{{ downloadCsv }}</a></p>
-      <table class="govuk-table govuk-table--small-text-until-tablet" id="run-failures">
-        <caption class="govuk-table__caption govuk-visually-hidden">{{ failuresCaption }}</caption>
-        <thead class="govuk-table__head">
-          <tr class="govuk-table__row">
-            <th scope="col" class="govuk-table__header">{{ failureHeadings.ogUserId }}</th>
-            <th scope="col" class="govuk-table__header">{{ failureHeadings.recordType }}</th>
-            <th scope="col" class="govuk-table__header">{{ failureHeadings.searchType }}</th>
-            <th scope="col" class="govuk-table__header">{{ failureHeadings.searchValue }}</th>
-            <th scope="col" class="govuk-table__header">{{ failureHeadings.reason }}</th>
-            <th scope="col" class="govuk-table__header">{{ failureHeadings.detail }}</th>
-          </tr>
-        </thead>
-        <tbody class="govuk-table__body">
-          {% for failure in failures %}
-            <tr class="govuk-table__row">
-              <td class="govuk-table__cell">{{ failure.ogUserId }}</td>
-              <td class="govuk-table__cell">{{ failure.recordType }}</td>
-              <td class="govuk-table__cell">{{ failure.searchType }}</td>
-              <td class="govuk-table__cell">{{ failure.searchValue }}</td>
-              <td class="govuk-table__cell">{{ failure.reason }}</td>
-              <td class="govuk-table__cell">{{ failure.detail }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      {% if pagination %}
-        {{ govukPagination(pagination) }}
-      {% endif %}
+      <p class="govuk-body"><a class="govuk-link" href="{{ csvHref }}" id="download-csv" download>{{ downloadAllCsv }}</a></p>
+
+      {# Reason is left out: every row in a section has that section's reason #}
+      {% set failureItems = [] %}
+      {% for section in failureSections %}
+        {% set failureHead = [
+          { text: failureHeadings.ogUserId },
+          { text: failureHeadings.recordType },
+          { text: failureHeadings.searchType },
+          { text: failureHeadings.searchValue }
+        ] %}
+        {% if section.hasDetail %}
+          {% set failureHead = (failureHead.push({ text: failureHeadings.detail }), failureHead) %}
+        {% endif %}
+        {% set failureRows = [] %}
+        {% for failure in section.rows %}
+          {% set failureRow = [
+            { text: failure.ogUserId },
+            { text: failure.recordType },
+            { text: failure.searchType },
+            { text: failure.searchValue }
+          ] %}
+          {% if section.hasDetail %}
+            {% set failureRow = (failureRow.push({ text: failure.detail }), failureRow) %}
+          {% endif %}
+          {% set failureRows = (failureRows.push(failureRow), failureRows) %}
+        {% endfor %}
+
+        {% set sectionHeadingHtml %}<span id="{{ section.id }}">{{ section.label }}</span>{% endset %}
+        {% set sectionContentHtml %}
+          <p class="govuk-body">
+            <a class="govuk-link" href="{{ section.csvHref }}" id="{{ section.id }}-csv" download>{{ downloadSectionCsv }}<span class="govuk-visually-hidden">{{ section.csvHiddenText }}</span></a>
+          </p>
+          {{ govukTable({
+            caption: section.caption,
+            captionClasses: "govuk-visually-hidden",
+            classes: "govuk-table--small-text-until-tablet",
+            attributes: { id: section.id + "-table" },
+            head: failureHead,
+            rows: failureRows
+          }) }}
+          {% if section.pagination %}
+            {{ govukPagination(section.pagination) }}
+          {% endif %}
+        {% endset %}
+        {% set failureItems = (failureItems.push({
+          heading: { html: sectionHeadingHtml },
+          summary: { text: section.summary },
+          content: { html: sectionContentHtml },
+          expanded: section.isExpanded
+        }), failureItems) %}
+      {% endfor %}
+
+      {# Paging decides which section is open, so state remembered in sessionStorage must not override it #}
+      {{ govukAccordion({
+        id: "run-failures",
+        headingLevel: 3,
+        rememberExpanded: false,
+        showAllSectionsText: accordion.showAllSections,
+        hideAllSectionsText: accordion.hideAllSections,
+        showSectionText: accordion.showSection,
+        hideSectionText: accordion.hideSection,
+        showSectionAriaLabelText: accordion.showSectionAriaLabel,
+        hideSectionAriaLabelText: accordion.hideSectionAriaLabel,
+        items: failureItems
+      }) }}
     {% endif %}
   </div>
 </div>

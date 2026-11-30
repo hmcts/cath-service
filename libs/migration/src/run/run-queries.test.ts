@@ -1,10 +1,11 @@
 import { prisma } from "@hmcts/postgres-prisma";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  countFailuresByReason,
   createRun,
   findActiveRun,
   findAllFailures,
-  findFailuresPage,
+  findFailuresPageByReason,
   findLatestRun,
   findRecentRuns,
   findRunById,
@@ -23,7 +24,7 @@ vi.mock("@hmcts/postgres-prisma", () => ({
     migrationRun: { create: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn() },
     migrationRunTally: { update: vi.fn() },
     migrationRunSkip: { upsert: vi.fn() },
-    migrationFailure: { createMany: vi.fn(), findMany: vi.fn(), count: vi.fn() }
+    migrationFailure: { createMany: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() }
   }
 }));
 
@@ -240,18 +241,58 @@ describe("run-queries", () => {
     expect(prisma.migrationRun.findFirst).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: { area: "USERS", mode: { in: ["MIGRATE"] } } }));
   });
 
-  it("should page failures and count them all", async () => {
+  it("should count a run's failures, and those with a detail, by reason", async () => {
     // Arrange
-    vi.mocked(prisma.migrationFailure.findMany).mockResolvedValue([{ sourceId: "a" }] as never);
-    vi.mocked(prisma.migrationFailure.count).mockResolvedValue(120);
+    vi.mocked(prisma.migrationFailure.groupBy).mockResolvedValue([
+      { reason: "UNMAPPED_ROLE", _count: { _all: 3, detail: 3 } },
+      { reason: "LOCATION_NOT_FOUND", _count: { _all: 120, detail: 0 } }
+    ] as never);
 
     // Act
-    const page = await findFailuresPage(RUN_ID, 3, 50);
-    await findAllFailures(RUN_ID);
+    const counts = await countFailuresByReason(RUN_ID);
 
     // Assert
-    expect(page).toEqual({ failures: [{ sourceId: "a" }], total: 120 });
-    expect(prisma.migrationFailure.findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({ where: { runId: RUN_ID }, skip: 100, take: 50 }));
-    expect(prisma.migrationFailure.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: { runId: RUN_ID } }));
+    expect(prisma.migrationFailure.groupBy).toHaveBeenCalledWith({ by: ["reason"], where: { runId: RUN_ID }, _count: { _all: true, detail: true } });
+    expect(counts).toEqual([
+      { reason: "UNMAPPED_ROLE", total: 3, withDetail: 3 },
+      { reason: "LOCATION_NOT_FOUND", total: 120, withDetail: 0 }
+    ]);
+  });
+
+  it("should page one reason's failures in created order", async () => {
+    // Arrange
+    vi.mocked(prisma.migrationFailure.findMany).mockResolvedValue([{ sourceId: "a" }] as never);
+
+    // Act
+    const failures = await findFailuresPageByReason(RUN_ID, "LOCATION_NOT_FOUND", 3, 50);
+
+    // Assert
+    expect(failures).toEqual([{ sourceId: "a" }]);
+    expect(prisma.migrationFailure.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { runId: RUN_ID, reason: "LOCATION_NOT_FOUND" },
+        orderBy: [{ createdAt: "asc" }, { failureId: "asc" }],
+        skip: 100,
+        take: 50
+      })
+    );
+  });
+
+  it("should find every failure in the run, or only one reason's", async () => {
+    // Arrange
+    vi.mocked(prisma.migrationFailure.findMany).mockResolvedValue([] as never);
+
+    // Act
+    await findAllFailures(RUN_ID);
+    await findAllFailures(RUN_ID, "UNMAPPED_ROLE");
+
+    // Assert
+    const order = [{ createdAt: "asc" }, { failureId: "asc" }];
+    expect(prisma.migrationFailure.findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({ where: { runId: RUN_ID }, orderBy: order }));
+    expect(prisma.migrationFailure.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ where: { runId: RUN_ID, reason: "UNMAPPED_ROLE" }, orderBy: order })
+    );
+    expect(prisma.migrationFailure.findMany).not.toHaveBeenCalledWith(expect.objectContaining({ skip: expect.anything() }));
   });
 });

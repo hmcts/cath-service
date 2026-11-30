@@ -81,19 +81,54 @@ test.describe("Migration > Users (including subscriptions)", () => {
       ["Non-email channel (API_COURTEL)", "0", "1"],
       ["User was not migrated", "0", "1"]
     ]);
-    await expect(page.locator("#run-failures")).toContainText("Location does not exist in AI CaTH");
-    await expect(page.locator("#run-failures")).toContainText("999999999");
-    await expect(page.locator("#run-failures")).not.toContainText("@test.hmcts.net");
+    // One accordion section per failure reason, in the fixed reason order, each with the fixture's one failure
+    const failures = page.locator("#run-failures");
+    await expect(failures.locator(".govuk-accordion__section-heading-text")).toHaveText([
+      "Role has no equivalent in AI CaTH",
+      "Location does not exist in AI CaTH",
+      "Subscription type has no equivalent in AI CaTH",
+      "List type does not exist in AI CaTH"
+    ]);
+    await expect(failures.locator(".govuk-accordion__section-summary")).toHaveText(["1 record", "1 record", "1 record", "1 record"]);
+    await expect(failures).not.toContainText("@test.hmcts.net");
+    await expect(page.locator("#failures-location-not-found-table")).toBeHidden();
+    await failures.getByRole("button", { name: /Location does not exist in AI CaTH/ }).click();
+    // No Reason column inside a section, and no Detail column, because a missing location has no detail
+    const locationTable = page.locator("#failures-location-not-found-table");
+    await expect(locationTable).toBeVisible();
+    await expect(locationTable.locator("thead th")).toHaveText(["OG CaTH user ID", "Record type", "Search type", "Search value"]);
+    await expect(locationTable.locator("tbody tr")).toHaveCount(1);
+    await expect(locationTable.locator("tbody tr td")).toHaveText(["e2e00000-0000-4000-8000-000000000002", "Subscription", "LOCATION_ID", "999999999"]);
     await expectNoAccessibilityViolations(page);
 
+    const sectionDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download these failures as CSV: Location does not exist in AI CaTH" }).click();
+    const sectionDownload = await sectionDownloadPromise;
+    expect(sectionDownload.suggestedFilename()).toMatch(/^migration-users-[0-9a-f-]{36}-location_not_found\.csv$/);
+    const sectionCsv = (await fs.readFile(await sectionDownload.path(), "utf8")).split(/\r?\n/).filter(Boolean);
+    expect(sectionCsv).toEqual([
+      "OG CaTH user ID,Record type,Search type,Search value,Reason,Detail",
+      "e2e00000-0000-4000-8000-000000000002,Subscription,LOCATION_ID,999999999,Location does not exist in AI CaTH,"
+    ]);
+
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download failed records (CSV)" }).click();
+    await page.getByRole("link", { name: "Download all failures as CSV" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^migration-users-[0-9a-f-]{36}\.csv$/);
     const csv = await fs.readFile(await download.path(), "utf8");
     expect(csv.split(/\r?\n/)[0]).toBe("OG CaTH user ID,Record type,Search type,Search value,Reason,Detail");
     expect(csv).toContain("LOCATION_ID,999999999,Location does not exist in AI CaTH");
+    expect(csv).toContain("role INTERNAL_SUPER_ADMIN_CTSC");
     expect(csv).not.toContain("@test.hmcts.net");
+
+    // A link to a reason opens that section on load; the super admin's failure has a detail, so its section shows the column
+    const dryRunUrl = page.url().split(/[?#]/)[0];
+    await page.goto(`${dryRunUrl}?reason=UNMAPPED_ROLE&page=1#failures-unmapped-role`);
+    const roleTable = page.locator("#failures-unmapped-role-table");
+    await expect(roleTable).toBeVisible();
+    await expect(page.locator("#failures-location-not-found-table")).toBeHidden();
+    await expect(roleTable.locator("thead th")).toHaveText(["OG CaTH user ID", "Record type", "Search type", "Search value", "Detail"]);
+    await expect(roleTable.locator("tbody tr td")).toHaveText(["e2e00000-0000-4000-8000-000000000005", "User", "", "", "role INTERNAL_SUPER_ADMIN_CTSC"]);
 
     await page.goto("/migration-users");
     expect(await summaryValue(page, "Users in AI CaTH")).toBe(aiUsersBefore);

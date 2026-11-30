@@ -16,9 +16,9 @@ export { type PreviewResult, type PreviewSubscription, type PreviewUser, preview
 export {
   buildUserMigrationFailureCsv,
   describeUserMigrationOptions,
+  type FailureSectionReport,
   findRecentUserRuns,
   getUserMigrationRun,
-  toFailureRows,
   toUserRunView,
   type UserRunView
 } from "./users/run-report.js";

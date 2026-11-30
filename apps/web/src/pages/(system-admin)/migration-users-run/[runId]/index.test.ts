@@ -17,8 +17,31 @@ vi.mock("@hmcts/migration", async (importOriginal) => ({
 
 const TEMPLATE = "migration-users-run/[runId]/index";
 const RUN_ID = "7f1d6c1e-6b1d-4c1a-9a4b-1f2e3d4c5b6a";
+const RUN_HREF = `/migration-users-run/${RUN_ID}`;
+const ROLE_ROW = {
+  ogUserId: "pip-5",
+  recordType: "User",
+  searchType: "",
+  searchValue: "",
+  reason: "Role has no equivalent in AI CaTH",
+  detail: "role INTERNAL_SUPER_ADMIN_CTSC"
+};
 
-function buildReport(overrides = {}, totalFailures = 1) {
+function buildSection(overrides = {}) {
+  return {
+    reason: "UNMAPPED_ROLE",
+    label: "Role has no equivalent in AI CaTH",
+    total: 1,
+    page: 1,
+    totalPages: 1,
+    hasDetail: true,
+    isExpanded: false,
+    rows: [ROLE_ROW],
+    ...overrides
+  };
+}
+
+function buildReport(overrides = {}, failureSections = [buildSection()]) {
   return {
     run: {
       runId: RUN_ID,
@@ -34,8 +57,8 @@ function buildReport(overrides = {}, totalFailures = 1) {
       skips: [{ recordType: "USER", reason: "THIRD_PARTY", count: 1 }],
       ...overrides
     },
-    failures: [{ recordType: "USER", sourceId: "pip-5", parentSourceId: null, reason: "UNMAPPED_ROLE", detail: "role INTERNAL_SUPER_ADMIN_CTSC" }],
-    totalFailures
+    failureSections,
+    totalFailures: failureSections.reduce((sum, section) => sum + section.total, 0)
   };
 }
 
@@ -58,7 +81,7 @@ describe("migration-users-run page", () => {
     expect(GET).toEqual(["requireRole(SYSTEM_ADMIN)", expect.any(Function)]);
   });
 
-  it("should render the run, its tallies and the first page of failures", async () => {
+  it("should render the run, its tallies and a collapsed section per failure reason", async () => {
     // Arrange
     vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
 
@@ -66,8 +89,8 @@ describe("migration-users-run page", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, 1, 50);
-    expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, totalFailures: 1, pagination: undefined }));
+    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: undefined, page: 1 }, 50, migrationEn);
+    expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, totalFailures: 1 }));
     expect(rendered().run).toEqual(expect.objectContaining({ isDryRun: true, statusTag: { text: "Completed with errors", classes: "govuk-tag--orange" } }));
     expect(rendered().detailRows.map((row: any) => row.value.text)).toEqual([
       "Dry run",
@@ -76,9 +99,24 @@ describe("migration-users-run page", () => {
       "admin@example.com",
       en.details.notFinished
     ]);
-    expect(rendered().failures).toEqual([expect.objectContaining({ ogUserId: "pip-5", reason: "Role has no equivalent in AI CaTH" })]);
-    expect(rendered().csvHref).toBe(`/migration-users-run/${RUN_ID}/failures`);
-    expect(rendered().refreshHref).toBe(`/migration-users-run/${RUN_ID}`);
+    expect(rendered().failureSections).toEqual([
+      {
+        id: "failures-unmapped-role",
+        reason: "UNMAPPED_ROLE",
+        label: "Role has no equivalent in AI CaTH",
+        summary: "1 record",
+        caption: "Failed records: Role has no equivalent in AI CaTH",
+        isExpanded: false,
+        hasDetail: true,
+        rows: [ROLE_ROW],
+        csvHref: `${RUN_HREF}/failures?reason=UNMAPPED_ROLE`,
+        csvHiddenText: ": Role has no equivalent in AI CaTH",
+        pagination: undefined
+      }
+    ]);
+    expect(rendered().failureHeadings).toBe(migrationEn.csvHeadings);
+    expect(rendered().csvHref).toBe(`${RUN_HREF}/failures`);
+    expect(rendered().refreshHref).toBe(RUN_HREF);
   });
 
   it("should render why records were skipped, labelled in the page's language", async () => {
@@ -115,37 +153,113 @@ describe("migration-users-run page", () => {
     expect(rendered().run.skipReasons).toEqual([]);
   });
 
-  it("should page the failures 50 at a time", async () => {
+  it("should expand the requested reason at its page, with page links to that reason's section", async () => {
     // Arrange
-    req.query = { page: "2" };
-    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport({}, 120) as never);
+    req.query = { reason: "LOCATION_NOT_FOUND", page: "2" };
+    vi.mocked(getUserMigrationRun).mockResolvedValue(
+      buildReport({}, [
+        buildSection(),
+        buildSection({ reason: "LOCATION_NOT_FOUND", label: "Location does not exist in AI CaTH", total: 120, page: 2, totalPages: 3, isExpanded: true })
+      ]) as never
+    );
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, 2, 50);
-    expect(rendered().pagination).toEqual({
-      previous: { href: `/migration-users-run/${RUN_ID}?page=1`, labelText: en.paginationLabels.previous },
-      next: { href: `/migration-users-run/${RUN_ID}?page=3`, labelText: en.paginationLabels.next },
+    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: "LOCATION_NOT_FOUND", page: 2 }, 50, migrationEn);
+    const [roleSection, locationSection] = rendered().failureSections;
+    expect(roleSection).toEqual(expect.objectContaining({ isExpanded: false, pagination: undefined }));
+    const pageHref = (page: number) => `${RUN_HREF}?reason=LOCATION_NOT_FOUND&page=${page}#failures-location-not-found`;
+    expect(locationSection).toEqual(
+      expect.objectContaining({
+        id: "failures-location-not-found",
+        summary: "120 records",
+        isExpanded: true,
+        csvHref: `${RUN_HREF}/failures?reason=LOCATION_NOT_FOUND`
+      })
+    );
+    expect(locationSection.pagination).toEqual({
+      landmarkLabel: "Pages of failed records: Location does not exist in AI CaTH",
+      previous: { href: pageHref(1), labelText: en.paginationLabels.previous },
+      next: { href: pageHref(3), labelText: en.paginationLabels.next },
       items: [
-        { number: 1, href: `/migration-users-run/${RUN_ID}?page=1`, current: false },
-        { number: 2, href: `/migration-users-run/${RUN_ID}?page=2`, current: true },
-        { number: 3, href: `/migration-users-run/${RUN_ID}?page=3`, current: false }
+        { number: 1, href: pageHref(1), current: false },
+        { number: 2, href: pageHref(2), current: true },
+        { number: 3, href: pageHref(3), current: false }
       ]
     });
   });
 
-  it.each(["0", "-1", "abc"])("should treat page %s as the first page", async (page) => {
+  it("should leave out previous on the first page and next on the last", async () => {
     // Arrange
-    req.query = { page };
+    vi.mocked(getUserMigrationRun).mockResolvedValue(
+      buildReport({}, [
+        buildSection({ total: 60, totalPages: 2, page: 1 }),
+        buildSection({ reason: "WRITE_FAILED", total: 60, totalPages: 2, page: 2 })
+      ]) as never
+    );
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    const [first, last] = rendered().failureSections;
+    expect(first.pagination.previous).toBeUndefined();
+    expect(first.pagination.next.href).toBe(`${RUN_HREF}?reason=UNMAPPED_ROLE&page=2#failures-unmapped-role`);
+    expect(last.pagination.next).toBeUndefined();
+    expect(last.pagination.previous.href).toBe(`${RUN_HREF}?reason=WRITE_FAILED&page=1#failures-write-failed`);
+  });
+
+  it.each(["0", "-1", "abc"])("should ask for page 1 when the page is %s", async (page) => {
+    // Arrange
+    req.query = { reason: "UNMAPPED_ROLE", page };
     vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, 1, 50);
+    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: "UNMAPPED_ROLE", page: 1 }, 50, migrationEn);
+  });
+
+  it("should ignore a repeated reason parameter", async () => {
+    // Arrange
+    req.query = { reason: ["UNMAPPED_ROLE", "WRITE_FAILED"], page: "2" };
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: undefined, page: 2 }, 50, migrationEn);
+  });
+
+  it("should give a reason it has no label for a safe section ID and encode it in links", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(
+      buildReport({}, [buildSection({ reason: "NEW REASON&X", label: "NEW REASON&X", total: 60, totalPages: 2 })]) as never
+    );
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    const [section] = rendered().failureSections;
+    expect(section.id).toBe("failures-new-reason-x");
+    expect(section.csvHref).toBe(`${RUN_HREF}/failures?reason=NEW%20REASON%26X`);
+    expect(section.pagination.next.href).toBe(`${RUN_HREF}?reason=NEW%20REASON%26X&page=2#failures-new-reason-x`);
+  });
+
+  it("should summarise a section's count in the plural", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport({}, [buildSection({ total: 3 })]) as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(rendered().failureSections[0].summary).toBe("3 records");
   });
 
   it("should return a 404 page for an unknown or invalid run ID", async () => {
@@ -164,7 +278,8 @@ describe("migration-users-run page", () => {
   it("should render Welsh content and keep the language on links", async () => {
     // Arrange
     res.locals = { locale: "cy" };
-    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport({}, 51) as never);
+    req.query = { reason: "UNMAPPED_ROLE", page: "2" };
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport({}, [buildSection({ total: 51, totalPages: 2, page: 2, isExpanded: true })]) as never);
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
@@ -172,13 +287,19 @@ describe("migration-users-run page", () => {
     // Assert
     expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy", skipReasonsCaption: cy.skipReasonsCaption }));
     expect(rendered().run.skipReasons).toEqual([{ reason: migrationCy.skipReasons.THIRD_PARTY, users: 1, subscriptions: 0 }]);
-    expect(rendered().csvHref).toBe(`/migration-users-run/${RUN_ID}/failures?lng=cy`);
-    expect(rendered().pagination.next.href).toBe(`/migration-users-run/${RUN_ID}?page=2&lng=cy`);
+    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: "UNMAPPED_ROLE", page: 2 }, 50, migrationCy);
+    expect(rendered().csvHref).toBe(`${RUN_HREF}/failures?lng=cy`);
+    const [section] = rendered().failureSections;
+    expect(section.summary).toBe(cy.sectionSummary(51));
+    expect(section.caption).toBe(cy.sectionCaption("Role has no equivalent in AI CaTH"));
+    expect(section.csvHref).toBe(`${RUN_HREF}/failures?reason=UNMAPPED_ROLE&lng=cy`);
+    expect(section.pagination.previous.href).toBe(`${RUN_HREF}?reason=UNMAPPED_ROLE&page=1&lng=cy#failures-unmapped-role`);
+    expect(section.pagination.previous.labelText).toBe(cy.paginationLabels.previous);
   });
 
   it("should have the same content keys in English and Welsh", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    for (const key of ["details", "tallies", "skipReasonHeadings", "paginationLabels"] as const) {
+    for (const key of ["details", "tallies", "skipReasonHeadings", "accordion", "paginationLabels"] as const) {
       expect(Object.keys(en[key]).sort()).toEqual(Object.keys(cy[key]).sort());
     }
   });

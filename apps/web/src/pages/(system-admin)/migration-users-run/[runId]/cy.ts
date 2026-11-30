@@ -30,10 +30,22 @@ export const cy = {
     subscriptions: "[WELSH TRANSLATION REQUIRED: 'Subscriptions']"
   },
   failuresHeading: "[WELSH TRANSLATION REQUIRED: 'Failed records']",
-  failuresCaption: "[WELSH TRANSLATION REQUIRED: 'Records that could not be migrated']",
   noFailures: "[WELSH TRANSLATION REQUIRED: 'No records failed.']",
-  downloadCsv: "[WELSH TRANSLATION REQUIRED: 'Download failed records (CSV)']",
+  downloadAllCsv: "[WELSH TRANSLATION REQUIRED: 'Download all failures as CSV']",
   failuresCount: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} failed records']`,
+  sectionSummary: (count: number) => (count === 1 ? "[WELSH TRANSLATION REQUIRED: '1 record']" : `[WELSH TRANSLATION REQUIRED: '${count} records']`),
+  sectionCaption: (reason: string) => `[WELSH TRANSLATION REQUIRED: 'Failed records']: ${reason}`,
+  downloadSectionCsv: "[WELSH TRANSLATION REQUIRED: 'Download these failures as CSV']",
+  downloadSectionCsvHidden: (reason: string) => `: ${reason}`,
+  sectionPaginationLabel: (reason: string) => `[WELSH TRANSLATION REQUIRED: 'Pages of failed records']: ${reason}`,
+  accordion: {
+    showAllSections: "[WELSH TRANSLATION REQUIRED: 'Show all sections']",
+    hideAllSections: "[WELSH TRANSLATION REQUIRED: 'Hide all sections']",
+    showSection: "[WELSH TRANSLATION REQUIRED: 'Show']",
+    hideSection: "[WELSH TRANSLATION REQUIRED: 'Hide']",
+    showSectionAriaLabel: "[WELSH TRANSLATION REQUIRED: 'Show this section']",
+    hideSectionAriaLabel: "[WELSH TRANSLATION REQUIRED: 'Hide this section']"
+  },
   paginationLabels: {
     previous: "Blaenorol",
     next: "Nesaf"
