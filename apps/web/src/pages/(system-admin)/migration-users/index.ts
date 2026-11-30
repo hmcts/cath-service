@@ -1,0 +1,179 @@
+import { requireRole, USER_ROLES } from "@hmcts/auth";
+import {
+  describeRunStartForAudit,
+  findRecentUserRuns,
+  getUserMigrationSummary,
+  isUserSourceConfigured,
+  type MigrationLocale,
+  migrationCy,
+  migrationEn,
+  RUN_MODE,
+  recoverStaleRuns,
+  startUserMigration,
+  toRunActor,
+  toUserRunView,
+  type UserMigrationSummary,
+  type UserRunView,
+  validateUserMigrationOptions
+} from "@hmcts/migration";
+import { AuditLogAction } from "@hmcts/system-admin-pages";
+import type { Request, RequestHandler, Response } from "express";
+import { cy } from "./cy.js";
+import { en } from "./en.js";
+
+const TEMPLATE = "migration-users/index";
+const ATTENTION_STATUSES = ["FAILED", "COMPLETED_WITH_ERRORS"];
+
+const getHandler = async (req: Request, res: Response) => {
+  await recoverStaleRuns();
+
+  // The confirmation page looks the individual user up in OG CaTH, and sends them back here if it cannot find them
+  const lookupError = req.session.migrationUsers?.lookupError;
+  if (lookupError) {
+    const { t } = getLocale(res);
+    req.session.migrationUsers = {};
+    const text = lookupError.kind === "ambiguous" ? t.lookupErrors.ambiguous : t.lookupErrors.notFound;
+    return renderPage(res, {
+      errors: [{ text, href: "#individualQuery" }],
+      fieldErrors: { individualQuery: { text, highlight: [] } },
+      data: { scope: "INDIVIDUAL", individualQuery: lookupError.query }
+    });
+  }
+
+  await renderPage(res, {});
+};
+
+const postHandler = async (req: Request, res: Response) => {
+  const { t, lngParam } = getLocale(res);
+  const isStart = req.body?.action === "start";
+
+  if (!isUserSourceConfigured()) {
+    req.auditMetadata = { shouldLog: false };
+    return renderPage(res, { data: req.body });
+  }
+
+  req.auditMetadata = { action: isStart ? AuditLogAction.MIGRATE_USERS : AuditLogAction.MIGRATE_USERS_DRY_RUN };
+  const validation = validateUserMigrationOptions(req.body, t.validation);
+  if (validation.kind === "invalid") {
+    return renderPage(res, { errors: validation.errors, fieldErrors: validation.fieldErrors, data: req.body });
+  }
+
+  // Starting a migration is confirmed on the next page, which shows how many records will move
+  if (isStart) {
+    req.session.migrationUsers = { pendingOptions: validation.options };
+    return res.redirect(`/migration-users-confirm${lngParam}`);
+  }
+
+  const result = await startUserMigration({ mode: RUN_MODE.DRY_RUN, options: validation.options, actor: toRunActor(req.user!) });
+  if (result.kind === "already-running") {
+    req.auditMetadata = { shouldLog: false };
+    return res.redirect(`/migration-users${lngParam}`);
+  }
+
+  req.auditMetadata = {
+    shouldLog: true,
+    action: AuditLogAction.MIGRATE_USERS_DRY_RUN,
+    entityInfo: describeRunStartForAudit(result.runId, RUN_MODE.DRY_RUN, validation.options)
+  };
+  res.redirect(`/migration-users-run/${result.runId}${lngParam}`);
+};
+
+export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
+export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
+
+async function renderPage(res: Response, state: PageState) {
+  const { t, m, lngParam } = getLocale(res);
+  const [summary, runs] = await Promise.all([getUserMigrationSummary(), findRecentUserRuns()]);
+  const activeRun = summary.activeRun;
+
+  res.render(TEMPLATE, {
+    ...t,
+    en,
+    cy,
+    lngParam,
+    isConfigured: isUserSourceConfigured(),
+    notConfiguredText: m.notConfigured,
+    activeRun: activeRun
+      ? {
+          text: m.alreadyRunning(
+            m.areas[activeRun.area as keyof MigrationLocale["areas"]] ?? activeRun.area,
+            activeRun.startedByEmail,
+            m.formatDateTime(activeRun.startedAt)
+          ),
+          href: activeRun.area === "USERS" && activeRun.mode !== RUN_MODE.CHECK ? `/migration-users-run/${activeRun.runId}${lngParam}` : undefined
+        }
+      : undefined,
+    summaryRows: toSummaryRows(summary, t, m),
+    latestRunBanner: toLatestRunBanner(summary, t, m, lngParam),
+    scopeLabels: m.scopes,
+    history: runs.map((run) => toHistoryRow(toUserRunView(run, m), t, lngParam)),
+    errors: state.errors,
+    fieldErrors: state.fieldErrors ?? {},
+    data: state.data ?? {}
+  });
+}
+
+function getLocale(res: Response) {
+  const isWelsh = res.locals.locale === "cy";
+  return { t: isWelsh ? cy : en, m: isWelsh ? migrationCy : migrationEn, lngParam: isWelsh ? "?lng=cy" : "" };
+}
+
+function toSummaryRows(summary: UserMigrationSummary, t: Content, m: MigrationLocale) {
+  const asAt = (count: number, at: Date) => t.summary.asAt(count, m.formatDateTime(at));
+  const { ogCath, newData, lastMigration } = summary;
+
+  return [
+    { key: t.summary.ogUsers, value: ogCath ? asAt(ogCath.users, ogCath.asAt) : t.summary.notCountedYet },
+    { key: t.summary.ogSubscriptions, value: ogCath ? asAt(ogCath.subscriptions, ogCath.asAt) : t.summary.notCountedYet },
+    { key: t.summary.aiUsers, value: String(summary.aiCath.users) },
+    { key: t.summary.aiSubscriptions, value: String(summary.aiCath.subscriptions) },
+    {
+      key: t.summary.newData,
+      value: newData
+        ? t.summary.newDataValue(newData.users, newData.subscriptions, m.formatDateTime(newData.asAt), newData.checkedByEmail)
+        : t.summary.notCheckedYet
+    },
+    {
+      key: t.summary.lastMigration,
+      value: lastMigration
+        ? t.summary.lastMigrationValue(
+            m.formatDateTime(lastMigration.startedAt),
+            lastMigration.startedByEmail,
+            m.statuses[lastMigration.status as keyof MigrationLocale["statuses"]] ?? lastMigration.status
+          )
+        : t.summary.noMigrationsYet
+    }
+  ].map(({ key, value }) => ({ key: { text: key }, value: { text: value } }));
+}
+
+// Decision 3: the page alerts on the latest run when it failed or completed with errors
+function toLatestRunBanner(summary: UserMigrationSummary, t: Content, m: MigrationLocale, lngParam: string) {
+  const run = summary.latestRun;
+  if (!run || !ATTENTION_STATUSES.includes(run.status)) return undefined;
+  const view = toUserRunView(run, m);
+  return {
+    title: t.latestRunProblem,
+    text: [t.latestRunFailed(view.startedAt, view.statusTag.text), view.reasonText].filter(Boolean).join(" "),
+    href: `/migration-users-run/${run.runId}${lngParam}`
+  };
+}
+
+function toHistoryRow(view: UserRunView, t: Content, lngParam: string) {
+  const tally = view.isDryRun ? t.dryRunTally : t.tally;
+  const [users, subscriptions] = view.tallies;
+  return {
+    ...view,
+    usersText: tally(users.migrated, users.skipped, users.failed),
+    subscriptionsText: tally(subscriptions.migrated, subscriptions.skipped, subscriptions.failed),
+    href: `/migration-users-run/${view.runId}${lngParam}`,
+    linkLabel: t.historyLabels.viewRunLabel(view.startedAt)
+  };
+}
+
+type Content = typeof en | typeof cy;
+
+interface PageState {
+  errors?: { text: string; href: string }[];
+  fieldErrors?: Record<string, { text: string; highlight: string[] }>;
+  data?: Record<string, unknown>;
+}

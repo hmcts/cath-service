@@ -1,0 +1,61 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block backLink %}
+  <a href="/migration-users{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    {% if selectionRows %}
+      <h2 class="govuk-heading-m">{{ selectionHeading }}</h2>
+      {{ govukSummaryList({ rows: selectionRows, attributes: { id: "selection" } }) }}
+
+      {% if ogUser %}
+        <h2 class="govuk-heading-m">{{ userHeading }}</h2>
+        {{ govukSummaryList({ rows: ogUser.rows, attributes: { id: "og-user" } }) }}
+
+        <h2 class="govuk-heading-m">{{ subscriptionsHeading }}</h2>
+        {% if ogUser.subscriptionRows.length %}
+          {{ govukTable({
+            caption: subscriptionsCaption,
+            captionClasses: "govuk-visually-hidden",
+            attributes: { id: "og-subscriptions" },
+            head: [{ text: subscription.channel }, { text: subscription.searchType }, { text: subscription.searchValue }, { text: subscription.description }],
+            rows: ogUser.subscriptionRows
+          }) }}
+        {% else %}
+          <p class="govuk-body" id="no-subscriptions">{{ noSubscriptions }}</p>
+        {% endif %}
+      {% endif %}
+
+      {{ govukWarningText({ text: warning, iconFallbackText: warningIconText }) }}
+
+      <form method="post" action="/migration-users-confirm{{ lngParam }}" novalidate>
+        <div class="govuk-button-group">
+          {{ govukButton({ text: confirmButton, name: "action", value: "confirm", classes: "govuk-button--warning", preventDoubleClick: true }) }}
+          {{ govukButton({ text: cancelButton, name: "action", value: "cancel", classes: "govuk-button--secondary" }) }}
+        </div>
+      </form>
+    {% else %}
+      <p class="govuk-body"><a class="govuk-link" href="/migration-users{{ lngParam }}">{{ back }}</a></p>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

@@ -52,18 +52,19 @@ async function startServer() {
 
 const server = await startServer();
 
-process.on("SIGTERM", () => {
-  console.log("SIGTERM signal received: closing HTTP server");
-  server.close(() => {
-    console.log("HTTP server closed");
-    process.exit(0);
-  });
-});
+// Imported after createApp, which loads DATABASE_URL from Key Vault before @hmcts/postgres-prisma is initialised
+const { stopActiveMigrationRuns } = await import("@hmcts/migration");
 
-process.on("SIGINT", () => {
-  console.log("SIGINT signal received: closing HTTP server");
+process.on("SIGTERM", () => shutDown("SIGTERM"));
+process.on("SIGINT", () => shutDown("SIGINT"));
+
+// A running OG CaTH migration finishes its current user, marks its run interrupted and releases its lock
+// within the termination grace period, so the next pod can start a new run straight away
+async function shutDown(signal: string) {
+  console.log(`${signal} signal received: closing HTTP server`);
+  await stopActiveMigrationRuns().catch((error: unknown) => console.error("Failed to stop migration runs:", error));
   server.close(() => {
     console.log("HTTP server closed");
     process.exit(0);
   });
-});
+}

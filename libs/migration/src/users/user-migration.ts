@@ -1,0 +1,256 @@
+import { isThresholdExceeded } from "../run/failure-threshold.js";
+import { logRunFinished } from "../run/run-audit.js";
+import {
+  type AcquireResult,
+  acquireRun,
+  deriveFinalStatus,
+  HEARTBEAT_INTERVAL_MS,
+  RUN_MODE,
+  type RunMode,
+  STOP_REASON,
+  type StopReason,
+  trackRun
+} from "../run/run-lifecycle.js";
+import {
+  findRunById,
+  finishRun,
+  incrementTallies,
+  type MigrationRunRecord,
+  type NewFailure,
+  type RunActor,
+  recordFailures,
+  recordHeartbeat,
+  setSourceTotals
+} from "../run/run-queries.js";
+import { addTallies, type BatchResult, emptyTallies, USER_RECORD_TYPES, type UserTallies } from "./batch-tally.js";
+import { FAILURE_REASON, planUser, RECORD_TYPE, subscriptionKey, type UserPlan } from "./mapping.js";
+import { checkBatch } from "./new-data-check.js";
+import { parseUserMigrationOptions, toSourceFilter, type UserMigrationOptions } from "./options-validation.js";
+import { loadReferenceData, type ReferenceData } from "./reference-data.js";
+import { SourceUnavailableError, type SourceUser } from "./source.js";
+import { createUserSource } from "./source-factory.js";
+import { countSource, findSourceUser } from "./source-selection.js";
+import { type ExistingUsers, findExistingUsers, findSubscriptionKeys, writeMigratedUser } from "./target-queries.js";
+
+export const USER_MIGRATION_AREA = "USERS";
+
+const BATCH_SIZE = 100;
+
+// Starts the run in this pod without awaiting it, so the request redirects straight away (PRG)
+export async function startUserMigration(request: { mode: RunMode; options: UserMigrationOptions; actor: RunActor }): Promise<AcquireResult> {
+  const result = await acquireRun({
+    area: USER_MIGRATION_AREA,
+    mode: request.mode,
+    options: request.options,
+    recordTypes: USER_RECORD_TYPES,
+    actor: request.actor
+  });
+  if (result.kind === "acquired") {
+    runUserMigration(result.runId).catch((error) => console.error(`Migrate users run crashed: runId=${result.runId} error=${errorName(error)}`));
+  }
+  return result;
+}
+
+// Independent of Express, so a cron job could run QUEUED runs through the same function if web pods prove too short-lived
+export async function runUserMigration(runId: string): Promise<void> {
+  const handle = trackRun(runId);
+  // Once another pod has recovered this run as stale, its lock is gone and a second run may start, so stop writing
+  let hasLostLock = false;
+  const beat = async () => {
+    if (!(await recordHeartbeat(runId))) hasLostLock = true;
+  };
+  const shouldStop = () => hasLostLock || handle.isStopRequested();
+  const heartbeat = setInterval(() => beat().catch(() => undefined), HEARTBEAT_INTERVAL_MS);
+  heartbeat.unref();
+
+  let run: MigrationRunRecord | null = null;
+  let totals = emptyTallies();
+  let hasFailures = false;
+  let stopReason: StopReason | undefined;
+
+  try {
+    run = await findRunById(runId);
+    const options = run ? parseUserMigrationOptions(run.options) : undefined;
+    if (!run || !options) throw new Error("Run or its options could not be read");
+
+    const source = createUserSource();
+    if (!source) throw new SourceUnavailableError("not-configured");
+
+    const users = selectUsers(await source.fetchUsers(toSourceFilter(options)), options);
+    // The fetch can outlast the stale-run window, so check the lock before writing anything
+    await beat();
+    if (shouldStop()) {
+      stopReason = STOP_REASON.INTERRUPTED;
+      return;
+    }
+    const counts = countSource(users);
+    await setSourceTotals(runId, { [RECORD_TYPE.USER]: counts.users, [RECORD_TYPE.SUBSCRIPTION]: counts.subscriptions });
+
+    const isDryRun = run.mode !== RUN_MODE.MIGRATE;
+    const reference = run.mode === RUN_MODE.CHECK ? undefined : await loadReferenceData();
+    let processedUsers = 0;
+
+    for (let start = 0; start < users.length; start += BATCH_SIZE) {
+      const batch = users.slice(start, start + BATCH_SIZE);
+      const result = reference ? await migrateBatch(batch, reference, isDryRun, shouldStop) : await checkBatch(batch);
+
+      await incrementTallies(runId, result.tallies);
+      await recordFailures(runId, result.failures);
+      totals = addTallies(totals, result.tallies);
+      hasFailures = hasFailures || result.failures.length > 0;
+      processedUsers += result.processed;
+
+      if (result.processed < batch.length) {
+        stopReason = STOP_REASON.INTERRUPTED;
+        break;
+      }
+      if (isThresholdExceeded({ processedUsers, failedUsers: totals.USER.failed, isDryRun })) {
+        stopReason = STOP_REASON.THRESHOLD_EXCEEDED;
+        break;
+      }
+      await beat();
+      const hasMoreUsers = start + BATCH_SIZE < users.length;
+      if (hasMoreUsers && shouldStop()) {
+        stopReason = STOP_REASON.INTERRUPTED;
+        break;
+      }
+      // Yield between batches so page requests on this pod are not starved
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  } catch (error) {
+    stopReason = toStopReason(error);
+    console.error(`Migrate users run stopped: runId=${runId} reason=${stopReason} error=${errorName(error)}`);
+  } finally {
+    clearInterval(heartbeat);
+    if (hasLostLock) console.error(`Migrate users run lost its lock and stopped: runId=${runId}`);
+    await finish(runId, run, totals, deriveFinalStatus({ hasFailures, stopReason }));
+    handle.release();
+  }
+}
+
+function selectUsers(users: SourceUser[], options: UserMigrationOptions): SourceUser[] {
+  if (options.scope !== "INDIVIDUAL") return users;
+  const match = findSourceUser(users, options.query);
+  return match.kind === "found" ? [match.user] : [];
+}
+
+async function migrateBatch(batch: SourceUser[], reference: ReferenceData, isDryRun: boolean, shouldStop: () => boolean): Promise<BatchResult> {
+  const plans = batch.map((user) => planUser(user, reference));
+  const mapped = plans.flatMap((plan) => (plan.kind === "map" ? [plan] : []));
+  const existing = await findExistingUsers(
+    mapped.map((plan) => plan.user.userProvenanceId),
+    mapped.map((plan) => plan.user.userId)
+  );
+  const subscriptionKeys = await findSubscriptionKeys([...existing.userIdByProvenanceId.values()]);
+
+  let tallies = emptyTallies();
+  const failures: NewFailure[] = [];
+  let processed = 0;
+
+  for (const plan of plans) {
+    if (shouldStop()) break;
+    const outcome = await applyPlan(plan, { existing, subscriptionKeys, isDryRun });
+    tallies = addTallies(tallies, outcome.tallies);
+    failures.push(...outcome.failures);
+    processed++;
+  }
+
+  return { tallies, failures, processed };
+}
+
+async function applyPlan(plan: UserPlan, context: PlanContext): Promise<{ tallies: UserTallies; failures: NewFailure[] }> {
+  if (plan.kind === "skip") {
+    return { tallies: userTallies("skipped", { skipped: plan.subscriptionCount }), failures: [] };
+  }
+  if (plan.kind === "fail") {
+    return { tallies: userTallies("failed", { skipped: plan.subscriptionCount }), failures: [plan.failure] };
+  }
+
+  const subscriptionCount = plan.subscriptions.length + plan.subscriptionsSkipped + plan.subscriptionFailures;
+  const userFailure = (reason: string) => ({
+    tallies: userTallies("failed", { skipped: subscriptionCount }),
+    failures: [{ recordType: RECORD_TYPE.USER, sourceId: plan.sourceId, reason }]
+  });
+
+  const existingUserId = context.existing.userIdByProvenanceId.get(plan.user.userProvenanceId);
+  if (!existingUserId && context.existing.takenUserIds.has(plan.user.userId)) {
+    return userFailure(FAILURE_REASON.USER_ID_CONFLICT);
+  }
+
+  const knownKeys = existingUserId ? (context.subscriptionKeys.get(existingUserId) ?? new Set<string>()) : new Set<string>();
+  const newSubscriptions = plan.subscriptions.filter((subscription) => !knownKeys.has(subscriptionKey(subscription)));
+  const alreadyMigrated = plan.subscriptions.length - newSubscriptions.length;
+  const counted = (isUserCreated: boolean, created: number) => ({
+    tallies: userTallies(isUserCreated ? "migrated" : "skipped", {
+      migrated: created,
+      skipped: plan.subscriptionsSkipped + alreadyMigrated + (newSubscriptions.length - created),
+      failed: plan.subscriptionFailures
+    }),
+    failures: plan.failures
+  });
+
+  // A dry run maps and plans every record exactly as a migration would, then writes nothing
+  if (context.isDryRun) {
+    return counted(!existingUserId, newSubscriptions.length);
+  }
+
+  try {
+    const result = await writeMigratedUser({
+      user: plan.user,
+      existingUserId,
+      subscriptions: newSubscriptions,
+      listTypeIds: plan.listTypeIds,
+      listLanguage: plan.listLanguage
+    });
+    if (result.kind === "user-id-conflict") return userFailure(FAILURE_REASON.USER_ID_CONFLICT);
+    return counted(result.isUserCreated, result.subscriptionsCreated);
+  } catch (error) {
+    console.error(`Migrate users could not write a user: sourceId=${plan.sourceId} error=${errorName(error)}`);
+    return userFailure(FAILURE_REASON.WRITE_FAILED);
+  }
+}
+
+function userTallies(userOutcome: "migrated" | "skipped" | "failed", subscriptions: Partial<UserTallies["SUBSCRIPTION"]>): UserTallies {
+  const tallies = emptyTallies();
+  return {
+    USER: { ...tallies.USER, [userOutcome]: 1 },
+    SUBSCRIPTION: { ...tallies.SUBSCRIPTION, ...subscriptions }
+  };
+}
+
+async function finish(runId: string, run: MigrationRunRecord | null, totals: UserTallies, outcome: { status: string; failureReason?: string }): Promise<void> {
+  try {
+    const isFinishedHere = await finishRun(runId, outcome);
+    if (isFinishedHere && run) {
+      await logRunFinished(run, outcome, totals);
+    }
+    const summary = `runId=${runId} mode=${run?.mode} status=${outcome.status} reason=${outcome.failureReason ?? "none"} users=${JSON.stringify(totals.USER)} subscriptions=${JSON.stringify(totals.SUBSCRIPTION)}`;
+    // Collected by Application Insights; holds no PII (Decision 3)
+    if (outcome.status === "COMPLETED") console.info(`Migrate users run finished: ${summary}`);
+    else console.error(`Migrate users run finished: ${summary}`);
+  } catch (error) {
+    console.error(`Migrate users run could not be finished: runId=${runId} error=${errorName(error)}`);
+  }
+}
+
+function toStopReason(error: unknown): StopReason {
+  if (error instanceof SourceUnavailableError) {
+    return error.reason === "not-authorised"
+      ? STOP_REASON.SOURCE_UNAUTHORISED
+      : error.reason === "unexpected-response"
+        ? STOP_REASON.UNEXPECTED_ERROR
+        : STOP_REASON.SOURCE_UNAVAILABLE;
+  }
+  return STOP_REASON.UNEXPECTED_ERROR;
+}
+
+// Error messages can carry record values, so only the error's type is logged
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : typeof error;
+}
+
+interface PlanContext {
+  existing: ExistingUsers;
+  subscriptionKeys: Map<string, Set<string>>;
+  isDryRun: boolean;
+}

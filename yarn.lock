@@ -2131,6 +2131,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@hmcts/migration@workspace:*, @hmcts/migration@workspace:libs/migration":
+  version: 0.0.0-use.local
+  resolution: "@hmcts/migration@workspace:libs/migration"
+  dependencies:
+    "@hmcts/pip-api-client": "workspace:*"
+    "@hmcts/postgres-prisma": "workspace:*"
+    "@hmcts/system-admin-pages": "workspace:*"
+    "@hmcts/web-core": "workspace:*"
+    "@types/express-session": "npm:1.19.0"
+    "@types/papaparse": "npm:5.5.2"
+    papaparse: "npm:5.5.4"
+  languageName: unknown
+  linkType: soft
+
 "@hmcts/notification@workspace:*, @hmcts/notification@workspace:libs/notification":
   version: 0.0.0-use.local
   resolution: "@hmcts/notification@workspace:libs/notification"
@@ -2814,6 +2828,7 @@ __metadata:
     "@hmcts/magistrates-public-adult-court-list": "workspace:*"
     "@hmcts/magistrates-public-list": "workspace:*"
     "@hmcts/magistrates-standard-list": "workspace:*"
+    "@hmcts/migration": "workspace:*"
     "@hmcts/pht-weekly-hearing-list": "workspace:*"
     "@hmcts/pip-api-client": "workspace:*"
     "@hmcts/public-pages": "workspace:*"

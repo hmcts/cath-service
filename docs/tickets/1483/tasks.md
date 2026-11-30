@@ -1,0 +1,67 @@
+# #1483: Implementation Tasks
+
+The source contract is `GET /migration-support/account` (plan.md section 1), and the decisions are in plan.md section 7. Build and test everything against the fixture source first, then prove it in AAT in Phase 6. `[S#]` refers to the test scenarios in `plan.md` section 5.
+
+## Implementation Tasks
+
+### Phase 0: Decisions
+- [x] Clarifications resolved 2026-11-30 (plan.md section 7)
+- [ ] Confirm that `GET /migration-support/account` is deployed to pip-account-management in AAT
+  - Not done: needs access to AAT (pip-account-management.staging.platform.hmcts.net) over the VPN with a token; only the local OpenAPI spec on port 6969 was checked, and it matches plan.md section 1
+
+### Phase 1: Schema and lib skeleton
+- [x] Add `libs/postgres-prisma/prisma/schema/migration.prisma` (`migration_run` with the global `active_lock`, `migration_run_tally`, `migration_failure` with no email column), then run `yarn db:migrate:dev` (migration `add_migration_run`) and `yarn db:generate`
+- [x] Create `libs/migration` (`package.json` with `"test": "vitest run"`, `tsconfig.json`, `src/index.ts`). Add the path to the root `tsconfig.json` and the dependency to `apps/web/package.json`
+- [x] Add the shared locales `libs/migration/src/locales/{en,cy}.ts`: status, Dry run, mode and scope labels, failure and stop reasons, CSV headings, already-running and unreachable messages. Add a key-parity test [S14]
+
+### Phase 2: Generic run framework (reusable by #1484/#1485)
+- [x] `run/run-queries.ts`: create a run with `active_area`, heartbeat, tally increment, finish, find recent and by ID, list failures with paging, plus unit tests [S3, S10]
+- [x] `run/run-lifecycle.ts`: `acquireRun` (global `active_lock`; P2002 means a migration of any area is already running), `recoverStaleRuns` (conditional `updateMany`), `deriveFinalStatus`, a stop registry, `stopActiveMigrationRuns()`, plus unit tests [S10, S11]
+- [x] `run/failure-threshold.ts` with boundary unit tests (99/100 users, 10%, 500 total, dry run exempt) [S12]
+- [x] `run/failure-csv.ts` (papaparse, `escapeFormulae`, en/cy headings and reasons; columns are OG user ID, record type, search type and value, and reason, with no email or name) with unit tests [S8]
+- [x] `run/run-audit.ts`: start `entityInfo` text and completion `logAction` from the run's actor fields. Add `AuditLogAction` values (`MIGRATE_USERS`, `MIGRATE_USERS_DRY_RUN`, `CHECK_USERS_MIGRATION`, `MIGRATE_USERS_RUN_FINISHED`) in `libs/system-admin-pages/src/audit-log/logger.ts`. Add unit tests [S8, S11]
+- [x] Wire `stopActiveMigrationRuns()` into the SIGTERM/SIGINT handlers in `apps/web/src/server.ts`, and update `server.test.ts` [S11]
+
+### Phase 3: Users pipeline (against the fixture source)
+- [x] `users/source.ts` (`UserSource.fetchUsers(filter)`, `UserWithSubscriptions` contract types, `SourceUnavailableError`) and `users/fixture-source.ts`: deterministic E2E-prefixed users in the contract's shape. Include a missing-location subscription, a `LIST_TYPE` subscription, an `API_COURTEL` subscription, a third-party user, a super admin, an SSO admin, two users with the same email, and a spread of `lastSignedInDate`s including a null. The fixture applies the date filter the same way OG CaTH does [S2, S13]
+- [x] `users/source-selection.ts`: `countSource` and `findSourceUser` (case-insensitive email, user ID, none, several), with unit tests [S5, S6]
+- [x] `users/source-factory.ts` with the `MIGRATION_USER_SOURCE` and production guard, plus unit tests (http, fixture, refused in production, not configured, and http with any of the URL, scope, client ID, secret or tenant missing) [S9]
+- [x] `users/options-validation.ts`: scope, last-signed-in date range (`lastSignedInFrom`/`lastSignedInTo`, `parseDate` from web-core: required, partial, unreal, future, From after To, output `yyyy-mm-dd`) and individual query (email via `validateEmail`, or UUID). Add unit tests [S4, S5]
+- [x] `users/reference-data.ts`: location ID set and list type name-to-ID map (non-deleted), with unit tests [S13]
+- [x] `users/mapping.ts`: the plan.md section 2 tables (super admin fails, third party skipped, SSO admin migrated, `LIST_TYPE` fails, `API_COURTEL` skipped, hidden list types included, `created_date` left to the default), `mapUser` and `mapSubscription`, with table-driven unit tests [S13]
+- [x] `users/target-queries.ts`: find by provenance IDs and IDs, `writeMigratedUser` interactive transaction (user, then `createMany` with `skipDuplicates`, then list type union upsert), and P2002 race retry. Add unit tests [S7, S13]
+- [x] `users/user-migration.ts`: `runUserMigration(runId)` with one `fetchUsers` call, batches of 100, batch tallies, heartbeat, threshold, stop signal, `SourceUnavailableError` leading to `FAILED`, and `DRY_RUN` skipping writes. Add unit tests for each outcome [S2, S3, S7, S9, S11, S12]
+- [x] `users/new-data-check.ts` (`CHECK` mode) with unit tests [S6]
+- [x] `users/summary.ts`: live AI CaTH counts, OG counts from the latest run or check, last migrate run and who ran it, with unit tests [S6]
+- [x] `users/session.ts`: express-session augmentation for `migrationUsers.pendingOptions`
+
+### Phase 4: Pages (apps/web)
+- [x] `/migration`: add the "Users (including subscriptions)" tile to en/cy. Update `index.test.ts` and `index.njk.test.ts` (2 tiles, `lngParam`, key parity) [S1, S14]
+- [x] `/migration-users` controller (GET: recover stale runs, then summary, form and history; POST: `dryRun`/`start`, validation, PRG, already-running banner, not-configured state), en/cy and `index.test.ts` [S1, S2, S3, S4, S9, S10]
+- [x] `/migration-users` template: summary panel, radios with conditional date inputs and search, Dry run first then Start migration, history table with tags for all statuses plus Dry run, latest-run notification banner, and the date range labelled "Users who last signed in between dates" with its hint. Add `index.njk.test.ts` covering errors, conditional reveals, tags, disabled-while-active, not configured and Welsh [S3, S4, S6, S10, S11, S12, S14]
+- [x] `/migration-users-check` POST controller and `index.test.ts` [S6]
+- [x] `/migration-users-confirm` controller and template: session guard, `fetchUsers` plus `countSource`, individual preview through `findSourceUser` (summary list and subscriptions table), not found, ambiguous email, unreachable, Confirm/Cancel. Add en/cy, `index.test.ts` and `index.njk.test.ts` [S3, S5, S9, S14]
+- [x] `/migration-users-run/[runId]`: run detail, tallies, paginated failures, CSV link, Refresh link, 404 on a bad ID. Add en/cy, `index.test.ts` and `index.njk.test.ts` [S2, S8, S11, S12, S14]
+- [x] `/migration-users-run/[runId]/failures` CSV download and `failures.test.ts` [S8]
+- [x] Set `req.auditMetadata` on every start POST (dry run, migrate, check). Assert it in the controller tests [S8]
+
+### Phase 5: E2E
+- [x] Add a test-support route `libs/test-support/src/routes/test-support/migration-runs.ts` (delete fixture-created users, subscriptions and runs) and hook it into `afterAll` and `global-teardown.ts`
+- [x] Set `MIGRATION_USER_SOURCE=fixture` for local E2E and in `helm/cath-service/values.preview.template.yaml`
+- [x] `e2e-tests/tests/system-admin/migration-users.spec.ts`, serial, journey A: validation errors, Welsh, axe, dry run counts and failure, CSV, check for new data, migrate all, re-run with no duplicates, audit log viewer [S2, S3, S4, S6, S7, S8, S13, S14]
+- [x] Same spec, journey B: individual user not found, preview, migrate, axe and Welsh on the confirm page, internal admin redirected [S1, S5, S14]
+
+### Phase 6: Real source
+- [x] `libs/pip-api-client/src/token-cache.ts` (refresh 60 s before expiry) with unit tests [S9]
+- [x] Add `PIP_ACCOUNT_MANAGEMENT_URL` (templated with the aat→staging, perftest→test mapping) and `MIGRATION_USER_SOURCE=http` to the `environment` in `apps/web/helm/values.yaml` and `values.dev.yaml`. In `apps/web/.env.example`, add `PIP_ACCOUNT_MANAGEMENT_URL=http://localhost:6969` and `MIGRATION_USER_SOURCE`, with a note that local runs use the `cath-aat` Key Vault credentials and scope (plan.md Configuration)
+- [x] `libs/pip-api-client/src/account-management.ts`: `getMigrationUsers({ lastSignedInDateFrom, lastSignedInDateTo })` calling `GET {PIP_ACCOUNT_MANAGEMENT_URL}/migration-support/account`, with the token scope read from `PIP_ACCOUNT_MANAGEMENT_SCOPE` directly (not through the host allowlist), with 429/5xx backoff, a longer timeout, and logging of status and counts only. Add mocked-fetch unit tests (200, 400, 401/403, 5xx, timeout) [S9]
+- [x] `libs/migration/src/users/http-source.ts` adapter, with unit tests [S9, S13]
+- [ ] Set `MIGRATION_USER_SOURCE=http` for AAT in Flux. In AAT, run a dry run of all users against real OG CaTH data, review the failure CSV against the mapping tables, and adjust the mappings
+  - Not done: Flux is a different repo, and the AAT dry run needs a deployed AAT build and real OG CaTH data. The in-repo default `MIGRATION_USER_SOURCE: 'http'` is already in apps/web/helm/values.yaml
+- [ ] In AAT, measure the response time and size of an all-users fetch. If the confirm page is too slow, raise paging and filters with PIP, and fall back to counts from the latest dry run (plan.md Risks)
+  - Not done: needs the endpoint deployed to AAT and a run against real OG CaTH data. `getMigrationUsers` logs status and user/subscription counts per fetch, to help with this
+- [ ] PROD: confirm the pip-account-management PROD host matches the templated `PIP_ACCOUNT_MANAGEMENT_URL`. Keep PIP frontend's credentials (Decision 5). Enable once any #1482 PROD approval (T19) has landed
+  - Not done: needs PIP's PROD ingress details and the #1482 T19 approval; the templated value gives https://pip-account-management.prod.platform.hmcts.net
+
+### Phase 7: Finish
+- [x] Run `yarn lint:fix`, `yarn test` and the E2E specs. Check that coverage on `libs/migration` business logic is above 80%

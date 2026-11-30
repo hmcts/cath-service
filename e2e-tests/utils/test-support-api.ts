@@ -635,3 +635,11 @@ export async function findTestThirdPartyUserByName(name: string): Promise<ThirdP
   const users = await getTestThirdPartyUsers();
   return (users.find((u) => u.name === name) as ThirdPartyUserRecord) || null;
 }
+
+// Migration (#1483): the users a fixture migration created, and the runs the given admin started since startedAfter
+export async function deleteMigrationTestData(startedByEmail: string, startedAfter: Date): Promise<{ deletedUsers: number; deletedRuns: number }> {
+  return callTestSupportApi<{ deletedUsers: number; deletedRuns: number }>("DELETE", "/test-support/migration-runs", {
+    startedByEmail,
+    startedAfter: startedAfter.toISOString()
+  });
+}

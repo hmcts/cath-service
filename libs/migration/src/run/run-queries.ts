@@ -1,0 +1,198 @@
+import { type Prisma, prisma } from "@hmcts/postgres-prisma";
+
+export const MIGRATION_LOCK = "MIGRATION";
+
+const FAILURE_SELECT = { recordType: true, sourceId: true, parentSourceId: true, reason: true, detail: true } satisfies Prisma.MigrationFailureSelect;
+
+const RUN_SELECT = {
+  runId: true,
+  area: true,
+  mode: true,
+  options: true,
+  status: true,
+  failureReason: true,
+  activeLock: true,
+  heartbeatAt: true,
+  startedByUserId: true,
+  startedByEmail: true,
+  startedByRole: true,
+  startedByProvenance: true,
+  startedAt: true,
+  finishedAt: true,
+  tallies: { select: { recordType: true, sourceTotal: true, migrated: true, skipped: true, failed: true } }
+} satisfies Prisma.MigrationRunSelect;
+
+export async function createRun(run: NewRun): Promise<string> {
+  const created = await prisma.migrationRun.create({
+    data: {
+      area: run.area,
+      mode: run.mode,
+      options: run.options as Prisma.InputJsonValue,
+      status: "IN_PROGRESS",
+      activeLock: MIGRATION_LOCK,
+      ownerPod: process.env.HOSTNAME ?? null,
+      heartbeatAt: new Date(),
+      startedByUserId: run.actor.userId,
+      startedByEmail: run.actor.email,
+      startedByRole: run.actor.role,
+      startedByProvenance: run.actor.provenance,
+      tallies: { create: run.recordTypes.map((recordType) => ({ recordType })) }
+    },
+    select: { runId: true }
+  });
+  return created.runId;
+}
+
+// false means the run no longer holds the lock: stale-run recovery has already ended it
+export async function recordHeartbeat(runId: string): Promise<boolean> {
+  const result = await prisma.migrationRun.updateMany({ where: { runId, activeLock: { not: null } }, data: { heartbeatAt: new Date() } });
+  return result.count === 1;
+}
+
+export async function setSourceTotals(runId: string, totals: Record<string, number>): Promise<void> {
+  await prisma.$transaction(
+    Object.entries(totals).map(([recordType, sourceTotal]) =>
+      prisma.migrationRunTally.update({ where: { runId_recordType: { runId, recordType } }, data: { sourceTotal } })
+    )
+  );
+}
+
+export async function incrementTallies(runId: string, tallies: Record<string, TallyCounts>): Promise<void> {
+  await prisma.$transaction(
+    Object.entries(tallies).map(([recordType, counts]) =>
+      prisma.migrationRunTally.update({
+        where: { runId_recordType: { runId, recordType } },
+        data: { migrated: { increment: counts.migrated }, skipped: { increment: counts.skipped }, failed: { increment: counts.failed } }
+      })
+    )
+  );
+}
+
+export async function recordFailures(runId: string, failures: NewFailure[]): Promise<void> {
+  if (failures.length === 0) return;
+  await prisma.migrationFailure.createMany({ data: failures.map((failure) => ({ ...failure, runId })) });
+}
+
+// Conditional on the lock, so a run already marked interrupted by recoverStaleRuns is not overwritten
+export async function finishRun(runId: string, outcome: RunOutcome): Promise<boolean> {
+  const result = await prisma.migrationRun.updateMany({
+    where: { runId, activeLock: { not: null } },
+    data: { status: outcome.status, failureReason: outcome.failureReason ?? null, activeLock: null, finishedAt: new Date() }
+  });
+  return result.count === 1;
+}
+
+export async function findStaleRuns(heartbeatBefore: Date): Promise<StaleRun[]> {
+  return prisma.migrationRun.findMany({
+    where: { activeLock: { not: null }, heartbeatAt: { lt: heartbeatBefore } },
+    select: { runId: true }
+  });
+}
+
+// Only the pod whose update changes the row (count 1) treats the run as recovered
+export async function markRunInterrupted(runId: string, heartbeatBefore: Date): Promise<boolean> {
+  const result = await prisma.migrationRun.updateMany({
+    where: { runId, activeLock: { not: null }, heartbeatAt: { lt: heartbeatBefore } },
+    data: { status: "FAILED", failureReason: "INTERRUPTED", activeLock: null, finishedAt: new Date() }
+  });
+  return result.count === 1;
+}
+
+export async function findActiveRun(): Promise<ActiveRun | null> {
+  return prisma.migrationRun.findFirst({
+    where: { activeLock: { not: null } },
+    select: { runId: true, area: true, mode: true, startedByEmail: true, startedAt: true }
+  });
+}
+
+export async function findRunById(runId: string): Promise<MigrationRunRecord | null> {
+  return prisma.migrationRun.findUnique({ where: { runId }, select: RUN_SELECT });
+}
+
+export async function findRecentRuns(area: string, { modes, take }: { modes: string[]; take: number }): Promise<MigrationRunRecord[]> {
+  return prisma.migrationRun.findMany({ where: { area, mode: { in: modes } }, orderBy: { startedAt: "desc" }, take, select: RUN_SELECT });
+}
+
+export async function findLatestRun(
+  area: string,
+  filter: { modes: string[]; status?: string[]; scope?: string; hasSourceTotals?: boolean }
+): Promise<MigrationRunRecord | null> {
+  return prisma.migrationRun.findFirst({
+    where: {
+      area,
+      mode: { in: filter.modes },
+      ...(filter.status ? { status: { in: filter.status } } : {}),
+      ...(filter.scope ? { options: { path: ["scope"], equals: filter.scope } } : {}),
+      ...(filter.hasSourceTotals ? { tallies: { some: { sourceTotal: { not: null } } } } : {})
+    },
+    orderBy: { startedAt: "desc" },
+    select: RUN_SELECT
+  });
+}
+
+export async function findFailuresPage(runId: string, page: number, pageSize: number): Promise<{ failures: FailureRecord[]; total: number }> {
+  const [failures, total] = await prisma.$transaction([
+    prisma.migrationFailure.findMany({
+      where: { runId },
+      orderBy: [{ createdAt: "asc" }, { failureId: "asc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      select: FAILURE_SELECT
+    }),
+    prisma.migrationFailure.count({ where: { runId } })
+  ]);
+  return { failures, total };
+}
+
+export async function findAllFailures(runId: string): Promise<FailureRecord[]> {
+  return prisma.migrationFailure.findMany({ where: { runId }, orderBy: [{ createdAt: "asc" }, { failureId: "asc" }], select: FAILURE_SELECT });
+}
+
+export interface RunActor {
+  userId: string;
+  email: string;
+  role: string;
+  provenance: string;
+}
+
+export interface NewRun {
+  area: string;
+  mode: string;
+  options: unknown;
+  recordTypes: string[];
+  actor: RunActor;
+}
+
+export interface TallyCounts {
+  migrated: number;
+  skipped: number;
+  failed: number;
+}
+
+export interface NewFailure {
+  recordType: string;
+  sourceId: string;
+  parentSourceId?: string;
+  reason: string;
+  detail?: string;
+}
+
+export interface RunOutcome {
+  status: string;
+  failureReason?: string;
+}
+
+export type MigrationRunRecord = Prisma.MigrationRunGetPayload<{ select: typeof RUN_SELECT }>;
+export type FailureRecord = Prisma.MigrationFailureGetPayload<{ select: typeof FAILURE_SELECT }>;
+
+interface StaleRun {
+  runId: string;
+}
+
+export interface ActiveRun {
+  runId: string;
+  area: string;
+  mode: string;
+  startedByEmail: string;
+  startedAt: Date;
+}
