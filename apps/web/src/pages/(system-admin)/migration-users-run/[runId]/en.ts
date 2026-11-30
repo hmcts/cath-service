@@ -30,10 +30,22 @@ export const en = {
     subscriptions: "Subscriptions"
   },
   failuresHeading: "Failed records",
-  failuresCaption: "Records that could not be migrated",
   noFailures: "No records failed.",
-  downloadCsv: "Download failed records (CSV)",
+  downloadAllCsv: "Download all failures as CSV",
   failuresCount: (count: number) => `${count} failed records`,
+  sectionSummary: (count: number) => (count === 1 ? "1 record" : `${count} records`),
+  sectionCaption: (reason: string) => `Failed records: ${reason}`,
+  downloadSectionCsv: "Download these failures as CSV",
+  downloadSectionCsvHidden: (reason: string) => `: ${reason}`,
+  sectionPaginationLabel: (reason: string) => `Pages of failed records: ${reason}`,
+  accordion: {
+    showAllSections: "Show all sections",
+    hideAllSections: "Hide all sections",
+    showSection: "Show",
+    hideSection: "Hide",
+    showSectionAriaLabel: "Show this section",
+    hideSectionAriaLabel: "Hide this section"
+  },
   paginationLabels: {
     previous: "Previous",
     next: "Next"

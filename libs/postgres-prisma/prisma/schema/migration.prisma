@@ -68,5 +68,7 @@ model MigrationFailure {
   run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
 
   @@index([runId, createdAt])
+  // The run page counts failures by reason and pages each reason in created order
+  @@index([runId, reason, createdAt])
   @@map("migration_failure")
 }

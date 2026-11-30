@@ -1,6 +1,8 @@
+import { en } from "../locales/en.js";
 import { buildFailureCsv, type FailureRow, type MigrationLocale, toFailureRow } from "../run/failure-csv.js";
+import { type FailureSection, findFailureSections } from "../run/failure-sections.js";
 import { RUN_MODE } from "../run/run-lifecycle.js";
-import { findAllFailures, findFailuresPage, findRecentRuns, findRunById, type MigrationRunRecord } from "../run/run-queries.js";
+import { findAllFailures, findRecentRuns, findRunById, type MigrationRunRecord } from "../run/run-queries.js";
 import { USER_RECORD_TYPES } from "./batch-tally.js";
 import { RECORD_TYPE, SKIP_REASON } from "./mapping.js";
 import { parseUserMigrationOptions } from "./options-validation.js";
@@ -9,6 +11,7 @@ import { USER_MIGRATION_AREA } from "./user-migration.js";
 const HISTORY_SIZE = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SKIP_REASON_ORDER: string[] = Object.values(SKIP_REASON);
+const FAILURE_REASON_ORDER: string[] = Object.keys(en.failureReasons);
 
 const STATUS_TAG_CLASSES: Record<string, string> = {
   COMPLETED: "govuk-tag--green",
@@ -22,19 +25,33 @@ export async function findRecentUserRuns(): Promise<MigrationRunRecord[]> {
   return findRecentRuns(USER_MIGRATION_AREA, { modes: [RUN_MODE.MIGRATE, RUN_MODE.DRY_RUN], take: HISTORY_SIZE });
 }
 
-export async function getUserMigrationRun(runId: string, page: number, pageSize: number): Promise<UserMigrationRunReport | undefined> {
-  if (!UUID.test(runId)) return undefined;
-  const run = await findRunById(runId);
-  if (!run || run.area !== USER_MIGRATION_AREA) return undefined;
-  const { failures, total } = await findFailuresPage(runId, page, pageSize);
-  return { run, failures, totalFailures: total };
+export async function getUserMigrationRun(
+  runId: string,
+  requested: { reason?: string; page: number },
+  pageSize: number,
+  t: MigrationLocale
+): Promise<UserMigrationRunReport | undefined> {
+  const run = await findUserRun(runId);
+  if (!run) return undefined;
+  const sections = await findFailureSections(runId, { reasonOrder: FAILURE_REASON_ORDER, ...requested, pageSize });
+
+  return {
+    run,
+    totalFailures: sections.reduce((sum, section) => sum + section.total, 0),
+    failureSections: sections.map(({ failures, ...section }) => ({
+      ...section,
+      label: t.failureReasons[section.reason as keyof MigrationLocale["failureReasons"]] ?? section.reason,
+      rows: failures.map((failure) => toFailureRow(failure, t))
+    }))
+  };
 }
 
-export async function buildUserMigrationFailureCsv(runId: string, t: MigrationLocale): Promise<string | undefined> {
-  if (!UUID.test(runId)) return undefined;
-  const run = await findRunById(runId);
-  if (!run || run.area !== USER_MIGRATION_AREA) return undefined;
-  return buildFailureCsv(await findAllFailures(runId), t);
+// With a reason, only that reason's failures; a reason with none in the run is treated as not found
+export async function buildUserMigrationFailureCsv(runId: string, t: MigrationLocale, reason?: string): Promise<string | undefined> {
+  if (!(await findUserRun(runId))) return undefined;
+  const failures = await findAllFailures(runId, reason);
+  if (reason && failures.length === 0) return undefined;
+  return buildFailureCsv(failures, t);
 }
 
 export function toUserRunView(run: MigrationRunRecord, t: MigrationLocale): UserRunView {
@@ -75,8 +92,10 @@ export function describeUserMigrationOptions(value: unknown, t: MigrationLocale)
   return t.scopes.ALL;
 }
 
-export function toFailureRows(report: UserMigrationRunReport, t: MigrationLocale): FailureRow[] {
-  return report.failures.map((failure) => toFailureRow(failure, t));
+async function findUserRun(runId: string): Promise<MigrationRunRecord | undefined> {
+  if (!UUID.test(runId)) return undefined;
+  const run = await findRunById(runId);
+  return run && run.area === USER_MIGRATION_AREA ? run : undefined;
 }
 
 // One row per reason with a skipped user or subscription, in a fixed order; a code with no label sorts last
@@ -95,8 +114,13 @@ function toSkipReasonRows(skips: MigrationRunRecord["skips"], t: MigrationLocale
 
 export interface UserMigrationRunReport {
   run: MigrationRunRecord;
-  failures: Awaited<ReturnType<typeof findAllFailures>>;
   totalFailures: number;
+  failureSections: FailureSectionReport[];
+}
+
+export interface FailureSectionReport extends Omit<FailureSection, "failures"> {
+  label: string;
+  rows: FailureRow[];
 }
 
 export interface UserRunView {

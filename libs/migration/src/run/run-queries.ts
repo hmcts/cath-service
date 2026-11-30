@@ -3,6 +3,8 @@ import { type Prisma, prisma } from "@hmcts/postgres-prisma";
 export const MIGRATION_LOCK = "MIGRATION";
 
 const FAILURE_SELECT = { recordType: true, sourceId: true, parentSourceId: true, reason: true, detail: true } satisfies Prisma.MigrationFailureSelect;
+// failure_id breaks ties, because a batch's failures share one created_at
+const FAILURE_ORDER = [{ createdAt: "asc" }, { failureId: "asc" }] satisfies Prisma.MigrationFailureOrderByWithRelationInput[];
 
 const RUN_SELECT = {
   runId: true,
@@ -142,22 +144,24 @@ export async function findLatestRun(
   });
 }
 
-export async function findFailuresPage(runId: string, page: number, pageSize: number): Promise<{ failures: FailureRecord[]; total: number }> {
-  const [failures, total] = await prisma.$transaction([
-    prisma.migrationFailure.findMany({
-      where: { runId },
-      orderBy: [{ createdAt: "asc" }, { failureId: "asc" }],
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      select: FAILURE_SELECT
-    }),
-    prisma.migrationFailure.count({ where: { runId } })
-  ]);
-  return { failures, total };
+// Detail counts the failures with a detail, so a page knows whether to show the column for the whole reason
+export async function countFailuresByReason(runId: string): Promise<FailureReasonCount[]> {
+  const groups = await prisma.migrationFailure.groupBy({ by: ["reason"], where: { runId }, _count: { _all: true, detail: true } });
+  return groups.map((group) => ({ reason: group.reason, total: group._count._all, withDetail: group._count.detail }));
 }
 
-export async function findAllFailures(runId: string): Promise<FailureRecord[]> {
-  return prisma.migrationFailure.findMany({ where: { runId }, orderBy: [{ createdAt: "asc" }, { failureId: "asc" }], select: FAILURE_SELECT });
+export async function findFailuresPageByReason(runId: string, reason: string, page: number, pageSize: number): Promise<FailureRecord[]> {
+  return prisma.migrationFailure.findMany({
+    where: { runId, reason },
+    orderBy: FAILURE_ORDER,
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+    select: FAILURE_SELECT
+  });
+}
+
+export async function findAllFailures(runId: string, reason?: string): Promise<FailureRecord[]> {
+  return prisma.migrationFailure.findMany({ where: { runId, ...(reason ? { reason } : {}) }, orderBy: FAILURE_ORDER, select: FAILURE_SELECT });
 }
 
 export interface RunActor {
@@ -190,6 +194,12 @@ export interface NewFailure {
   parentSourceId?: string;
   reason: string;
   detail?: string;
+}
+
+export interface FailureReasonCount {
+  reason: string;
+  total: number;
+  withDetail: number;
 }
 
 export interface RunOutcome {

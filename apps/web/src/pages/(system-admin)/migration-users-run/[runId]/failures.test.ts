@@ -23,7 +23,7 @@ describe("migration-users-run failures CSV", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    req = { params: { runId: RUN_ID } };
+    req = { params: { runId: RUN_ID }, query: {} };
     res = { setHeader: vi.fn(), send: vi.fn(), render: vi.fn(), status: vi.fn().mockReturnThis(), locals: { locale: "en" } };
   });
 
@@ -39,7 +39,7 @@ describe("migration-users-run failures CSV", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(buildUserMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, migrationEn);
+    expect(buildUserMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, migrationEn, undefined);
     expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "text/csv; charset=utf-8");
     expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-users-${RUN_ID}.csv"`);
     expect(res.send).toHaveBeenCalledWith("OG CaTH user ID\r\npip-5");
@@ -54,7 +54,64 @@ describe("migration-users-run failures CSV", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(buildUserMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, migrationCy);
+    expect(buildUserMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, migrationCy, undefined);
+  });
+
+  it("should send one reason's failures, named after the run and the reason", async () => {
+    // Arrange
+    req.query = { reason: "LOCATION_NOT_FOUND" };
+    vi.mocked(buildUserMigrationFailureCsv).mockResolvedValue("OG CaTH user ID\r\npip-2");
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(buildUserMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, migrationEn, "LOCATION_NOT_FOUND");
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "text/csv; charset=utf-8");
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-users-${RUN_ID}-location_not_found.csv"`);
+    expect(res.send).toHaveBeenCalledWith("OG CaTH user ID\r\npip-2");
+  });
+
+  it("should send every failure when the reason is empty", async () => {
+    // Arrange
+    req.query = { reason: "" };
+    vi.mocked(buildUserMigrationFailureCsv).mockResolvedValue("csv");
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(buildUserMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, migrationEn, undefined);
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-users-${RUN_ID}.csv"`);
+  });
+
+  it("should return a 404 page for a reason with no failures in the run", async () => {
+    // Arrange
+    req.query = { reason: "NOT_A_REASON" };
+    vi.mocked(buildUserMigrationFailureCsv).mockResolvedValue(undefined);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(buildUserMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, migrationEn, "NOT_A_REASON");
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.render).toHaveBeenCalledWith("errors/404");
+    expect(res.setHeader).not.toHaveBeenCalled();
+    expect(res.send).not.toHaveBeenCalled();
+  });
+
+  it("should return a 404 page for a repeated reason without building a CSV", async () => {
+    // Arrange
+    req.query = { reason: ["UNMAPPED_ROLE", "WRITE_FAILED"] };
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(buildUserMigrationFailureCsv).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.send).not.toHaveBeenCalled();
   });
 
   it("should return a 404 page for an unknown run", async () => {

@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { migrationCy, migrationEn, toUserRunView } from "@hmcts/migration";
 import { createTestEnvironment, render } from "@hmcts/test-support";
+import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
 import { cy } from "./cy.js";
@@ -10,7 +11,7 @@ import { en } from "./en.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = "(system-admin)/migration-users-run/[runId]/index.njk";
 const TALLY_COLUMN = { sourceTotal: 0, migrated: 1, skipped: 2, failed: 3 };
-const FAILURE_COLUMN = { ogUserId: 0, recordType: 1, searchType: 2, searchValue: 3, reason: 4, detail: 5 };
+const FAILURE_COLUMN = { ogUserId: 0, recordType: 1, searchType: 2, searchValue: 3, detail: 4 };
 const SKIP_COLUMN = { users: 0, subscriptions: 1 };
 
 let env: nunjucks.Environment;
@@ -57,7 +58,7 @@ function skip(recordType: string, reason: string, count: number) {
   return { recordType, reason, count };
 }
 
-function buildFailure(overrides = {}) {
+function buildRow(overrides = {}) {
   return {
     ogUserId: "pip-2",
     recordType: "Subscription",
@@ -69,13 +70,47 @@ function buildFailure(overrides = {}) {
   };
 }
 
+function buildSection(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+  const label = (overrides.label as string) ?? migrationEn.failureReasons.LOCATION_NOT_FOUND;
+  const id = (overrides.id as string) ?? "failures-location-not-found";
+  return {
+    id,
+    reason: "LOCATION_NOT_FOUND",
+    label,
+    summary: locale.sectionSummary(1),
+    caption: locale.sectionCaption(label),
+    isExpanded: false,
+    hasDetail: false,
+    rows: [buildRow()],
+    csvHref: `/migration-users-run/run-1/failures?reason=LOCATION_NOT_FOUND`,
+    csvHiddenText: locale.downloadSectionCsvHidden(label),
+    pagination: undefined,
+    ...overrides
+  };
+}
+
+function roleSection(overrides = {}, locale: typeof en | typeof cy = en) {
+  return buildSection(
+    {
+      id: "failures-unmapped-role",
+      reason: "UNMAPPED_ROLE",
+      label: migrationEn.failureReasons.UNMAPPED_ROLE,
+      hasDetail: true,
+      rows: [buildRow({ ogUserId: "pip-5", recordType: "User", searchType: "", searchValue: "", detail: "role INTERNAL_SUPER_ADMIN_CTSC" })],
+      csvHref: "/migration-users-run/run-1/failures?reason=UNMAPPED_ROLE",
+      ...overrides
+    },
+    locale
+  );
+}
+
 function renderPage(overrides = {}, locale: typeof en | typeof cy = en) {
   return render(env, TEMPLATE, {
     ...locale,
     lngParam: locale === cy ? "?lng=cy" : "",
     run: buildRun(),
     detailRows: [{ key: { text: locale.details.startedBy }, value: { text: "admin@example.com" } }],
-    failures: [buildFailure()],
+    failureSections: [buildSection({}, locale)],
     failureHeadings: (locale === cy ? migrationCy : migrationEn).csvHeadings,
     totalFailures: 1,
     csvHref: "/migration-users-run/run-1/failures",
@@ -83,6 +118,31 @@ function renderPage(overrides = {}, locale: typeof en | typeof cy = en) {
     ...overrides
   });
 }
+
+function sectionHeadings($: CheerioAPI) {
+  return $("#run-failures .govuk-accordion__section-button")
+    .map((_, heading) => $(heading).text().trim())
+    .get();
+}
+
+function columnHeadings($: CheerioAPI, sectionId: string) {
+  return $(`#${sectionId}-table thead th`)
+    .map((_, cell) => $(cell).text().trim())
+    .get();
+}
+
+function sectionOf($: CheerioAPI, sectionId: string) {
+  return $(`#${sectionId}`).closest(".govuk-accordion__section");
+}
+
+const PAGINATION = {
+  landmarkLabel: "Pages of failed records: Location does not exist in AI CaTH",
+  next: { href: "/migration-users-run/run-1?reason=LOCATION_NOT_FOUND&page=2#failures-location-not-found", labelText: en.paginationLabels.next },
+  items: [
+    { number: 1, href: "/migration-users-run/run-1?reason=LOCATION_NOT_FOUND&page=1#failures-location-not-found", current: true },
+    { number: 2, href: "/migration-users-run/run-1?reason=LOCATION_NOT_FOUND&page=2#failures-location-not-found", current: false }
+  ]
+};
 
 describe("migration-users-run template", () => {
   it("should show the status tag, run details and tallies", () => {
@@ -138,46 +198,138 @@ describe("migration-users-run template", () => {
     expect($("#run-reason").text()).toBe("Interrupted");
   });
 
-  it("should list failures with no email or name column, with a CSV link", () => {
-    const { $ } = renderPage();
+  describe("failed records", () => {
+    it("should show the count and a link to download every failure above the accordion", () => {
+      const { $ } = renderPage({ failureSections: [roleSection(), buildSection({ summary: en.sectionSummary(2) })], totalFailures: 3 });
 
-    expect(
-      $("#run-failures thead th")
-        .map((_, cell) => $(cell).text())
-        .get()
-    ).toEqual(["OG CaTH user ID", "Record type", "Search type", "Search value", "Reason", "Detail"]);
-    const cells = $("#run-failures tbody tr").first().find("td");
-    expect(cells.eq(FAILURE_COLUMN.ogUserId).text()).toBe("pip-2");
-    expect(cells.eq(FAILURE_COLUMN.searchValue).text()).toBe("9999");
-    expect(cells.eq(FAILURE_COLUMN.reason).text()).toBe("Location does not exist in AI CaTH");
-    expect($('#download-csv[href="/migration-users-run/run-1/failures"]').text()).toBe(en.downloadCsv);
-    expect($("main").text()).toContain(en.failuresCount(1));
-  });
-
-  it("should say no records failed and offer no CSV when there are none", () => {
-    const { $ } = renderPage({ failures: [], totalFailures: 0 });
-
-    expect($("#no-failures").text()).toContain(en.noFailures);
-    expect($("#run-failures")).toHaveLength(0);
-    expect($("#download-csv")).toHaveLength(0);
-  });
-
-  it("should page the failures when there are more than fit on a page", () => {
-    const { $ } = renderPage({
-      totalFailures: 120,
-      pagination: {
-        next: { href: "/migration-users-run/run-1?page=2", labelText: en.paginationLabels.next },
-        items: [{ number: 1, href: "?page=1", current: true }]
-      }
+      expect($("main").text()).toContain(en.failuresCount(3));
+      expect($('#download-csv[href="/migration-users-run/run-1/failures"]').text().trim()).toBe(en.downloadAllCsv);
+      expect($("#download-csv").attr("download")).toBeDefined();
+      expect($("#download-csv").closest("p").nextAll("#run-failures")).toHaveLength(1);
+      expect($("#run-failures").prevAll("h2").first().text()).toBe(en.failuresHeading);
     });
 
-    expect($('.govuk-pagination__next a[href="/migration-users-run/run-1?page=2"]')).toHaveLength(1);
-  });
+    it("should show an accordion section per reason, in the order given, headed by its label with its count", () => {
+      const { $ } = renderPage({ failureSections: [roleSection(), buildSection({ summary: en.sectionSummary(2) })], totalFailures: 3 });
 
-  it("should not page a single page of failures", () => {
-    const { $ } = renderPage();
+      expect($("#run-failures.govuk-accordion")).toHaveLength(1);
+      expect($("#run-failures .govuk-accordion__section")).toHaveLength(2);
+      expect(sectionHeadings($)).toEqual([migrationEn.failureReasons.UNMAPPED_ROLE, migrationEn.failureReasons.LOCATION_NOT_FOUND]);
+      expect($("#run-failures h3.govuk-accordion__section-heading")).toHaveLength(2);
+      expect(
+        $("#run-failures .govuk-accordion__section-summary")
+          .map((_, summary) => $(summary).text().trim())
+          .get()
+      ).toEqual(["1 record", "2 records"]);
+    });
 
-    expect($(".govuk-pagination")).toHaveLength(0);
+    it("should not remember which sections were open, so paging decides", () => {
+      const { $ } = renderPage();
+
+      expect($("#run-failures").attr("data-remember-expanded")).toBe("false");
+    });
+
+    it("should give each section heading the ID its page links jump to", () => {
+      const { $ } = renderPage({ failureSections: [roleSection(), buildSection()] });
+
+      expect($("#run-failures .govuk-accordion__section-button #failures-unmapped-role").text()).toBe(migrationEn.failureReasons.UNMAPPED_ROLE);
+      expect($("#run-failures .govuk-accordion__section-button #failures-location-not-found")).toHaveLength(1);
+    });
+
+    it("should list a section's failures without a Reason column, with a hidden caption naming the reason", () => {
+      const { $ } = renderPage();
+
+      expect(columnHeadings($, "failures-location-not-found")).toEqual(["OG CaTH user ID", "Record type", "Search type", "Search value"]);
+      expect($("#run-failures thead th").filter((_, cell) => $(cell).text().trim() === migrationEn.csvHeadings.reason)).toHaveLength(0);
+      const caption = $("#failures-location-not-found-table caption");
+      expect(caption.text().trim()).toBe("Failed records: Location does not exist in AI CaTH");
+      expect(caption.hasClass("govuk-visually-hidden")).toBe(true);
+      const cells = $("#failures-location-not-found-table tbody tr").first().find("td");
+      expect(cells).toHaveLength(4);
+      expect(cells.eq(FAILURE_COLUMN.ogUserId).text()).toBe("pip-2");
+      expect(cells.eq(FAILURE_COLUMN.searchType).text()).toBe("LOCATION_ID");
+      expect(cells.eq(FAILURE_COLUMN.searchValue).text()).toBe("9999");
+      expect($("#run-failures").text()).not.toContain("@");
+    });
+
+    it("should show the Detail column only in a section with a detail", () => {
+      const { $ } = renderPage({ failureSections: [roleSection(), buildSection()], totalFailures: 2 });
+
+      expect(columnHeadings($, "failures-unmapped-role")).toEqual(["OG CaTH user ID", "Record type", "Search type", "Search value", "Detail"]);
+      const roleCells = $("#failures-unmapped-role-table tbody tr").first().find("td");
+      expect(roleCells).toHaveLength(5);
+      expect(roleCells.eq(FAILURE_COLUMN.detail).text()).toBe("role INTERNAL_SUPER_ADMIN_CTSC");
+      expect(columnHeadings($, "failures-location-not-found")).not.toContain("Detail");
+      expect($("#failures-location-not-found-table tbody tr").first().find("td")).toHaveLength(4);
+    });
+
+    it("should keep the Detail column on a row with no detail in a section that has one", () => {
+      const { $ } = renderPage({
+        failureSections: [roleSection({ rows: [buildRow({ ogUserId: "pip-5", detail: "role X" }), buildRow({ ogUserId: "pip-6", detail: "" })] })]
+      });
+
+      const rows = $("#failures-unmapped-role-table tbody tr");
+      expect(rows).toHaveLength(2);
+      expect(rows.eq(1).find("td")).toHaveLength(5);
+      expect(rows.eq(1).find("td").eq(FAILURE_COLUMN.detail).text()).toBe("");
+    });
+
+    it("should link each section to a CSV of its failures, naming the reason for screen readers", () => {
+      const { $ } = renderPage({ failureSections: [roleSection(), buildSection()] });
+
+      const link = $("#failures-location-not-found-csv");
+      expect(link.attr("href")).toBe("/migration-users-run/run-1/failures?reason=LOCATION_NOT_FOUND");
+      expect(link.attr("download")).toBeDefined();
+      expect(link.text().trim()).toBe(`${en.downloadSectionCsv}: Location does not exist in AI CaTH`);
+      expect(link.find(".govuk-visually-hidden").text()).toBe(": Location does not exist in AI CaTH");
+      expect(sectionOf($, "failures-location-not-found").find("#failures-location-not-found-csv")).toHaveLength(1);
+      expect($("#failures-unmapped-role-csv").attr("href")).toBe("/migration-users-run/run-1/failures?reason=UNMAPPED_ROLE");
+    });
+
+    it("should expand only the requested section", () => {
+      const { $ } = renderPage({ failureSections: [roleSection(), buildSection({ isExpanded: true })] });
+
+      expect($("#run-failures .govuk-accordion__section--expanded")).toHaveLength(1);
+      expect(sectionOf($, "failures-location-not-found").hasClass("govuk-accordion__section--expanded")).toBe(true);
+      expect(sectionOf($, "failures-unmapped-role").hasClass("govuk-accordion__section--expanded")).toBe(false);
+    });
+
+    it("should collapse every section when none was requested", () => {
+      const { $ } = renderPage({ failureSections: [roleSection(), buildSection()] });
+
+      expect($("#run-failures .govuk-accordion__section--expanded")).toHaveLength(0);
+    });
+
+    it("should page only inside a section with more than one page of failures", () => {
+      const { $ } = renderPage({
+        failureSections: [roleSection(), buildSection({ summary: en.sectionSummary(60), pagination: PAGINATION })],
+        totalFailures: 61
+      });
+
+      expect($(".govuk-pagination")).toHaveLength(1);
+      const pagination = sectionOf($, "failures-location-not-found").find(".govuk-pagination");
+      expect(pagination).toHaveLength(1);
+      expect(pagination.attr("aria-label")).toBe(PAGINATION.landmarkLabel);
+      expect(pagination.find(".govuk-pagination__next a").attr("href")).toBe(
+        "/migration-users-run/run-1?reason=LOCATION_NOT_FOUND&page=2#failures-location-not-found"
+      );
+      expect(sectionOf($, "failures-unmapped-role").find(".govuk-pagination")).toHaveLength(0);
+    });
+
+    it("should not page a single page of failures", () => {
+      const { $ } = renderPage();
+
+      expect($(".govuk-pagination")).toHaveLength(0);
+    });
+
+    it("should say no records failed and offer no accordion or CSV when there are none", () => {
+      const { $ } = renderPage({ failureSections: [], totalFailures: 0 });
+
+      expect($("#no-failures").text()).toContain(en.noFailures);
+      expect($("#run-failures")).toHaveLength(0);
+      expect($("#download-csv")).toHaveLength(0);
+      expect($("main").text()).not.toContain(en.downloadSectionCsv);
+    });
   });
 
   describe("why records were skipped", () => {
@@ -255,10 +407,29 @@ describe("migration-users-run template", () => {
   });
 
   it("should render Welsh content", () => {
-    const { $ } = renderPage({ lngParam: "?lng=cy" }, cy);
+    const welshLabel = migrationCy.failureReasons.UNMAPPED_ROLE;
+    const { $ } = renderPage({ failureSections: [roleSection({ label: welshLabel, rows: [buildRow({ detail: "role X" })] }, cy)], totalFailures: 1 }, cy);
 
     expect($("h1").text()).toContain(cy.pageTitle);
-    expect($("#run-failures thead th").first().text()).toBe(migrationCy.csvHeadings.ogUserId);
     expect($('a.govuk-back-link[href="/migration-users?lng=cy"]').text()).toBe(cy.back);
+    expect($("#download-csv").text().trim()).toBe(cy.downloadAllCsv);
+    expect(sectionHeadings($)).toEqual([welshLabel]);
+    expect($("#run-failures .govuk-accordion__section-summary").text().trim()).toBe(cy.sectionSummary(1));
+    expect(columnHeadings($, "failures-unmapped-role")).toEqual([
+      migrationCy.csvHeadings.ogUserId,
+      migrationCy.csvHeadings.recordType,
+      migrationCy.csvHeadings.searchType,
+      migrationCy.csvHeadings.searchValue,
+      migrationCy.csvHeadings.detail
+    ]);
+    expect($("#failures-unmapped-role-table caption").text().trim()).toBe(cy.sectionCaption(welshLabel));
+    expect($("#failures-unmapped-role-csv").text()).toContain(cy.downloadSectionCsv);
+    expect($("#run-failures").attr("data-i18n.show-all-sections")).toBe(cy.accordion.showAllSections);
+    expect($("#run-failures").attr("data-i18n.hide-section")).toBe(cy.accordion.hideSection);
+  });
+
+  it("should have the same content keys in English and Welsh", () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
+    expect(Object.keys(en.accordion).sort()).toEqual(Object.keys(cy.accordion).sort());
   });
 });
