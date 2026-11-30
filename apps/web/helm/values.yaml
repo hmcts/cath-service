@@ -56,8 +56,9 @@ nodejs:
     # listing a secret that does not exist in the vault fails the secrets mount and stops the pod starting.
     # PIP_REQUESTER_ID: '<UUID of an OG system admin user in this environment>'
     # OG CaTH's account management API, the source for System admin > Migration > Users (#1483). Same PIP
-    # environment-name mapping as B2C_CUSTOM_DOMAIN. The PROD host is still to be confirmed against PIP's ingress.
-    PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+    # environment-name mapping as B2C_CUSTOM_DOMAIN. PROD has no environment segment:
+    # https://pip-account-management.platform.hmcts.net
+    PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
     MIGRATION_USER_SOURCE: 'http'
     # Source-payload size gates for publication output generation (KB). Keep in sync with apps/api/helm/values.yaml
     MAX_PDF_PAYLOAD_KB: 256 # 256 KB

@@ -289,16 +289,16 @@ Every user-facing string goes in en.ts and cy.ts:
 | `PIP_API_CLIENT_ID` / `_SECRET`, `AZURE_TENANT_ID` | Existing Key Vault secrets (PIP frontend's client, Decision 5) | Unchanged |
 | `MIGRATION_USER_SOURCE` | **New**, plain `environment` value | `http` or `fixture`. Unset means not configured |
 
-This uses the same PIP environment-name mapping as `B2C_CUSTOM_DOMAIN`:
+This uses the same PIP environment-name mapping as `B2C_CUSTOM_DOMAIN`, and no segment for PROD:
 
 ```yaml
-PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
 ```
 
 - **`getMigrationUsers` reads `PIP_ACCOUNT_MANAGEMENT_SCOPE` directly.** It doesn't look the scope up through `getPipApiScope(host)`. The host allowlist in `pip-apis.ts` protects against SSRF from URLs typed into the form, which doesn't apply to a URL set in config. The host lookup would also reject `localhost:6969`.
 - **Local dev needs real tokens.** pip-account-management validates the bearer token, so a local run against `localhost:6969` uses the same credentials and scope as AAT. These are already loaded from the `cath-aat` Key Vault when `LOCAL_DEV=true`, so only the URL and `MIGRATION_USER_SOURCE=http` are added to `.env`. Local pip-account-management is configured for AAT/staging, so it accepts these tokens (confirmed 2026-11-30). No scope override is needed. Local E2E keeps `MIGRATION_USER_SOURCE=fixture`, so it doesn't need PIP running.
 - **The endpoint's app-role requirement is unconfirmed.** If PIP restricts `/migration-support/account` to an app role, PIP frontend's client needs it, or the call returns 403 even with a valid token. The connection check doesn't prove this. The first AAT dry run does.
-- **The PROD host is unconfirmed.** The template gives `pip-account-management.prod.platform.hmcts.net`. Check that against PIP's PROD ingress before PROD is enabled.
+- **The PROD host has no environment segment:** `https://pip-account-management.platform.hmcts.net` (confirmed 2026-11-30). The template drops the segment for `prod`, as `CATH_API_URL` does.
 
 ### API endpoints
 
