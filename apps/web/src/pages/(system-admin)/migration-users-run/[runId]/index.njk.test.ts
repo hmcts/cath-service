@@ -90,6 +90,8 @@ describe("migration-users-run template", () => {
 
     expect($("h1").text()).toContain(en.pageTitle);
     expect($("#run-status .govuk-tag--orange").text().trim()).toBe("Completed with errors");
+    expect($("#run-status .govuk-tag--orange").hasClass("migration-status-tag")).toBe(true);
+    expect($("#run-details").closest(".govuk-grid-column-full")).toHaveLength(1);
     expect($("#run-status .govuk-tag--grey")).toHaveLength(0);
     expect($("#run-details .govuk-summary-list__value").text()).toContain("admin@example.com");
     const userCells = $("#run-tallies tbody tr").first().find("td");

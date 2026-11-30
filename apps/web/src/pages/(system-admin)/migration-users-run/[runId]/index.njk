@@ -16,7 +16,7 @@
 
     <p class="govuk-body" id="run-status">
       {% if run.isDryRun %}{{ govukTag({ text: run.modeText, classes: "govuk-tag--grey" }) }}{% endif %}
-      {{ govukTag({ text: run.statusTag.text, classes: run.statusTag.classes }) }}
+      {{ govukTag({ text: run.statusTag.text, classes: run.statusTag.classes + " migration-status-tag" }) }}
     </p>
     {% if run.reasonText %}
       <p class="govuk-body" id="run-reason">{{ run.reasonText }}</p>
@@ -30,7 +30,11 @@
       {% endset %}
       {{ govukInsetText({ html: inProgressHtml }) }}
     {% endif %}
+  </div>
+</div>
 
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
     {{ govukSummaryList({ rows: detailRows, attributes: { id: "run-details" } }) }}
   </div>
 </div>
