@@ -14,10 +14,6 @@ permissions:
   actions: read
   id-token: write
 
-concurrency:
-  group: nightly-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   e2e:
     name: E2E Tests (Including Nightly)
@@ -25,6 +21,10 @@ jobs:
       github.event_name != 'pull_request' ||
       (github.event.action == 'labeled' && github.event.label.name == 'run-nightly') ||
       (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'run-nightly'))
+    # On the job, not the workflow: a skipped job joins no group, so adding another label can't cancel a running nightly
+    concurrency:
+      group: nightly-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -156,10 +156,9 @@ jobs:
 
       # As apps/postgres/start.sh seeds deployed databases. `yarn db:seed` skips itself when CI=true
       - name: Seed reference data
-        working-directory: apps/postgres
         run: |
-          ../../node_modules/.bin/tsx prisma/generate-seed-sql.ts > "$RUNNER_TEMP/seed.sql"
-          ../../node_modules/.bin/prisma db execute --file "$RUNNER_TEMP/seed.sql" --config=./prisma.config.ts
+          yarn workspace @hmcts/postgres exec tsx prisma/generate-seed-sql.ts > "$RUNNER_TEMP/seed.sql"
+          yarn workspace @hmcts/postgres exec prisma db execute --file "$RUNNER_TEMP/seed.sql" --config=./prisma.config.ts
 
       - name: Build packages
         run: yarn build
