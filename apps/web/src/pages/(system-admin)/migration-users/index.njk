@@ -31,8 +31,9 @@
 {% endblock %}
 
 {% block page_content %}
+{# The banner, error summary and summary list span the page; the forms stay at two-thirds, as GOV.UK recommends for line length #}
 <div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
+  <div class="govuk-grid-column-full">
 
     {% if errors %}
       {{ govukErrorSummary({
@@ -53,7 +54,11 @@
 
     <h2 class="govuk-heading-m">{{ summaryHeading }}</h2>
     {{ govukSummaryList({ rows: summaryRows, attributes: { id: "migration-summary" } }) }}
+  </div>
+</div>
 
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
     {% if not isConfigured %}
       {{ govukInsetText({ text: notConfiguredText, attributes: { id: "not-configured" } }) }}
     {% elif activeRun %}
