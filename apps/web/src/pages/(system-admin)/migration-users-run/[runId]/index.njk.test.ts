@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrationCy, migrationEn } from "@hmcts/migration";
+import { migrationCy, migrationEn, toUserRunView } from "@hmcts/migration";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -11,6 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = "(system-admin)/migration-users-run/[runId]/index.njk";
 const TALLY_COLUMN = { sourceTotal: 0, migrated: 1, skipped: 2, failed: 3 };
 const FAILURE_COLUMN = { ogUserId: 0, recordType: 1, searchType: 2, searchValue: 3, reason: 4, detail: 5 };
+const SKIP_COLUMN = { users: 0, subscriptions: 1 };
 
 let env: nunjucks.Environment;
 
@@ -29,8 +30,31 @@ function buildRun(overrides = {}) {
       { recordType: "User", sourceTotal: 8, migrated: 6, skipped: 1, failed: 1 },
       { recordType: "Subscription", sourceTotal: 0, migrated: 0, skipped: 0, failed: 0 }
     ],
+    skipReasons: [],
     ...overrides
   };
+}
+
+// The skip reason rows come from the real view model, so these tests cover its order and zero filtering as rendered
+function skipReasonsFor(skips: { recordType: string; reason: string; count: number }[], locale: typeof migrationEn | typeof migrationCy = migrationEn) {
+  const record = {
+    runId: "run-1",
+    area: "USERS",
+    mode: "MIGRATE",
+    options: { scope: "ALL" },
+    status: "COMPLETED",
+    failureReason: null,
+    startedAt: new Date("2026-11-30T10:00:00Z"),
+    finishedAt: null,
+    startedByEmail: "admin@example.com",
+    tallies: [],
+    skips
+  };
+  return toUserRunView(record as unknown as Parameters<typeof toUserRunView>[0], locale).skipReasons;
+}
+
+function skip(recordType: string, reason: string, count: number) {
+  return { recordType, reason, count };
 }
 
 function buildFailure(overrides = {}) {
@@ -152,6 +176,80 @@ describe("migration-users-run template", () => {
     const { $ } = renderPage();
 
     expect($(".govuk-pagination")).toHaveLength(0);
+  });
+
+  describe("why records were skipped", () => {
+    it("should not show the table when no record was skipped", () => {
+      const { $ } = renderPage({ run: buildRun({ skipReasons: skipReasonsFor([skip("USER", "THIRD_PARTY", 0)]) }) });
+
+      expect($("#run-skip-reasons")).toHaveLength(0);
+      expect($("main").text()).not.toContain(en.skipReasonsCaption);
+    });
+
+    it("should show the table with its caption and numeric columns below the counts and above the failures", () => {
+      const { $ } = renderPage({ run: buildRun({ skipReasons: skipReasonsFor([skip("USER", "THIRD_PARTY", 643), skip("SUBSCRIPTION", "THIRD_PARTY", 5)]) }) });
+
+      expect($("#run-skip-reasons")).toHaveLength(1);
+      expect($("#run-skip-reasons caption").text().trim()).toBe(en.skipReasonsCaption);
+      expect($("#run-skip-reasons caption").hasClass("govuk-visually-hidden")).toBe(true);
+      expect($("h2#run-skip-reasons-heading").text().trim()).toBe(en.skipReasonsCaption);
+      expect($("#run-skip-reasons-heading + #run-skip-reasons")).toHaveLength(1);
+      expect(
+        $("#run-skip-reasons thead th")
+          .map((_, cell) => $(cell).text().trim())
+          .get()
+      ).toEqual(["Reason", "Users", "Subscriptions"]);
+      expect($("#run-skip-reasons thead th.govuk-table__header--numeric")).toHaveLength(2);
+      expect($("#run-skip-reasons tbody td.govuk-table__cell--numeric")).toHaveLength(2);
+      expect($('#run-skip-reasons tbody th[scope="row"]').text().trim()).toBe(migrationEn.skipReasons.THIRD_PARTY);
+      expect($("#run-tallies ~ #run-skip-reasons")).toHaveLength(1);
+      expect($("#run-skip-reasons ~ h2").first().text()).toBe(en.failuresHeading);
+    });
+
+    it("should list the reasons in a fixed order and leave out a reason with nothing skipped", () => {
+      const { $ } = renderPage({
+        run: buildRun({
+          skipReasons: skipReasonsFor([
+            skip("SUBSCRIPTION", "USER_NOT_MIGRATED", 2),
+            skip("SUBSCRIPTION", "NON_EMAIL_CHANNEL", 4),
+            skip("SUBSCRIPTION", "ALREADY_IN_AI_CATH", 30),
+            skip("USER", "ALREADY_IN_AI_CATH", 2),
+            skip("USER", "THIRD_PARTY", 643),
+            skip("SUBSCRIPTION", "THIRD_PARTY", 5),
+            skip("SUBSCRIPTION", "DUPLICATE_IN_OG_CATH", 0)
+          ])
+        })
+      });
+
+      expect(
+        $("#run-skip-reasons tbody tr th")
+          .map((_, cell) => $(cell).text().trim())
+          .get()
+      ).toEqual(["Third-party account (not migrated, managed separately)", "Already in AI CaTH", "Non-email channel (API_COURTEL)", "User was not migrated"]);
+      expect($("#run-skip-reasons tbody").text()).not.toContain(migrationEn.skipReasons.DUPLICATE_IN_OG_CATH);
+    });
+
+    it("should show a zero, not a dash, in the other column", () => {
+      const { $ } = renderPage({ run: buildRun({ skipReasons: skipReasonsFor([skip("SUBSCRIPTION", "NON_EMAIL_CHANNEL", 4)]) }) });
+
+      const cells = $("#run-skip-reasons tbody tr").first().find("td");
+      expect(cells.eq(SKIP_COLUMN.users).text().trim()).toBe("0");
+      expect(cells.eq(SKIP_COLUMN.subscriptions).text().trim()).toBe("4");
+    });
+
+    it("should render the skip reasons in Welsh", () => {
+      const { $ } = renderPage({ lngParam: "?lng=cy", run: buildRun({ skipReasons: skipReasonsFor([skip("USER", "THIRD_PARTY", 1)], migrationCy) }) }, cy);
+
+      expect($("#run-skip-reasons caption").text().trim()).toBe(cy.skipReasonsCaption);
+      expect($("#run-skip-reasons thead th").first().text().trim()).toBe(cy.skipReasonHeadings.reason);
+      expect($("#run-skip-reasons tbody th").text().trim()).toBe(migrationCy.skipReasons.THIRD_PARTY);
+    });
+
+    it("should have the same skip reason keys in English and Welsh", () => {
+      expect(Object.keys(en.skipReasonHeadings).sort()).toEqual(Object.keys(cy.skipReasonHeadings).sort());
+      expect(Object.keys(migrationEn.skipReasons).sort()).toEqual(Object.keys(migrationCy.skipReasons).sort());
+      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
+    });
   });
 
   it("should render Welsh content", () => {

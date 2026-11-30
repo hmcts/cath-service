@@ -106,7 +106,7 @@ libs/migration/
     │   ├── en.ts                # status tags, mode/scope labels, failure reason labels, CSV headings
     │   └── cy.ts
     ├── run/
-    │   ├── run-queries.ts       # create (lock), heartbeat, tally increment, finish, find recent/by id, failures
+    │   ├── run-queries.ts       # create (lock), heartbeat, tally and skip reason increment, finish, find recent/by id, failures
     │   ├── run-lifecycle.ts     # acquireRun, recoverStaleRuns, deriveFinalStatus, stop registry for SIGTERM
     │   ├── failure-threshold.ts # isThresholdExceeded(tally) (pure)
     │   ├── failure-csv.ts       # buildFailureCsv(failures, t), papaparse with escapeFormulae
@@ -168,7 +168,7 @@ apps/web/.env.example                                         # PIP_ACCOUNT_MANA
 | `/migration-users-check` | POST | Separate form with a secondary button, so options validation never blocks it. Starts a `CHECK` run and redirects back |
 | `/migration-users-confirm` | GET | Reads options from the session (otherwise redirects to `/migration-users`). Calls `fetchUsers(filter)` and shows `countSource` (a full fetch, see Risks). For an individual user, it filters with `findSourceUser` and also shows a summary list of the user and a table of their subscriptions |
 | `/migration-users-confirm` | POST | `confirm`: acquires the lock and starts a `MIGRATE` run, clears the session and redirects to `/migration-users-run/:runId`. `cancel`: redirects to `/migration-users` |
-| `/migration-users-run/:runId` | GET | Run detail: options, status tag, tallies (users and subscriptions), failures table (paginated 50 a page), Download CSV link. If the run is in progress, shows a "Refresh" link (no meta refresh, WCAG 2.2.1) |
+| `/migration-users-run/:runId` | GET | Run detail: options, status tag, tallies (users and subscriptions), a "Why records were skipped" table, failures table (paginated 50 a page), Download CSV link. If the run is in progress, shows a "Refresh" link (no meta refresh, WCAG 2.2.1) |
 | `/migration-users-run/:runId/failures` | GET | `text/csv` attachment `migration-users-<runId>.csv` |
 
 Every handler is `[requireRole([USER_ROLES.SYSTEM_ADMIN]), handler]`. `runId` must be a UUID, otherwise it returns a 404 page.
@@ -181,6 +181,18 @@ Every handler is `[requireRole([USER_ROLES.SYSTEM_ADMIN]), handler]`. `runId` mu
 The buttons are **Dry run** (first in the DOM, so pressing Enter takes the safe action) and **Start migration** (`govuk-button--warning`). The conditional reveals work without JS, because they're all shown.
 
 The individual preview is on the confirmation page rather than inline. That avoids a third submit button inside the radios, which would hijack Enter (Decision 11).
+
+**Why records were skipped:** below the counts table, a `govukTable` captioned "Why records were skipped" with the columns Reason, Users and Subscriptions (both `format: "numeric"`). It is shown only when at least one record was skipped. A reason with nothing skipped is left out, a zero in the other column shows as `0`, and rows follow a fixed order. The labels are shared in `libs/migration/src/locales/{en,cy}.ts` (`skipReasons`); the failures CSV is unchanged.
+
+| Reason code | Label | Counted when |
+|---|---|---|
+| `THIRD_PARTY` | Third-party account (not migrated, managed separately) | A third-party user (provenance `THIRD_PARTY` or a third-party role), and every subscription of that user |
+| `ALREADY_IN_AI_CATH` | Already in AI CaTH | A user whose provenance ID is already in AI CaTH (including one who signed in during the run), or a subscription whose search type and value the AI CaTH user already has, or that `createMany({ skipDuplicates })` did not create |
+| `NON_EMAIL_CHANNEL` | Non-email channel (API_COURTEL) | A subscription on a channel other than `EMAIL` |
+| `DUPLICATE_IN_OG_CATH` | Duplicate in OG CaTH | The same mapped search type and value a second time for one user (MIGRATE and DRY_RUN; CHECK does not map, so it does not detect these) |
+| `USER_NOT_MIGRATED` | User was not migrated | Every subscription of a user that failed (mapping, `USER_ID_CONFLICT` or `WRITE_FAILED`), whatever the subscription would otherwise have done |
+
+Every skipped user and subscription gets exactly one reason, in every mode, so for each record type the reason counts add up to the `skipped` tally. `batch-tally.ts` `countUser` derives `skipped` from the reasons, so the two cannot drift.
 
 **Status tags (`govukTag`):** Completed `--green`, In progress `--blue`, Failed `--red`, Completed with errors `--orange`. Dry runs show a separate `--grey` "Dry run" tag in the Type column, so the status keeps its own colour. Every tag has a text label, so meaning isn't carried by colour alone. Failed runs show the reason text (for example "Stopped: too many failures", "Interrupted", "OG CaTH could not be reached").
 
@@ -205,6 +217,7 @@ model MigrationRun {
   finishedAt          DateTime? @map("finished_at")
 
   tallies  MigrationRunTally[]
+  skips    MigrationRunSkip[]
   failures MigrationFailure[]
 
   @@index([area, startedAt])
@@ -225,6 +238,18 @@ model MigrationRunTally {
   @@map("migration_run_tally")
 }
 
+model MigrationRunSkip {
+  runId      String @map("run_id") @db.Uuid
+  recordType String @map("record_type") @db.VarChar(30)
+  reason     String @db.VarChar(50)                     // skip reason code, labelled from locale files
+  count      Int    @default(0)                         // per record type, the counts add up to migration_run_tally.skipped
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@id([runId, recordType, reason])
+  @@map("migration_run_skip")
+}
+
 model MigrationFailure {
   failureId      String   @id @default(uuid()) @map("failure_id") @db.Uuid
   runId          String   @map("run_id") @db.Uuid
@@ -243,6 +268,7 @@ model MigrationFailure {
 ```
 
 - `options` is `Json`, so #1484 can add source systems and "include expired" without a migration. Each area parses it with its own function in TypeScript.
+- `migration_run_skip` is added by its own migration, `20261130143629_add_migration_run_skip`. Each batch upserts its reason counts with `increment` in the same transaction as the tally increment (`run-queries.ts` `incrementTallies`), so the stored counts always add up. It is generic in `run/`, so #1484 can record its own reason codes. Deleting a run cascades to it, so the E2E cleanup route still removes everything.
 - The migration is generated with `yarn db:migrate:dev` into `apps/postgres/prisma/migrations/`. There are no changes to `user`, `subscription` or `subscription_list_type`.
 - There's no `updated` column, because existing users are never updated (Decision 6).
 - `migration_failure` stores **no migrated-user email or name** (Decision 14). It holds only the OG user ID, the subscription's search type and value, and the reason. The on-screen failures table and the CSV show the same. Admins look a user up by ID through the individual-user search. The admin who started the run is still stored on `migration_run` (`started_by_email`), as other system admin actions are.
@@ -429,6 +455,7 @@ There is one scenario per user journey. Each has a matching task in `tasks.md` (
 13. **Lock scope:** global. Only one migration of any area runs at a time.
 14. **Retention and PII:** migrated users' emails and names are not stored in `migration_failure` or written to the CSV. Only the OG user ID, the subscription search type and value, and the reason are kept.
 15. **Check runs:** not shown in the run history. They only feed the summary panel's "new data available" figure, with when it ran and who ran it.
+16. **Skip reasons shown on the run page (decided 2026-11-30).** Every skip records a reason code (`migration_run_skip`), shown in a "Why records were skipped" table on `/migration-users-run/:runId`. CHECK runs record them too.
 
 ## 8. CLARIFICATIONS NEEDED
 

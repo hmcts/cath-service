@@ -1,5 +1,6 @@
-import { type BatchResult, emptyTallies } from "./batch-tally.js";
-import { mapUser } from "./mapping.js";
+import type { SkipCounts } from "../run/run-queries.js";
+import { addCounts, addSkipCounts, type BatchResult, countUser, emptyCounts } from "./batch-tally.js";
+import { mapUser, SKIP_REASON } from "./mapping.js";
 import type { SourceUser } from "./source.js";
 import { findExistingUsers, findSubscriptionKeys } from "./target-queries.js";
 
@@ -9,31 +10,40 @@ const MIGRATED_CHANNEL = "EMAIL";
 // failures. Nothing is mapped or written. "migrated" holds the new count; third parties and non-email channels,
 // which never arrive in AI CaTH, are counted as skipped.
 export async function checkBatch(batch: SourceUser[]): Promise<BatchResult> {
-  const candidates = batch.filter((user) => mapUser(user).kind !== "skip");
+  const users = batch.map((user) => ({ user, mapping: mapUser(user) }));
+  const candidates = users.flatMap(({ user, mapping }) => (mapping.kind === "skip" ? [] : [user]));
   const existing = await findExistingUsers(
     candidates.map((user) => user.provenanceUserId),
     []
   );
   const subscriptionKeys = await findSubscriptionKeys([...existing.userIdByProvenanceId.values()]);
-  const tallies = emptyTallies();
+  let counts = emptyCounts();
 
-  for (const user of batch) {
+  for (const { user, mapping } of users) {
     const subscriptions = user.subscriptions ?? [];
-    if (!candidates.includes(user)) {
-      tallies.USER.skipped++;
-      tallies.SUBSCRIPTION.skipped += subscriptions.length;
+    if (mapping.kind === "skip") {
+      counts = addCounts(counts, countUser({ kind: "skipped", reason: mapping.reason }, { skips: { [mapping.reason]: subscriptions.length } }));
       continue;
     }
 
     const existingUserId = existing.userIdByProvenanceId.get(user.provenanceUserId);
     const knownKeys = existingUserId ? (subscriptionKeys.get(existingUserId) ?? new Set<string>()) : new Set<string>();
-    tallies.USER[existingUserId ? "skipped" : "migrated"]++;
+    let migrated = 0;
+    let skips: SkipCounts = {};
 
     for (const subscription of subscriptions) {
-      const isNew = subscription.channel === MIGRATED_CHANNEL && !knownKeys.has(`${subscription.searchType}|${subscription.searchValue?.trim()}`);
-      tallies.SUBSCRIPTION[isNew ? "migrated" : "skipped"]++;
+      if (subscription.channel !== MIGRATED_CHANNEL) {
+        skips = addSkipCounts(skips, { [SKIP_REASON.NON_EMAIL_CHANNEL]: 1 });
+      } else if (knownKeys.has(`${subscription.searchType}|${subscription.searchValue?.trim()}`)) {
+        skips = addSkipCounts(skips, { [SKIP_REASON.ALREADY_IN_AI_CATH]: 1 });
+      } else {
+        migrated++;
+      }
     }
+
+    const userOutcome = existingUserId ? ({ kind: "skipped", reason: SKIP_REASON.ALREADY_IN_AI_CATH } as const) : ({ kind: "migrated" } as const);
+    counts = addCounts(counts, countUser(userOutcome, { migrated, skips }));
   }
 
-  return { tallies, failures: [], processed: batch.length };
+  return { ...counts, failures: [], processed: batch.length };
 }

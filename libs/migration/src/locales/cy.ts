@@ -38,6 +38,13 @@ export const cy = {
     UNMAPPED_LANGUAGE: "[WELSH TRANSLATION REQUIRED: 'List language has no equivalent in AI CaTH']",
     WRITE_FAILED: "[WELSH TRANSLATION REQUIRED: 'Could not be saved to AI CaTH']"
   },
+  skipReasons: {
+    THIRD_PARTY: "[WELSH TRANSLATION REQUIRED: 'Third-party account (not migrated, managed separately)']",
+    ALREADY_IN_AI_CATH: "[WELSH TRANSLATION REQUIRED: 'Already in AI CaTH']",
+    NON_EMAIL_CHANNEL: "[WELSH TRANSLATION REQUIRED: 'Non-email channel (API_COURTEL)']",
+    DUPLICATE_IN_OG_CATH: "[WELSH TRANSLATION REQUIRED: 'Duplicate in OG CaTH']",
+    USER_NOT_MIGRATED: "[WELSH TRANSLATION REQUIRED: 'User was not migrated']"
+  },
   stopReasons: {
     SOURCE_UNAVAILABLE: "[WELSH TRANSLATION REQUIRED: 'OG CaTH could not be reached']",
     SOURCE_UNAUTHORISED: "[WELSH TRANSLATION REQUIRED: 'OG CaTH could not be reached: not authorised']",

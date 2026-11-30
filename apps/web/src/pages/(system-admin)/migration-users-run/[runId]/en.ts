@@ -23,6 +23,12 @@ export const en = {
     failed: "Failed",
     notCountedYet: "Not counted yet"
   },
+  skipReasonsCaption: "Why records were skipped",
+  skipReasonHeadings: {
+    reason: "Reason",
+    users: "Users",
+    subscriptions: "Subscriptions"
+  },
   failuresHeading: "Failed records",
   failuresCaption: "Records that could not be migrated",
   noFailures: "No records failed.",

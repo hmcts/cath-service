@@ -31,6 +31,12 @@ function buildRun(overrides = {}) {
       { recordType: "SUBSCRIPTION", sourceTotal: 12, migrated: 7, skipped: 3, failed: 2 },
       { recordType: "USER", sourceTotal: 8, migrated: 6, skipped: 1, failed: 1 }
     ],
+    skips: [
+      { recordType: "SUBSCRIPTION", reason: "USER_NOT_MIGRATED", count: 1 },
+      { recordType: "SUBSCRIPTION", reason: "NON_EMAIL_CHANNEL", count: 1 },
+      { recordType: "SUBSCRIPTION", reason: "THIRD_PARTY", count: 1 },
+      { recordType: "USER", reason: "THIRD_PARTY", count: 1 }
+    ],
     ...overrides
   } as never;
 }
@@ -112,8 +118,59 @@ describe("run-report", () => {
         tallies: [
           { recordType: "User", sourceTotal: 8, migrated: 6, skipped: 1, failed: 1 },
           { recordType: "Subscription", sourceTotal: 12, migrated: 7, skipped: 3, failed: 2 }
+        ],
+        skipReasons: [
+          { reason: en.skipReasons.THIRD_PARTY, users: 1, subscriptions: 1 },
+          { reason: en.skipReasons.NON_EMAIL_CHANNEL, users: 0, subscriptions: 1 },
+          { reason: en.skipReasons.USER_NOT_MIGRATED, users: 0, subscriptions: 1 }
         ]
       });
+    });
+
+    it("should list every skip reason in a fixed order, leaving out reasons with nothing skipped", () => {
+      // Arrange
+      const skips = [
+        { recordType: "SUBSCRIPTION", reason: "USER_NOT_MIGRATED", count: 2 },
+        { recordType: "SUBSCRIPTION", reason: "DUPLICATE_IN_OG_CATH", count: 4 },
+        { recordType: "SUBSCRIPTION", reason: "NON_EMAIL_CHANNEL", count: 4 },
+        { recordType: "SUBSCRIPTION", reason: "ALREADY_IN_AI_CATH", count: 30 },
+        { recordType: "USER", reason: "ALREADY_IN_AI_CATH", count: 2 },
+        { recordType: "USER", reason: "THIRD_PARTY", count: 643 },
+        { recordType: "SUBSCRIPTION", reason: "THIRD_PARTY", count: 5 },
+        { recordType: "USER", reason: "NON_EMAIL_CHANNEL", count: 0 }
+      ];
+
+      // Act
+      const view = toUserRunView(buildRun({ skips }), en);
+
+      // Assert
+      expect(view.skipReasons).toEqual([
+        { reason: "Third-party account (not migrated, managed separately)", users: 643, subscriptions: 5 },
+        { reason: "Already in AI CaTH", users: 2, subscriptions: 30 },
+        { reason: "Non-email channel (API_COURTEL)", users: 0, subscriptions: 4 },
+        { reason: "Duplicate in OG CaTH", users: 0, subscriptions: 4 },
+        { reason: "User was not migrated", users: 0, subscriptions: 2 }
+      ]);
+    });
+
+    it("should list no skip reasons when nothing was skipped", () => {
+      expect(toUserRunView(buildRun({ skips: [{ recordType: "USER", reason: "THIRD_PARTY", count: 0 }] }), en).skipReasons).toEqual([]);
+    });
+
+    it("should list a skip reason it has no label for last, by its code", () => {
+      // Act
+      const view = toUserRunView(
+        buildRun({
+          skips: [
+            { recordType: "USER", reason: "NEW_REASON", count: 1 },
+            { recordType: "USER", reason: "THIRD_PARTY", count: 1 }
+          ]
+        }),
+        en
+      );
+
+      // Assert
+      expect(view.skipReasons.map((row) => row.reason)).toEqual([en.skipReasons.THIRD_PARTY, "NEW_REASON"]);
     });
 
     it.each([
@@ -147,6 +204,7 @@ describe("run-report", () => {
       expect(toUserRunView(buildRun({ mode: "MIGRATE", status: "COMPLETED" }), cy)).toEqual(
         expect.objectContaining({ modeText: cy.modes.MIGRATE, isDryRun: false, statusTag: { text: cy.statuses.COMPLETED, classes: "govuk-tag--green" } })
       );
+      expect(toUserRunView(buildRun(), cy).skipReasons[0].reason).toBe(cy.skipReasons.THIRD_PARTY);
     });
 
     it("should fall back to codes and a grey tag for values it does not know", () => {

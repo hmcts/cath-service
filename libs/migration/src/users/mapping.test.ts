@@ -38,12 +38,12 @@ describe("mapUser", () => {
     expect(mapUser(buildUser({ roles: role }))).toEqual({ kind: "fail", reason: "UNMAPPED_ROLE", detail: `role ${role}` });
   });
 
-  it.each(["GENERAL_THIRD_PARTY", "VERIFIED_THIRD_PARTY_ALL", "VERIFIED_THIRD_PARTY_CRIME_PRESS"])("should skip third-party role %s", (role) => {
-    expect(mapUser(buildUser({ roles: role }))).toEqual({ kind: "skip" });
+  it.each(["GENERAL_THIRD_PARTY", "VERIFIED_THIRD_PARTY_ALL", "VERIFIED_THIRD_PARTY_CRIME_PRESS"])("should skip third-party role %s as THIRD_PARTY", (role) => {
+    expect(mapUser(buildUser({ roles: role }))).toEqual({ kind: "skip", reason: "THIRD_PARTY" });
   });
 
-  it("should skip a user with THIRD_PARTY provenance whatever the role", () => {
-    expect(mapUser(buildUser({ userProvenance: "THIRD_PARTY", roles: "VERIFIED" }))).toEqual({ kind: "skip" });
+  it("should skip a user with THIRD_PARTY provenance whatever the role as THIRD_PARTY", () => {
+    expect(mapUser(buildUser({ userProvenance: "THIRD_PARTY", roles: "VERIFIED" }))).toEqual({ kind: "skip", reason: "THIRD_PARTY" });
   });
 
   it.each(["PI_AAD", "CFT_IDAM", "CRIME_IDAM", "SSO"])("should map provenance %s unchanged", (userProvenance) => {
@@ -134,8 +134,8 @@ describe("mapSubscription", () => {
     });
   });
 
-  it("should skip an API_COURTEL subscription", () => {
-    expect(mapSubscription(buildSubscription({ channel: "API_COURTEL" }), REFERENCE)).toEqual({ kind: "skip" });
+  it("should skip an API_COURTEL subscription as NON_EMAIL_CHANNEL", () => {
+    expect(mapSubscription(buildSubscription({ channel: "API_COURTEL" }), REFERENCE)).toEqual({ kind: "skip", reason: "NON_EMAIL_CHANNEL" });
   });
 
   it("should fail a subscription with no search value as SUBSCRIPTION_INVALID", () => {
@@ -193,7 +193,7 @@ describe("planUser", () => {
       sourceId: "7F1D6C1E-0000-4000-8000-000000000001",
       user: expect.objectContaining({ userProvenanceId: "b2c-object-id" }),
       subscriptions: [{ searchType: "LOCATION_ID", searchValue: "1", caseName: null, caseNumber: null }],
-      subscriptionsSkipped: 2,
+      subscriptionSkips: { NON_EMAIL_CHANNEL: 1, DUPLICATE_IN_OG_CATH: 1 },
       subscriptionFailures: 1,
       failures: [
         {
@@ -227,11 +227,42 @@ describe("planUser", () => {
     expect(planUser(buildUser({ userId: undefined }), REFERENCE)).toEqual(expect.objectContaining({ kind: "fail", sourceId: "b2c-object-id" }));
   });
 
-  it("should count a skipped user's subscriptions", () => {
+  it("should count a skipped user's subscriptions, with the user's skip reason", () => {
     expect(planUser(buildUser({ roles: "GENERAL_THIRD_PARTY", subscriptions: [buildSubscription(), buildSubscription()] }), REFERENCE)).toEqual({
       kind: "skip",
+      reason: "THIRD_PARTY",
       sourceId: "7F1D6C1E-0000-4000-8000-000000000001",
       subscriptionCount: 2
     });
+  });
+
+  it("should skip a subscription as DUPLICATE_IN_OG_CATH when the user has the same search type and value twice once mapped", () => {
+    // Arrange
+    const user = buildUser({
+      subscriptions: [
+        buildSubscription({ searchType: "CASE_NUMBER", searchValue: "T1" }),
+        buildSubscription({ searchType: "CASE_NUMBER", searchValue: " T1 " }),
+        buildSubscription({ searchType: "CASE_NAME", searchValue: "T1" })
+      ]
+    });
+
+    // Act
+    const plan = planUser(user, REFERENCE);
+
+    // Assert
+    expect(plan).toEqual(
+      expect.objectContaining({
+        subscriptions: [expect.objectContaining({ searchType: "CASE_NUMBER" }), expect.objectContaining({ searchType: "CASE_NAME" })],
+        subscriptionSkips: { DUPLICATE_IN_OG_CATH: 1 }
+      })
+    );
+  });
+
+  it("should not record a skip reason for a failed subscription", () => {
+    // Act
+    const plan = planUser(buildUser({ subscriptions: [buildSubscription({ searchValue: "9999" }), buildSubscription({ searchValue: "9999" })] }), REFERENCE);
+
+    // Assert
+    expect(plan).toEqual(expect.objectContaining({ subscriptionSkips: {}, subscriptionFailures: 2 }));
   });
 });

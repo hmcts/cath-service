@@ -63,5 +63,8 @@ The source contract is `GET /migration-support/account` (plan.md section 1), and
 - [x] PROD: confirm the pip-account-management PROD host matches the templated `PIP_ACCOUNT_MANAGEMENT_URL`. Keep PIP frontend's credentials (Decision 5). Enable once any #1482 PROD approval (T19) has landed
   - PROD host is `https://pip-account-management.platform.hmcts.net` (no `.prod`), and the template now drops the segment for prod. Any #1482 T19 PROD approval is outside this ticket
 
+### Phase 6b: Skip reasons
+- [x] Record a reason for every skipped user and subscription (`THIRD_PARTY`, `ALREADY_IN_AI_CATH`, `NON_EMAIL_CHANNEL`, `DUPLICATE_IN_OG_CATH`, `USER_NOT_MIGRATED`) in MIGRATE, DRY_RUN and CHECK, store them in `migration_run_skip` (migration `20261130143629_add_migration_run_skip`) alongside the tally increment, and show a "Why records were skipped" table on `/migration-users-run/:runId`. Unit tests check the reason counts add up to the skipped tallies in every mode and scenario; template, controller, run-queries and E2E (Journey A) tests cover the table
+
 ### Phase 7: Finish
 - [x] Run `yarn lint:fix`, `yarn test` and the E2E specs. Check that coverage on `libs/migration` business logic is above 80%

@@ -1,4 +1,4 @@
-import { getUserMigrationRun } from "@hmcts/migration";
+import { getUserMigrationRun, migrationCy, migrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "./cy.js";
@@ -31,6 +31,7 @@ function buildReport(overrides = {}, totalFailures = 1) {
       finishedAt: null,
       startedByEmail: "admin@example.com",
       tallies: [{ recordType: "USER", sourceTotal: 8, migrated: 6, skipped: 1, failed: 1 }],
+      skips: [{ recordType: "USER", reason: "THIRD_PARTY", count: 1 }],
       ...overrides
     },
     failures: [{ recordType: "USER", sourceId: "pip-5", parentSourceId: null, reason: "UNMAPPED_ROLE", detail: "role INTERNAL_SUPER_ADMIN_CTSC" }],
@@ -78,6 +79,40 @@ describe("migration-users-run page", () => {
     expect(rendered().failures).toEqual([expect.objectContaining({ ogUserId: "pip-5", reason: "Role has no equivalent in AI CaTH" })]);
     expect(rendered().csvHref).toBe(`/migration-users-run/${RUN_ID}/failures`);
     expect(rendered().refreshHref).toBe(`/migration-users-run/${RUN_ID}`);
+  });
+
+  it("should render why records were skipped, labelled in the page's language", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(
+      buildReport({
+        skips: [
+          { recordType: "SUBSCRIPTION", reason: "NON_EMAIL_CHANNEL", count: 4 },
+          { recordType: "USER", reason: "THIRD_PARTY", count: 643 },
+          { recordType: "SUBSCRIPTION", reason: "THIRD_PARTY", count: 5 }
+        ]
+      }) as never
+    );
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(rendered()).toEqual(expect.objectContaining({ skipReasonsCaption: en.skipReasonsCaption, skipReasonHeadings: en.skipReasonHeadings }));
+    expect(rendered().run.skipReasons).toEqual([
+      { reason: migrationEn.skipReasons.THIRD_PARTY, users: 643, subscriptions: 5 },
+      { reason: migrationEn.skipReasons.NON_EMAIL_CHANNEL, users: 0, subscriptions: 4 }
+    ]);
+  });
+
+  it("should render no skip reasons for a run that skipped nothing", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport({ skips: [] }) as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(rendered().run.skipReasons).toEqual([]);
   });
 
   it("should page the failures 50 at a time", async () => {
@@ -135,14 +170,15 @@ describe("migration-users-run page", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
+    expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy", skipReasonsCaption: cy.skipReasonsCaption }));
+    expect(rendered().run.skipReasons).toEqual([{ reason: migrationCy.skipReasons.THIRD_PARTY, users: 1, subscriptions: 0 }]);
     expect(rendered().csvHref).toBe(`/migration-users-run/${RUN_ID}/failures?lng=cy`);
     expect(rendered().pagination.next.href).toBe(`/migration-users-run/${RUN_ID}?page=2&lng=cy`);
   });
 
   it("should have the same content keys in English and Welsh", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    for (const key of ["details", "tallies", "paginationLabels"] as const) {
+    for (const key of ["details", "tallies", "skipReasonHeadings", "paginationLabels"] as const) {
       expect(Object.keys(en[key]).sort()).toEqual(Object.keys(cy[key]).sort());
     }
   });

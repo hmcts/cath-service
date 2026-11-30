@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SKIP_REASON } from "../users/mapping.js";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
 
@@ -11,6 +12,10 @@ function keyPaths(value: object, prefix = ""): string[] {
 describe("migration locales", () => {
   it("should have the same keys at every level in English and Welsh", () => {
     expect(keyPaths(cy)).toEqual(keyPaths(en));
+  });
+
+  it("should label every skip reason code", () => {
+    expect(Object.keys(en.skipReasons)).toEqual(Object.values(SKIP_REASON));
   });
 
   it("should format dates and times in the requested language", () => {

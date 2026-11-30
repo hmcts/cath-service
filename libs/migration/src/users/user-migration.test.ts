@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { logRunFinished } from "../run/run-audit.js";
 import { acquireRun, stopActiveMigrationRuns } from "../run/run-lifecycle.js";
-import { findRunById, finishRun, incrementTallies, recordFailures, recordHeartbeat, setSourceTotals } from "../run/run-queries.js";
+import { findRunById, finishRun, incrementTallies, recordFailures, recordHeartbeat, type SkipCounts, setSourceTotals } from "../run/run-queries.js";
+import { addSkipCounts, addTallies, emptyTallies, sumSkipCounts, type UserTallies } from "./batch-tally.js";
 import { createFixtureUserSource } from "./fixture-source.js";
 import { loadReferenceData } from "./reference-data.js";
 import { SourceUnavailableError, type SourceUser } from "./source.js";
@@ -60,6 +61,45 @@ function recordedFailures() {
   return vi.mocked(recordFailures).mock.calls.flatMap(([, failures]) => failures);
 }
 
+// What the run stored: the tallies and skip reasons summed over every batch
+function recordedTallies() {
+  return vi.mocked(incrementTallies).mock.calls.reduce((total, [, tallies]) => addTallies(total, tallies as UserTallies), emptyTallies());
+}
+
+function recordedSkips() {
+  return vi
+    .mocked(incrementTallies)
+    .mock.calls.reduce<Record<string, SkipCounts>>(
+      (total, [, , skips]) =>
+        Object.fromEntries(Object.entries(skips).map(([recordType, counts]) => [recordType, addSkipCounts(total[recordType] ?? {}, counts)])),
+      { USER: {}, SUBSCRIPTION: {} }
+    );
+}
+
+function expectSkipReasonsToAddUp() {
+  const tallies = recordedTallies();
+  const skips = recordedSkips();
+  expect(sumSkipCounts(skips.USER)).toBe(tallies.USER.skipped);
+  expect(sumSkipCounts(skips.SUBSCRIPTION)).toBe(tallies.SUBSCRIPTION.skipped);
+}
+
+async function givenEveryMappableUserMigrated() {
+  const users = await createFixtureUserSource().fetchUsers({});
+  const migrated = users.filter((user) => user.userProvenance !== "THIRD_PARTY" && user.roles !== "INTERNAL_SUPER_ADMIN_CTSC");
+  vi.mocked(findExistingUsers).mockResolvedValue({
+    userIdByProvenanceId: new Map(migrated.map((user) => [user.provenanceUserId, user.userId as string])),
+    takenUserIds: new Set(migrated.map((user) => user.userId as string))
+  });
+  vi.mocked(findSubscriptionKeys).mockResolvedValue(
+    new Map(
+      migrated.map((user) => [
+        user.userId as string,
+        new Set((user.subscriptions ?? []).map((subscription) => `${subscription.searchType}|${subscription.searchValue}`))
+      ])
+    )
+  );
+}
+
 function nothingExists() {
   vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set() });
   vi.mocked(findSubscriptionKeys).mockResolvedValue(new Map());
@@ -112,6 +152,11 @@ describe("runUserMigration", () => {
     expect(totals()).toEqual({ USER: { migrated: 6, skipped: 1, failed: 1 }, SUBSCRIPTION: { migrated: 7, skipped: 3, failed: 2 } });
     expect(writeMigratedUser).not.toHaveBeenCalled();
     expect(recordedFailures().map((failure) => failure.reason)).toEqual(["LOCATION_NOT_FOUND", "LIST_TYPE_NOT_FOUND", "UNMAPPED_SEARCH_TYPE", "UNMAPPED_ROLE"]);
+    expect(recordedSkips()).toEqual({
+      USER: { THIRD_PARTY: 1 },
+      SUBSCRIPTION: { THIRD_PARTY: 1, NON_EMAIL_CHANNEL: 1, USER_NOT_MIGRATED: 1 }
+    });
+    expectSkipReasonsToAddUp();
     expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
     expect(logRunFinished).toHaveBeenCalledWith(expect.objectContaining({ runId: RUN_ID }), { status: "COMPLETED_WITH_ERRORS" }, expect.any(Object));
   });
@@ -134,32 +179,28 @@ describe("runUserMigration", () => {
       })
     );
     expect(totals()).toEqual({ USER: { migrated: 6, skipped: 1, failed: 1 }, SUBSCRIPTION: { migrated: 7, skipped: 3, failed: 2 } });
-    expect(incrementTallies).toHaveBeenCalledWith(RUN_ID, totals());
+    expect(incrementTallies).toHaveBeenCalledWith(RUN_ID, totals(), {
+      USER: { THIRD_PARTY: 1 },
+      SUBSCRIPTION: { THIRD_PARTY: 1, NON_EMAIL_CHANNEL: 1, USER_NOT_MIGRATED: 1 }
+    });
+    expectSkipReasonsToAddUp();
   });
 
   it("should skip every user and subscription already migrated when re-run, creating no duplicates", async () => {
     // Arrange
     givenRun("MIGRATE");
-    const users = await createFixtureUserSource().fetchUsers({});
-    const migrated = users.filter((user) => user.userProvenance !== "THIRD_PARTY" && user.roles !== "INTERNAL_SUPER_ADMIN_CTSC");
-    vi.mocked(findExistingUsers).mockResolvedValue({
-      userIdByProvenanceId: new Map(migrated.map((user) => [user.provenanceUserId, user.userId as string])),
-      takenUserIds: new Set(migrated.map((user) => user.userId as string))
-    });
-    vi.mocked(findSubscriptionKeys).mockResolvedValue(
-      new Map(
-        migrated.map((user) => [
-          user.userId as string,
-          new Set((user.subscriptions ?? []).map((subscription) => `${subscription.searchType}|${subscription.searchValue}`))
-        ])
-      )
-    );
+    await givenEveryMappableUserMigrated();
 
     // Act
     await runUserMigration(RUN_ID);
 
     // Assert
     expect(totals()).toEqual({ USER: { migrated: 0, skipped: 7, failed: 1 }, SUBSCRIPTION: { migrated: 0, skipped: 10, failed: 2 } });
+    expect(recordedSkips()).toEqual({
+      USER: { THIRD_PARTY: 1, ALREADY_IN_AI_CATH: 6 },
+      SUBSCRIPTION: { ALREADY_IN_AI_CATH: 7, NON_EMAIL_CHANNEL: 1, THIRD_PARTY: 1, USER_NOT_MIGRATED: 1 }
+    });
+    expectSkipReasonsToAddUp();
     expect(vi.mocked(writeMigratedUser).mock.calls.every(([plan]) => plan.existingUserId && plan.subscriptions.length === 0)).toBe(true);
   });
 
@@ -173,6 +214,8 @@ describe("runUserMigration", () => {
     // Assert
     expect(setSourceTotals).toHaveBeenCalledWith(RUN_ID, { USER: 3, SUBSCRIPTION: 4 });
     expect(totals()).toEqual({ USER: { migrated: 2, skipped: 1, failed: 0 }, SUBSCRIPTION: { migrated: 3, skipped: 1, failed: 0 } });
+    expect(recordedSkips()).toEqual({ USER: { THIRD_PARTY: 1 }, SUBSCRIPTION: { THIRD_PARTY: 1 } });
+    expectSkipReasonsToAddUp();
     expect(finishedWith()).toEqual({ status: "COMPLETED" });
   });
 
@@ -186,6 +229,7 @@ describe("runUserMigration", () => {
     // Assert
     expect(setSourceTotals).toHaveBeenCalledWith(RUN_ID, { USER: 1, SUBSCRIPTION: 2 });
     expect(writeMigratedUser).toHaveBeenCalledTimes(1);
+    expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: {} });
     expect(finishedWith()).toEqual({ status: "COMPLETED" });
   });
 
@@ -212,6 +256,8 @@ describe("runUserMigration", () => {
     expect(loadReferenceData).not.toHaveBeenCalled();
     expect(writeMigratedUser).not.toHaveBeenCalled();
     expect(totals()).toEqual({ USER: { migrated: 7, skipped: 1, failed: 0 }, SUBSCRIPTION: { migrated: 10, skipped: 2, failed: 0 } });
+    expect(recordedSkips()).toEqual({ USER: { THIRD_PARTY: 1 }, SUBSCRIPTION: { THIRD_PARTY: 1, NON_EMAIL_CHANNEL: 1 } });
+    expectSkipReasonsToAddUp();
     expect(finishedWith()).toEqual({ status: "COMPLETED" });
   });
 
@@ -227,6 +273,22 @@ describe("runUserMigration", () => {
     expect(writeMigratedUser).not.toHaveBeenCalled();
     expect(recordedFailures()).toEqual([{ recordType: "USER", sourceId: "e2e00000-0000-4000-8000-000000000001", reason: "USER_ID_CONFLICT" }]);
     expect(totals()).toEqual({ USER: { migrated: 0, skipped: 0, failed: 1 }, SUBSCRIPTION: { migrated: 0, skipped: 2, failed: 0 } });
+    expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: { USER_NOT_MIGRATED: 2 } });
+    expectSkipReasonsToAddUp();
+  });
+
+  it("should skip every subscription of a conflicting user as USER_NOT_MIGRATED, including ones that would skip or fail", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000002" });
+    vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000002"]) });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(totals()).toEqual({ USER: { migrated: 0, skipped: 0, failed: 1 }, SUBSCRIPTION: { migrated: 0, skipped: 3, failed: 0 } });
+    expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: { USER_NOT_MIGRATED: 3 } });
+    expectSkipReasonsToAddUp();
   });
 
   it("should fail a user the database reports as a conflict while writing", async () => {
@@ -239,6 +301,67 @@ describe("runUserMigration", () => {
 
     // Assert
     expect(recordedFailures()).toEqual([expect.objectContaining({ reason: "USER_ID_CONFLICT" })]);
+    expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: { USER_NOT_MIGRATED: 2 } });
+    expectSkipReasonsToAddUp();
+  });
+
+  it("should skip as ALREADY_IN_AI_CATH a subscription that createMany did not create as a duplicate", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
+    vi.mocked(writeMigratedUser).mockResolvedValue({
+      kind: "written",
+      userId: "e2e00000-0000-4000-8000-000000000001",
+      isUserCreated: true,
+      subscriptionsCreated: 1
+    });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(totals().SUBSCRIPTION).toEqual({ migrated: 1, skipped: 1, failed: 0 });
+    expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: { ALREADY_IN_AI_CATH: 1 } });
+    expectSkipReasonsToAddUp();
+  });
+
+  it("should skip as ALREADY_IN_AI_CATH a user who signed in to AI CaTH during the run", async () => {
+    // Arrange
+    givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
+    vi.mocked(writeMigratedUser).mockResolvedValue({ kind: "written", userId: "ai-user", isUserCreated: false, subscriptionsCreated: 2 });
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(totals()).toEqual({ USER: { migrated: 0, skipped: 1, failed: 0 }, SUBSCRIPTION: { migrated: 2, skipped: 0, failed: 0 } });
+    expect(recordedSkips()).toEqual({ USER: { ALREADY_IN_AI_CATH: 1 }, SUBSCRIPTION: {} });
+  });
+
+  it("should skip as DUPLICATE_IN_OG_CATH a user's second subscription to the same search type and value", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    givenSource([
+      {
+        userId: "7f1d6c1e-0000-4000-8000-000000000001",
+        userProvenance: "PI_AAD",
+        provenanceUserId: "b2c-1",
+        email: "person@example.com",
+        roles: "VERIFIED",
+        subscriptions: [
+          { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "1" },
+          { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "1" }
+        ]
+      }
+    ]);
+
+    // Act
+    await runUserMigration(RUN_ID);
+
+    // Assert
+    expect(vi.mocked(writeMigratedUser).mock.calls[0][0].subscriptions).toHaveLength(1);
+    expect(totals().SUBSCRIPTION).toEqual({ migrated: 1, skipped: 1, failed: 0 });
+    expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: { DUPLICATE_IN_OG_CATH: 1 } });
+    expectSkipReasonsToAddUp();
   });
 
   it("should record a user that cannot be written and carry on with the rest", async () => {
@@ -253,6 +376,8 @@ describe("runUserMigration", () => {
     expect(writeMigratedUser).toHaveBeenCalledTimes(6);
     expect(recordedFailures()).toContainEqual({ recordType: "USER", sourceId: "e2e00000-0000-4000-8000-000000000001", reason: "WRITE_FAILED" });
     expect(totals().USER).toEqual({ migrated: 5, skipped: 1, failed: 2 });
+    expect(recordedSkips()).toEqual({ USER: { THIRD_PARTY: 1 }, SUBSCRIPTION: { THIRD_PARTY: 1, NON_EMAIL_CHANNEL: 1, USER_NOT_MIGRATED: 3 } });
+    expectSkipReasonsToAddUp();
     expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
   });
 
@@ -314,6 +439,7 @@ describe("runUserMigration", () => {
     // Assert
     expect(incrementTallies).toHaveBeenCalledTimes(1);
     expect(totals().USER).toEqual({ migrated: 0, skipped: 0, failed: 100 });
+    expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: {} });
     expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "THRESHOLD_EXCEEDED" });
   });
 
@@ -347,6 +473,7 @@ describe("runUserMigration", () => {
     // Assert
     expect(writeMigratedUser).toHaveBeenCalledTimes(1);
     expect(totals().USER).toEqual({ migrated: 1, skipped: 0, failed: 0 });
+    expectSkipReasonsToAddUp();
     expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
   });
 
@@ -445,6 +572,70 @@ describe("runUserMigration", () => {
     // Act & Assert
     await expect(runUserMigration(RUN_ID)).resolves.toBeUndefined();
   });
+});
+
+describe("runUserMigration skip reasons", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.mocked(createUserSource).mockReturnValue(createFixtureUserSource());
+    vi.mocked(loadReferenceData).mockResolvedValue(REFERENCE);
+    vi.mocked(finishRun).mockResolvedValue(true);
+    nothingExists();
+    vi.mocked(writeMigratedUser).mockImplementation(async (plan) => ({
+      kind: "written",
+      userId: plan.user.userId,
+      isUserCreated: !plan.existingUserId,
+      subscriptionsCreated: plan.subscriptions.length
+    }));
+  });
+
+  const SCENARIOS = [
+    { name: "the fixture source", arrange: async () => {} },
+    { name: "a re-run", arrange: givenEveryMappableUserMigrated },
+    {
+      name: "a partial createMany",
+      arrange: async () => {
+        vi.mocked(writeMigratedUser).mockImplementation(async (plan) => ({
+          kind: "written",
+          userId: plan.user.userId,
+          isUserCreated: !plan.existingUserId,
+          subscriptionsCreated: Math.max(0, plan.subscriptions.length - 1)
+        }));
+      }
+    },
+    {
+      name: "users failing to write",
+      arrange: async () => {
+        vi.mocked(writeMigratedUser).mockRejectedValue(new Error("deadlock"));
+      }
+    },
+    {
+      name: "a user ID conflict",
+      arrange: async () => {
+        vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000002"]) });
+      }
+    },
+    { name: "a large batch of failing users", arrange: async () => givenSource(superAdmins(250)) }
+  ];
+
+  it.each(["DRY_RUN", "MIGRATE", "CHECK"].flatMap((mode) => SCENARIOS.map((scenario) => ({ mode, ...scenario }))))(
+    "should record skip reasons adding up to the skipped tallies for a $mode run of $name",
+    async ({ mode, arrange }) => {
+      // Arrange
+      givenRun(mode);
+      await arrange();
+
+      // Act
+      await runUserMigration(RUN_ID);
+
+      // Assert
+      expect(incrementTallies).toHaveBeenCalled();
+      expectSkipReasonsToAddUp();
+      expect(recordedTallies()).toEqual(totals());
+    }
+  );
 });
 
 describe("startUserMigration", () => {

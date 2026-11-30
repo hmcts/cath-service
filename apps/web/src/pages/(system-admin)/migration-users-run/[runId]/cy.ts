@@ -23,6 +23,12 @@ export const cy = {
     failed: "[WELSH TRANSLATION REQUIRED: 'Failed']",
     notCountedYet: "[WELSH TRANSLATION REQUIRED: 'Not counted yet']"
   },
+  skipReasonsCaption: "[WELSH TRANSLATION REQUIRED: 'Why records were skipped']",
+  skipReasonHeadings: {
+    reason: "Rheswm",
+    users: "[WELSH TRANSLATION REQUIRED: 'Users']",
+    subscriptions: "[WELSH TRANSLATION REQUIRED: 'Subscriptions']"
+  },
   failuresHeading: "[WELSH TRANSLATION REQUIRED: 'Failed records']",
   failuresCaption: "[WELSH TRANSLATION REQUIRED: 'Records that could not be migrated']",
   noFailures: "[WELSH TRANSLATION REQUIRED: 'No records failed.']",

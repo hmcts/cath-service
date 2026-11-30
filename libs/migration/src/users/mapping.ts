@@ -1,4 +1,4 @@
-import type { NewFailure } from "../run/run-queries.js";
+import type { NewFailure, SkipCounts } from "../run/run-queries.js";
 import type { ReferenceData } from "./reference-data.js";
 import type { SourceSubscription, SourceSubscriptionListType, SourceUser } from "./source.js";
 
@@ -21,6 +21,15 @@ export const FAILURE_REASON = {
   LIST_TYPE_NOT_FOUND: "LIST_TYPE_NOT_FOUND",
   UNMAPPED_LANGUAGE: "UNMAPPED_LANGUAGE",
   WRITE_FAILED: "WRITE_FAILED"
+} as const;
+
+// Every skipped user and subscription is counted under exactly one of these, in this display order
+export const SKIP_REASON = {
+  THIRD_PARTY: "THIRD_PARTY",
+  ALREADY_IN_AI_CATH: "ALREADY_IN_AI_CATH",
+  NON_EMAIL_CHANNEL: "NON_EMAIL_CHANNEL",
+  DUPLICATE_IN_OG_CATH: "DUPLICATE_IN_OG_CATH",
+  USER_NOT_MIGRATED: "USER_NOT_MIGRATED"
 } as const;
 
 // AI CaTH has no super admin role, so INTERNAL_SUPER_ADMIN_* fail rather than silently change privilege
@@ -77,7 +86,7 @@ export function planUser(source: SourceUser, reference: ReferenceData): UserPlan
   const user = mapUser(source);
 
   if (user.kind === "skip") {
-    return { kind: "skip", sourceId, subscriptionCount: subscriptions.length };
+    return { kind: "skip", reason: user.reason, sourceId, subscriptionCount: subscriptions.length };
   }
   if (user.kind === "fail") {
     return {
@@ -91,7 +100,10 @@ export function planUser(source: SourceUser, reference: ReferenceData): UserPlan
   const mappedSubscriptions: TargetSubscription[] = [];
   const failures: NewFailure[] = [];
   const seen = new Set<string>();
-  let subscriptionsSkipped = 0;
+  const subscriptionSkips: SkipCounts = {};
+  const skip = (reason: SkipReason) => {
+    subscriptionSkips[reason] = (subscriptionSkips[reason] ?? 0) + 1;
+  };
 
   for (const subscription of subscriptions) {
     const mapped = mapSubscription(subscription, reference);
@@ -104,9 +116,13 @@ export function planUser(source: SourceUser, reference: ReferenceData): UserPlan
       });
       continue;
     }
-    const key = subscriptionKey(mapped.kind === "map" ? mapped.subscription : undefined);
-    if (mapped.kind === "skip" || seen.has(key)) {
-      subscriptionsSkipped++;
+    if (mapped.kind === "skip") {
+      skip(mapped.reason);
+      continue;
+    }
+    const key = subscriptionKey(mapped.subscription);
+    if (seen.has(key)) {
+      skip(SKIP_REASON.DUPLICATE_IN_OG_CATH);
       continue;
     }
     seen.add(key);
@@ -123,7 +139,7 @@ export function planUser(source: SourceUser, reference: ReferenceData): UserPlan
     sourceId,
     user: user.user,
     subscriptions: mappedSubscriptions,
-    subscriptionsSkipped,
+    subscriptionSkips,
     subscriptionFailures: failures.filter((failure) => failure.recordType === RECORD_TYPE.SUBSCRIPTION).length,
     failures,
     listTypeIds: listTypes.listTypeIds,
@@ -134,7 +150,7 @@ export function planUser(source: SourceUser, reference: ReferenceData): UserPlan
 export function mapUser(source: SourceUser): UserMapping {
   const role = source.roles ?? "";
   if (source.userProvenance === THIRD_PARTY_PROVENANCE || THIRD_PARTY_ROLES.has(role)) {
-    return { kind: "skip" };
+    return { kind: "skip", reason: SKIP_REASON.THIRD_PARTY };
   }
 
   const mappedRole = ROLE_MAP[role];
@@ -174,7 +190,7 @@ export function mapUser(source: SourceUser): UserMapping {
 
 export function mapSubscription(subscription: SourceSubscription, reference: ReferenceData): SubscriptionMapping {
   if (!MIGRATED_CHANNELS.has(subscription.channel)) {
-    return { kind: "skip" };
+    return { kind: "skip", reason: SKIP_REASON.NON_EMAIL_CHANNEL };
   }
 
   const searchType = SEARCH_TYPE_MAP[subscription.searchType];
@@ -223,8 +239,8 @@ export function mapListTypePreferences(preferences: SourceSubscriptionListType |
   return { listTypeIds: [...listTypeIds], listLanguage: [...listLanguage], failures };
 }
 
-export function subscriptionKey(subscription: Pick<TargetSubscription, "searchType" | "searchValue"> | undefined): string {
-  return subscription ? `${subscription.searchType}|${subscription.searchValue}` : "";
+export function subscriptionKey(subscription: Pick<TargetSubscription, "searchType" | "searchValue">): string {
+  return `${subscription.searchType}|${subscription.searchValue}`;
 }
 
 function sourceIdOf(source: SourceUser): string {
@@ -265,9 +281,11 @@ export interface TargetSubscription {
   caseNumber: string | null;
 }
 
-export type UserMapping = { kind: "skip" } | { kind: "fail"; reason: string; detail?: string } | { kind: "map"; user: TargetUser };
+export type SkipReason = (typeof SKIP_REASON)[keyof typeof SKIP_REASON];
 
-export type SubscriptionMapping = { kind: "skip" } | { kind: "fail"; reason: string } | { kind: "map"; subscription: TargetSubscription };
+export type UserMapping = { kind: "skip"; reason: SkipReason } | { kind: "fail"; reason: string; detail?: string } | { kind: "map"; user: TargetUser };
+
+export type SubscriptionMapping = { kind: "skip"; reason: SkipReason } | { kind: "fail"; reason: string } | { kind: "map"; subscription: TargetSubscription };
 
 export interface ListTypeMapping {
   listTypeIds: number[];
@@ -276,14 +294,14 @@ export interface ListTypeMapping {
 }
 
 export type UserPlan =
-  | { kind: "skip"; sourceId: string; subscriptionCount: number }
+  | { kind: "skip"; reason: SkipReason; sourceId: string; subscriptionCount: number }
   | { kind: "fail"; sourceId: string; subscriptionCount: number; failure: NewFailure }
   | {
       kind: "map";
       sourceId: string;
       user: TargetUser;
       subscriptions: TargetSubscription[];
-      subscriptionsSkipped: number;
+      subscriptionSkips: SkipCounts;
       subscriptionFailures: number;
       failures: NewFailure[];
       listTypeIds: number[];

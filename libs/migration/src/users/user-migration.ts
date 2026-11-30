@@ -22,8 +22,20 @@ import {
   recordHeartbeat,
   setSourceTotals
 } from "../run/run-queries.js";
-import { addTallies, type BatchResult, emptyTallies, USER_RECORD_TYPES, type UserTallies } from "./batch-tally.js";
-import { FAILURE_REASON, planUser, RECORD_TYPE, subscriptionKey, type UserPlan } from "./mapping.js";
+import {
+  addCounts,
+  addSkipCounts,
+  addTallies,
+  type BatchResult,
+  countUser,
+  emptyCounts,
+  emptyTallies,
+  sumSkipCounts,
+  USER_RECORD_TYPES,
+  type UserCounts,
+  type UserTallies
+} from "./batch-tally.js";
+import { FAILURE_REASON, planUser, RECORD_TYPE, SKIP_REASON, subscriptionKey, type UserPlan } from "./mapping.js";
 import { checkBatch } from "./new-data-check.js";
 import { parseUserMigrationOptions, toSourceFilter, type UserMigrationOptions } from "./options-validation.js";
 import { loadReferenceData, type ReferenceData } from "./reference-data.js";
@@ -94,7 +106,7 @@ export async function runUserMigration(runId: string): Promise<void> {
       const batch = users.slice(start, start + BATCH_SIZE);
       const result = reference ? await migrateBatch(batch, reference, isDryRun, shouldStop) : await checkBatch(batch);
 
-      await incrementTallies(runId, result.tallies);
+      await incrementTallies(runId, result.tallies, result.skips);
       await recordFailures(runId, result.failures);
       totals = addTallies(totals, result.tallies);
       hasFailures = hasFailures || result.failures.length > 0;
@@ -143,32 +155,32 @@ async function migrateBatch(batch: SourceUser[], reference: ReferenceData, isDry
   );
   const subscriptionKeys = await findSubscriptionKeys([...existing.userIdByProvenanceId.values()]);
 
-  let tallies = emptyTallies();
+  let counts = emptyCounts();
   const failures: NewFailure[] = [];
   let processed = 0;
 
   for (const plan of plans) {
     if (shouldStop()) break;
     const outcome = await applyPlan(plan, { existing, subscriptionKeys, isDryRun });
-    tallies = addTallies(tallies, outcome.tallies);
+    counts = addCounts(counts, outcome);
     failures.push(...outcome.failures);
     processed++;
   }
 
-  return { tallies, failures, processed };
+  return { ...counts, failures, processed };
 }
 
-async function applyPlan(plan: UserPlan, context: PlanContext): Promise<{ tallies: UserTallies; failures: NewFailure[] }> {
+async function applyPlan(plan: UserPlan, context: PlanContext): Promise<UserCounts & { failures: NewFailure[] }> {
   if (plan.kind === "skip") {
-    return { tallies: userTallies("skipped", { skipped: plan.subscriptionCount }), failures: [] };
+    return { ...countUser({ kind: "skipped", reason: plan.reason }, { skips: { [plan.reason]: plan.subscriptionCount } }), failures: [] };
   }
   if (plan.kind === "fail") {
-    return { tallies: userTallies("failed", { skipped: plan.subscriptionCount }), failures: [plan.failure] };
+    return { ...countUser({ kind: "failed" }, { skips: { [SKIP_REASON.USER_NOT_MIGRATED]: plan.subscriptionCount } }), failures: [plan.failure] };
   }
 
-  const subscriptionCount = plan.subscriptions.length + plan.subscriptionsSkipped + plan.subscriptionFailures;
+  const subscriptionCount = plan.subscriptions.length + sumSkipCounts(plan.subscriptionSkips) + plan.subscriptionFailures;
   const userFailure = (reason: string) => ({
-    tallies: userTallies("failed", { skipped: subscriptionCount }),
+    ...countUser({ kind: "failed" }, { skips: { [SKIP_REASON.USER_NOT_MIGRATED]: subscriptionCount } }),
     failures: [{ recordType: RECORD_TYPE.USER, sourceId: plan.sourceId, reason }]
   });
 
@@ -179,12 +191,12 @@ async function applyPlan(plan: UserPlan, context: PlanContext): Promise<{ tallie
 
   const knownKeys = existingUserId ? (context.subscriptionKeys.get(existingUserId) ?? new Set<string>()) : new Set<string>();
   const newSubscriptions = plan.subscriptions.filter((subscription) => !knownKeys.has(subscriptionKey(subscription)));
-  const alreadyMigrated = plan.subscriptions.length - newSubscriptions.length;
+  // A mapped subscription not created was already in AI CaTH: its key was known, or createMany skipped it as a duplicate
   const counted = (isUserCreated: boolean, created: number) => ({
-    tallies: userTallies(isUserCreated ? "migrated" : "skipped", {
+    ...countUser(isUserCreated ? { kind: "migrated" } : { kind: "skipped", reason: SKIP_REASON.ALREADY_IN_AI_CATH }, {
       migrated: created,
-      skipped: plan.subscriptionsSkipped + alreadyMigrated + (newSubscriptions.length - created),
-      failed: plan.subscriptionFailures
+      failed: plan.subscriptionFailures,
+      skips: addSkipCounts(plan.subscriptionSkips, { [SKIP_REASON.ALREADY_IN_AI_CATH]: plan.subscriptions.length - created })
     }),
     failures: plan.failures
   });
@@ -208,14 +220,6 @@ async function applyPlan(plan: UserPlan, context: PlanContext): Promise<{ tallie
     console.error(`Migrate users could not write a user: sourceId=${plan.sourceId} error=${errorName(error)}`);
     return userFailure(FAILURE_REASON.WRITE_FAILED);
   }
-}
-
-function userTallies(userOutcome: "migrated" | "skipped" | "failed", subscriptions: Partial<UserTallies["SUBSCRIPTION"]>): UserTallies {
-  const tallies = emptyTallies();
-  return {
-    USER: { ...tallies.USER, [userOutcome]: 1 },
-    SUBSCRIPTION: { ...tallies.SUBSCRIPTION, ...subscriptions }
-  };
 }
 
 async function finish(runId: string, run: MigrationRunRecord | null, totals: UserTallies, outcome: { status: string; failureReason?: string }): Promise<void> {
