@@ -217,11 +217,7 @@
       "reviewed": true,
       "confidence": "low",
       "decision": "renamed",
-      "cathWas": "/publication/[id]",
-      "urlExpect": {
-        "status": 200,
-        "reason": "Flat files are shown at /hearing-lists/{locationId}/{artefactId}, so /file-publication redirects there; JSON lists answer as before."
-      }
+      "cathWas": "/publication/[id]"
     },
     {
       "pip": "/publishing-policy",

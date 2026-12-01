@@ -110,6 +110,19 @@ describe("urlTargets", () => {
     expect(list.expect).toEqual({ kind: "explained", status: 404, reason: "retired list" });
   });
 
+  it("should only check that a page's route exists when the baseline has no capture of it", () => {
+    const [page] = urlTargets({
+      base: BASE,
+      locales: ["en"],
+      routes: [{ pip: "/list-download-files", cath: "/list-download-files", pipCategory: "signed-in", pipRole: "verified-media" }],
+      pageUrls: new Map(),
+      lists: [],
+      ids: new Map()
+    });
+
+    expect(page.expect).toEqual({ kind: "exists" });
+  });
+
   it("should fall back to pip's bare path for a route the baseline has no capture of", () => {
     const [step] = urlTargets({
       base: BASE,
@@ -193,6 +206,44 @@ describe("judgeUrl", () => {
     const result = judgeUrl(target({ expect: { kind: "explained", status: 404, reason: "dropped" } }), [served(`${BASE}/info`)]);
 
     expect(result.verdict).toBe("mismatch");
+  });
+
+  it("should pass a dropped page that redirects permanently, wherever its target then sends the user", () => {
+    const result = judgeUrl(target({ url: `${BASE}/summary?userId=1`, expect: { kind: "redirect", path: "/subscriptions" } }), [
+      redirect(`${BASE}/summary?userId=1`, "/subscriptions?userId=1"),
+      redirect(`${BASE}/subscriptions?userId=1`, "/subscribers", 302),
+      served(`${BASE}/subscribers`)
+    ]);
+
+    expect(result.verdict).toBe("redirects");
+    expect(result.landed).toBe("/subscriptions");
+  });
+
+  it("should fail a dropped page that redirects somewhere else", () => {
+    const result = judgeUrl(target({ url: `${BASE}/summary`, expect: { kind: "redirect", path: "/subscriptions" } }), [
+      redirect(`${BASE}/summary`, "/elsewhere"),
+      served(`${BASE}/elsewhere`)
+    ]);
+
+    expect(result.verdict).toBe("mismatch");
+    expect(result.detail).toBe("redirects to /elsewhere, expected /subscriptions");
+  });
+
+  it("should fail a dropped page that does not redirect", () => {
+    const result = judgeUrl(target({ url: `${BASE}/summary`, expect: { kind: "redirect", path: "/subscriptions" } }), [
+      { url: `${BASE}/summary`, status: 404 }
+    ]);
+
+    expect(result.verdict).toBe("mismatch");
+  });
+
+  it("should fail a dropped page whose redirect drops the query", () => {
+    const result = judgeUrl(target({ url: `${BASE}/summary?userId=1`, expect: { kind: "redirect", path: "/subscriptions" } }), [
+      redirect(`${BASE}/summary?userId=1`, "/subscriptions"),
+      served(`${BASE}/subscriptions`)
+    ]);
+
+    expect(result.detail).toBe("the redirect drops userId from the query");
   });
 
   it("should pass a journey step whose route exists, wherever it sends the user", () => {

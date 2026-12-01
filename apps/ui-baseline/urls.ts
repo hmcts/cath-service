@@ -30,13 +30,18 @@ export function urlTargets(input: UrlTargetInput): UrlTarget[] {
     return `${url.pathname}${query.size ? `?${query}` : ""}`;
   };
   const targets: Omit<UrlTarget, "locale" | "url">[] = [
-    ...input.routes.map((entry) => ({
-      id: pageId(entry.pip),
-      kind: "page" as const,
-      pip: swap(input.pageUrls.get(pageId(entry.pip)) ?? entry.pip),
-      viewAs: entry.pipRole,
-      expect: expectationFor(entry)
-    })),
+    ...input.routes.map((entry) => {
+      const captured = input.pageUrls.get(pageId(entry.pip));
+      const expect = expectationFor(entry);
+      // Without the address pip was captured at there are no ids to ask for, so only the route can be checked
+      return {
+        id: pageId(entry.pip),
+        kind: "page" as const,
+        pip: swap(captured ?? entry.pip),
+        viewAs: entry.pipRole,
+        expect: !captured && expect.kind === "page" ? ({ kind: "exists" } as const) : expect
+      };
+    }),
     ...input.lists.map((list) => ({
       id: list.id,
       kind: "list" as const,
@@ -114,6 +119,17 @@ export function judgeUrl(target: UrlTarget, hops: Hop[]): UrlResult {
     if (first.status === 404) return mismatch("CaTH has no route at this address (404)");
     if (first.status >= 500) return mismatch(`CaTH answered ${first.status}`);
     return { ...base, landed: landed.pathname, verdict: "serves", detail: redirects.length ? `out of its journey, redirects to ${landed.pathname}` : "" };
+  }
+  // A page CaTH dropped only has to send the user on: where its target sends them next is that page's business
+  if (expect.kind === "redirect") {
+    const first = hops[0];
+    if (!first.location) return mismatch(`answered ${first.status} instead of redirecting to ${expect.path}`);
+    const to = new URL(first.location, first.url);
+    if (to.pathname !== expect.path) return mismatch(`redirects to ${to.pathname}, expected ${expect.path}`);
+    if (!PERMANENT.has(first.status)) return mismatch(`redirects with ${first.status}, not permanently (301)`);
+    const dropped = [...new URL(target.url).searchParams.keys()].filter((name) => !to.searchParams.has(name));
+    if (dropped.length) return mismatch(`the redirect drops ${dropped.join(", ")} from the query`);
+    return { ...base, landed: to.pathname, verdict: "redirects", detail: "" };
   }
   if (last.status >= 400) return mismatch(`CaTH answered ${last.status}${redirects.length ? ` at ${landed.pathname}` : ""}`);
   if (landed.pathname !== expect.path) return mismatch(`landed on ${landed.pathname}, expected ${expect.path}`);
