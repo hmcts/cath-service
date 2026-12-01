@@ -7,26 +7,12 @@ import { pageId } from "./scope.js";
 const MAX_HOPS = 5;
 const PERMANENT = new Set([301, 308]);
 
-// What a pip URL should do in CaTH, from its route-map entry, list fixture or recorded decision
-export function expectationFor(entry: UrlRouteEntry): Expectation {
-  if (entry.urlExpect) return { kind: "explained", status: entry.urlExpect.status, path: entry.urlExpect.path, reason: entry.urlExpect.reason };
-  if (entry.decision === "drop")
-    return entry.redirectTo
-      ? { kind: "redirect", path: entry.redirectTo }
-      : { kind: "explained", status: 404, reason: entry.reason ?? "dropped: CaTH has no page for it" };
-  if (!entry.cath && entry.decision !== "build")
-    return { kind: "missing", reason: "CaTH has no page for it, and no decision is recorded in routes/route-map.json" };
-  // A journey step only means something part way through its journey, so out of it any answer but an error will do
-  if (entry.pipCategory === "journey-step") return { kind: "exists" };
-  return { kind: "page", path: entry.pip };
-}
-
 // Each pip URL, as the targets the check requests
 export function urlTargets(input: UrlTargetInput): UrlTarget[] {
   const swap = (pipUrl: string) => {
     const url = new URL(pipUrl, "http://pip");
     const query = new URLSearchParams();
-    for (const [name, value] of url.searchParams) query.set(name, input.ids.get(value) ?? value);
+    for (const [name, value] of url.searchParams) query.append(name, input.ids.get(value) ?? value);
     return `${url.pathname}${query.size ? `?${query}` : ""}`;
   };
   const targets: Omit<UrlTarget, "locale" | "url">[] = [
@@ -93,10 +79,24 @@ export async function checkUrls(targets: UrlTarget[], options: CheckOptions): Pr
   };
 }
 
+// What a pip URL should do in CaTH, from its route-map entry, list fixture or recorded decision
+function expectationFor(entry: UrlRouteEntry): Expectation {
+  if (entry.urlExpect) return { kind: "explained", status: entry.urlExpect.status, path: entry.urlExpect.path, reason: entry.urlExpect.reason };
+  if (entry.decision === "drop")
+    return entry.redirectTo
+      ? { kind: "redirect", path: entry.redirectTo }
+      : { kind: "explained", status: 404, reason: entry.reason ?? "dropped: CaTH has no page for it" };
+  if (!entry.cath && entry.decision !== "build")
+    return { kind: "missing", reason: "CaTH has no page for it, and no decision is recorded in routes/route-map.json" };
+  // A journey step only means something part way through its journey, so out of it any answer but an error will do
+  if (entry.pipCategory === "journey-step") return { kind: "exists" };
+  return { kind: "page", path: entry.pip };
+}
+
 // The verdict on one URL, from the responses it got. A pass serves the expected page at the same
 // address, or reaches it by permanent redirects that keep the query; anything else is a mismatch
 // unless the route map explains it.
-export function judgeUrl(target: UrlTarget, hops: Hop[]): UrlResult {
+function judgeUrl(target: UrlTarget, hops: Hop[]): UrlResult {
   const base = { ...describe(target), hops };
   const last = hops.at(-1);
   if (!last) return { ...base, verdict: "mismatch", detail: "no response" };

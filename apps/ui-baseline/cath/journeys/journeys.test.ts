@@ -16,8 +16,8 @@ import { thirdPartySubscriber } from "./third-party-subscriber.js";
 import { thirdPartyUser } from "./third-party-user.js";
 
 const ORIGIN = "https://cath.test:8080";
-const SAVED = `${ORIGIN}/third-party-subscribers/s1/subscriptions/success`;
-const MANAGE = `${ORIGIN}/third-party-subscribers/s1/subscriptions/manage`;
+const SAVED = `${ORIGIN}/manage-third-party-subscriptions-created-success`;
+const MANAGE = `${ORIGIN}/manage-third-party-subscriptions?userId=s1`;
 const NO_METADATA: FakePageOptions = { counts: { 'main form button[name="action"][value="delete"]': 0 } };
 
 function setUp(options: { locale?: string; page?: FakePageOptions; data?: Partial<CathJourneyData> } = {}) {
@@ -40,9 +40,9 @@ const without = (name: string) => {
 
 describe("CaTH journeys", () => {
   describe("blob-explorer-resubmit", () => {
-    it("should capture the locations page with no note when the dashboard tile leads there", async () => {
+    it("should follow the dashboard tile to the locations page and on to the seeded publication", async () => {
       // Arrange
-      const { context, checkpoints, gotos } = setUp({ page: { url: `${ORIGIN}/blob-explorer-locations` } });
+      const { context, checkpoints, gotos, did } = setUp({ page: { url: `${ORIGIN}/blob-view-locations` } });
 
       // Act
       await blobResubmit.run(context);
@@ -50,18 +50,6 @@ describe("CaTH journeys", () => {
       // Assert
       expect(checkpoints[0]).toEqual({ name: "blob-view-locations" });
       expect(gotos).toEqual(["/system-admin-dashboard"]);
-    });
-
-    it("should open the locations page by URL and say so when the tile leads nowhere", async () => {
-      // Arrange
-      const { context, checkpoints, gotos, did } = setUp({ page: { url: `${ORIGIN}/blob-explorer` } });
-
-      // Act
-      await blobResubmit.run(context);
-
-      // Assert
-      expect(gotos).toEqual(["/system-admin-dashboard", "/blob-explorer-locations"]);
-      expect(checkpoints[0].note).toContain("reached by URL");
       expect(did("click").map((entry) => entry.selector)).toContain(`main a[href*="artefactId=${SEEDED_PUBLICATION.artefactId}"] >> first`);
     });
 
@@ -161,7 +149,7 @@ describe("CaTH journeys", () => {
       expect(records.ensureUser).toHaveBeenCalledWith(
         expect.objectContaining({ email: "parity.delete.cy@example.com", userProvenance: "CFT_IDAM", userProvenanceId: "parity-delete-cy" })
       );
-      expect(did("click").map((entry) => entry.selector)).toContain('main form[action^="/delete-user-confirm/user-42"] button');
+      expect(did("click").map((entry) => entry.selector)).toContain('main form[action="/delete-user"] button');
     });
   });
 
@@ -178,7 +166,7 @@ describe("CaTH journeys", () => {
         [8, { caseNumberFieldName: "caseNumber", caseNameFieldName: "caseName" }],
         [8, { caseNumberFieldName: "previousNumber", caseNameFieldName: "previousName" }]
       ]);
-      expect(gotos).toContain("/list-search-config/8");
+      expect(gotos).toContain("/edit-list-type-search-config?listType=CIVIL_AND_FAMILY_DAILY_CAUSE_LIST");
     });
 
     it("should put back the original search fields when a step fails", async () => {

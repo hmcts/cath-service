@@ -4,10 +4,10 @@ import type { CathJourneyData } from "./index.js";
 import { link, primaryButton } from "./steps.js";
 
 // CaTH's side of pip/journeys/third-party-subscriber.ts: create a subscriber, create then update its
-// subscriptions, set its OAuth configuration and delete it, so each run leaves none behind. CaTH has
-// no subscriber status page, so pip's manage-third-party-subscriber-status checkpoints are not
-// reached, nor is the subscriptions summary: CaTH saves straight from the (paged) subscriptions form.
-const SUBSCRIPTIONS_SAVED = /\/third-party-subscribers\/[^/]+\/subscriptions\/success/;
+// subscriptions, set its OAuth configuration and delete it, so each run leaves none behind. pip's
+// manage-third-party-subscriber-status checkpoints are not reached, nor is the subscriptions
+// summary: CaTH saves straight from the (paged) subscriptions form.
+const SUBSCRIPTIONS_SAVED = /^\/manage-third-party-subscriptions-(created|updated)-success$/;
 
 export const thirdPartySubscriber: Journey = {
   id: "third-party-subscriber",
@@ -18,17 +18,17 @@ export const thirdPartySubscriber: Journey = {
     const name = `Parity Journey Subscriber ${locale.toUpperCase()}`;
     const continueButton = () => primaryButton(page);
     const viewSubscriber = async () => {
-      await goto("/third-party-subscribers");
-      await page.locator("main tr").filter({ hasText: name }).locator('a[href^="/third-party-subscribers/"][href*="/manage"]').first().click();
+      await goto("/manage-third-party-subscribers");
+      await page.locator("main tr").filter({ hasText: name }).locator('a[href^="/manage-third-party-subscribers/view?userId="]').first().click();
     };
-    const manageSubscriptions = () => page.locator('main a[href^="/third-party-subscribers/"][href*="/subscriptions/manage"]').click();
+    const manageSubscriptions = () => page.locator('main a[href^="/manage-third-party-subscriptions?userId="]').click();
     // CaTH refuses a name already in use, so one left by a run that stopped early would block this one
     await records.removeThirdPartySubscribers(name);
 
     await goto("/system-admin-dashboard");
-    await act("manage third-party subscribers card", () => link(page, "/third-party-subscribers").click());
+    await act("manage third-party subscribers card", () => link(page, "/manage-third-party-subscribers").click());
     await checkpoint("manage-third-party-subscribers");
-    await act("create new subscriber", () => link(page, "/third-party-subscribers/create").click());
+    await act("create new subscriber", () => link(page, "/create-third-party-subscriber").click());
     await checkpoint("create-third-party-subscriber");
     await act("continue with no name", () => continueButton().click());
     await checkpoint("create-third-party-subscriber-error");
@@ -52,7 +52,7 @@ export const thirdPartySubscriber: Journey = {
     await checkpoint("manage-third-party-subscriptions-updated-success");
 
     await act("view the subscriber again", viewSubscriber);
-    await act("manage OAuth configuration", () => page.locator('main a[href^="/third-party-subscribers/"][href*="/oauth-config"]').click());
+    await act("manage OAuth configuration", () => page.locator('main a[href^="/manage-third-party-subscriber-oauth-config?userId="]').click());
     await checkpoint("manage-third-party-subscriber-oauth-config");
     await act("continue with nothing entered", () => continueButton().click());
     await checkpoint("manage-third-party-subscriber-oauth-config-error");
@@ -69,7 +69,7 @@ export const thirdPartySubscriber: Journey = {
     await checkpoint("manage-third-party-subscriber-oauth-config-success");
 
     await act("view the subscriber again", viewSubscriber);
-    await act("delete subscriber", () => page.locator('main a[href^="/third-party-subscribers/"][href*="/delete/confirmation"]').click());
+    await act("delete subscriber", () => page.locator('main a[href^="/delete-third-party-subscriber-confirmation?userId="]').click());
     await checkpoint("delete-third-party-subscriber-confirmation");
     await act("answer yes and continue", async () => {
       await page.locator('input[name="confirmDelete"][value="yes"]').check();

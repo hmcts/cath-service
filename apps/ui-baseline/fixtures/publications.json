@@ -34,7 +34,7 @@
       "cathListType": "SJP_DELTA_PUBLIC_LIST",
       "paths": {
         "pip": "/sjp-public-list-new-cases",
-        "cath": "/sjp-delta-public-list"
+        "cath": "/sjp-public-list-new-cases"
       },
       "payload": "payloads/sjp-delta-public-list.json",
       "format": "json",
@@ -73,7 +73,7 @@
       "cathListType": "SJP_DELTA_PRESS_LIST",
       "paths": {
         "pip": "/sjp-press-list-new-cases",
-        "cath": "/sjp-delta-press-list"
+        "cath": "/sjp-press-list-new-cases"
       },
       "payload": "payloads/sjp-delta-press-list.json",
       "format": "json",
@@ -156,7 +156,7 @@
       "cathListType": "CIVIL_DAILY_CAUSE_LIST",
       "paths": {
         "pip": "/daily-cause-list",
-        "cath": "/civil-daily-cause-list"
+        "cath": "/daily-cause-list"
       },
       "payload": "payloads/civil-daily-cause-list.json",
       "format": "json",
@@ -365,7 +365,7 @@
       "cathListType": "CST_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/cst-weekly-hearing-list",
-        "cath": "/care-standards-tribunal-weekly-hearing-list"
+        "cath": "/cst-weekly-hearing-list"
       },
       "payload": "payloads/cst-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -422,7 +422,7 @@
       "cathListType": "UT_IAC_JR_LONDON_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-iac-jr-london-daily-hearing-list",
-        "cath": "/utiac-jr-daily-hearing-list"
+        "cath": "/ut-iac-jr-london-daily-hearing-list"
       },
       "payload": "payloads/ut-iac-jr-london-daily-hearing-list.xlsx",
       "format": "excel",
@@ -441,7 +441,7 @@
       "cathListType": "UT_IAC_JR_MANCHESTER_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-iac-jr-manchester-daily-hearing-list",
-        "cath": "/utiac-jr-daily-hearing-list"
+        "cath": "/ut-iac-jr-manchester-daily-hearing-list"
       },
       "payload": "payloads/ut-iac-jr-manchester-daily-hearing-list.xlsx",
       "format": "excel",
@@ -460,7 +460,7 @@
       "cathListType": "UT_IAC_JR_BIRMINGHAM_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-iac-jr-birmingham-daily-hearing-list",
-        "cath": "/utiac-jr-daily-hearing-list"
+        "cath": "/ut-iac-jr-birmingham-daily-hearing-list"
       },
       "payload": "payloads/ut-iac-jr-birmingham-daily-hearing-list.xlsx",
       "format": "excel",
@@ -479,7 +479,7 @@
       "cathListType": "UT_IAC_JR_CARDIFF_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-iac-jr-cardiff-daily-hearing-list",
-        "cath": "/utiac-jr-daily-hearing-list"
+        "cath": "/ut-iac-jr-cardiff-daily-hearing-list"
       },
       "payload": "payloads/ut-iac-jr-cardiff-daily-hearing-list.xlsx",
       "format": "excel",
@@ -498,7 +498,7 @@
       "cathListType": "UT_IAC_JR_LEEDS_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-iac-jr-leeds-daily-hearing-list",
-        "cath": "/utiac-jr-daily-hearing-list"
+        "cath": "/ut-iac-jr-leeds-daily-hearing-list"
       },
       "payload": "payloads/ut-iac-jr-leeds-daily-hearing-list.xlsx",
       "format": "excel",
@@ -517,7 +517,7 @@
       "cathListType": "UT_IAC_STATUTORY_APPEALS_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-iac-statutory-appeals-daily-hearing-list",
-        "cath": "/utiac-statutory-appeal-daily-hearing-list"
+        "cath": "/ut-iac-statutory-appeals-daily-hearing-list"
       },
       "payload": "payloads/ut-iac-statutory-appeals-daily-hearing-list.xlsx",
       "format": "excel",
@@ -536,7 +536,7 @@
       "cathListType": "SIAC_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/siac-weekly-hearing-list",
-        "cath": "/siac-poac-paac-weekly-hearing-list"
+        "cath": "/siac-weekly-hearing-list"
       },
       "payload": "payloads/siac-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -555,7 +555,7 @@
       "cathListType": "POAC_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/poac-weekly-hearing-list",
-        "cath": "/siac-poac-paac-weekly-hearing-list"
+        "cath": "/poac-weekly-hearing-list"
       },
       "payload": "payloads/poac-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -574,7 +574,7 @@
       "cathListType": "PAAC_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/paac-weekly-hearing-list",
-        "cath": "/siac-poac-paac-weekly-hearing-list"
+        "cath": "/paac-weekly-hearing-list"
       },
       "payload": "payloads/paac-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -593,7 +593,7 @@
       "cathListType": "FTT_TAX_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/ftt-tax-weekly-hearing-list",
-        "cath": "/ftt-tax-chamber-weekly-hearing-list"
+        "cath": "/ftt-tax-weekly-hearing-list"
       },
       "payload": "payloads/ftt-tax-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -612,7 +612,7 @@
       "cathListType": "FTT_LR_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/ftt-lr-weekly-hearing-list",
-        "cath": "/ftt-lands-registration-tribunal-weekly-hearing-list"
+        "cath": "/ftt-lr-weekly-hearing-list"
       },
       "payload": "payloads/ftt-lr-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -631,7 +631,7 @@
       "cathListType": "RPT_EASTERN_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/rpt-eastern-weekly-hearing-list",
-        "cath": "/ftt-rpt-weekly-hearing-list"
+        "cath": "/rpt-eastern-weekly-hearing-list"
       },
       "payload": "payloads/rpt-eastern-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -650,7 +650,7 @@
       "cathListType": "RPT_LONDON_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/rpt-london-weekly-hearing-list",
-        "cath": "/ftt-rpt-weekly-hearing-list"
+        "cath": "/rpt-london-weekly-hearing-list"
       },
       "payload": "payloads/rpt-london-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -669,7 +669,7 @@
       "cathListType": "FTT_RPT_MARKET_RENTS_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/ftt-rpt-market-rents-weekly-hearing-list",
-        "cath": "/ftt-rpt-weekly-hearing-list"
+        "cath": "/ftt-rpt-market-rents-weekly-hearing-list"
       },
       "payload": "payloads/ftt-rpt-market-rents-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -691,7 +691,7 @@
       "cathListType": "RPT_MIDLANDS_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/rpt-midlands-weekly-hearing-list",
-        "cath": "/ftt-rpt-weekly-hearing-list"
+        "cath": "/rpt-midlands-weekly-hearing-list"
       },
       "payload": "payloads/rpt-midlands-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -710,7 +710,7 @@
       "cathListType": "RPT_NORTHERN_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/rpt-northern-weekly-hearing-list",
-        "cath": "/ftt-rpt-weekly-hearing-list"
+        "cath": "/rpt-northern-weekly-hearing-list"
       },
       "payload": "payloads/rpt-northern-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -729,7 +729,7 @@
       "cathListType": "RPT_SOUTHERN_WEEKLY_HEARING_LIST",
       "paths": {
         "pip": "/rpt-southern-weekly-hearing-list",
-        "cath": "/ftt-rpt-weekly-hearing-list"
+        "cath": "/rpt-southern-weekly-hearing-list"
       },
       "payload": "payloads/rpt-southern-weekly-hearing-list.xlsx",
       "format": "excel",
@@ -748,7 +748,7 @@
       "cathListType": "UT_T_AND_CC_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-t-and-cc-daily-hearing-list",
-        "cath": "/upper-tribunal-tax-and-chancery-chamber-daily-hearing-list"
+        "cath": "/ut-t-and-cc-daily-hearing-list"
       },
       "payload": "payloads/ut-t-and-cc-daily-hearing-list.xlsx",
       "format": "excel",
@@ -767,7 +767,7 @@
       "cathListType": "UT_LC_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-lc-daily-hearing-list",
-        "cath": "/upper-tribunal-lands-chamber-daily-hearing-list"
+        "cath": "/ut-lc-daily-hearing-list"
       },
       "payload": "payloads/ut-lc-daily-hearing-list.xlsx",
       "format": "excel",
@@ -786,7 +786,7 @@
       "cathListType": "UT_AAC_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/ut-aac-daily-hearing-list",
-        "cath": "/upper-tribunal-administrative-appeals-chamber-daily-hearing-list"
+        "cath": "/ut-aac-daily-hearing-list"
       },
       "payload": "payloads/ut-aac-daily-hearing-list.xlsx",
       "format": "excel",
@@ -824,7 +824,7 @@
       "cathListType": "SSCS_MIDLANDS_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/sscs-midlands-daily-hearing-list",
-        "cath": "/sscs-daily-hearing-list"
+        "cath": "/sscs-midlands-daily-hearing-list"
       },
       "payload": "payloads/sscs-midlands-daily-hearing-list.xlsx",
       "format": "excel",
@@ -843,7 +843,7 @@
       "cathListType": "SSCS_SOUTH_EAST_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/sscs-south-east-daily-hearing-list",
-        "cath": "/sscs-daily-hearing-list"
+        "cath": "/sscs-south-east-daily-hearing-list"
       },
       "payload": "payloads/sscs-south-east-daily-hearing-list.xlsx",
       "format": "excel",
@@ -862,7 +862,7 @@
       "cathListType": "SSCS_WALES_AND_SOUTH_WEST_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/sscs-wales-and-south-west-daily-hearing-list",
-        "cath": "/sscs-daily-hearing-list"
+        "cath": "/sscs-wales-and-south-west-daily-hearing-list"
       },
       "payload": "payloads/sscs-wales-and-south-west-daily-hearing-list.xlsx",
       "format": "excel",
@@ -881,7 +881,7 @@
       "cathListType": "SSCS_SCOTLAND_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/sscs-scotland-daily-hearing-list",
-        "cath": "/sscs-daily-hearing-list"
+        "cath": "/sscs-scotland-daily-hearing-list"
       },
       "payload": "payloads/sscs-scotland-daily-hearing-list.xlsx",
       "format": "excel",
@@ -900,7 +900,7 @@
       "cathListType": "SSCS_NORTH_EAST_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/sscs-north-east-daily-hearing-list",
-        "cath": "/sscs-daily-hearing-list"
+        "cath": "/sscs-north-east-daily-hearing-list"
       },
       "payload": "payloads/sscs-north-east-daily-hearing-list.xlsx",
       "format": "excel",
@@ -919,7 +919,7 @@
       "cathListType": "SSCS_NORTH_WEST_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/sscs-north-west-daily-hearing-list",
-        "cath": "/sscs-daily-hearing-list"
+        "cath": "/sscs-north-west-daily-hearing-list"
       },
       "payload": "payloads/sscs-north-west-daily-hearing-list.xlsx",
       "format": "excel",
@@ -938,7 +938,7 @@
       "cathListType": "SSCS_LONDON_DAILY_HEARING_LIST",
       "paths": {
         "pip": "/sscs-london-daily-hearing-list",
-        "cath": "/sscs-daily-hearing-list"
+        "cath": "/sscs-london-daily-hearing-list"
       },
       "payload": "payloads/sscs-london-daily-hearing-list.xlsx",
       "format": "excel",
@@ -998,7 +998,7 @@
       "cathListType": "COUNTY_COURT_LONDON_CIVIL_DAILY_CAUSE_LIST",
       "paths": {
         "pip": "/county-court-london-civil-daily-cause-list",
-        "cath": "/county-court-central-london-civil-daily-cause-list"
+        "cath": "/county-court-london-civil-daily-cause-list"
       },
       "payload": "payloads/county-court-london-civil-daily-cause-list.xlsx",
       "format": "excel",
@@ -1036,7 +1036,7 @@
       "cathListType": "COURT_OF_APPEAL_CRIMINAL_DAILY_CAUSE_LIST",
       "paths": {
         "pip": "/court-of-appeal-criminal-daily-cause-list",
-        "cath": "/court-of-appeal-criminal-division-daily-cause-list"
+        "cath": "/court-of-appeal-criminal-daily-cause-list"
       },
       "payload": "payloads/court-of-appeal-criminal-daily-cause-list.xlsx",
       "format": "excel",
@@ -1131,7 +1131,7 @@
       "cathListType": "MAYOR_AND_CITY_CIVIL_DAILY_CAUSE_LIST",
       "paths": {
         "pip": "/mayor-and-city-civil-daily-cause-list",
-        "cath": "/mayor-city-civil-daily-cause-list"
+        "cath": "/mayor-and-city-civil-daily-cause-list"
       },
       "payload": "payloads/mayor-and-city-civil-daily-cause-list.xlsx",
       "format": "excel",
@@ -1150,7 +1150,7 @@
       "cathListType": "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST",
       "paths": {
         "pip": "/interim-applications-chd-daily-cause-list",
-        "cath": "/interim-applications-daily-cause-list"
+        "cath": "/interim-applications-chd-daily-cause-list"
       },
       "payload": "payloads/interim-applications-chd-daily-cause-list.xlsx",
       "format": "excel",
@@ -1169,7 +1169,7 @@
       "cathListType": "COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST",
       "paths": {
         "pip": "/court-of-appeal-civil-daily-cause-list",
-        "cath": "/court-of-appeal-civil-division-daily-cause-list"
+        "cath": "/court-of-appeal-civil-daily-cause-list"
       },
       "payload": "payloads/court-of-appeal-civil-daily-cause-list.xlsx",
       "format": "excel",
@@ -1207,7 +1207,7 @@
       "cathListType": "BRISTOL_AND_CARDIFF_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST",
       "paths": {
         "pip": "/bristol-and-cardiff-administrative-court-daily-cause-list",
-        "cath": "/bristol-cardiff-administrative-court-daily-cause-list"
+        "cath": "/bristol-and-cardiff-administrative-court-daily-cause-list"
       },
       "payload": "payloads/bristol-and-cardiff-administrative-court-daily-cause-list.xlsx",
       "format": "excel",
@@ -1321,7 +1321,7 @@
       "cathListType": "MAGISTRATES_PUBLIC_ADULT_COURT_LIST_DAILY",
       "paths": {
         "pip": "/magistrates-public-adult-court-list-daily",
-        "cath": "/magistrates-public-adult-court-list"
+        "cath": "/magistrates-public-adult-court-list-daily"
       },
       "payload": "payloads/magistrates-public-adult-court-list-daily.json",
       "format": "json",
@@ -1340,7 +1340,7 @@
       "cathListType": "MAGISTRATES_PUBLIC_ADULT_COURT_LIST_FUTURE",
       "paths": {
         "pip": "/magistrates-public-adult-court-list-future",
-        "cath": "/magistrates-public-adult-court-list"
+        "cath": "/magistrates-public-adult-court-list-future"
       },
       "payload": "payloads/magistrates-public-adult-court-list-future.json",
       "format": "json",
@@ -1359,7 +1359,7 @@
       "cathListType": "MAGISTRATES_ADULT_COURT_LIST_DAILY",
       "paths": {
         "pip": "/magistrates-adult-court-list-daily",
-        "cath": "/magistrates-adult-court-list"
+        "cath": "/magistrates-adult-court-list-daily"
       },
       "payload": "payloads/magistrates-adult-court-list-daily.json",
       "format": "json",
@@ -1379,7 +1379,7 @@
       "cathListType": "MAGISTRATES_ADULT_COURT_LIST_FUTURE",
       "paths": {
         "pip": "/magistrates-adult-court-list-future",
-        "cath": "/magistrates-adult-court-list"
+        "cath": "/magistrates-adult-court-list-future"
       },
       "payload": "payloads/magistrates-adult-court-list-future.json",
       "format": "json",
@@ -1419,7 +1419,7 @@
       "cathListType": "CROWN_DAILY_PDDA_LIST",
       "paths": {
         "pip": "/crown-daily-list",
-        "cath": "/crown-daily-cause-list"
+        "cath": "/crown-daily-list"
       },
       "payload": "payloads/crown-daily-pdda-list.json",
       "format": "json",

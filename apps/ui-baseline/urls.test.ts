@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkUrls, expectationFor, judgeUrl, type UrlTarget, urlTargets } from "./urls.js";
+import { pageId } from "./scope.js";
+import { checkUrls, type Hop, type UrlRouteEntry, type UrlTarget, urlTargets } from "./urls.js";
 
 const BASE = "https://cath.example";
 
@@ -16,6 +17,28 @@ function target(overrides: Partial<UrlTarget> = {}): UrlTarget {
   };
 }
 
+// What a route-map entry expects, for a page the baseline captured
+function expectationFor(entry: UrlRouteEntry) {
+  return urlTargets({
+    base: BASE,
+    locales: ["en"],
+    routes: [entry],
+    pageUrls: new Map([[pageId(entry.pip), `https://pip${entry.pip}`]]),
+    lists: [],
+    ids: new Map()
+  })[0].expect;
+}
+
+// The verdict on a target that CaTH answers with these responses, one per request
+async function judgeUrl(target: UrlTarget, hops: Hop[]) {
+  let call = 0;
+  const fetchImpl = vi.fn(async () => {
+    const hop = hops[call++];
+    return new Response(hop.lang ? `<html lang="${hop.lang}"></html>` : null, { status: hop.status, headers: hop.location ? { location: hop.location } : {} });
+  }) as unknown as typeof fetch;
+  return (await checkUrls([target], { cookiesFor: () => "", fetch: fetchImpl })).results[0];
+}
+
 function served(url: string, lang = "en") {
   return { url, status: 200, lang };
 }
@@ -24,7 +47,7 @@ function redirect(url: string, location: string, status = 301) {
   return { url, status, location };
 }
 
-describe("expectationFor", () => {
+describe("what a route-map entry expects", () => {
   it("should expect the page at pip's own path", () => {
     expect(expectationFor({ pip: "/audit-log-viewer", cath: "/audit-log-viewer", pipCategory: "signed-in", pipRole: "system-admin" })).toEqual({
       kind: "page",
@@ -69,6 +92,19 @@ describe("expectationFor", () => {
 });
 
 describe("urlTargets", () => {
+  it("should keep every value of a repeated query parameter", () => {
+    const [page] = urlTargets({
+      base: BASE,
+      locales: ["en"],
+      routes: [{ pip: "/audit-log-viewer", cath: "/audit-log-viewer", pipCategory: "signed-in", pipRole: "system-admin" }],
+      pageUrls: new Map([["page--audit-log-viewer", "https://pip/audit-log-viewer?actions=A&actions=B"]]),
+      lists: [],
+      ids: new Map()
+    });
+
+    expect(page.url).toBe(`${BASE}/audit-log-viewer?actions=A&actions=B`);
+  });
+
   it("should request pip's path and query with CaTH's ids, in each language", () => {
     const targets = urlTargets({
       base: BASE,
@@ -137,16 +173,16 @@ describe("urlTargets", () => {
   });
 });
 
-describe("judgeUrl", () => {
-  it("should pass a page served at the same address", () => {
-    const result = judgeUrl(target(), [served(`${BASE}/audit-log-viewer?id=1`)]);
+describe("judging a URL", () => {
+  it("should pass a page served at the same address", async () => {
+    const result = await judgeUrl(target(), [served(`${BASE}/audit-log-viewer?id=1`)]);
 
     expect(result.verdict).toBe("serves");
     expect(result.landed).toBe("/audit-log-viewer");
   });
 
-  it("should pass a permanent redirect that keeps the query", () => {
-    const result = judgeUrl(target({ expect: { kind: "page", path: "/audit-log-list" } }), [
+  it("should pass a permanent redirect that keeps the query", async () => {
+    const result = await judgeUrl(target({ expect: { kind: "page", path: "/audit-log-list" } }), [
       redirect(`${BASE}/audit-log-viewer?id=1`, "/audit-log-list?id=1"),
       served(`${BASE}/audit-log-list?id=1`)
     ]);
@@ -154,8 +190,8 @@ describe("judgeUrl", () => {
     expect(result.verdict).toBe("redirects");
   });
 
-  it("should fail a temporary redirect", () => {
-    const result = judgeUrl(target({ expect: { kind: "page", path: "/audit-log-list" } }), [
+  it("should fail a temporary redirect", async () => {
+    const result = await judgeUrl(target({ expect: { kind: "page", path: "/audit-log-list" } }), [
       redirect(`${BASE}/audit-log-viewer?id=1`, "/audit-log-list?id=1", 302),
       served(`${BASE}/audit-log-list?id=1`)
     ]);
@@ -164,8 +200,8 @@ describe("judgeUrl", () => {
     expect(result.detail).toContain("302");
   });
 
-  it("should fail a redirect that drops the query", () => {
-    const result = judgeUrl(target({ expect: { kind: "page", path: "/audit-log-list" } }), [
+  it("should fail a redirect that drops the query", async () => {
+    const result = await judgeUrl(target({ expect: { kind: "page", path: "/audit-log-list" } }), [
       redirect(`${BASE}/audit-log-viewer?id=1`, "/audit-log-list"),
       served(`${BASE}/audit-log-list`)
     ]);
@@ -174,42 +210,46 @@ describe("judgeUrl", () => {
     expect(result.detail).toContain("drops id");
   });
 
-  it("should fail a page that sends the user to sign in", () => {
-    const result = judgeUrl(target(), [redirect(`${BASE}/audit-log-viewer?id=1`, "/sign-in", 302), served(`${BASE}/sign-in`)]);
+  it("should fail a page that sends the user to sign in", async () => {
+    const result = await judgeUrl(target(), [redirect(`${BASE}/audit-log-viewer?id=1`, "/sign-in", 302), served(`${BASE}/sign-in`)]);
 
     expect(result.verdict).toBe("mismatch");
     expect(result.detail).toBe("landed on /sign-in, expected /audit-log-viewer");
   });
 
-  it("should fail an error answer", () => {
-    const result = judgeUrl(target(), [{ url: `${BASE}/audit-log-viewer?id=1`, status: 404, lang: "en" }]);
+  it("should fail an error answer", async () => {
+    const result = await judgeUrl(target(), [{ url: `${BASE}/audit-log-viewer?id=1`, status: 404, lang: "en" }]);
 
     expect(result.verdict).toBe("mismatch");
     expect(result.detail).toBe("CaTH answered 404");
   });
 
-  it("should fail a Welsh URL shown in English", () => {
-    const result = judgeUrl(target({ locale: "cy", url: `${BASE}/audit-log-viewer?id=1&lng=cy` }), [served(`${BASE}/audit-log-viewer?id=1&lng=cy`, "en")]);
+  it("should fail a Welsh URL shown in English", async () => {
+    const result = await judgeUrl(target({ locale: "cy", url: `${BASE}/audit-log-viewer?id=1&lng=cy` }), [
+      served(`${BASE}/audit-log-viewer?id=1&lng=cy`, "en")
+    ]);
 
     expect(result.verdict).toBe("mismatch");
     expect(result.detail).toContain("Welsh");
   });
 
-  it("should accept the answer the route map explains", () => {
-    const result = judgeUrl(target({ expect: { kind: "explained", status: 404, reason: "dropped" } }), [{ url: `${BASE}/info`, status: 404, lang: "en" }]);
+  it("should accept the answer the route map explains", async () => {
+    const result = await judgeUrl(target({ expect: { kind: "explained", status: 404, reason: "dropped" } }), [
+      { url: `${BASE}/info`, status: 404, lang: "en" }
+    ]);
 
     expect(result.verdict).toBe("explained");
     expect(result.detail).toBe("dropped");
   });
 
-  it("should fail an explained URL that answers otherwise", () => {
-    const result = judgeUrl(target({ expect: { kind: "explained", status: 404, reason: "dropped" } }), [served(`${BASE}/info`)]);
+  it("should fail an explained URL that answers otherwise", async () => {
+    const result = await judgeUrl(target({ expect: { kind: "explained", status: 404, reason: "dropped" } }), [served(`${BASE}/info`)]);
 
     expect(result.verdict).toBe("mismatch");
   });
 
-  it("should pass a dropped page that redirects permanently, wherever its target then sends the user", () => {
-    const result = judgeUrl(target({ url: `${BASE}/summary?userId=1`, expect: { kind: "redirect", path: "/subscriptions" } }), [
+  it("should pass a dropped page that redirects permanently, wherever its target then sends the user", async () => {
+    const result = await judgeUrl(target({ url: `${BASE}/summary?userId=1`, expect: { kind: "redirect", path: "/subscriptions" } }), [
       redirect(`${BASE}/summary?userId=1`, "/subscriptions?userId=1"),
       redirect(`${BASE}/subscriptions?userId=1`, "/subscribers", 302),
       served(`${BASE}/subscribers`)
@@ -219,8 +259,8 @@ describe("judgeUrl", () => {
     expect(result.landed).toBe("/subscriptions");
   });
 
-  it("should fail a dropped page that redirects somewhere else", () => {
-    const result = judgeUrl(target({ url: `${BASE}/summary`, expect: { kind: "redirect", path: "/subscriptions" } }), [
+  it("should fail a dropped page that redirects somewhere else", async () => {
+    const result = await judgeUrl(target({ url: `${BASE}/summary`, expect: { kind: "redirect", path: "/subscriptions" } }), [
       redirect(`${BASE}/summary`, "/elsewhere"),
       served(`${BASE}/elsewhere`)
     ]);
@@ -229,16 +269,16 @@ describe("judgeUrl", () => {
     expect(result.detail).toBe("redirects to /elsewhere, expected /subscriptions");
   });
 
-  it("should fail a dropped page that does not redirect", () => {
-    const result = judgeUrl(target({ url: `${BASE}/summary`, expect: { kind: "redirect", path: "/subscriptions" } }), [
+  it("should fail a dropped page that does not redirect", async () => {
+    const result = await judgeUrl(target({ url: `${BASE}/summary`, expect: { kind: "redirect", path: "/subscriptions" } }), [
       { url: `${BASE}/summary`, status: 404 }
     ]);
 
     expect(result.verdict).toBe("mismatch");
   });
 
-  it("should fail a dropped page whose redirect drops the query", () => {
-    const result = judgeUrl(target({ url: `${BASE}/summary?userId=1`, expect: { kind: "redirect", path: "/subscriptions" } }), [
+  it("should fail a dropped page whose redirect drops the query", async () => {
+    const result = await judgeUrl(target({ url: `${BASE}/summary?userId=1`, expect: { kind: "redirect", path: "/subscriptions" } }), [
       redirect(`${BASE}/summary?userId=1`, "/subscriptions"),
       served(`${BASE}/subscriptions`)
     ]);
@@ -246,20 +286,20 @@ describe("judgeUrl", () => {
     expect(result.detail).toBe("the redirect drops userId from the query");
   });
 
-  it("should pass a journey step whose route exists, wherever it sends the user", () => {
-    const result = judgeUrl(target({ expect: { kind: "exists" } }), [redirect(`${BASE}/step`, "/start", 302), served(`${BASE}/start`)]);
+  it("should pass a journey step whose route exists, wherever it sends the user", async () => {
+    const result = await judgeUrl(target({ expect: { kind: "exists" } }), [redirect(`${BASE}/step`, "/start", 302), served(`${BASE}/start`)]);
 
     expect(result.verdict).toBe("serves");
   });
 
-  it("should fail a journey step with no route", () => {
-    const result = judgeUrl(target({ expect: { kind: "exists" } }), [{ url: `${BASE}/step`, status: 404 }]);
+  it("should fail a journey step with no route", async () => {
+    const result = await judgeUrl(target({ expect: { kind: "exists" } }), [{ url: `${BASE}/step`, status: 404 }]);
 
     expect(result.verdict).toBe("mismatch");
   });
 
-  it("should fail a page CaTH has no decision for", () => {
-    const result = judgeUrl(target({ expect: { kind: "missing", reason: "no decision" } }), [{ url: `${BASE}/gone`, status: 404 }]);
+  it("should fail a page CaTH has no decision for", async () => {
+    const result = await judgeUrl(target({ expect: { kind: "missing", reason: "no decision" } }), [{ url: `${BASE}/gone`, status: 404 }]);
 
     expect(result.verdict).toBe("mismatch");
     expect(result.detail).toBe("no decision");
