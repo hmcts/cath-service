@@ -37,6 +37,7 @@ import { buildComment, postComment } from "./pr-comment.js";
 import { createProgress } from "./progress.js";
 import { isConfident, mentionsIn, mentionsPublication, mentionsRoute, pageId, type RecordingScope, type RouteEntry, ticketText } from "./scope.js";
 import { systemCommand } from "./system-command.js";
+import { checkUrls, type UrlCheckSummary, type UrlResult, urlTargets } from "./urls.js";
 import { NOT_FOUND_ID, NOT_FOUND_PATH, parseVariant, withMobile } from "./variants.js";
 
 // One command for a developer or QA: does CaTH match the pip baseline for this ticket (or these
@@ -61,6 +62,7 @@ const FILE_VERDICT = { match: "matches", differs: "differs", missing: "CaTH did 
 const STAGES = [
   { id: "seed", label: "Seeding CaTH" },
   { id: "sign-in", label: "Signing in to CaTH" },
+  { id: "urls", label: "Checking pip's URLs in CaTH" },
   { id: "capture-lists", label: "Capturing list pages" },
   { id: "capture-pages", label: "Capturing other pages" },
   { id: "journeys", label: "Running journeys" },
@@ -161,6 +163,9 @@ const leftOut = checkParts([...(args.skip ?? []), ...(args["no-files"] ? ["files
 const LEFT_OUT = "left out of this check";
 const routes = leftOut.has("pages") ? [] : scope.routes;
 const capturesLists = !leftOut.has("lists");
+const urlRoutes = leftOut.has("urls") ? [] : scope.urlRoutes;
+// A flat file's pip URL is /file-publication, a page of the route map
+const urlLists = leftOut.has("urls") ? [] : scope.urlLists.filter((p) => p.paths.pip && p.paths.pip !== "/file-publication");
 // Lists are seeded to capture their pages, or to compare the files they make
 const listsInScope = capturesLists || !leftOut.has("files") ? scope.publications : [];
 // pip's journeys to run in CaTH and compare: all of them for --all, otherwise those named
@@ -191,6 +196,7 @@ await mkdir(out, { recursive: true });
 if (requirements) await writeFile(path.join(out, "requirements.md"), requirements);
 const progress = createProgress(path.join(out, "progress.json"), STAGES);
 if (!capturesLists || !scope.publications.length) progress.skip("capture-lists", capturesLists ? "no list pages in scope" : LEFT_OUT);
+if (!urlRoutes.length && !urlLists.length) progress.skip("urls", leftOut.has("urls") ? LEFT_OUT : "no pages or lists in scope");
 if (!journeyIds.length) progress.skip("journeys", leftOut.has("journeys") ? LEFT_OUT : "no journeys in scope");
 if (args["no-review"] || !requirements) progress.skip("review", args["no-review"] ? "not asked for" : "no ticket to review against");
 
@@ -239,14 +245,22 @@ if (!downloadSpecs.length) progress.skip("downloads", leftOut.has("downloads") ?
 const downloadFixtures = downloadSpecs.flatMap((spec) =>
   Object.values({ ...spec.cath.params, ...spec.cath.query }).flatMap((value) => (value.startsWith("publication:") ? [value.slice("publication:".length)] : []))
 );
-const seedIds = [...new Set([...listsInScope.map((p) => p.id), ...pageFixtures, ...downloadFixtures, ...(journeyIds.length ? JOURNEY_PUBLICATIONS : [])])];
+const seedIds = [
+  ...new Set([
+    ...listsInScope.map((p) => p.id),
+    ...urlLists.filter(inCath).map((p) => p.id),
+    ...pageFixtures,
+    ...downloadFixtures,
+    ...(journeyIds.length ? JOURNEY_PUBLICATIONS : [])
+  ])
+];
 // The baseline's variants of each page in scope (variants.ts): the page as other roles, and signed in
 const baselineIds = { lists: await capturedIds(path.join(baseline, "lists")), pages: await capturedIds(path.join(baseline, "pages")) };
 const variantsOf = (area: keyof typeof baselineIds, id: string) => [...baselineIds[area]].filter((other) => other !== id && parseVariant(other).base === id);
 const includeNotFound =
   !leftOut.has("pages") && baselineIds.pages.has(NOT_FOUND_ID) && (args.all || routesInScope.has("/not-found") || routesInScope.has(NOT_FOUND_PATH));
 if (!routes.length && !includeNotFound) progress.skip("capture-pages", leftOut.has("pages") ? LEFT_OUT : "no other pages in scope");
-if (!listsInScope.length && !routes.length && !includeNotFound && !journeyIds.length && !downloadSpecs.length) {
+if (!listsInScope.length && !routes.length && !includeNotFound && !journeyIds.length && !downloadSpecs.length && !urlRoutes.length && !urlLists.length) {
   console.log(
     leftOut.size && (scope.publications.length || scope.routes.length || args.all)
       ? `\nNothing to check: everything in scope was left out (--skip ${[...leftOut].join(", ")}).`
@@ -259,6 +273,8 @@ const needsSignIn =
   journeyIds.length > 0 ||
   downloadSpecs.some((spec) => spec.cath.as) ||
   routes.some((r) => r.viewAs || variantsOf("pages", r.id).length) ||
+  urlRoutes.some((r) => r.pipRole) ||
+  urlLists.some((p) => p.viewAs) ||
   (capturesLists && scope.publications.some((p) => p.viewAs || variantsOf("lists", p.id).length));
 if (!needsSignIn) progress.skip("sign-in", "no page in scope needs it");
 const isSeeding = seedIds.length > 0 && !args["no-seed"];
@@ -339,6 +355,7 @@ if (needsSignIn) {
 const signedIn = needsSignIn ? (JSON.parse(await readFile(signInFile, "utf-8")) as SignInResult) : null;
 // Signed-in targets are split per language, each with that language's own session. A page whose
 // user has no test account in this environment is not compared, and says why.
+const cathIds = cathIdsFor(pipSeed, seed, signedIn);
 const signedInTargets = <T extends { id: string; locales: string[] }>(target: T, viewAs: string | null | undefined): CathTarget<T>[] => {
   if (!viewAs) return [{ ...target, cookies: apps.cath.cookies }];
   const unavailable = signedIn?.unavailable?.[viewAs];
@@ -351,6 +368,9 @@ const signedInTargets = <T extends { id: string; locales: string[] }>(target: T,
     return { ...target, locales: [locale], cookies: [...apps.cath.cookies, ...session] };
   });
 };
+
+// ---------- 2c. Request pip's URLs in CaTH ----------
+const urlsChecked = await checkPipUrls();
 
 // ---------- 3. Capture CaTH ----------
 step("Capturing CaTH");
@@ -381,7 +401,6 @@ const listTargets = (capturesLists ? scope.publications : []).flatMap((publicati
     "lists"
   );
 });
-const cathIds = cathIdsFor(pipSeed, seed, signedIn);
 const pageTargets = routes.flatMap((route) => {
   const cathUrl = cathUrlFor(route, required(pageUrls.get(route.id), route.id), cathIds);
   if ("unmapped" in cathUrl) {
@@ -556,6 +575,7 @@ const reportArgs = [
   ...(comparisons.lists ? ["--compare", path.join(out, "compare/lists/compare.json")] : []),
   ...(comparisons.pages ? ["--pages-compare", path.join(out, "compare/pages/compare.json")] : []),
   ...(filesCompared ? ["--files-compare", path.join(out, "compare/files/files-compare.json")] : []),
+  ...(urlsChecked ? ["--urls", path.join(out, "compare/urls/urls.json")] : []),
   ...Object.keys(reviews).flatMap((area) => ["--review", path.join(out, "review", area, "review.json")])
 ];
 execFileSync(process.execPath, reportArgs, { stdio: "ignore" });
@@ -599,6 +619,9 @@ const filesDiffer = (filesCompared?.results ?? [])
   .filter((r) => r.verdict !== "match")
   .map((r) => `${r.id} ${FILE_LABEL[r.kind]} (${FILE_VERDICT[r.verdict]})`);
 if (filesCompared) console.log(`  ${filesDiffer.length} of ${filesCompared.totals.files} PDF and Excel files differ from pip`);
+const urlMismatches = (urlsChecked?.results ?? []).filter((r) => r.verdict === "mismatch").map(urlLine);
+if (urlsChecked) console.log(`  ${urlMismatches.length} of ${urlsChecked.totals.urls} pip URLs do not work in CaTH`);
+for (const line of urlMismatches) console.log(`    ${line}`);
 for (const line of filesDiffer) console.log(`    ${line}`);
 // A journey differs where CaTH's steps, the pages they reach, or a step's page differ from pip's
 const journeysDiffer = (journeysCompared?.results ?? [])
@@ -658,6 +681,7 @@ const body = buildComment({
   accessibility: [...Object.values(comparisons), ...(journeysCompared ? [journeysCompared.pages] : [])],
   reviews: Object.values(reviews),
   files: filesCompared ? { compared: filesCompared.totals.files, differ: filesDiffer } : undefined,
+  urls: urlsChecked ? { checked: urlsChecked.totals.urls, explained: urlsChecked.totals.explained, mismatches: urlMismatches } : undefined,
   journeys: journeysCompared ? { compared: journeysCompared.totals.runs, differ: journeysDiffer } : undefined
 });
 await writeFile(path.join(evidence, "pr-comment.md"), body);
@@ -670,6 +694,65 @@ progress.complete("evidence");
 await finish();
 
 // ---------- helpers ----------
+// Each pip URL in scope, requested on CaTH as pip served it, as the user pip showed it to
+async function checkPipUrls(): Promise<UrlCheckSummary | null> {
+  if (!urlRoutes.length && !urlLists.length) return null;
+  step("Checking pip's URLs in CaTH");
+  const urlPageUrls = new Map(
+    await Promise.all(
+      urlRoutes.flatMap((entry) => {
+        const file = path.join(baseline, "pages", pageId(entry.pip), "en/default/provenance.json");
+        return existsSync(file) ? [readFile(file, "utf-8").then((text) => [pageId(entry.pip), JSON.parse(text).url as string] as const)] : [];
+      })
+    )
+  );
+  const listDecisions = (JSON.parse(await readFile(path.join(PARITY_DIR, "routes/route-map.json"), "utf-8")).lists ?? {}) as Record<
+    string,
+    Pick<RouteEntry, "decision" | "redirectTo" | "reason">
+  >;
+  const targets = urlTargets({
+    base: targetBase,
+    locales: locales as ("en" | "cy")[],
+    routes: urlRoutes,
+    pageUrls: urlPageUrls,
+    lists: urlLists.map((p) => ({
+      id: p.id,
+      pipPath: p.paths.pip,
+      // A list CaTH has no page for is not seeded there; its URL is still asked for
+      artefactId: seed?.publications[p.id]?.artefactId ?? "00000000-0000-4000-8000-000000000000",
+      viewAs: p.viewAs ?? null,
+      decision: listDecisions[p.listType]
+    })),
+    ids: cathIds.ids
+  });
+  progress.start("urls", targets.length);
+  const summary = await checkUrls(targets, {
+    cookiesFor: (target) => {
+      if (!target.viewAs) return cookieHeader(apps.cath.cookies);
+      const session = signedIn?.users[target.viewAs]?.cookies[target.locale];
+      return session ? cookieHeader([...apps.cath.cookies, ...session]) : null;
+    },
+    concurrency: args.concurrency,
+    onChecked: (done) => progress.advance("urls", done)
+  });
+  await mkdir(path.join(out, "compare/urls"), { recursive: true });
+  await writeFile(path.join(out, "compare/urls/urls.json"), `${JSON.stringify(summary, null, 2)}\n`);
+  const t = summary.totals;
+  console.log(
+    `  urls: ${t.urls} checked, ${t.serves} served, ${t.redirects} redirected, ${t.explained} explained, ${t.mismatch} mismatched${t.notChecked ? `, ${t.notChecked} not checked` : ""}`
+  );
+  progress.complete("urls");
+  return summary;
+}
+
+function cookieHeader(cookies: { name: string; value: string }[]): string {
+  return cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+}
+
+function urlLine(result: UrlResult): string {
+  return `${result.pip} (${result.locale === "cy" ? "Welsh" : "English"}${result.viewAs ? `, as ${result.viewAs}` : ""}): ${result.detail}`;
+}
+
 async function readSeed(): Promise<SeedResult | null> {
   return existsSync(seedFile) ? (JSON.parse(await readFile(seedFile, "utf-8")) as SeedResult) : null;
 }
@@ -1074,8 +1157,10 @@ function selectScope(text: string | null, listTypes: string[], routes: string[],
   for (const p of publications.filter((p) => !inCath(p))) skipped.push(`${p.listType}: CaTH has no page for it`);
 
   const selected: Scope["routes"] = [];
+  const urlRoutes: RouteEntry[] = [];
   for (const entry of routeMap) {
     if (!everything && !mentionsRoute(mentions, entry)) continue;
+    urlRoutes.push(entry);
     const id = pageId(entry.pip);
     const confident = isConfident(entry);
     if (!entry.cath) skipped.push(`${entry.pip}: no CaTH page mapped`);
@@ -1083,7 +1168,7 @@ function selectScope(text: string | null, listTypes: string[], routes: string[],
     else if (!existsSync(path.join(baseline, "pages", id, "en/default/provenance.json"))) skipped.push(`${entry.pip}: not in the pip baseline`);
     else selected.push({ id, pip: entry.pip, cath: entry.cath, viewAs: entry.pipRole, cathParams: entry.cathParams });
   }
-  return { publications: publications.filter(inCath), routes: selected, mentionedRoutes: mentions.routes, skipped };
+  return { publications: publications.filter(inCath), routes: selected, urlRoutes, urlLists: publications, mentionedRoutes: mentions.routes, skipped };
 }
 
 // A list CaTH has: its own page, or for a flat file, its entry on the court's summary of publications
@@ -1122,5 +1207,8 @@ interface Scope {
   routes: { id: string; pip: string; cath: string; viewAs: string | null; cathParams?: Record<string, string> }[];
   // Every route the ticket or --route names, page or not (a download, the not-found address)
   mentionedRoutes: Set<string>;
+  // What pip's URLs are checked for: every route-map entry and list in scope, CaTH page or not
+  urlRoutes: RouteEntry[];
+  urlLists: PublicationFixture[];
   skipped: string[];
 }

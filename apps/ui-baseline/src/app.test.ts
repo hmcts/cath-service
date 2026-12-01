@@ -165,11 +165,11 @@ describe("createApp", () => {
     const runsPage = await request(app).get("/");
 
     // Assert
-    for (const part of ["lists", "pages", "journeys", "files", "downloads"])
+    for (const part of ["lists", "pages", "journeys", "files", "downloads", "urls"])
       expect(startPage.text).toMatch(new RegExp(`name="parts" type="checkbox" value="${part}" checked`));
     expect(started.status).toBe(302);
-    expect(runner.list()[0]).toMatchObject({ kind: "check", scope: "all", skip: ["journeys", "downloads"] });
-    expect(runsPage.text).toContain("All of CaTH, without journeys, downloads");
+    expect(runner.list()[0]).toMatchObject({ kind: "check", scope: "all", skip: ["journeys", "downloads", "urls"] });
+    expect(runsPage.text).toContain("All of CaTH, without journeys, downloads, pip&#39;s URLs");
   });
 
   it("should ask for something to check when every part is unticked, keeping them unticked", async () => {

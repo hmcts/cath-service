@@ -516,6 +516,33 @@ a page CaTH offers for one list only. A page CaTH still does not serve as asked,
 redirect elsewhere, is reported as not compared rather than as a difference: for example
 `/location-metadata-manage`, which CaTH only reaches by submitting its search form.
 
+### Checking pip's URLs
+
+Bookmarks, links from GOV.UK and links in old subscription emails only keep working if pip's
+addresses do, so CaTH serves pip's paths and query parameter names. Each check also requests every
+pip URL in scope on CaTH (`urls.ts`), signed in as the user pip showed it to, in English and with
+`?lng=cy`. A page is requested at the address the baseline captured it at, with pip's ids swapped
+for CaTH's, and a list at its pip path with its seeded artefact. Redirects are followed one at a
+time, and each URL is reported as:
+
+- **works**: CaTH serves the page at the same address, or redirects permanently (301 or 308) to it
+  keeping the query, and in Welsh the page is Welsh
+- **explained**: the answer the route map records for a page CaTH has not kept
+- **does not work**: an error, a different page (sign-in, say), a temporary redirect, a redirect
+  that drops part of the query, or a pip page with no decision recorded
+- **not checked**: there is no CaTH sign-in for the user in this environment
+
+A journey step only means something part way through its journey, so out of it any answer but a
+404 or a server error passes. The report's **URLs** page lists every URL with where it landed and
+the redirects on the way, the PR comment lists those that do not work, and the hosted check counts
+them on a run's page. `--skip urls` leaves it out.
+
+A pip page CaTH has not kept carries its decision in `route-map.json`: `decision` (`build` or
+`drop`), `reason`, `redirectTo` where a dropped page redirects, and `agreed` until the product
+owner has confirmed it. `urlExpect` (`status`, `path`, `reason`) records any other answer that is
+right, such as the 404 that `/not-found` answers with. pip list types CaTH has no page for are
+decided the same way, under `lists`, by pip's list type name.
+
 ## The hosted check (`src/`)
 
 The parity check is also hosted, run for testers in aat (CaTH AAT, paired with pip test). From the
