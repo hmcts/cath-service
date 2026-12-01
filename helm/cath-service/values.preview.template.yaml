@@ -52,12 +52,6 @@ cath-web:
       POSTGRES_PORT:
         secretRef: postgres
         key: PORT
-      AZURE_STORAGE_ACCOUNT_NAME:
-        secretRef: "storage-account-{{ .Release.Name }}-blobstorage"
-        key: storage_account_name
-      AZURE_STORAGE_ACCOUNT_KEY:
-        secretRef: "storage-secret-{{ .Release.Name }}-blobstorage"
-        key: accessKey
     # Restates apps/web/helm/values.yaml in full, because Helm replaces arrays rather
     # than merging them - overriding two entries here would drop the other twenty.
     # Only SSO_CLIENT_ID and SSO_CLIENT_SECRET differ; keep the rest in sync.
@@ -117,8 +111,6 @@ cath-web:
           - name: b2c-<ENV>-client-secret
             alias: B2C_CLIENT_SECRET
           # Azure Blob Storage
-          - name: storageaccount-connection-string
-            alias: AZURE_STORAGE_CONNECTION_STRING
           - name: storageaccount-name
             alias: AZURE_STORAGE_ACCOUNT_NAME
           # PIP frontend's client for the system admin PIP connection check (#1482). It holds api.request.admin
@@ -157,12 +149,6 @@ cath-api:
       POSTGRES_PORT:
         secretRef: postgres
         key: PORT
-      AZURE_STORAGE_ACCOUNT_NAME:
-        secretRef: "storage-account-{{ .Release.Name }}-blobstorage"
-        key: storage_account_name
-      AZURE_STORAGE_ACCOUNT_KEY:
-        secretRef: "storage-secret-{{ .Release.Name }}-blobstorage"
-        key: accessKey
 
 # Crons application configuration
 cath-crons:
