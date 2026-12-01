@@ -316,11 +316,11 @@ test.describe("Manage List Types", () => {
     // The publication is gone from the public site, including by direct URL
     await page.goto(summaryUrl);
     await expect(publicationLink()).toHaveCount(0);
-    const hiddenResponse = await page.goto(`/publication/${artefactId}`);
+    const hiddenResponse = await page.goto(`/file-publication?artefactId=${artefactId}`);
     expect(hiddenResponse?.status()).toBe(404);
 
     // The hide is audited
-    await page.goto("/audit-log-list?actions=HIDE_LIST_TYPE");
+    await page.goto("/audit-log-viewer?actions=HIDE_LIST_TYPE");
     await expect(page.getByRole("cell", { name: "Hide List Type", exact: true }).first()).toBeVisible();
 
     // Show it again
@@ -339,7 +339,7 @@ test.describe("Manage List Types", () => {
     await page.goto(summaryUrl);
     await expect(publicationLink()).toHaveCount(1);
     expect((await publicationLink().textContent())?.trim()).toBe(originalLinkText);
-    const restoredResponse = await page.goto(`/publication/${artefactId}`);
+    const restoredResponse = await page.goto(`/file-publication?artefactId=${artefactId}`);
     expect(restoredResponse?.status()).not.toBe(404);
   });
 });

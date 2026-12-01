@@ -13,7 +13,7 @@ test.describe("Audit Log Viewer", () => {
   test("system admin can view audit log list and apply filters", async ({ page }) => {
     // Navigate from dashboard to audit log viewer
     await page.click('a:has-text("Audit Log Viewer")');
-    await page.waitForURL("**/audit-log-list");
+    await page.waitForURL("**/audit-log-viewer");
 
     // Verify page loaded with correct heading
     const heading = page.locator("h1");
@@ -48,7 +48,7 @@ test.describe("Audit Log Viewer", () => {
     const clearLink = page.locator('a:has-text("Clear filters")');
     if ((await clearLink.count()) > 0) {
       await clearLink.click();
-      await page.waitForURL(/audit-log-list/);
+      await page.waitForURL(/audit-log-viewer/);
     }
 
     // Accessibility check
@@ -64,7 +64,7 @@ test.describe("Audit Log Viewer", () => {
   test("audit log viewer displays correctly in Welsh @nightly", async ({ page }) => {
     // Navigate to audit log viewer
     await page.click('a:has-text("Audit Log Viewer")');
-    await page.waitForURL("**/audit-log-list");
+    await page.waitForURL("**/audit-log-viewer");
 
     // Switch to Welsh
     await switchLanguage(page, "cy");

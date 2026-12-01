@@ -39,7 +39,7 @@ vi.mock("@hmcts/sscs-daily-hearing-list", () => ({
 import { prisma } from "@hmcts/postgres-prisma";
 import { getArtefactById, getPublicationJson } from "@hmcts/publication";
 import { renderSscsDailyHearingListData } from "@hmcts/sscs-daily-hearing-list";
-import { GET } from "./index.js";
+import { GET, ROUTES } from "./index.js";
 
 const mockArtefact = {
   artefactId: "test-artefact-123",
@@ -220,5 +220,19 @@ describe("SSCS Daily Hearing List page controller", () => {
       expect(renderCall[1]).toHaveProperty("importantInformationText");
       expect((renderCall[1] as any).importantInformationText).toContain("sscsa-sutton@justice.gov.uk");
     });
+  });
+});
+
+describe("sscs-daily-hearing-list ROUTES", () => {
+  it("should serve each list type on its own path", () => {
+    expect(ROUTES).toEqual([
+      "/sscs-midlands-daily-hearing-list",
+      "/sscs-south-east-daily-hearing-list",
+      "/sscs-wales-and-south-west-daily-hearing-list",
+      "/sscs-scotland-daily-hearing-list",
+      "/sscs-north-east-daily-hearing-list",
+      "/sscs-north-west-daily-hearing-list",
+      "/sscs-london-daily-hearing-list"
+    ]);
   });
 });

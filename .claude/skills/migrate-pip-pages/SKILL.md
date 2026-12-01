@@ -85,7 +85,11 @@ Read the closest existing template in this repo before writing — its location 
   `cy.ts`/`en.ts` beside it (see `(public)/search/`).
 - **List-type pages** — template at `apps/web/src/pages/(list-types)/<name>/<name>.njk`, but
   locale content lives in the lib (`libs/list-types/<name>/src/locales/{en,cy}.ts`), not
-  co-located (see `(list-types)/civil-and-family-daily-cause-list/`).
+  co-located (see `(list-types)/civil-and-family-daily-cause-list/`). The page folder is named
+  after pip's URL for the list type (pip's list lookup `url`), which also goes in the list type's
+  `urlPath` in `list-type-data.ts`; the template keeps the list type's name. When one controller
+  serves several list types, it exports `ROUTES` with each list type's pip URL (see
+  `(list-types)/sscs-daily-hearing-list/`).
 
 ## 4. Copy and adapt the template + locale content
 

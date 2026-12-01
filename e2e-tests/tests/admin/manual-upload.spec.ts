@@ -185,7 +185,7 @@ test.describe("Manual Upload", () => {
 
     // STEP 9: Confirm upload
     await page.getByRole("button", { name: "Confirm" }).click();
-    await page.waitForURL("/manual-upload-success", { timeout: 10000 });
+    await page.waitForURL("/manual-upload-confirmation", { timeout: 10000 });
 
     // STEP 10: Verify success page
     const successPanel = page.locator(".govuk-panel");
@@ -209,7 +209,7 @@ test.describe("Manual Upload", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // STEP 11: Test Welsh on success page
-    await page.goto("/manual-upload-success?lng=cy");
+    await page.goto("/manual-upload-confirmation?lng=cy");
     await expect(page.locator(".govuk-panel__title")).toHaveText("Wedi llwyddo i uwchlwytho ffeiliau");
     await expect(page.getByRole("heading", { name: "Beth yr ydych eisiau ei wneud nesaf?" })).toBeVisible();
     await expect(page.getByRole("link", { name: "uwchlwytho ffeil arall" })).toBeVisible();
@@ -294,7 +294,7 @@ test.describe("Manual Upload", () => {
 
   test("session management - redirect and refresh behavior @nightly", async ({ page }) => {
     // Test direct access to success page without session redirects
-    await page.goto("/manual-upload-success");
+    await page.goto("/manual-upload-confirmation");
     await expect(page).toHaveURL("/manual-upload");
 
     // Complete an upload
@@ -324,7 +324,7 @@ test.describe("Manual Upload", () => {
     await page.getByRole("button", { name: /continue/i }).click();
     await page.waitForURL(/\/manual-upload-summary\?uploadId=/);
     await page.getByRole("button", { name: "Confirm" }).click();
-    await page.waitForURL("/manual-upload-success");
+    await page.waitForURL("/manual-upload-confirmation");
 
     // Refresh should redirect back to manual-upload (session cleared)
     await page.reload();
@@ -356,8 +356,8 @@ test.describe("Manual Upload", () => {
     await page.getByRole("button", { name: /continue/i }).click();
     await page.waitForURL(/\/manual-upload-summary\?uploadId=/);
     await page.getByRole("button", { name: "Confirm" }).click();
-    await page.waitForURL("/manual-upload-success");
-    await expect(page).toHaveURL("/manual-upload-success");
+    await page.waitForURL("/manual-upload-confirmation");
+    await expect(page).toHaveURL("/manual-upload-confirmation");
   });
 
   test("notification delivery after manual upload @nightly", async ({ page }) => {
@@ -395,7 +395,7 @@ test.describe("Manual Upload", () => {
     await page.getByRole("button", { name: /continue/i }).click();
     await page.waitForURL(/\/manual-upload-summary\?uploadId=/);
     await page.getByRole("button", { name: "Confirm" }).click();
-    await page.waitForURL("/manual-upload-success", { timeout: 10000 });
+    await page.waitForURL("/manual-upload-confirmation", { timeout: 10000 });
 
     await expect(page.locator(".govuk-panel")).toBeVisible();
 
@@ -502,7 +502,7 @@ test.describe("Manual Upload", () => {
     await page.waitForURL(/\/manual-upload-summary\?uploadId=/);
 
     await page.getByRole("button", { name: "Confirm" }).click();
-    await page.waitForURL("/manual-upload-success", { timeout: 30000 });
+    await page.waitForURL("/manual-upload-confirmation", { timeout: 30000 });
 
     const civilAndFamilyListType = (await getListTypeByName(LIST_TYPE_NAMES.civilAndFamily)) as { id: number };
     const artefact = await getLatestArtefactByLocationAndListType(testLocationId, civilAndFamilyListType.id);

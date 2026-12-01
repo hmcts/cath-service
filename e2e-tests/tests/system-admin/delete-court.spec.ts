@@ -62,7 +62,7 @@ test.describe("Delete Court Journey", () => {
 
     // Step 1: Navigate to Delete Court from dashboard
     await page.click('a:has-text("Delete Court")');
-    await page.waitForURL("**/delete-court");
+    await page.waitForURL("**/delete-court-reference-data");
 
     // Verify page loaded correctly
     const heading = page.locator("h1");
@@ -75,13 +75,13 @@ test.describe("Delete Court Journey", () => {
 
     // Step 3: Search for a valid test court (refresh page to clear validation state)
     await page.reload();
-    await page.waitForURL("**/delete-court");
+    await page.waitForURL("**/delete-court-reference-data");
     const courtInput = page.getByRole("combobox", { name: /court or tribunal name/i });
     await courtInput.waitFor({ state: "visible", timeout: 10000 });
     await selectAutocompleteOption(page, courtInput, prefixName("Delete Test Court A"));
 
     await page.click('button:has-text("Continue")');
-    await page.waitForURL("**/delete-court-confirm");
+    await page.waitForURL("**/delete-court-reference-data-confirmation");
 
     // Step 4: Verify confirmation page displays court details
     await expect(page.locator("h1")).toHaveText("Are you sure you want to delete this court?");
@@ -104,10 +104,10 @@ test.describe("Delete Court Journey", () => {
     await expect(page.locator(".govuk-error-summary")).toBeVisible();
     await expect(page.locator(".govuk-error-message")).toContainText("Select yes or no to continue");
 
-    // Step 7: Test "No" option redirects back to the delete-court page
+    // Step 7: Test "No" option redirects back to the delete-court-reference-data page
     await page.click('input[value="no"]');
     await page.click('button:has-text("Continue")');
-    await page.waitForURL("**/delete-court");
+    await page.waitForURL("**/delete-court-reference-data");
     await expect(page.locator("h1")).toHaveText("Find the court to remove");
 
     // Step 8: Search again
@@ -115,7 +115,7 @@ test.describe("Delete Court Journey", () => {
     await selectAutocompleteOption(page, courtInput2, prefixName("Delete Test Court B"));
 
     await page.click('button:has-text("Continue")');
-    await page.waitForURL("**/delete-court-confirm");
+    await page.waitForURL("**/delete-court-reference-data-confirmation");
 
     // Step 9: Test Welsh translation
     await switchLanguage(page, "cy");
@@ -133,7 +133,7 @@ test.describe("Delete Court Journey", () => {
     // Step 11: Confirm deletion
     await page.click('input[value="yes"]');
     await page.click('button:has-text("Continue")');
-    await page.waitForURL("**/delete-court-success");
+    await page.waitForURL("**/delete-court-reference-data-success");
 
     // Step 12: Verify success page
     await expect(page.locator("h1")).toHaveText("Delete successful");
@@ -201,12 +201,12 @@ test.describe("Delete Court Journey", () => {
     // Helper to search and reach the confirm page
     const goToConfirm = async () => {
       await page.click('a:has-text("Delete Court")');
-      await page.waitForURL("**/delete-court");
+      await page.waitForURL("**/delete-court-reference-data");
       const courtInput = page.getByRole("combobox", { name: /court or tribunal name/i });
       await courtInput.waitFor({ state: "visible", timeout: 10000 });
       await selectAutocompleteOption(page, courtInput, prefixedCourtName);
       await page.click('button:has-text("Continue")');
-      await page.waitForURL("**/delete-court-confirm");
+      await page.waitForURL("**/delete-court-reference-data-confirmation");
       await page.click('input[value="yes"]');
       await page.click('button:has-text("Continue")');
     };
@@ -221,17 +221,17 @@ test.describe("Delete Court Journey", () => {
 
     // Step 2: Follow the delete-publications link and confirm deletion
     await page.click('a:has-text("Delete all the publications for")');
-    await page.waitForURL("**/delete-court-publications");
+    await page.waitForURL("**/delete-court-publication-confirmation");
     await page.click('input[value="yes"]');
     await page.click('button:has-text("Continue")');
 
     // Lands on the publications success page with a confirmation panel
-    await page.waitForURL("**/delete-court-publications-success");
+    await page.waitForURL("**/delete-court-publication-success");
     await expect(page.locator(".govuk-panel--confirmation")).toContainText("Court publication(s) has been deleted");
 
     // Follow "Continue deletion of {court}" back to the confirm page
     await page.click('a:has-text("Continue deletion of")');
-    await page.waitForURL("**/delete-court-confirm");
+    await page.waitForURL("**/delete-court-reference-data-confirmation");
 
     // Step 3: Now subscriptions block
     await page.click('input[value="yes"]');
@@ -240,7 +240,7 @@ test.describe("Delete Court Journey", () => {
 
     // Step 4: Follow the delete-subscriptions link and confirm deletion
     await page.click('a:has-text("Delete all the subscriptions for")');
-    await page.waitForURL("**/delete-court-subscriptions");
+    await page.waitForURL("**/delete-court-subscription-confirmation");
 
     // Welsh check on the subscriptions confirmation page
     await switchLanguage(page, "cy");
@@ -251,17 +251,17 @@ test.describe("Delete Court Journey", () => {
     await page.click('button:has-text("Continue")');
 
     // Lands on the subscriptions success page with a confirmation panel
-    await page.waitForURL("**/delete-court-subscriptions-success");
+    await page.waitForURL("**/delete-court-subscription-success");
     await expect(page.locator(".govuk-panel--confirmation")).toContainText("Court subscription(s) has been deleted");
 
     // Follow "Continue deletion of {court}" back to the confirm page
     await page.click('a:has-text("Continue deletion of")');
-    await page.waitForURL("**/delete-court-confirm");
+    await page.waitForURL("**/delete-court-reference-data-confirmation");
 
     // Step 5: With blockers cleared the court can now be deleted
     await page.click('input[value="yes"]');
     await page.click('button:has-text("Continue")');
-    await page.waitForURL("**/delete-court-success");
+    await page.waitForURL("**/delete-court-reference-data-success");
     await expect(page.locator("h1")).toHaveText("Delete successful");
   });
 
@@ -271,7 +271,7 @@ test.describe("Delete Court Journey", () => {
 
     // Navigate to delete court
     await page.click('a:has-text("Delete Court")');
-    await page.waitForURL("**/delete-court");
+    await page.waitForURL("**/delete-court-reference-data");
 
     // Focus on court input and verify keyboard interaction
     const courtInput = page.getByRole("combobox", { name: /court or tribunal name/i });
@@ -284,7 +284,7 @@ test.describe("Delete Court Journey", () => {
 
     // Submit form
     await page.click('button:has-text("Continue")');
-    await page.waitForURL("**/delete-court-confirm");
+    await page.waitForURL("**/delete-court-reference-data-confirmation");
 
     // Focus on first radio button and select using keyboard
     const yesRadio = page.locator('input[value="yes"]');
@@ -294,7 +294,7 @@ test.describe("Delete Court Journey", () => {
 
     // Submit form
     await page.click('button:has-text("Continue")');
-    await page.waitForURL("**/delete-court-success");
+    await page.waitForURL("**/delete-court-reference-data-success");
     await expect(page.locator("h1")).toHaveText("Delete successful");
   });
 });

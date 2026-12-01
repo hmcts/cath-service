@@ -177,8 +177,7 @@ describe("location-metadata-delete-confirmation page", () => {
       await postHandler(req as Request, res as Response);
 
       expect(deleteLocationMetadata).toHaveBeenCalledWith(123);
-      expect((req.session as any).locationMetadata.operation).toBe("deleted");
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-delete-confirmed");
     });
 
     it("should redirect to success page with Welsh param", async () => {
@@ -196,7 +195,7 @@ describe("location-metadata-delete-confirmation page", () => {
 
       await postHandler(req as Request, res as Response);
 
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-delete-confirmed?lng=cy");
     });
 
     it("should show error when delete fails", async () => {

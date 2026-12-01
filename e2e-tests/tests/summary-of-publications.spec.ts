@@ -256,8 +256,8 @@ test.describe("Summary of Publications Page", () => {
     expect(firstLinkHref).toBeTruthy();
     expect(firstLinkHref).toMatch(/^\/[a-z-]+\?artefactId=[a-zA-Z0-9-]+$/);
 
-    // Verify it's NOT using the old /publication/ route
-    expect(firstLinkHref).not.toContain("/publication/");
+    // Verify it is not the generic file-publication fallback
+    expect(firstLinkHref).not.toMatch(/^\/file-publication\?/);
 
     // Run accessibility checks
     const accessibilityScanResults = await axeCheck(page).disableRules(["target-size", "link-name"]).analyze();
@@ -468,7 +468,7 @@ test.describe("Non-Strategic Publication (CST Excel Upload)", () => {
       name: "CST_WEEKLY_HEARING_LIST",
       friendlyName: "Care Standards Tribunal Weekly Hearing List",
       welshFriendlyName: "Rhestr Wrandawiadau Wythnosol Tribiwnlys Safonau Gofal",
-      url: "/care-standards-tribunal-weekly-hearing-list",
+      url: "/cst-weekly-hearing-list",
       defaultSensitivity: "Public",
       provenance: "MANUAL_UPLOAD",
       isNonStrategic: true
@@ -499,7 +499,7 @@ test.describe("Non-Strategic Publication (CST Excel Upload)", () => {
     await expect(page.locator("h1.govuk-heading-l")).toBeVisible();
 
     // Find the CST publication link
-    const cstLink = page.locator('.govuk-list a[href*="care-standards-tribunal-weekly-hearing-list"]');
+    const cstLink = page.locator('.govuk-list a[href*="cst-weekly-hearing-list"]');
     await expect(cstLink).toBeVisible();
     await expect(cstLink).toContainText("Care Standards Tribunal Weekly Hearing List");
 
@@ -518,7 +518,7 @@ test.describe("Non-Strategic Publication (CST Excel Upload)", () => {
     await page.waitForLoadState("networkidle");
 
     // Verify CST list content is displayed
-    await expect(page).toHaveURL(/\/care-standards-tribunal-weekly-hearing-list\?artefactId=/);
+    await expect(page).toHaveURL(/\/cst-weekly-hearing-list\?artefactId=/);
     await expect(page.locator("body")).toContainText("Care Standards Tribunal Weekly Hearing List");
     await expect(page.locator("body")).toContainText("Test Case A vs B");
     await expect(page.locator("body")).toContainText("Another Case C vs D");
@@ -545,7 +545,7 @@ test.describe("Non-Strategic Publication (CST Excel Upload)", () => {
       name: "CST_WEEKLY_HEARING_LIST",
       friendlyName: "Care Standards Tribunal Weekly Hearing List",
       welshFriendlyName: "Rhestr Wrandawiadau Wythnosol Tribiwnlys Safonau Gofal",
-      url: "/care-standards-tribunal-weekly-hearing-list",
+      url: "/cst-weekly-hearing-list",
       defaultSensitivity: "Public",
       provenance: "MANUAL_UPLOAD",
       isNonStrategic: true
@@ -561,7 +561,7 @@ test.describe("Non-Strategic Publication (CST Excel Upload)", () => {
     await expect(page.locator("h1.govuk-heading-l")).toBeVisible();
 
     // Verify the CST list link is visible
-    const cstLink = page.locator('.govuk-list a[href*="care-standards-tribunal-weekly-hearing-list"]');
+    const cstLink = page.locator('.govuk-list a[href*="cst-weekly-hearing-list"]');
     await expect(cstLink).toBeVisible();
 
     // In deployed environments, upload the JSON to the web pod so all replicas can serve it
@@ -577,7 +577,7 @@ test.describe("Non-Strategic Publication (CST Excel Upload)", () => {
     await page.waitForLoadState("networkidle");
 
     // Verify we're on the correct page
-    await expect(page).toHaveURL(/\/care-standards-tribunal-weekly-hearing-list\?artefactId=/);
+    await expect(page).toHaveURL(/\/cst-weekly-hearing-list\?artefactId=/);
 
     // Verify the page loaded successfully with case data
     await expect(page.locator("body")).toContainText("Test Case A vs B");

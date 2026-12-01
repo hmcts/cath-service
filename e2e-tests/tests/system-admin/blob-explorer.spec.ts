@@ -32,13 +32,13 @@ test.describe("Blob Explorer", () => {
     await expect(page.getByRole("heading", { name: /System Admin Dashboard/i })).toBeVisible();
 
     // Find and click Blob Explorer tile
-    const blobExplorerTile = page.locator('a.admin-tile[href="/blob-explorer-locations"]');
+    const blobExplorerTile = page.locator('a.admin-tile[href="/blob-view-locations"]');
     await expect(blobExplorerTile).toBeVisible();
     await expect(blobExplorerTile).toContainText("Blob Explorer");
     await blobExplorerTile.click();
 
     // STEP 2: Verify Blob Explorer Locations page
-    await expect(page).toHaveURL("/blob-explorer-locations");
+    await expect(page).toHaveURL("/blob-view-locations");
     await expect(page.getByRole("heading", { name: /Blob Explorer Locations/i, level: 1 })).toBeVisible();
 
     // Check accessibility on locations page
@@ -66,7 +66,7 @@ test.describe("Blob Explorer", () => {
     await page.getByRole("link", { name: court.name, exact: true }).click();
 
     // STEP 5: Verify Publications page
-    await expect(page).toHaveURL(new RegExp(`blob-explorer-publications.*locationId=${court.locationId}`));
+    await expect(page).toHaveURL(new RegExp(`blob-view-publications.*locationId=${court.locationId}`));
     await expect(page.getByRole("heading", { name: /Blob Explorer Publications/i })).toBeVisible();
 
     // Check accessibility on publications page
@@ -85,8 +85,12 @@ test.describe("Blob Explorer", () => {
     // STEP 7: Open this test's own artefact to view the JSON file page
     await page.getByRole("link", { name: artefactId, exact: true }).click();
 
-    await expect(page).toHaveURL(new RegExp(`blob-explorer-json-file.*artefactId=${artefactId}`));
+    await expect(page).toHaveURL(new RegExp(`blob-view-publication\\?artefactId=${artefactId}`));
     await expect(page.getByRole("heading", { name: /Blob Explorer – JSON file/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Download raw JSON payload/i })).toHaveAttribute(
+      "href",
+      `/blob-view-publication-download?artefactId=${artefactId}`
+    );
 
     // Verify metadata summary list is visible
     const metadataSummaryList = page.locator(".govuk-summary-list").first();
@@ -106,7 +110,7 @@ test.describe("Blob Explorer", () => {
     await switchLanguage(page, "en");
 
     // Navigate back to locations
-    await page.goto("/blob-explorer-locations");
-    await expect(page).toHaveURL("/blob-explorer-locations");
+    await page.goto("/blob-view-locations");
+    await expect(page).toHaveURL("/blob-view-locations");
   });
 });

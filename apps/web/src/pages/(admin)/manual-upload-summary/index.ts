@@ -176,7 +176,7 @@ const postHandler = async (req: Request, res: Response) => {
 
     // Redirect to success page with language parameter
     const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-    res.redirect(`/manual-upload-success${lng}`);
+    res.redirect(`/manual-upload-confirmation${lng}`);
   } catch (error) {
     console.error("Upload processing error:", error);
 

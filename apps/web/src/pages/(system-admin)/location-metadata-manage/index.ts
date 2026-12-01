@@ -108,13 +108,15 @@ const postHandler = async (req: Request, res: Response) => {
   try {
     if (action === "create") {
       await createLocationMetadata({ locationId, ...formData });
-      session.locationMetadata.operation = "created";
-    } else if (action === "update") {
-      await updateLocationMetadata(locationId, formData);
-      session.locationMetadata.operation = "updated";
+      return res.redirect(`/location-metadata-create-confirmed${getLanguageParam(language)}`);
     }
 
-    res.redirect(`/location-metadata-success${getLanguageParam(language)}`);
+    if (action === "update") {
+      await updateLocationMetadata(locationId, formData);
+      return res.redirect(`/location-metadata-update-confirmed${getLanguageParam(language)}`);
+    }
+
+    res.redirect(`/location-metadata-manage${getLanguageParam(language)}`);
   } catch (error) {
     return renderWithError((error as Error).message);
   }

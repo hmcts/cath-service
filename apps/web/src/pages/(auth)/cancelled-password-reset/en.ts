@@ -1,0 +1,6 @@
+export const en = {
+  pageTitle: "Password reset - Password unchanged",
+  heading: "Password unchanged",
+  bodyText: "Your credentials have not been changed. You can still sign-in using the button below and your existing credentials.",
+  buttonText: "Sign in"
+};

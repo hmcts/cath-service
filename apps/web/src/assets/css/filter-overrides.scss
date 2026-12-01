@@ -8,8 +8,8 @@
 // the FilterToggleButton `bigModeMediaQuery` in filter-toggle.ts: at/above it the
 // panel is always shown (big mode), so the toggle button is redundant there.
 
-// Sidebar pages (courts-tribunals-list, location-name-search, jurisdiction-data-list,
-// audit-log-list, find-users) carry .app-filter-layout--sidebar on their
+// Sidebar pages (alphabetical-search, location-name-search, jurisdiction-data-list,
+// audit-log-viewer, user-management) carry .app-filter-layout--sidebar on their
 // .moj-filter-layout. The two SJP pages do NOT — they are toggle-to-reveal on all
 // widths by design, so they keep their button and are unaffected by these rules.
 @media (min-width: 48.0625em) {

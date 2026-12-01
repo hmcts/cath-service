@@ -21,7 +21,7 @@
           { text: app.name },
           { text: app.employer },
           { text: app.appliedDate | date('DD MMM YYYY') },
-          { html: '<a href="/media-applications/' + app.id + '" class="govuk-link">' + viewLink + '</a>' }
+          { html: '<a href="/media-account-review?applicantId=' + app.id + '" class="govuk-link">' + viewLink + '</a>' }
         ]), rows) %}
       {% endfor %}
 

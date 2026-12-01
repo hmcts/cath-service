@@ -42,7 +42,7 @@ vi.mock("@hmcts/rcj-standard-daily-cause-list", async (importOriginal) => {
 
 import { getArtefactById, getPublicationJson } from "@hmcts/publication";
 import { renderStandardDailyCauseList } from "@hmcts/rcj-standard-daily-cause-list";
-import { GET } from "./index.js";
+import { GET, ROUTES } from "./index.js";
 
 describe("RCJ Standard Daily Cause List page controller", () => {
   let req: Partial<Request>;
@@ -480,5 +480,20 @@ describe("RCJ Standard Daily Cause List page controller", () => {
         dataSource: "UNKNOWN_SOURCE"
       });
     });
+  });
+});
+
+describe("rcj-standard-daily-cause-list ROUTES", () => {
+  it("should serve each list type on its own path", () => {
+    expect(ROUTES).toEqual([
+      "/civil-courts-rcj-daily-cause-list",
+      "/county-court-london-civil-daily-cause-list",
+      "/court-of-appeal-criminal-daily-cause-list",
+      "/family-division-high-court-daily-cause-list",
+      "/kings-bench-division-daily-cause-list",
+      "/kings-bench-masters-daily-cause-list",
+      "/mayor-and-city-civil-daily-cause-list",
+      "/senior-courts-costs-office-daily-cause-list"
+    ]);
   });
 });

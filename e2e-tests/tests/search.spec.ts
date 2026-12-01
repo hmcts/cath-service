@@ -68,7 +68,7 @@ test.describe("Search Page", () => {
     await azListLink.click();
 
     // Verify navigation to A-Z list page
-    await expect(page).toHaveURL("/courts-tribunals-list");
+    await expect(page).toHaveURL("/alphabetical-search");
     const azHeading = page.getByRole("heading", { name: /find a court or tribunal/i });
     await expect(azHeading).toBeVisible();
 

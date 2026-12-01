@@ -39,14 +39,14 @@ describe("delete-subscription", () => {
   });
 
   describe("GET", () => {
-    it("should redirect if no subscriptionId provided", async () => {
+    it("should redirect if no subscription provided", async () => {
       await GET[GET.length - 1](mockReq as Request, mockRes as Response, vi.fn());
 
       expect(mockRes.redirect).toHaveBeenCalledWith("/subscription-management");
     });
 
-    it("should redirect if subscriptionId is not a valid UUID", async () => {
-      mockReq.query = { subscriptionId: "invalid-uuid" };
+    it("should redirect if subscription is not a valid UUID", async () => {
+      mockReq.query = { subscription: "invalid-uuid" };
 
       await GET[GET.length - 1](mockReq as Request, mockRes as Response, vi.fn());
 
@@ -54,7 +54,7 @@ describe("delete-subscription", () => {
     });
 
     it("should redirect if subscription not found or user does not own it", async () => {
-      mockReq.query = { subscriptionId: "550e8400-e29b-41d4-a716-446655440000" };
+      mockReq.query = { subscription: "550e8400-e29b-41d4-a716-446655440000" };
       vi.mocked(subscriptionService.getSubscriptionById).mockResolvedValue(null);
 
       await GET[GET.length - 1](mockReq as Request, mockRes as Response, vi.fn());
@@ -64,7 +64,7 @@ describe("delete-subscription", () => {
     });
 
     it("should render page when user owns the subscription", async () => {
-      mockReq.query = { subscriptionId: "550e8400-e29b-41d4-a716-446655440000" };
+      mockReq.query = { subscription: "550e8400-e29b-41d4-a716-446655440000" };
       vi.mocked(subscriptionService.getSubscriptionById).mockResolvedValue({
         subscriptionId: "550e8400-e29b-41d4-a716-446655440000",
         userId: "user123",
@@ -84,7 +84,7 @@ describe("delete-subscription", () => {
     });
 
     it("should redirect on database error", async () => {
-      mockReq.query = { subscriptionId: "550e8400-e29b-41d4-a716-446655440000" };
+      mockReq.query = { subscription: "550e8400-e29b-41d4-a716-446655440000" };
       vi.mocked(subscriptionService.getSubscriptionById).mockRejectedValue(new Error("DB error"));
 
       await GET[GET.length - 1](mockReq as Request, mockRes as Response, vi.fn());
@@ -108,7 +108,7 @@ describe("delete-subscription", () => {
       await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
 
       expect(subscriptionService.getSubscriptionById).toHaveBeenCalledWith(validSubscriptionId, "user123");
-      expect(mockRes.redirect).toHaveBeenCalledWith(`/delete-subscription?subscriptionId=${validSubscriptionId}`);
+      expect(mockRes.redirect).toHaveBeenCalledWith(`/delete-subscription?subscription=${validSubscriptionId}`);
     });
 
     it("should redirect to subscription-management if user selects no", async () => {

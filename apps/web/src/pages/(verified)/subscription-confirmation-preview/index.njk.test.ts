@@ -118,7 +118,7 @@ describe("subscription-confirmation-preview template", () => {
 
       assertErrorSummary($, [en.errorNoSubscription]);
       expect($("button[type='submit']").text()).toContain(en.addSubscriptionsButton);
-      expect($('form[action="/add-email-subscription"]')).toHaveLength(1);
+      expect($('form[action="/subscription-add"]')).toHaveLength(1);
     });
   });
 

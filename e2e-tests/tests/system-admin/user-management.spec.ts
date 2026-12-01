@@ -171,7 +171,7 @@ test.describe("User Management", () => {
     await page.waitForLoadState("networkidle");
 
     // Verify user was deleted by searching for them and confirming no results
-    await page.goto("/find-users");
+    await page.goto("/user-management");
     await page.getByLabel("Email").fill(testEmail);
     await page.getByRole("button", { name: "Apply filters" }).click();
     await expect(page.getByText("No users could be found matching your search criteria")).toBeVisible();
@@ -203,7 +203,7 @@ test.describe("User Management", () => {
     await expect(page.getByRole("heading", { name: `Manage ${testEmail}`, level: 1 })).toBeVisible();
 
     // Verify user still exists by searching for them
-    await page.goto("/find-users");
+    await page.goto("/user-management");
     await page.getByLabel("Email").fill(testEmail);
     await page.getByRole("button", { name: "Apply filters" }).click();
     await expect(page.getByText(/1 users? found/)).toBeVisible();

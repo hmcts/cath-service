@@ -7,6 +7,8 @@ import {
 } from "@hmcts/magistrates-public-adult-court-list";
 import { createListTypeHandler, resolveDataSource } from "../list-type-handler.js";
 
+export const ROUTES = ["/magistrates-public-adult-court-list-daily", "/magistrates-public-adult-court-list-future"];
+
 export const GET = createListTypeHandler<MagistratesPublicAdultCourtListData>({
   en,
   cy,

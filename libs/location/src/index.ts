@@ -1,3 +1,4 @@
+export { type ResolvedFilterValues, resolveFilterValues } from "./filtering/filter-values.js";
 export {
   buildJurisdictionItems,
   buildRegionItems,

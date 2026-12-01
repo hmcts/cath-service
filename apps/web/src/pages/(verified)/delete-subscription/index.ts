@@ -18,7 +18,7 @@ const getHandler = async (req: Request, res: Response) => {
     return res.redirect("/sign-in");
   }
 
-  const rawSubscriptionId = req.query.subscriptionId as string;
+  const rawSubscriptionId = req.query.subscription as string;
   const subscriptionId = rawSubscriptionId?.trim();
 
   if (!subscriptionId) {
@@ -91,7 +91,7 @@ const postHandler = async (req: Request, res: Response) => {
   // If this is a direct POST from subscription-management (no confirmation yet)
   if (!unsubscribeConfirm) {
     // Redirect to GET to show confirmation page
-    return res.redirect(`/delete-subscription?subscriptionId=${subscriptionId}`);
+    return res.redirect(`/delete-subscription?subscription=${subscriptionId}`);
   }
 
   // Handle confirmation page submission

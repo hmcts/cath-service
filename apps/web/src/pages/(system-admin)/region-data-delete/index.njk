@@ -25,7 +25,7 @@
     {% if linkedLocations and linkedLocations.length %}
       {% for location in linkedLocations %}
         <p class="govuk-body">
-          <a href="/delete-court?locationId={{ location.locationId }}" class="govuk-link govuk-body">{{ t.deleteArtefactsLinkText }}</a>
+          <a href="/delete-court-reference-data?locationId={{ location.locationId }}" class="govuk-link govuk-body">{{ t.deleteArtefactsLinkText }}</a>
         </p>
       {% endfor %}
     {% endif %}

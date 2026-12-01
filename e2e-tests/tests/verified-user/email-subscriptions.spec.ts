@@ -98,7 +98,7 @@ test.describe("Email Subscriptions - Location", () => {
 
     // STEP 3: Navigate to location search via subscription choice page
     await page.getByRole("button", { name: /add email subscription/i }).click();
-    await expect(page).toHaveURL("/add-email-subscription");
+    await expect(page).toHaveURL("/subscription-add");
     await page.getByRole("radio", { name: /by court or tribunal name/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/location-name-search");
@@ -113,7 +113,7 @@ test.describe("Email Subscriptions - Location", () => {
 
     // STEP 4: Test back navigation (JS history back goes to previous page in flow)
     await page.locator(".govuk-back-link").click();
-    await expect(page).toHaveURL("/add-email-subscription");
+    await expect(page).toHaveURL("/subscription-add");
     await page.getByRole("radio", { name: /by court or tribunal name/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
 
@@ -423,7 +423,7 @@ test.describe("Email Subscriptions - Case", () => {
     if (!caseData) throw new Error("Test case data not found");
 
     // Step 1: Navigate to add email subscription
-    await page.goto("/add-email-subscription");
+    await page.goto("/subscription-add");
     await page.getByRole("radio", { name: /by case name/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/case-name-search");
@@ -440,7 +440,7 @@ test.describe("Email Subscriptions - Case", () => {
     // Step 3: Search using part of the case name
     await page.getByLabel(/case name/i).fill("E2E Test");
     await page.getByRole("button", { name: /continue/i }).click();
-    await expect(page).toHaveURL("/case-search-results");
+    await expect(page).toHaveURL(/\/case-name-search-results\?search=E2E(\+|%20)Test$/);
     // toHaveURL resolves before the new document renders; scanning then reports no main landmark or h1
     await expect(page.getByRole("heading", { level: 1, name: /case search results/i })).toBeVisible();
 
@@ -496,10 +496,10 @@ test.describe("Email Subscriptions - Case", () => {
     if (!caseData) throw new Error("Test case data not found");
 
     // Step 1: Navigate to add email subscription
-    await page.goto("/add-email-subscription");
+    await page.goto("/subscription-add");
     await page.getByRole("radio", { name: /by case reference number/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
-    await expect(page).toHaveURL("/case-reference-search");
+    await expect(page).toHaveURL("/case-reference-number-search");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     // Check accessibility on case reference search page
@@ -513,7 +513,7 @@ test.describe("Email Subscriptions - Case", () => {
     // Step 3: Search using the exact case number
     await page.getByLabel(/reference number/i).fill(caseData.caseNumber);
     await page.getByRole("button", { name: /continue/i }).click();
-    await expect(page).toHaveURL("/case-search-results");
+    await expect(page).toHaveURL(`/case-reference-number-search-results?search-input=${encodeURIComponent(caseData.caseNumber)}`);
     // toHaveURL resolves before the new document renders; scanning then reports no main landmark or h1
     await expect(page.getByRole("heading", { level: 1, name: /case search results/i })).toBeVisible();
 

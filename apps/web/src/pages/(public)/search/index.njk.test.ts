@@ -35,7 +35,7 @@ describe("search template", () => {
       expect($("h1").text()).toContain(en.title);
       expect($(".govuk-hint").text()).toContain(en.searchHint);
       expect($(".govuk-button").text()).toContain(en.continueButton);
-      const azLink = $('a[href="/courts-tribunals-list"]');
+      const azLink = $('a[href="/alphabetical-search"]');
       expect(azLink.text()).toContain(en.azListLink);
       assertNoErrors($);
     });
@@ -61,7 +61,7 @@ describe("search template", () => {
       expect($("h1").text()).toContain(cy.title);
       expect($(".govuk-hint").text()).toContain(cy.searchHint);
       expect($(".govuk-button").text()).toContain(cy.continueButton);
-      expect($('a[href="/courts-tribunals-list"]').text()).toContain(cy.azListLink);
+      expect($('a[href="/alphabetical-search"]').text()).toContain(cy.azListLink);
     });
 
     it("should prefill the input with the preselected location name in English", () => {

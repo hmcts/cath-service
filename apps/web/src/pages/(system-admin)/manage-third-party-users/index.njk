@@ -19,7 +19,7 @@
           { text: user.name },
           { text: user.createdDate | date('DD/MM/YYYY') },
           { text: user.subscriptions.length },
-          { html: '<a href="/manage-third-party-user?id=' + user.id + ('&lng=cy' if locale == 'cy' else '') + '" class="govuk-link">' + manageLink + '</a>' }
+          { html: '<a href="/manage-third-party-users/view?userId=' + user.id + ('&lng=cy' if locale == 'cy' else '') + '" class="govuk-link">' + manageLink + '</a>' }
         ]), tableRows) %}
       {% endfor %}
 

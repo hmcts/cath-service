@@ -9,7 +9,7 @@ export const cy = {
     {
       title: "Dileu llys",
       description: "Dileu llys o ddata cyfeirio",
-      href: "/delete-court"
+      href: "/delete-court-reference-data"
     },
     {
       title: "Rheoli Defnyddwyr Trydydd Parti",
@@ -19,17 +19,17 @@ export const cy = {
     {
       title: "Rheoli Tanysgrifwyr Trydydd Parti",
       description: "Gweld, creu, diweddaru a dileu tanysgrifwyr trydydd parti a'u ffurfweddiad OAuth",
-      href: "/third-party-subscribers"
+      href: "/manage-third-party-subscribers"
     },
     {
       title: "Rheoli Defnyddwyr",
       description: "Dod o hyd i, diweddaru a dileu defnyddwyr",
-      href: "/find-users"
+      href: "/user-management"
     },
     {
       title: "Archwiliwr Blob",
       description: "Darganfod cynnwys wedi'i uwchlwytho i bob lleoliad",
-      href: "/blob-explorer"
+      href: "/blob-view-locations"
     },
     {
       title: "Creu Cyfrifon Cyfryngau Swmp",
@@ -39,7 +39,7 @@ export const cy = {
     {
       title: "Gwyliwr Log Archwilio",
       description: "Gweld logiau archwilio ar gamau gweinyddwr y system",
-      href: "/audit-log-list"
+      href: "/audit-log-viewer"
     },
     {
       title: "Rheoli Mathau Rhestr",
@@ -54,7 +54,7 @@ export const cy = {
     {
       title: "Lawrlwytho Adroddiad MI",
       description: "Lawrlwythwch ddata Cyfrifon defnyddwyr, Cyhoeddiad, Tanysgrifiadau lleoliad a Phob tanysgrifiad",
-      href: "/mi-report"
+      href: "/download-mi-report"
     },
     {
       title: "[WELSH TRANSLATION REQUIRED: 'Migration']",

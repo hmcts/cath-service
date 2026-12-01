@@ -1,0 +1,6 @@
+export const cy = {
+  pageTitle: "Ailosod y Cyfrinair - Cyfrinair heb ei newid",
+  heading: "Cyfrinair heb ei newid",
+  bodyText: "Nid yw eich manylion wedi eu newid. Gallwch fewngofnodi yr un fath gan ddefnyddio’r botwm isod a’ch manylion cyfredol.",
+  buttonText: "Mewngofnodi"
+};

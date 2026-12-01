@@ -188,7 +188,7 @@ test.describe("SJP Public List - Verified User @nightly", () => {
 
     // Step 7: Click Download a copy button - goes to disclaimer page
     await downloadButton.click();
-    await expect(page).toHaveURL(/\/sjp-public-list\/list-download-disclaimer/);
+    await expect(page).toHaveURL(/\/list-download-disclaimer\?artefactId=/);
 
     // Step 8: Verify disclaimer page content
     await expect(page.getByRole("heading", { name: "Terms and conditions", level: 1 })).toBeVisible();
@@ -203,7 +203,7 @@ test.describe("SJP Public List - Verified User @nightly", () => {
     // Step 10: Agree and continue
     await agreeCheckbox.check();
     await page.getByRole("button", { name: /Continue/i }).click();
-    await expect(page).toHaveURL(/\/sjp-public-list\/list-download-files/);
+    await expect(page).toHaveURL(/\/list-download-files\?artefactId=/);
 
     // Step 11: Verify download files page
     await expect(page.getByRole("heading", { name: /Download your file/i, level: 1 })).toBeVisible();

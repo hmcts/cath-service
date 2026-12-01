@@ -33,8 +33,8 @@ export const mediaApplications: Journey = {
     const toApprove = await application("Approve");
     const toReject = await application("Reject");
     const continueButton = () => primaryButton(page);
-    const review = (id: string) => page.locator(`main a[href="/media-applications/${id}"]`);
-    const decide = (id: string, decision: string) => page.locator(`main form[action="/media-applications/${id}/${decision}"] button`);
+    const review = (id: string) => page.locator(`main a[href="/media-account-review?applicantId=${id}"]`);
+    const decide = (action: string) => page.locator(`main form[action="${action}"] button`);
     const answerYes = async () => {
       await page.locator('main input[name="confirm"][value="yes"]').check();
       await continueButton().click();
@@ -47,17 +47,17 @@ export const mediaApplications: Journey = {
 
       await act("view the application to approve", () => review(toApprove).click());
       await checkpoint("media-account-review-approve");
-      await act("approve", () => decide(toApprove, "approve").click());
+      await act("approve", () => decide("/media-account-approval").click());
       await checkpoint("media-account-approval");
       await act("continue with no answer", () => continueButton().click());
       await checkpoint("media-account-approval-error");
-      await goto(`/media-applications/${toApprove}/approved`);
+      await goto(`/media-account-approval-confirmation?applicantId=${encodeURIComponent(toApprove)}`);
       await checkpoint("media-account-approval-confirmation", APPROVAL_NOTE);
 
       await goto("/media-applications");
       await act("view the application to reject", () => review(toReject).click());
       await checkpoint("media-account-review-reject");
-      await act("reject", () => decide(toReject, "reject-reasons").click());
+      await act("reject", () => decide("/media-account-rejection-reasons").click());
       await checkpoint("media-account-rejection-reasons");
       await act("continue with no reason", () => continueButton().click());
       await checkpoint("media-account-rejection-reasons-error");

@@ -1,10 +1,16 @@
 import { CONTAINER, downloadBlob, getBlobProperties } from "@hmcts/azure-blob";
 import { getContentType } from "@hmcts/publication";
-import type { Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { AccessReason, checkArtefactDataAccess, renderAccessDenied, renderNotFound, sendAccessDenied, sendFileNotFound } from "./publication-access.js";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_TYPES = new Set(["pdf", "xlsx"]);
+
+export const requireVerifiedUser: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
+  if (req.user?.role === "VERIFIED") return next();
+  req.session.returnTo = req.originalUrl;
+  res.redirect("/sign-in");
+};
 
 export async function handleBlobDownload(req: Request, res: Response): Promise<Response> {
   const artefactId = req.query.artefactId as string;
@@ -36,7 +42,7 @@ export async function handleBlobDownload(req: Request, res: Response): Promise<R
   return res.send(fileBuffer);
 }
 
-export async function getAvailableFiles(artefactId: string, prefix: string) {
+export async function getAvailableFiles(artefactId: string) {
   const files: { type: string; url: string; sizeLabel: string }[] = [];
 
   const { pdf: pdfProps, xlsx: excelProps } = await getGeneratedFileProperties(artefactId);
@@ -44,7 +50,7 @@ export async function getAvailableFiles(artefactId: string, prefix: string) {
   if (pdfProps) {
     files.push({
       type: "pdf",
-      url: `${prefix}/download?artefactId=${artefactId}&type=pdf`,
+      url: `/list-download-files?artefactId=${artefactId}&type=pdf`,
       sizeLabel: formatFileSize(pdfProps.size)
     });
   }
@@ -52,7 +58,7 @@ export async function getAvailableFiles(artefactId: string, prefix: string) {
   if (excelProps) {
     files.push({
       type: "xlsx",
-      url: `${prefix}/download?artefactId=${artefactId}&type=xlsx`,
+      url: `/list-download-files?artefactId=${artefactId}&type=xlsx`,
       sizeLabel: formatFileSize(excelProps.size)
     });
   }
@@ -80,6 +86,10 @@ export function formatFileSize(bytes: number): string {
 
 export function createListDownloadFilesHandler(en: object, cy: object, downloadFilesKey: string): RequestHandler {
   return async (req: Request, res: Response) => {
+    if (req.query.type) {
+      return handleBlobDownload(req, res);
+    }
+
     const locale = res.locals.locale || "en";
     const artefactId = req.query.artefactId as string;
 
@@ -96,14 +106,13 @@ export function createListDownloadFilesHandler(en: object, cy: object, downloadF
 
     const content = locale === "cy" ? cy : en;
     const t = (content as Record<string, unknown>)[downloadFilesKey];
-    const prefix = req.path.replace("/list-download-files", "");
-    const files = await getAvailableFiles(artefactId, prefix);
+    const files = await getAvailableFiles(artefactId);
 
     if (files.length === 0) {
       return res.status(404).render("errors/404", { en, cy, locale });
     }
 
-    return res.render("list-download-files", {
+    return res.render("list-download-files/index", {
       en,
       cy,
       t,

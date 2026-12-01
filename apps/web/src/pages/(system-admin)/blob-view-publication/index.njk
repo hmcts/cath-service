@@ -1,0 +1,113 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/details/macro.njk" import govukDetails %}
+
+{% block content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+
+    <h1 class="govuk-heading-xl">{{ header }}</h1>
+
+    {% if error %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: [
+          {
+            text: error
+          }
+        ]
+      }) }}
+    {% else %}
+
+      <form method="post" novalidate>
+        {{ govukButton({
+          text: resubmitButton,
+          classes: "govuk-button"
+        }) }}
+      </form>
+
+      <h2 class="govuk-heading-m govuk-!-margin-top-6">{{ metadataHeading }}</h2>
+
+      {{ govukSummaryList({
+        rows: [
+          {
+            key: { text: metadataArtefactId },
+            value: { text: metadata.artefactId }
+          },
+          {
+            key: { text: metadataLocationId },
+            value: { text: metadata.locationId }
+          },
+          {
+            key: { text: metadataLocationName },
+            value: { text: metadata.locationName }
+          },
+          {
+            key: { text: metadataPublicationType },
+            value: { text: metadata.publicationType }
+          },
+          {
+            key: { text: metadataListType },
+            value: { text: metadata.listType }
+          },
+          {
+            key: { text: metadataProvenance },
+            value: { text: metadata.provenance }
+          },
+          {
+            key: { text: metadataLanguage },
+            value: { text: metadata.language }
+          },
+          {
+            key: { text: metadataSensitivity },
+            value: { text: metadata.sensitivity }
+          },
+          {
+            key: { text: metadataContentDate },
+            value: { text: formatDateTime(metadata.contentDate) }
+          },
+          {
+            key: { text: metadataDisplayFrom },
+            value: { text: formatDateTime(metadata.displayFrom) }
+          },
+          {
+            key: { text: metadataDisplayTo },
+            value: { text: formatDateTime(metadata.displayTo) }
+          }
+        ]
+      }) }}
+
+      {% if isFlatFile %}
+        {% if flatFileUrl %}
+          <p class="govuk-body govuk-!-margin-top-4">
+            <a href="{{ flatFileUrl }}" class="govuk-link">{{ flatFileLinkToFile }}</a>
+          </p>
+        {% endif %}
+      {% else %}
+        {% if renderedTemplateUrl %}
+          <p class="govuk-body govuk-!-margin-top-4">
+            <a href="{{ renderedTemplateUrl }}" class="govuk-link">{{ jsonFileLinkToTemplate }}</a>
+          </p>
+        {% endif %}
+
+        {% if downloadJsonText %}
+          <p class="govuk-body">
+            <a href="{{ downloadUrl }}" class="govuk-link">{{ downloadJsonText }}</a>
+          </p>
+        {% endif %}
+
+        {% if jsonContent %}
+          {{ govukDetails({
+            summaryText: jsonFileAccordionTitle,
+            html: '<pre class="govuk-body" style="white-space: pre-wrap; word-wrap: break-word; max-height: 400px; overflow-y: auto; background-color: #f3f2f1; padding: 15px; border: 1px solid #b1b4b6;">' + jsonContent + '</pre>'
+          }) }}
+        {% endif %}
+      {% endif %}
+
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

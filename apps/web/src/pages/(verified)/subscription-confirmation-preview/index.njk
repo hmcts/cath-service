@@ -25,7 +25,7 @@
         titleText: errors.titleText,
         errorList: errors.errorList
       }) }}
-      <form action="/add-email-subscription" method="get">
+      <form action="/subscription-add" method="get">
         {{ govukButton({
           text: addSubscriptionsButton
         }) }}
@@ -60,7 +60,7 @@
       </table>
 
       <p class="govuk-body">
-        <a href="/add-email-subscription" class="govuk-link">{{ addAnotherLink }}</a>
+        <a href="/subscription-add" class="govuk-link">{{ addAnotherLink }}</a>
       </p>
 
       <form method="post" novalidate>
@@ -195,7 +195,7 @@
         {% if listTypes | length == 0 %}
           <a id="select-list-types-link" href="/subscription-add-list" class="govuk-link">{{ selectListTypesLink }}</a>
         {% else %}
-          <a href="/add-email-subscription" class="govuk-link">{{ addAnotherLink }}</a>
+          <a href="/subscription-add" class="govuk-link">{{ addAnotherLink }}</a>
         {% endif %}
       </p>
 

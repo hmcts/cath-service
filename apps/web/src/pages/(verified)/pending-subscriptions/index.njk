@@ -34,7 +34,7 @@
         }) }}
       </div>
     </div>
-    <form action="/add-email-subscription" method="get">
+    <form action="/subscription-add" method="get">
       <div class="govuk-!-text-align-left">
         {{ govukButton({
           text: addSubscriptions
@@ -119,7 +119,7 @@
     {% endif %}
 
     <p class="govuk-body">
-      <a class="govuk-link" href="/add-email-subscription">{{ addAnotherSubscription }}</a>
+      <a class="govuk-link" href="/subscription-add">{{ addAnotherSubscription }}</a>
     </p>
 
     <form method="post">

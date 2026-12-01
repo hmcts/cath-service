@@ -9,7 +9,7 @@ export const en = {
     {
       title: "Delete Court",
       description: "Delete court from reference data",
-      href: "/delete-court"
+      href: "/delete-court-reference-data"
     },
     {
       title: "Manage Third Party Users",
@@ -19,17 +19,17 @@ export const en = {
     {
       title: "Manage Third-Party Subscribers",
       description: "View, create, update and remove third-party subscribers and their OAuth configuration",
-      href: "/third-party-subscribers"
+      href: "/manage-third-party-subscribers"
     },
     {
       title: "User Management",
       description: "Find, update and delete users",
-      href: "/find-users"
+      href: "/user-management"
     },
     {
       title: "Blob Explorer",
       description: "Discover content uploaded to all locations",
-      href: "/blob-explorer-locations"
+      href: "/blob-view-locations"
     },
     {
       title: "Bulk Create Media Accounts",
@@ -39,7 +39,7 @@ export const en = {
     {
       title: "Audit Log Viewer",
       description: "View audit logs on system admin actions",
-      href: "/audit-log-list"
+      href: "/audit-log-viewer"
     },
     {
       title: "Manage List Types",
@@ -54,7 +54,7 @@ export const en = {
     {
       title: "Download MI Report",
       description: "Download User accounts, Publication, Location subscriptions and All subscription data",
-      href: "/mi-report"
+      href: "/download-mi-report"
     },
     {
       title: "Migration",

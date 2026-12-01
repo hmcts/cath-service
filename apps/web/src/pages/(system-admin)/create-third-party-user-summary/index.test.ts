@@ -114,7 +114,7 @@ describe("create-third-party-user-summary page", () => {
       await handler(req as Request, res as Response, vi.fn());
 
       expect(createThirdPartyUser).not.toHaveBeenCalled();
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-user-created");
+      expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user-success");
     });
 
     it("should redirect to success page with Welsh locale if already created", async () => {
@@ -128,7 +128,7 @@ describe("create-third-party-user-summary page", () => {
       const handler = POST[POST.length - 1];
       await handler(req as Request, res as Response, vi.fn());
 
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-user-created?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user-success?lng=cy");
     });
 
     it("should create user and redirect to success page", async () => {
@@ -143,7 +143,7 @@ describe("create-third-party-user-summary page", () => {
 
       expect(createThirdPartyUser).toHaveBeenCalledWith("Test User");
       expect((req.session as any).createThirdPartyUser.createdUserId).toBe("00000000-0000-0000-0000-000000000002");
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-user-created");
+      expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user-success");
     });
 
     it("should create user and redirect with Welsh locale", async () => {
@@ -157,7 +157,7 @@ describe("create-third-party-user-summary page", () => {
       const handler = POST[POST.length - 1];
       await handler(req as Request, res as Response, vi.fn());
 
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-user-created?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user-success?lng=cy");
     });
 
     it("should set audit metadata on user creation", async () => {

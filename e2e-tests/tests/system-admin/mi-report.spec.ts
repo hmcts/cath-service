@@ -34,7 +34,7 @@ test.describe("MI Report download", () => {
   test("system admin selects a period and report type and downloads the xlsx", async ({ page }) => {
     // Navigate from the dashboard tile
     await page.click('a.admin-tile:has-text("Download MI Report")');
-    await page.waitForURL("**/mi-report");
+    await page.waitForURL("**/download-mi-report");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Download MI Report");
 
     // Accessibility check on the selection page
@@ -42,11 +42,11 @@ test.describe("MI Report download", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // Welsh: page content is available via ?lng=cy
-    await page.goto("/mi-report?lng=cy");
+    await page.goto("/download-mi-report?lng=cy");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lawrlwytho Adroddiad MI");
 
     // The locale is kept in the session, so switch back to English before the English-label steps
-    await page.goto("/mi-report?lng=en");
+    await page.goto("/download-mi-report?lng=en");
     await page.getByLabel("Reporting period").selectOption("30");
     await page.getByLabel("Report type").selectOption("all-data");
 
@@ -57,7 +57,7 @@ test.describe("MI Report download", () => {
     expect(download.suggestedFilename()).toMatch(/^mi-report-all-data-30days-\d{4}-\d{2}-\d{2}\.xlsx$/);
 
     // Download the 'Deleted accounts' report (empty until #351 populates the table, but still a valid xlsx)
-    await page.goto("/mi-report");
+    await page.goto("/download-mi-report");
     await page.getByLabel("Reporting period").selectOption("all");
     await page.getByLabel("Report type").selectOption("deleted-accounts");
 

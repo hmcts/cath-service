@@ -116,7 +116,7 @@ describe("SSO Return handler", () => {
 
     await handler(req, res);
 
-    expect(res.redirect).toHaveBeenCalledWith("/sso-rejected");
+    expect(res.redirect).toHaveBeenCalledWith("/sso-rejected-login");
   });
 
   it("should redirect system admin to /system-admin-dashboard by default", async () => {

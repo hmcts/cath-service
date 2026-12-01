@@ -29,7 +29,7 @@ export const GET = async (req: Request, res: Response) => {
 
     if (isRejectedCFTRole(userInfo.roles)) {
       console.log(`CFT IDAM user ${userInfo.id} rejected due to role: ${userInfo.roles.join(", ")}`);
-      return res.redirect(`/cft-rejected?lng=${lng}`);
+      return res.redirect(`/cft-rejected-login?lng=${lng}`);
     }
 
     // Create or update user record in database

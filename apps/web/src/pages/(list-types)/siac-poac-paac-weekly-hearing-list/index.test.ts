@@ -53,7 +53,7 @@ vi.mock("@hmcts/siac-poac-paac-weekly-hearing-list", () => ({
 
 import { getArtefactById, getPublicationJson } from "@hmcts/publication";
 import { renderSiacPoacPaacData } from "@hmcts/siac-poac-paac-weekly-hearing-list";
-import { GET } from "./index.js";
+import { GET, ROUTES } from "./index.js";
 
 const LIST_TYPE_CASES = [
   {
@@ -285,5 +285,11 @@ describe("SIAC/POAC/PAAC Weekly Hearing List page controller", () => {
         expect(renderSiacPoacPaacData).toHaveBeenCalledWith(MOCK_JSON_DATA, expect.objectContaining({ listTitle: cyListTitle, locale: "cy" }));
       });
     }
+  });
+});
+
+describe("siac-poac-paac-weekly-hearing-list ROUTES", () => {
+  it("should serve each list type on its own path", () => {
+    expect(ROUTES).toEqual(["/siac-weekly-hearing-list", "/poac-weekly-hearing-list", "/paac-weekly-hearing-list"]);
   });
 });

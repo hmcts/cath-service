@@ -273,13 +273,13 @@ describe("CaTH journeys", () => {
         { name: "Parity Approve CY", email: "parity.approve.cy@example.com", employer: "Parity News" },
         { name: "Parity Reject CY", email: "parity.reject.cy@example.com", employer: "Parity News" }
       ]);
-      expect(gotos).toContain("/media-applications/application-parity.approve.cy@example.com/approved");
+      expect(gotos).toContain("/media-account-approval-confirmation?applicantId=application-parity.approve.cy%40example.com");
       expect(records.removeMediaApplication.mock.calls).toEqual([["application-parity.approve.cy@example.com"], ["application-parity.reject.cy@example.com"]]);
     });
 
     it("should still remove both applications when a step fails", async () => {
       // Arrange
-      const { context, records } = setUp({ page: { failOn: "reject-reasons" } });
+      const { context, records } = setUp({ page: { failOn: "rejection-reasons" } });
 
       // Act & Assert
       await expect(mediaApplications.run(context)).rejects.toThrow("no element");

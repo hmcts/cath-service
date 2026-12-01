@@ -29,7 +29,7 @@ export const GET = [
 
     // Check if user has a valid role
     if (!req.user.role) {
-      return res.redirect("/sso-rejected");
+      return res.redirect("/sso-rejected-login");
     }
 
     // Create or update user record in database

@@ -40,7 +40,7 @@
 }
 
 // Let long unbroken cell values (e.g. email addresses, which have no spaces to
-// wrap at) break to fit their column. Used on the find-users results table, whose
+// wrap at) break to fit their column. Used on the user-management results table, whose
 // email column would otherwise force the table wider than the MOJ filter-layout
 // content area and trigger a horizontal scrollbar.
 .app-wrap-anywhere {

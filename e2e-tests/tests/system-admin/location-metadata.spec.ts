@@ -61,7 +61,7 @@ test.describe("Location Metadata Management", () => {
   });
 
   test("success page displays correctly with Welsh support @nightly", async ({ page }) => {
-    await page.goto("/location-metadata-success");
+    await page.goto("/location-metadata-create-confirmed");
 
     // Success page should render with panel
     const panel = page.locator(".govuk-panel");
@@ -77,7 +77,7 @@ test.describe("Location Metadata Management", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // Test Welsh
-    await page.goto("/location-metadata-success?lng=cy");
+    await page.goto("/location-metadata-create-confirmed?lng=cy");
     await expect(panel).toBeVisible();
     const panelTitle = page.locator(".govuk-panel__title");
     await expect(panelTitle).toContainText("Metadata lleoliad wedi'i greu");

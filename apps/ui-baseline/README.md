@@ -509,10 +509,11 @@ list types are in `list-type-map.json`.
 pip's ids in the baseline's page URLs (publications, users, and the records in
 `fixtures/records.json`) are swapped for the CaTH ids of the same fixtures. Both apps are seeded with
 the same records (`pip/records.ts`, `cath/records.ts`) and the baseline keeps pip's ids in
-`seed.json`. Where CaTH takes a value under another name or in the path, the route's `cathParams`
-in `route-map.json` says where it comes from: `{ "id": "applicantId" }` fills
-`/media-applications/[id]` from pip's `applicantId`, and `publication:<fixture>` names the list for
-a page CaTH offers for one list only. A page CaTH still does not serve as asked, an error or a
+`seed.json`. CaTH serves pip's paths and query parameter names, so a page's CaTH URL is pip's with
+the ids swapped. Should a CaTH route take a value under another name or in the path, the route's
+`cathParams` in `route-map.json` says where it comes from: `{ "id": "applicantId" }` fills an
+`[id]` segment from pip's `applicantId`, and `publication:<fixture>` names the list for a page CaTH
+offers for one list only. A page CaTH still does not serve as asked, an error or a
 redirect elsewhere, is reported as not compared rather than as a difference: for example
 `/location-metadata-manage`, which CaTH only reaches by submitting its search form.
 

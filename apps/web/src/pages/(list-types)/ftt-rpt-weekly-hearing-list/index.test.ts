@@ -83,7 +83,7 @@ vi.mock("@hmcts/ftt-rpt-weekly-hearing-list", () => {
 
 import { renderFttRptData } from "@hmcts/ftt-rpt-weekly-hearing-list";
 import { getArtefactById, getPublicationJson } from "@hmcts/publication";
-import { GET } from "./index.js";
+import { GET, ROUTES } from "./index.js";
 
 const REGION_CASES = [
   {
@@ -324,5 +324,18 @@ describe("FTT RPT Weekly Hearing List page controller", () => {
         })
       );
     });
+  });
+});
+
+describe("ftt-rpt-weekly-hearing-list ROUTES", () => {
+  it("should serve each list type on its own path", () => {
+    expect(ROUTES).toEqual([
+      "/rpt-eastern-weekly-hearing-list",
+      "/rpt-london-weekly-hearing-list",
+      "/ftt-rpt-market-rents-weekly-hearing-list",
+      "/rpt-midlands-weekly-hearing-list",
+      "/rpt-northern-weekly-hearing-list",
+      "/rpt-southern-weekly-hearing-list"
+    ]);
   });
 });

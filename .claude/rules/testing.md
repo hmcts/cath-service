@@ -317,7 +317,7 @@ describe("my-list template", () => {
 });
 ```
 
-See `apps/web/src/pages/(list-types)/crown-daily-cause-list/crown-daily-cause-list.njk.test.ts`
+See `apps/web/src/pages/(list-types)/crown-daily-list/crown-daily-cause-list.njk.test.ts`
 for the reference implementation, and `libs/test-support/src/nunjucks-test-helper.ts`
 for the helpers.
 

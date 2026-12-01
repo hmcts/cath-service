@@ -107,7 +107,7 @@ describe("summary-of-publications template", () => {
           languageLabel: en.languageEnglish,
           isFlatFile: false,
           locationId: "5",
-          urlPath: "civil-daily-cause-list"
+          urlPath: "daily-cause-list"
         },
         {
           id: "fallback-artefact",
@@ -124,8 +124,8 @@ describe("summary-of-publications template", () => {
 
       expect($("body").text()).toContain(en.selectListMessage);
       expect($('a[href="/hearing-lists/5/flat-file-artefact"]')).toHaveLength(1);
-      expect($('a[href="/civil-daily-cause-list?artefactId=url-artefact"]')).toHaveLength(1);
-      expect($('a[href="/publication/fallback-artefact"]')).toHaveLength(1);
+      expect($('a[href="/daily-cause-list?artefactId=url-artefact"]')).toHaveLength(1);
+      expect($('a[href="/file-publication?artefactId=fallback-artefact"]')).toHaveLength(1);
       expect($("ul.govuk-list li")).toHaveLength(3);
       expect($("body").text()).not.toContain(en.noPublicationsMessage);
     });

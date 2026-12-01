@@ -1,0 +1,22 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+
+{% block backLink %}
+  {% if userId %}
+    <a href="/manage-third-party-subscribers/view?userId={{ userId | urlencode }}{{ '&lng=cy' if lngParam else '' }}" class="govuk-back-link">{{ back }}</a>
+  {% else %}
+    <a href="/manage-third-party-subscribers{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  {% endif %}
+{% endblock %}
+
+{% block page_content %}
+{{ govukPanel({
+  titleText: panelTitle,
+  text: panelBody
+}) }}
+
+<p class="govuk-body govuk-!-margin-top-6">
+  {{ furtherUpdateText }}
+  <a href="/manage-third-party-subscribers{{ lngParam }}" class="govuk-link govuk-!-margin-left-1">{{ manageSubscriberLink }}</a>
+</p>
+{% endblock %}

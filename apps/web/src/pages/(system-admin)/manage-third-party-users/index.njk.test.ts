@@ -63,7 +63,7 @@ describe("manage-third-party-users template", () => {
       const manageLinks = $(".govuk-table__body a.govuk-link");
       expect(manageLinks).toHaveLength(2);
       expect(manageLinks.first().text().trim()).toBe(en.manageLink);
-      expect(manageLinks.first().attr("href")).toBe("/manage-third-party-user?id=user-1");
+      expect(manageLinks.first().attr("href")).toBe("/manage-third-party-users/view?userId=user-1");
     });
 
     it("should render the no-users message when the list is empty", () => {
@@ -95,7 +95,7 @@ describe("manage-third-party-users template", () => {
 
       const manageLinks = $(".govuk-table__body a.govuk-link");
       expect(manageLinks.first().text().trim()).toBe(cy.manageLink);
-      expect(manageLinks.first().attr("href")).toBe("/manage-third-party-user?id=user-1&lng=cy");
+      expect(manageLinks.first().attr("href")).toBe("/manage-third-party-users/view?userId=user-1&lng=cy");
     });
   });
 });

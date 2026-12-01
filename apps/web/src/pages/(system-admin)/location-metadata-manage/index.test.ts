@@ -320,8 +320,7 @@ describe("location-metadata-manage page", () => {
         noListMessage: undefined,
         welshNoListMessage: undefined
       });
-      expect((req.session as any).locationMetadata.operation).toBe("created");
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-create-confirmed");
     });
 
     it("should update metadata and redirect to success page", async () => {
@@ -346,8 +345,7 @@ describe("location-metadata-manage page", () => {
         noListMessage: undefined,
         welshNoListMessage: undefined
       });
-      expect((req.session as any).locationMetadata.operation).toBe("updated");
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-update-confirmed");
     });
 
     it("should redirect to success page with Welsh param", async () => {
@@ -367,7 +365,7 @@ describe("location-metadata-manage page", () => {
 
       await postHandler(req as Request, res as Response);
 
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-create-confirmed?lng=cy");
     });
 
     it("should show error when create fails", async () => {
