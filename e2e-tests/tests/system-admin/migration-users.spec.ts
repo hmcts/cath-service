@@ -102,7 +102,8 @@ test.describe("Migration > Users (including subscriptions)", () => {
     await expectNoAccessibilityViolations(page);
 
     const sectionDownloadPromise = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download these failures as CSV: Location does not exist in AI CaTH" }).click();
+    // The reason is visually hidden link text, which Playwright joins with a space
+    await page.getByRole("link", { name: /^Download these failures as CSV\s*: Location does not exist in AI CaTH$/ }).click();
     const sectionDownload = await sectionDownloadPromise;
     expect(sectionDownload.suggestedFilename()).toMatch(/^migration-users-[0-9a-f-]{36}-location_not_found\.csv$/);
     const sectionCsv = (await fs.readFile(await sectionDownload.path(), "utf8")).split(/\r?\n/).filter(Boolean);
@@ -187,6 +188,8 @@ test.describe("Migration > Users (including subscriptions)", () => {
   });
 
   test("system admin migrates an individual user @nightly", async ({ page, browser }) => {
+    // Journey A has already migrated every fixture user, so without this the run below would only skip them
+    await deleteMigrationTestData(adminEmail(), getTestRunStartedAt());
     await page.goto("/migration-users");
 
     // Not in OG CaTH
@@ -226,7 +229,11 @@ test.describe("Migration > Users (including subscriptions)", () => {
     await waitForRunToFinish(page);
     await expect(page.locator("#run-status .govuk-tag--green")).toHaveText("Completed");
     await expect(page.locator("#run-details")).toContainText(`Individual user: ${FIXTURE_USER_ID}`);
-    await expect(page.locator("#run-tallies tbody tr").first().locator("td").first()).toHaveText("1");
+    // Cells after the record type: in OG CaTH, migrated, skipped, failed
+    const userTally = page.locator("#run-tallies tbody tr").nth(0).locator("td");
+    await expect(userTally).toHaveText(["1", "1", "0", "0"]);
+    const subscriptionTally = page.locator("#run-tallies tbody tr").nth(1).locator("td");
+    await expect(subscriptionTally).toHaveText(["2", "2", "0", "0"]);
 
     // Other roles cannot use the page
     const internalAdminContext = await browser.newContext();
