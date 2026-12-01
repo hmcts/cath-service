@@ -229,6 +229,8 @@ describe("runUserMigration", () => {
     // Assert
     expect(setSourceTotals).toHaveBeenCalledWith(RUN_ID, { USER: 1, SUBSCRIPTION: 2 });
     expect(writeMigratedUser).toHaveBeenCalledTimes(1);
+    expect(totals().USER).toEqual({ migrated: 1, skipped: 0, failed: 0 });
+    expect(totals().SUBSCRIPTION).toEqual({ migrated: 2, skipped: 0, failed: 0 });
     expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: {} });
     expect(finishedWith()).toEqual({ status: "COMPLETED" });
   });
