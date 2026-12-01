@@ -1,6 +1,6 @@
 import { createOrUpdateUser } from "@hmcts/account/repository/query";
 import type { UserProfile } from "@hmcts/auth";
-import { exchangeCodeForToken, extractUserInfoFromToken, getCftIdamConfig, isRejectedCFTRole } from "@hmcts/auth";
+import { consumeReturnTo, exchangeCodeForToken, extractUserInfoFromToken, getCftIdamConfig, isRejectedCFTRole } from "@hmcts/auth";
 import type { Request, Response } from "express";
 
 export const GET = async (req: Request, res: Response) => {
@@ -61,6 +61,8 @@ export const GET = async (req: Request, res: Response) => {
       idToken: tokenResponse.id_token
     };
 
+    const returnTo = consumeReturnTo(req, `/account-home?lng=${lng}`);
+
     req.session.regenerate((err: Error | null) => {
       if (err) {
         console.error("CFT IDAM callback: Session regeneration failed", err);
@@ -79,9 +81,8 @@ export const GET = async (req: Request, res: Response) => {
             return res.redirect(`/sign-in?error=session_save_failed&lng=${lng}`);
           }
 
-          // Clean up language from session and redirect with language parameter
           delete req.session.lng;
-          res.redirect(`/account-home?lng=${lng}`);
+          res.redirect(returnTo);
         });
       });
     });
