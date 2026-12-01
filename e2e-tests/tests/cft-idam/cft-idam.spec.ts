@@ -141,7 +141,10 @@ test.describe("CFT IDAM Login Flow", () => {
 });
 
 test.describe("CFT IDAM Session Management", () => {
-  test("Complete session lifecycle: login, navigation, reload, and logout @nightly", async ({ page }) => {
+  // Skipped until app-cath-frontend registers post_logout_redirect_uris in hmcts/idam-access-config; re-enable then.
+  test.fixme("Complete session lifecycle: login, navigation, reload, and logout @nightly", {
+    annotation: { type: "issue", description: "https://hmcts.atlassian.net/browse/VIBE-737" }
+  }, async ({ page }) => {
     // Test 1: Accessing protected route without session redirects to sign-in
     await page.goto("/account-home");
     await expect(page).toHaveURL(/sign-in/);
