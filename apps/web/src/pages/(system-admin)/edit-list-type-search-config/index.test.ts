@@ -6,6 +6,10 @@ const getHandler = _GET[_GET.length - 1];
 const postHandler = _POST[_POST.length - 1];
 
 // Mock dependencies
+vi.mock("@hmcts/system-admin-pages", () => ({
+  findListTypeByName: vi.fn(async (name: string) => (name === "CIVIL_DAILY_CAUSE_LIST" ? { id: 5, name } : null))
+}));
+
 vi.mock("@hmcts/list-search-config", () => ({
   getConfigForListType: vi.fn(),
   saveConfig: vi.fn()
@@ -21,7 +25,7 @@ describe("edit-list-type-search-config page", () => {
     vi.clearAllMocks();
 
     req = {
-      query: { listType: "5" },
+      query: { listType: "CIVIL_DAILY_CAUSE_LIST" },
       body: {}
     };
 
@@ -53,7 +57,7 @@ describe("edit-list-type-search-config page", () => {
     });
 
     it("should render edit-list-type-search-config page in Welsh", async () => {
-      req.query = { lng: "cy", listType: "5" };
+      req.query = { lng: "cy", listType: "CIVIL_DAILY_CAUSE_LIST" };
       (service.getConfigForListType as any).mockResolvedValue(null);
 
       await getHandler(req as Request, res as Response);
@@ -87,13 +91,13 @@ describe("edit-list-type-search-config page", () => {
       );
     });
 
-    it("should return 400 for invalid list type ID", async () => {
-      req.query = { listType: "abc" };
+    it("should return 400 for a list type that does not exist", async () => {
+      req.query = { listType: "NO_SUCH_LIST" };
 
       await getHandler(req as Request, res as Response);
 
       expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.send).toHaveBeenCalledWith("Invalid list type ID");
+      expect(res.send).toHaveBeenCalledWith("Invalid list type");
     });
   });
 
@@ -112,7 +116,7 @@ describe("edit-list-type-search-config page", () => {
     });
 
     it("should redirect with Welsh locale", async () => {
-      req.query = { lng: "cy", listType: "5" };
+      req.query = { lng: "cy", listType: "CIVIL_DAILY_CAUSE_LIST" };
       req.body = {
         caseNumberFieldName: "caseRef",
         caseNameFieldName: "caseName"
@@ -167,13 +171,13 @@ describe("edit-list-type-search-config page", () => {
       );
     });
 
-    it("should return 400 for invalid list type ID", async () => {
-      req.query = { listType: "invalid" };
+    it("should return 400 for a list type that does not exist", async () => {
+      req.query = { listType: "NO_SUCH_LIST" };
 
       await postHandler(req as Request, res as Response);
 
       expect(res.status).toHaveBeenCalledWith(400);
-      expect(res.send).toHaveBeenCalledWith("Invalid list type ID");
+      expect(res.send).toHaveBeenCalledWith("Invalid list type");
     });
   });
 });

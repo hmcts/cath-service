@@ -51,3 +51,23 @@ describe("base-template body attributes", () => {
     expect($("body").hasClass("govuk-template__body")).toBe(true);
   });
 });
+
+describe("base-template language", () => {
+  it("should declare the page Welsh when the locale is Welsh", () => {
+    const { $ } = render(env, TEMPLATE, { locale: "cy" });
+
+    expect($("html").attr("lang")).toBe("cy");
+  });
+
+  it("should declare the page English when the locale is English", () => {
+    const { $ } = render(env, TEMPLATE, { locale: "en" });
+
+    expect($("html").attr("lang")).toBe("en");
+  });
+
+  it("should declare the page English when there is no locale", () => {
+    const { $ } = render(env, TEMPLATE, {});
+
+    expect($("html").attr("lang")).toBe("en");
+  });
+});

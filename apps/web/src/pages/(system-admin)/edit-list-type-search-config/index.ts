@@ -1,15 +1,16 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import * as service from "@hmcts/list-search-config";
+import { findListTypeByName } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
   const lang = req.query.lng === "cy" ? cy : en;
-  const listTypeId = Number.parseInt(req.query.listType as string, 10);
+  const listTypeId = await listTypeIdFor(req.query.listType);
 
-  if (Number.isNaN(listTypeId)) {
-    return res.status(400).send("Invalid list type ID");
+  if (listTypeId === undefined) {
+    return res.status(400).send("Invalid list type");
   }
 
   const existingConfig = await service.getConfigForListType(listTypeId);
@@ -32,10 +33,10 @@ const getHandler = async (req: Request, res: Response) => {
 
 const postHandler = async (req: Request, res: Response) => {
   const lang = req.query.lng === "cy" ? cy : en;
-  const listTypeId = Number.parseInt(req.query.listType as string, 10);
+  const listTypeId = await listTypeIdFor(req.query.listType);
 
-  if (Number.isNaN(listTypeId)) {
-    return res.status(400).send("Invalid list type ID");
+  if (listTypeId === undefined) {
+    return res.status(400).send("Invalid list type");
   }
 
   const { caseNumberFieldName, caseNameFieldName } = req.body;
@@ -81,3 +82,8 @@ const postHandler = async (req: Request, res: Response) => {
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
+
+async function listTypeIdFor(name: unknown): Promise<number | undefined> {
+  if (typeof name !== "string" || !name) return undefined;
+  return (await findListTypeByName(name))?.id;
+}

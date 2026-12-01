@@ -7,11 +7,12 @@ const postHandler = _POST[_POST.length - 1];
 
 vi.mock("@hmcts/location", () => ({
   getLocationMetadataByLocationId: vi.fn(),
+  getLocationWithDetails: vi.fn(),
   createLocationMetadata: vi.fn(),
   updateLocationMetadata: vi.fn()
 }));
 
-import { createLocationMetadata, getLocationMetadataByLocationId, updateLocationMetadata } from "@hmcts/location";
+import { createLocationMetadata, getLocationMetadataByLocationId, getLocationWithDetails, updateLocationMetadata } from "@hmcts/location";
 
 describe("location-metadata-manage page", () => {
   let req: Partial<Request>;
@@ -44,6 +45,27 @@ describe("location-metadata-manage page", () => {
     it("should redirect to search page with Welsh param if no session data", async () => {
       req.query = { lng: "cy" };
       req.session = {} as any;
+
+      await getHandler(req as Request, res as Response);
+
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search?lng=cy");
+    });
+
+    it("should manage the location pip's locationId names, without a search first", async () => {
+      req.query = { locationId: "123" };
+      vi.mocked(getLocationWithDetails).mockResolvedValue({ locationId: 123, name: "Test Court", welshName: "Llys Prawf" } as any);
+      vi.mocked(getLocationMetadataByLocationId).mockResolvedValue(null);
+
+      await getHandler(req as Request, res as Response);
+
+      expect(getLocationWithDetails).toHaveBeenCalledWith(123);
+      expect((req.session as any).locationMetadata).toEqual({ locationId: 123, locationName: "Test Court", locationWelshName: "Llys Prawf" });
+      expect(res.render).toHaveBeenCalledWith("location-metadata-manage/index", expect.objectContaining({ locationName: "Test Court" }));
+    });
+
+    it("should redirect to search page when pip's locationId names no location", async () => {
+      req.query = { locationId: "999", lng: "cy" };
+      vi.mocked(getLocationWithDetails).mockResolvedValue(null);
 
       await getHandler(req as Request, res as Response);
 
