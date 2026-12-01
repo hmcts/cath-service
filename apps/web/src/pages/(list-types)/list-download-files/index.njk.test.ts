@@ -31,7 +31,7 @@ function buildFile(overrides: FileOverrides = {}) {
 function buildExcelFile(overrides: FileOverrides = {}) {
   return buildFile({
     type: "xlsx",
-    url: `/list-download-files?artefactId=${ARTEFACT_ID}&type=xlsx`,
+    url: `/list-download-files?artefactId=${ARTEFACT_ID}&type=excel`,
     sizeLabel: "36.8KB",
     ...overrides
   });

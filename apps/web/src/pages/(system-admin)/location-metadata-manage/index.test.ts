@@ -72,6 +72,15 @@ describe("location-metadata-manage page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search?lng=cy");
     });
 
+    it.each(["abc", ""])("should redirect to search page without a lookup when locationId is %j", async (locationId) => {
+      req.query = { locationId };
+
+      await getHandler(req as Request, res as Response);
+
+      expect(getLocationWithDetails).not.toHaveBeenCalled();
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search");
+    });
+
     it("should render manage page with existing metadata", async () => {
       req.session = {
         locationMetadata: {

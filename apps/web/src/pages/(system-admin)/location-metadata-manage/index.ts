@@ -46,7 +46,7 @@ const getHandler = async (req: Request, res: Response) => {
   const session = req.session as LocationMetadataSession;
 
   if (typeof req.query.locationId === "string") {
-    const location = await getLocationWithDetails(Number.parseInt(req.query.locationId, 10));
+    const location = /^\d+$/.test(req.query.locationId) ? await getLocationWithDetails(Number(req.query.locationId)) : null;
     if (!location) {
       return res.redirect(`/location-metadata-search${getLanguageParam(language)}`);
     }

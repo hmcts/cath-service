@@ -1,7 +1,7 @@
 import { sjpPressListCy as cy, sjpPressListEn as en } from "@hmcts/sjp-press-list";
 import type { Request, RequestHandler, Response } from "express";
 import { AccessReason, checkArtefactDataAccess, renderAccessDenied, renderNotFound } from "../publication-access.js";
-import { requireVerifiedUser } from "../sjp-download-shared.js";
+import { requireListDownloadAccess } from "../sjp-download-shared.js";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -64,5 +64,5 @@ const postHandler = async (req: Request, res: Response) => {
   res.redirect(`/list-download-files?artefactId=${artefactId}`);
 };
 
-export const GET: RequestHandler[] = [requireVerifiedUser, getHandler];
-export const POST: RequestHandler[] = [requireVerifiedUser, postHandler];
+export const GET: RequestHandler[] = [requireListDownloadAccess, getHandler];
+export const POST: RequestHandler[] = [requireListDownloadAccess, postHandler];

@@ -143,7 +143,7 @@ describe("List Download Files Controller", () => {
           },
           {
             type: "xlsx",
-            url: "/list-download-files?artefactId=12345678-1234-1234-1234-123456789abc&type=xlsx",
+            url: "/list-download-files?artefactId=12345678-1234-1234-1234-123456789abc&type=excel",
             sizeLabel: "36.8KB"
           }
         ]
