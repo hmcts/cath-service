@@ -1,9 +1,12 @@
 name: Nightly Tests
 
+# To run on a branch, add the `run-nightly` label to its PR. See "Nightly E2E tests" in the README.
 on:
   schedule:
     - cron: '0 2 * * *'  # Run at 2:00 AM UTC daily
-  workflow_dispatch:  # Allow manual trigger
+  workflow_dispatch:  # Master only: the Azure federated credential doesn't trust branch refs
+  pull_request:
+    types: [labeled, synchronize]
 
 permissions:
   contents: read
@@ -14,6 +17,14 @@ permissions:
 jobs:
   e2e:
     name: E2E Tests (Including Nightly)
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-nightly') ||
+      (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'run-nightly'))
+    # On the job, not the workflow: a skipped job joins no group, so adding another label can't cancel a running nightly
+    concurrency:
+      group: nightly-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -53,6 +64,10 @@ jobs:
       # Application configuration
       BASE_URL: https://localhost:8080
       PORT: 8080
+
+      # Use helm/values.dev.yaml, so Key Vault doesn't override the local services below
+      LOCAL_DEV: "true"
+      VAULT_URI_SUFFIX: aat
 
       # Database Configuration (using service containers)
       DATABASE_URL: postgresql://hmcts@localhost:5432/postgres
@@ -139,6 +154,12 @@ jobs:
       - name: Run database migrations
         run: yarn db:migrate
 
+      # As apps/postgres/start.sh seeds deployed databases. `yarn db:seed` skips itself when CI=true
+      - name: Seed reference data
+        run: |
+          yarn workspace @hmcts/postgres exec tsx prisma/generate-seed-sql.ts > "$RUNNER_TEMP/seed.sql"
+          yarn workspace @hmcts/postgres exec prisma db execute --file "$RUNNER_TEMP/seed.sql" --config=./prisma.config.ts
+
       - name: Build packages
         run: yarn build
 
@@ -205,3 +226,31 @@ jobs:
           name: application-logs-${{ github.run_id }}
           path: e2e-server-logs.txt
           retention-days: 7
+
+      # The first login's token can expire before a long run finishes
+      - name: Azure login for failure alert
+        if: failure() && github.ref == 'refs/heads/master'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Alert Slack on failure
+        if: failure() && github.ref == 'refs/heads/master'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED_TESTS: ${{ steps.test-report.outputs.failed }}
+        run: |
+          set -euo pipefail
+          webhook=$(az keyvault secret show --vault-name cath-aat --name slack-webhook-url --query value -o tsv)
+          echo "::add-mask::$webhook"
+
+          if [ -n "${FAILED_TESTS:-}" ] && [ "$FAILED_TESTS" != "0" ]; then
+            detail="${FAILED_TESTS} test(s) failed"
+          else
+            detail="the run failed before or outside the tests"
+          fi
+          text=$(printf ':red_circle: *CaTH nightly E2E failed on master*: %s.\n<%s|View the run>' "$detail" "$RUN_URL")
+
+          jq -n --arg text "$text" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$webhook"
