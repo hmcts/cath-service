@@ -15,6 +15,9 @@ nodejs:
     MAX_PDF_PAYLOAD_KB: 256 # 256 KB
     MAX_EXCEL_PAYLOAD_KB: 10240 # 10 MB
     MAX_SUMMARY_PAYLOAD_KB: 256
+    # Fallback for the outbound kill switches (#1494) when LaunchDarkly is unavailable or a flag is missing.
+    # Stays 'off' until OG CaTH stops sending; flipping it to 'on' is a cut-over runbook step.
+    OUTBOUND_FLAG_DEFAULT: 'off'
   keyVaults:
     cath:
       secrets:
@@ -39,3 +42,10 @@ nodejs:
         # Azure Blob Storage
         - name: storageaccount-name
           alias: AZURE_STORAGE_ACCOUNT_NAME
+        # Third-party push secrets (Courtel)
+        - name: auto-pip-<ENV>-courtel-api
+          alias: COURTEL_API_URL
+        - name: courtel-certificate
+          alias: COURTEL_CERTIFICATE
+        - name: cath-ld-sdk-key
+          alias: CATH_LD_KEY

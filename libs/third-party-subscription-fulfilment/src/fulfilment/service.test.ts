@@ -1,3 +1,4 @@
+import { canSendOnChannel } from "@hmcts/feature-flags";
 import { getLocationWithDetails } from "@hmcts/location";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadFlatFile } from "../delivery/flat-file.js";
@@ -6,6 +7,10 @@ import { getDestinationUrl } from "../oauth/oauth-config.js";
 import { type FulfilmentArtefact, findArtefactForFulfilment, findListTypeName, findMatchingSubscriptions } from "./queries.js";
 import { sendPublicationDeletionToThirdParties, sendPublicationToThirdParties } from "./service.js";
 
+vi.mock("@hmcts/feature-flags", () => ({
+  canSendOnChannel: vi.fn(),
+  OUTBOUND_CHANNEL: { THIRD_PARTY_PUBLICATIONS: "cath-send-third-party-publications" }
+}));
 vi.mock("@hmcts/location", () => ({ getLocationWithDetails: vi.fn() }));
 vi.mock("./queries.js", () => ({
   findArtefactForFulfilment: vi.fn(),
@@ -94,6 +99,7 @@ describe("third-party fulfilment service", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
     mockFetch.mockImplementation(async () => new Response(null, { status: 200 }));
+    vi.mocked(canSendOnChannel).mockResolvedValue(true);
     vi.mocked(findArtefactForFulfilment).mockResolvedValue(buildArtefact());
     vi.mocked(findListTypeName).mockResolvedValue("CIVIL_DAILY_CAUSE_LIST");
     vi.mocked(findMatchingSubscriptions).mockResolvedValue([SUBSCRIBER_1]);
@@ -433,6 +439,86 @@ describe("third-party fulfilment service", () => {
       // Assert
       expect(getDestinationUrl).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("outbound channel gate", () => {
+    it("should ask the third-party flag once per publication and send when it is on", async () => {
+      // Arrange
+      vi.mocked(findMatchingSubscriptions).mockResolvedValue([SUBSCRIBER_1, SUBSCRIBER_2]);
+
+      // Act
+      await sendPublicationToThirdParties({ artefactId: ARTEFACT_ID, isUpdate: false, jsonData: JSON_DATA });
+
+      // Assert
+      expect(canSendOnChannel).toHaveBeenCalledTimes(1);
+      expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-third-party-publications", {
+        operation: "publish",
+        artefactId: ARTEFACT_ID,
+        recipientCount: 2
+      });
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("should send nothing and load no flat file for a publication when the flag is off", async () => {
+      // Arrange
+      vi.mocked(findArtefactForFulfilment).mockResolvedValue(buildArtefact({ isFlatFile: true, sourceArtefactId: "upload.pdf" }));
+      vi.mocked(canSendOnChannel).mockResolvedValue(false);
+
+      // Act
+      await sendPublicationToThirdParties({ artefactId: ARTEFACT_ID, isUpdate: false });
+
+      // Assert
+      expect(loadFlatFile).not.toHaveBeenCalled();
+      expect(getDestinationUrl).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it("should not ask the flag for a publication when no subscribers match", async () => {
+      // Arrange
+      vi.mocked(findMatchingSubscriptions).mockResolvedValue([]);
+
+      // Act
+      await sendPublicationToThirdParties({ artefactId: ARTEFACT_ID, isUpdate: false, jsonData: JSON_DATA });
+
+      // Assert
+      expect(canSendOnChannel).not.toHaveBeenCalled();
+    });
+
+    it("should ask the third-party flag for a deletion and send when it is on", async () => {
+      // Act
+      await sendPublicationDeletionToThirdParties({ artefactId: ARTEFACT_ID, listTypeId: 999, sensitivity: "PUBLIC" });
+
+      // Assert
+      expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-third-party-publications", {
+        operation: "delete",
+        artefactId: ARTEFACT_ID,
+        recipientCount: 1
+      });
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("should send no deletion when the flag is off", async () => {
+      // Arrange
+      vi.mocked(canSendOnChannel).mockResolvedValue(false);
+
+      // Act
+      await sendPublicationDeletionToThirdParties({ artefactId: ARTEFACT_ID, listTypeId: 999, sensitivity: "PUBLIC" });
+
+      // Assert
+      expect(getDestinationUrl).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it("should not ask the flag for a deletion when no subscribers match", async () => {
+      // Arrange
+      vi.mocked(findMatchingSubscriptions).mockResolvedValue([]);
+
+      // Act
+      await sendPublicationDeletionToThirdParties({ artefactId: ARTEFACT_ID, listTypeId: 999, sensitivity: "PUBLIC" });
+
+      // Assert
+      expect(canSendOnChannel).not.toHaveBeenCalled();
     });
   });
 

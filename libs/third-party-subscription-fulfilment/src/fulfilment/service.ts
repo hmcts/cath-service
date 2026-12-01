@@ -1,3 +1,4 @@
+import { canSendOnChannel, OUTBOUND_CHANNEL } from "@hmcts/feature-flags";
 import { getLocationWithDetails } from "@hmcts/location";
 import type { ThirdPartyUserStatus } from "@hmcts/third-party-user";
 import { loadFlatFile } from "../delivery/flat-file.js";
@@ -43,6 +44,15 @@ export async function sendPublicationToThirdParties(params: PublicationFulfilmen
     return;
   }
 
+  const canSend = await canSendOnChannel(OUTBOUND_CHANNEL.THIRD_PARTY_PUBLICATIONS, {
+    operation: isUpdate ? "update" : "publish",
+    artefactId,
+    recipientCount: subscribers.length
+  });
+  if (!canSend) {
+    return;
+  }
+
   const contentPart = await buildContentPart(artefact, jsonData, logPrefix);
   if (!contentPart) {
     return;
@@ -78,6 +88,14 @@ export async function sendPublicationDeletionToThirdParties(params: PublicationD
   }
 
   const subscribers = await findSubscribers(listTypeName, sensitivity, artefactId, logPrefix);
+  if (subscribers.length === 0) {
+    return;
+  }
+
+  const canSend = await canSendOnChannel(OUTBOUND_CHANNEL.THIRD_PARTY_PUBLICATIONS, { operation: "delete", artefactId, recipientCount: subscribers.length });
+  if (!canSend) {
+    return;
+  }
 
   await Promise.all(
     subscribers.map((subscriber) =>

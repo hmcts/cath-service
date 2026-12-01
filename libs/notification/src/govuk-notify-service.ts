@@ -1,3 +1,4 @@
+import { canSendOnChannel, OUTBOUND_CHANNEL } from "@hmcts/feature-flags";
 import {
   GOVUK_NOTIFY_TEMPLATE_ID_MEDIA_DUPLICATE_ACCOUNT,
   GOVUK_NOTIFY_TEMPLATE_ID_MEDIA_NEW_ACCOUNT,
@@ -26,6 +27,10 @@ export async function sendMediaRejectionEmail(data: MediaApplicationRejectionEma
     throw new Error("GOV Notify API key not configured");
   }
 
+  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.ACCOUNT_EMAILS, { operation: "media-rejection" }))) {
+    return;
+  }
+
   await sendNotifyEmail({
     apiKey: GOVUK_NOTIFY_API_KEY,
     templateId: GOVUK_NOTIFY_TEMPLATE_ID_MEDIA_REJECTION,
@@ -48,6 +53,10 @@ export async function sendMediaNewAccountEmail(data: MediaAccountEmailData): Pro
     throw new Error("MEDIA_PASSWORD_RESET_LINK environment variable is not configured");
   }
 
+  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.ACCOUNT_EMAILS, { operation: "media-new-account" }))) {
+    return;
+  }
+
   await sendNotifyEmail({
     apiKey: GOVUK_NOTIFY_API_KEY,
     templateId: GOVUK_NOTIFY_TEMPLATE_ID_MEDIA_NEW_ACCOUNT,
@@ -67,6 +76,10 @@ export async function sendMediaDuplicateAccountEmail(data: MediaAccountEmailData
 
   if (!MEDIA_SIGN_IN_LINK) {
     throw new Error("MEDIA_SIGN_IN_LINK environment variable is not configured");
+  }
+
+  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.ACCOUNT_EMAILS, { operation: "media-duplicate-account" }))) {
+    return;
   }
 
   await sendNotifyEmail({

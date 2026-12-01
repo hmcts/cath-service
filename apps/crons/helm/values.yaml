@@ -11,6 +11,9 @@ job:
     NODE_ENV: 'production'
     SCRIPT_NAME: 'example'
     POSTGRES_DATABASE: cath
+    # Fallback for the outbound kill switches (#1494) when LaunchDarkly is unavailable or a flag is missing.
+    # Stays 'off' until OG CaTH stops sending; flipping it to 'on' is a cut-over runbook step.
+    OUTBOUND_FLAG_DEFAULT: 'off'
   keyVaults:
     cath:
       secrets:
@@ -18,5 +21,12 @@ job:
           alias: APPLICATION_INSIGHTS_CONNECTION_STRING
         - name: postgres-url
           alias: DATABASE_URL
+        # Third-party push secrets (Courtel)
+        - name: auto-pip-<ENV>-courtel-api
+          alias: COURTEL_API_URL
+        - name: courtel-certificate
+          alias: COURTEL_CERTIFICATE
+        - name: cath-ld-sdk-key
+          alias: CATH_LD_KEY
   schedule: "0 0/10 * * *" # this is just a placeholder, configure in your flux
   concurrencyPolicy: Forbid

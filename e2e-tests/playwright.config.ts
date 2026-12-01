@@ -44,8 +44,8 @@ export default defineConfig({
         // In CI: use dev:ci (skips docker-compose, service containers are used instead)
         // Locally: use dev:nowatch (starts docker-compose and runs migrations)
         command: process.env.CI
-          ? `NODE_ENV=development ENABLE_SSO=true ENABLE_CFT_IDAM=true ENABLE_CRIME_IDAM=true CRIME_IDAM_BASE_URL="${process.env.CRIME_IDAM_BASE_URL || "https://login.sit.cjscp.org.uk"}" CRIME_IDAM_CLIENT_ID="${process.env.CRIME_IDAM_CLIENT_ID || ""}" CRIME_IDAM_CLIENT_SECRET="${process.env.CRIME_IDAM_CLIENT_SECRET || ""}" GOVUK_NOTIFY_API_KEY="${process.env.GOVUK_NOTIFY_API_KEY || ""}" yarn dev:ci`
-          : `NODE_ENV=development ENABLE_SSO=true ENABLE_CFT_IDAM=true ENABLE_CRIME_IDAM=true CRIME_IDAM_BASE_URL="${process.env.CRIME_IDAM_BASE_URL || "https://login.sit.cjscp.org.uk"}" CRIME_IDAM_CLIENT_ID="${process.env.CRIME_IDAM_CLIENT_ID || ""}" CRIME_IDAM_CLIENT_SECRET="${process.env.CRIME_IDAM_CLIENT_SECRET || ""}" GOVUK_NOTIFY_API_KEY="${process.env.GOVUK_NOTIFY_API_KEY || ""}" yarn dev:nowatch`,
+          ? `NODE_ENV=development OUTBOUND_FLAG_DEFAULT=on ENABLE_SSO=true ENABLE_CFT_IDAM=true ENABLE_CRIME_IDAM=true CRIME_IDAM_BASE_URL="${process.env.CRIME_IDAM_BASE_URL || "https://login.sit.cjscp.org.uk"}" CRIME_IDAM_CLIENT_ID="${process.env.CRIME_IDAM_CLIENT_ID || ""}" CRIME_IDAM_CLIENT_SECRET="${process.env.CRIME_IDAM_CLIENT_SECRET || ""}" GOVUK_NOTIFY_API_KEY="${process.env.GOVUK_NOTIFY_API_KEY || ""}" yarn dev:ci`
+          : `NODE_ENV=development OUTBOUND_FLAG_DEFAULT=on ENABLE_SSO=true ENABLE_CFT_IDAM=true ENABLE_CRIME_IDAM=true CRIME_IDAM_BASE_URL="${process.env.CRIME_IDAM_BASE_URL || "https://login.sit.cjscp.org.uk"}" CRIME_IDAM_CLIENT_ID="${process.env.CRIME_IDAM_CLIENT_ID || ""}" CRIME_IDAM_CLIENT_SECRET="${process.env.CRIME_IDAM_CLIENT_SECRET || ""}" GOVUK_NOTIFY_API_KEY="${process.env.GOVUK_NOTIFY_API_KEY || ""}" yarn dev:nowatch`,
         // Check port instead of URL to avoid HTTPS certificate issues
         port: 8080,
         reuseExistingServer: !process.env.CI,
