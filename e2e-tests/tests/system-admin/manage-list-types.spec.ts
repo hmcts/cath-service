@@ -321,7 +321,7 @@ test.describe("Manage List Types", () => {
 
     // The hide is audited
     await page.goto("/audit-log-list?actions=HIDE_LIST_TYPE");
-    await expect(page.getByRole("cell", { name: "HIDE_LIST_TYPE" }).first()).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Hide List Type", exact: true }).first()).toBeVisible();
 
     // Show it again
     await page.goto(`/manage-list-type?id=${listType.id}`);

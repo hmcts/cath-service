@@ -1,3 +1,4 @@
+import { getSeedLocationIds } from "./seed-location-data.js";
 import {
   getAllTestArtefacts,
   getArtefactsByLocation,
@@ -55,8 +56,10 @@ export async function verifySeedData(): Promise<VerificationResult> {
     const locations = (await getLocationsWithRelationships()) as any[];
     console.log(`✓ Found ${locations.length} locations`);
 
-    if (locations.length < 10) {
-      errors.push(`Expected at least 10 locations, found ${locations.length}`);
+    const seededLocationIds = new Set(locations.map((l: any) => l.locationId));
+    const missingLocationIds = getSeedLocationIds().filter((id) => !seededLocationIds.has(id));
+    if (missingLocationIds.length > 0) {
+      errors.push(`Seeded locations not found: ${missingLocationIds.join(", ")}`);
     }
 
     // Verify specific test locations exist
