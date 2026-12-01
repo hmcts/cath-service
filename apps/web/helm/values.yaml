@@ -111,8 +111,6 @@ nodejs:
         - name: b2c-<ENV>-client-secret
           alias: B2C_CLIENT_SECRET
         # Azure Blob Storage
-        - name: storageaccount-connection-string
-          alias: AZURE_STORAGE_CONNECTION_STRING
         - name: storageaccount-name
           alias: AZURE_STORAGE_ACCOUNT_NAME
         # PIP frontend's client for the system admin PIP connection check (#1482). It holds api.request.admin
