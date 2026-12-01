@@ -1,4 +1,4 @@
-import { exchangeCrimeCodeForToken, getCrimeIdamConfig } from "@hmcts/auth";
+import { consumeReturnTo, exchangeCrimeCodeForToken, getCrimeIdamConfig } from "@hmcts/auth";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
@@ -7,6 +7,8 @@ vi.mock("@hmcts/account/repository/query");
 vi.mock("@hmcts-cft/cloud-native-platform");
 vi.mock("@hmcts/auth");
 
+const actualAuth = await vi.importActual<typeof import("@hmcts/auth")>("@hmcts/auth");
+
 describe("crime-callback", () => {
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
@@ -14,6 +16,7 @@ describe("crime-callback", () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    vi.mocked(consumeReturnTo).mockImplementation(actualAuth.consumeReturnTo);
 
     mockSession = {
       lng: "en",
@@ -186,6 +189,37 @@ describe("crime-callback", () => {
       );
       expect(mockSession.save).toHaveBeenCalled();
       expect(mockResponse.redirect).toHaveBeenCalledWith("/account-home?lng=cy");
+    });
+
+    it.each([
+      ["/sjp-press-list?artefactId=abc-123", "/sjp-press-list?artefactId=abc-123"],
+      ["//evil.com", "/account-home?lng=en"]
+    ])("should redirect a returnTo of %s to %s and clear it", async (returnTo, expectedRedirect) => {
+      // Arrange
+      const { extractCrimeUserInfoFromToken, isRejectedCrimeRole } = await import("@hmcts/auth");
+      const { createOrUpdateUser } = await import("@hmcts/account/repository/query");
+
+      mockRequest.query = { code: "test-auth-code", state: "test-state-token" };
+      mockSession.returnTo = returnTo;
+
+      vi.mocked(exchangeCrimeCodeForToken).mockResolvedValue({ access_token: "test-access-token", token_type: "Bearer", expires_in: 3600 });
+      vi.mocked(extractCrimeUserInfoFromToken).mockReturnValue({
+        id: "user-123",
+        email: "test@example.com",
+        displayName: "Test User",
+        firstName: "Test",
+        surname: "User",
+        roles: ["caseworker"]
+      });
+      vi.mocked(isRejectedCrimeRole).mockReturnValue(false);
+      vi.mocked(createOrUpdateUser).mockResolvedValue({ userId: "db-user-id" } as any);
+
+      // Act
+      await GET(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(mockResponse.redirect).toHaveBeenCalledWith(expectedRedirect);
+      expect(mockSession.returnTo).toBeUndefined();
     });
 
     it("should redirect to sign-in with db_error when createOrUpdateUser fails", async () => {
