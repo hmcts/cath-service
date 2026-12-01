@@ -412,7 +412,16 @@ const pageTargets = routes.flatMap((route) => {
       id: route.id,
       url: `${targetBase}${cathUrl.path}`,
       locales,
-      source: { app: "cath", kind: "page", route: route.cath, pipRoute: route.pip, viewAs: route.viewAs, ...runOf(seed) } as Record<string, unknown>
+      source: {
+        app: "cath",
+        kind: "page",
+        route: route.cath,
+        pipRoute: route.pip,
+        viewAs: route.viewAs,
+        // A page that answers with an error on purpose, such as /not-found, is still served
+        ...(route.expectedStatus ? { expectedStatus: route.expectedStatus } : {}),
+        ...runOf(seed)
+      } as Record<string, unknown>
     },
     route.viewAs,
     "pages"
@@ -1166,7 +1175,7 @@ function selectScope(text: string | null, listTypes: string[], routes: string[],
     if (!entry.cath) skipped.push(`${entry.pip}: no CaTH page mapped`);
     else if (!confident) skipped.push(`${entry.pip}: route-map suggestion (${entry.cath}) not reviewed yet`);
     else if (!existsSync(path.join(baseline, "pages", id, "en/default/provenance.json"))) skipped.push(`${entry.pip}: not in the pip baseline`);
-    else selected.push({ id, pip: entry.pip, cath: entry.cath, viewAs: entry.pipRole, cathParams: entry.cathParams });
+    else selected.push({ id, pip: entry.pip, cath: entry.cath, viewAs: entry.pipRole, cathParams: entry.cathParams, expectedStatus: entry.urlExpect?.status });
   }
   return { publications: publications.filter(inCath), routes: selected, urlRoutes, urlLists: publications, mentionedRoutes: mentions.routes, skipped };
 }
@@ -1204,7 +1213,7 @@ interface CaptureEntry {
 interface Scope {
   publications: PublicationFixture[];
   // The fixture user the page is captured as, the same one pip's baseline used
-  routes: { id: string; pip: string; cath: string; viewAs: string | null; cathParams?: Record<string, string> }[];
+  routes: { id: string; pip: string; cath: string; viewAs: string | null; cathParams?: Record<string, string>; expectedStatus?: number }[];
   // Every route the ticket or --route names, page or not (a download, the not-found address)
   mentionedRoutes: Set<string>;
   // What pip's URLs are checked for: every route-map entry and list in scope, CaTH page or not

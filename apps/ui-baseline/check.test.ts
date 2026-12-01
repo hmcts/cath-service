@@ -1153,6 +1153,21 @@ describe("check", () => {
       expect(logs.join("\n")).toMatch(/pip URLs do not work in CaTH/);
     });
 
+    it("should capture a page that answers with an error on purpose, as the route map expects", async () => {
+      // Arrange
+      mocks.routeMap.routes = ROUTES.map((route) =>
+        route.pip === "/summary-of-publications" ? { ...route, urlExpect: { status: 404, reason: "the page-not-found page" } } : route
+      );
+
+      // Act
+      await runCheck(["--all", "--skip", "urls"]);
+
+      // Assert
+      const page = targetsIn("pages").find((target) => target.id === "page--summary-of-publications");
+      expect(page?.source.expectedStatus).toBe(404);
+      expect(targetsIn("pages").find((target) => target.id === "page--admin")?.source.expectedStatus).toBeUndefined();
+    });
+
     it("should not request pip's URLs when they are left out", async () => {
       // Arrange
       const fetchImpl = vi.fn();
