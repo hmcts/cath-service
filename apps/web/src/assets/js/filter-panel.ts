@@ -1,5 +1,5 @@
 // Progressive enhancement for the filter sidebar that the MOJ filter component
-// does not provide (alphabetical-search, jurisdiction-data-list,
+// does not provide (courts-tribunals-list, jurisdiction-data-list,
 // location-name-search): collapsible filter sections with a +/− toggle, plus
 // revealing a jurisdiction's sub-jurisdiction checkbox group when its parent is
 // ticked. Both run alongside the MOJ FilterToggleButton (whole-panel show/hide).

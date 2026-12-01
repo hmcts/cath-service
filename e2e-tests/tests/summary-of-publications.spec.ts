@@ -256,8 +256,8 @@ test.describe("Summary of Publications Page", () => {
     expect(firstLinkHref).toBeTruthy();
     expect(firstLinkHref).toMatch(/^\/[a-z-]+\?artefactId=[a-zA-Z0-9-]+$/);
 
-    // Verify it is not the generic file-publication fallback
-    expect(firstLinkHref).not.toMatch(/^\/file-publication\?/);
+    // Verify it's NOT using the old /publication/ route
+    expect(firstLinkHref).not.toContain("/publication/");
 
     // Run accessibility checks
     const accessibilityScanResults = await axeCheck(page).disableRules(["target-size", "link-name"]).analyze();

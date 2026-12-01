@@ -129,7 +129,7 @@ describe("auditLogMiddleware", () => {
     });
 
     it("should not log audit-log routes to avoid infinite loops", async () => {
-      mockRequest.path = "/audit-log-viewer";
+      mockRequest.path = "/audit-log-list";
 
       const middleware = auditLogMiddleware();
       await middleware(mockRequest as Request, mockResponse as Response, mockNext);
@@ -420,7 +420,7 @@ describe("auditLogMiddleware", () => {
     });
 
     it("should handle paths with multiple segments on response", async () => {
-      mockRequest.path = "/delete-court-reference-data-confirmation";
+      mockRequest.path = "/delete-court-confirm";
 
       const middleware = auditLogMiddleware();
       await middleware(mockRequest as Request, mockResponse as Response, mockNext);
@@ -430,7 +430,7 @@ describe("auditLogMiddleware", () => {
 
       expect(logAction).toHaveBeenCalledWith(
         expect.objectContaining({
-          action: "DELETE_COURT_REFERENCE_DATA_CONFIRMATION"
+          action: "DELETE_COURT_CONFIRM"
         })
       );
     });
@@ -489,7 +489,7 @@ describe("auditLogMiddleware", () => {
     });
 
     it("should use custom entityInfo from auditMetadata", async () => {
-      mockRequest.path = "/delete-court-reference-data-confirmation";
+      mockRequest.path = "/delete-court-confirm";
       mockRequest.auditMetadata = {
         shouldLog: true,
         action: "DELETE_COURT",
@@ -499,7 +499,7 @@ describe("auditLogMiddleware", () => {
       const middleware = auditLogMiddleware();
       await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      (mockResponse.redirect as any)("/delete-court-reference-data-success");
+      (mockResponse.redirect as any)("/delete-court-success");
 
       expect(logAction).toHaveBeenCalledWith(
         expect.objectContaining({

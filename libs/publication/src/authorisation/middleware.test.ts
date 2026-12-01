@@ -17,8 +17,8 @@ vi.mock("@hmcts/postgres-prisma", () => ({
   }
 }));
 
-const createMockRequest = (query: Record<string, string>, user?: UserProfile): Partial<Request> => ({
-  query,
+const createMockRequest = (params: Record<string, string>, user?: UserProfile): Partial<Request> => ({
+  params,
   user
 });
 
@@ -60,7 +60,7 @@ describe("requirePublicationAccess", () => {
   it("should return 404 if publication not found", async () => {
     vi.mocked(prisma.artefact.findFirst).mockResolvedValue(null);
 
-    const req = createMockRequest({ artefactId: "test-id" }, undefined) as Request;
+    const req = createMockRequest({ id: "test-id" }, undefined) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -76,10 +76,24 @@ describe("requirePublicationAccess", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("should take the publication from the artefactId query parameter when the path has none", async () => {
+    vi.mocked(prisma.artefact.findFirst).mockResolvedValue(null);
+
+    const req = { ...createMockRequest({}, undefined), query: { artefactId: "query-id" } } as unknown as Request;
+    const res = createMockResponse() as Response;
+    const next = createMockNext();
+
+    const middleware = requirePublicationAccess();
+    await middleware(req, res, next);
+
+    expect(prisma.artefact.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ artefactId: "query-id" }) }));
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
   it("should look up only artefacts whose list type is visible, returning 404 for hidden ones", async () => {
     // Arrange
     vi.mocked(prisma.artefact.findFirst).mockResolvedValue(null);
-    const req = createMockRequest({ artefactId: "hidden-id" }, undefined) as Request;
+    const req = createMockRequest({ id: "hidden-id" }, undefined) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -110,7 +124,7 @@ describe("requirePublicationAccess", () => {
 
     vi.mocked(prisma.artefact.findFirst).mockResolvedValue(artefact);
 
-    const req = createMockRequest({ artefactId: "test-id" }, undefined) as Request;
+    const req = createMockRequest({ id: "test-id" }, undefined) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -137,7 +151,7 @@ describe("requirePublicationAccess", () => {
 
     vi.mocked(prisma.artefact.findFirst).mockResolvedValue(artefact);
 
-    const req = createMockRequest({ artefactId: "test-id" }, undefined) as Request;
+    const req = createMockRequest({ id: "test-id" }, undefined) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -184,7 +198,7 @@ describe("requirePublicationAccess", () => {
       provenance: "SSO"
     };
 
-    const req = createMockRequest({ artefactId: "test-id" }, user) as Request;
+    const req = createMockRequest({ id: "test-id" }, user) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -226,7 +240,7 @@ describe("requirePublicationAccess", () => {
       provenance: "CFT_IDAM"
     };
 
-    const req = createMockRequest({ artefactId: "test-id" }, user) as Request;
+    const req = createMockRequest({ id: "test-id" }, user) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -268,7 +282,7 @@ describe("requirePublicationAccess", () => {
       provenance: "PI_AAD"
     };
 
-    const req = createMockRequest({ artefactId: "test-id" }, user) as Request;
+    const req = createMockRequest({ id: "test-id" }, user) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -287,7 +301,7 @@ describe("requirePublicationAccess", () => {
   it("should handle database errors gracefully", async () => {
     vi.mocked(prisma.artefact.findFirst).mockRejectedValue(new Error("Database error"));
 
-    const req = createMockRequest({ artefactId: "test-id" }, undefined) as Request;
+    const req = createMockRequest({ id: "test-id" }, undefined) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -342,7 +356,7 @@ describe("requirePublicationDataAccess", () => {
 
     vi.mocked(prisma.artefact.findFirst).mockResolvedValue(artefact);
 
-    const req = createMockRequest({ artefactId: "test-id" }, undefined) as Request;
+    const req = createMockRequest({ id: "test-id" }, undefined) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -377,7 +391,7 @@ describe("requirePublicationDataAccess", () => {
       provenance: "SSO"
     };
 
-    const req = createMockRequest({ artefactId: "test-id" }, user) as Request;
+    const req = createMockRequest({ id: "test-id" }, user) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -435,7 +449,7 @@ describe("requirePublicationDataAccess", () => {
       provenance: "SSO"
     };
 
-    const req = createMockRequest({ artefactId: "test-id" }, user) as Request;
+    const req = createMockRequest({ id: "test-id" }, user) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -490,7 +504,7 @@ describe("requirePublicationDataAccess", () => {
       provenance: "SSO"
     };
 
-    const req = createMockRequest({ artefactId: "test-id" }, user) as Request;
+    const req = createMockRequest({ id: "test-id" }, user) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
@@ -532,7 +546,7 @@ describe("requirePublicationDataAccess", () => {
       provenance: "PI_AAD"
     };
 
-    const req = createMockRequest({ artefactId: "test-id" }, user) as Request;
+    const req = createMockRequest({ id: "test-id" }, user) as Request;
     const res = createMockResponse() as Response;
     const next = createMockNext();
 
