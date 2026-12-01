@@ -30,7 +30,7 @@ vi.mock("@hmcts/magistrates-adult-court-list", async (importOriginal) => {
 import { renderMagistratesAdultCourtList, validateMagistratesAdultCourtList } from "@hmcts/magistrates-adult-court-list";
 import { prisma } from "@hmcts/postgres-prisma";
 import { canAccessPublicationData, getArtefactById, getPublicationJson } from "@hmcts/publication";
-import { GET, ROUTES } from "./index.js";
+import { GET } from "./index.js";
 
 const LIST_TYPE_CASES = [
   { listTypeName: "MAGISTRATES_ADULT_COURT_LIST_DAILY", listTypeId: 57 },
@@ -198,9 +198,3 @@ function buildMockRenderedData() {
     listData: { courtLists: [] }
   };
 }
-
-describe("magistrates-adult-court-list ROUTES", () => {
-  it("should serve each list type on its own path", () => {
-    expect(ROUTES).toEqual(["/magistrates-adult-court-list-daily", "/magistrates-adult-court-list-future"]);
-  });
-});

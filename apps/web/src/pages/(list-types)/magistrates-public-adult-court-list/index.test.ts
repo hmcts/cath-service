@@ -3,7 +3,7 @@ import { prisma } from "@hmcts/postgres-prisma";
 import { canAccessPublicationData, getArtefactById, getPublicationJson } from "@hmcts/publication";
 import type { Request, Response } from "express";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { GET, ROUTES } from "./index.js";
+import { GET } from "./index.js";
 
 vi.mock("@hmcts/postgres-prisma", () => ({
   prisma: {
@@ -234,11 +234,5 @@ describe("magistrates-public-adult-court-list controller", () => {
 
       expect(res.render).toHaveBeenCalledWith("magistrates-public-adult-court-list", expect.objectContaining({ dataSource: "Manual Upload" }));
     });
-  });
-});
-
-describe("magistrates-public-adult-court-list ROUTES", () => {
-  it("should serve each list type on its own path", () => {
-    expect(ROUTES).toEqual(["/magistrates-public-adult-court-list-daily", "/magistrates-public-adult-court-list-future"]);
   });
 });

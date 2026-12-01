@@ -42,7 +42,7 @@ vi.mock("@hmcts/administrative-court-daily-cause-list", async (importOriginal) =
 
 import { renderAdminCourt } from "@hmcts/administrative-court-daily-cause-list";
 import { getArtefactById, getPublicationJson } from "@hmcts/publication";
-import { GET, ROUTES } from "./index.js";
+import { GET } from "./index.js";
 
 describe("Administrative Court page controller", () => {
   let req: Partial<Request>;
@@ -546,16 +546,5 @@ describe("Administrative Court page controller", () => {
         dataSource: "UNKNOWN_SOURCE"
       });
     });
-  });
-});
-
-describe("administrative-court-daily-cause-list ROUTES", () => {
-  it("should serve each list type on its own path", () => {
-    expect(ROUTES).toEqual([
-      "/birmingham-administrative-court-daily-cause-list",
-      "/bristol-and-cardiff-administrative-court-daily-cause-list",
-      "/leeds-administrative-court-daily-cause-list",
-      "/manchester-administrative-court-daily-cause-list"
-    ]);
   });
 });

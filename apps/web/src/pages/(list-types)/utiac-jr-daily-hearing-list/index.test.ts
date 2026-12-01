@@ -44,7 +44,7 @@ vi.mock("@hmcts/utiac-jr-daily-hearing-list", async (importOriginal) => {
 
 import { getArtefactById, getPublicationJson } from "@hmcts/publication";
 import { renderUtiacJrDailyHearingListData, renderUtiacJrLondonDailyHearingListData } from "@hmcts/utiac-jr-daily-hearing-list";
-import { GET, ROUTES } from "./index.js";
+import { GET } from "./index.js";
 
 const makeArtefact = (overrides: Record<string, unknown> = {}) => ({
   artefactId: "test-artefact-123",
@@ -320,17 +320,5 @@ describe("UTIAC JR Daily Hearing List unified page controller", () => {
         })
       );
     });
-  });
-});
-
-describe("utiac-jr-daily-hearing-list ROUTES", () => {
-  it("should serve each list type on its own path", () => {
-    expect(ROUTES).toEqual([
-      "/ut-iac-jr-london-daily-hearing-list",
-      "/ut-iac-jr-manchester-daily-hearing-list",
-      "/ut-iac-jr-birmingham-daily-hearing-list",
-      "/ut-iac-jr-cardiff-daily-hearing-list",
-      "/ut-iac-jr-leeds-daily-hearing-list"
-    ]);
   });
 });

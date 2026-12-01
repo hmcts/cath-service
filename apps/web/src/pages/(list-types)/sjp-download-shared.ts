@@ -6,7 +6,6 @@ import { AccessReason, checkArtefactDataAccess, renderAccessDenied, renderNotFou
 import { createRequireVerifiedWithProvenance } from "./sjp-press-list/require-verified-with-provenance.js";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// The file each download type names: pip's links say excel, earlier CaTH ones xlsx
 const FILE_EXTENSIONS: Record<string, string> = { pdf: ".pdf", excel: ".xlsx", xlsx: ".xlsx" };
 const PRESS_LIST_TYPES = new Set(["SJP_PRESS_LIST", "SJP_DELTA_PRESS_LIST"]);
 const requirePressListProvenance = createRequireVerifiedWithProvenance({ readBodyArtefactId: true });
