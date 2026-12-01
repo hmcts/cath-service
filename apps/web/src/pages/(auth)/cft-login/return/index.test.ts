@@ -1,11 +1,13 @@
 import { createOrUpdateUser } from "@hmcts/account/repository/query";
-import { exchangeCodeForToken, extractUserInfoFromToken, getCftIdamConfig, isRejectedCFTRole } from "@hmcts/auth";
+import { consumeReturnTo, exchangeCodeForToken, extractUserInfoFromToken, getCftIdamConfig, isRejectedCFTRole } from "@hmcts/auth";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
 
 vi.mock("@hmcts/auth");
 vi.mock("@hmcts/account/repository/query");
+
+const actualAuth = await vi.importActual<typeof import("@hmcts/auth")>("@hmcts/auth");
 
 describe("CFT Login Return Handler", () => {
   let mockReq: Partial<Request>;
@@ -14,6 +16,7 @@ describe("CFT Login Return Handler", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(consumeReturnTo).mockImplementation(actualAuth.consumeReturnTo);
 
     mockSession = {
       cftOauthState: "test-state-token",
@@ -89,6 +92,43 @@ describe("CFT Login Return Handler", () => {
       expect.any(Function)
     );
     expect(mockSession.save).toHaveBeenCalled();
+    expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?lng=en");
+  });
+
+  it("should redirect to the page that required sign-in and clear returnTo", async () => {
+    vi.mocked(exchangeCodeForToken).mockResolvedValue({ access_token: "token", id_token: "id_token", token_type: "Bearer", expires_in: 3600 });
+    vi.mocked(extractUserInfoFromToken).mockReturnValue({
+      id: "user-123",
+      email: "test@example.com",
+      displayName: "Test User",
+      firstName: "Test",
+      surname: "User",
+      roles: ["caseworker"]
+    });
+    vi.mocked(isRejectedCFTRole).mockReturnValue(false);
+    mockSession.returnTo = "/sjp-press-list?artefactId=abc-123";
+
+    await GET(mockReq as Request, mockRes as Response);
+
+    expect(mockRes.redirect).toHaveBeenCalledWith("/sjp-press-list?artefactId=abc-123");
+    expect(mockSession.returnTo).toBeUndefined();
+  });
+
+  it("should ignore an off-site returnTo and redirect to account-home", async () => {
+    vi.mocked(exchangeCodeForToken).mockResolvedValue({ access_token: "token", id_token: "id_token", token_type: "Bearer", expires_in: 3600 });
+    vi.mocked(extractUserInfoFromToken).mockReturnValue({
+      id: "user-123",
+      email: "test@example.com",
+      displayName: "Test User",
+      firstName: "Test",
+      surname: "User",
+      roles: ["caseworker"]
+    });
+    vi.mocked(isRejectedCFTRole).mockReturnValue(false);
+    mockSession.returnTo = "//evil.com";
+
+    await GET(mockReq as Request, mockRes as Response);
+
     expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?lng=en");
   });
 
