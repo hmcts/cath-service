@@ -1,9 +1,12 @@
 name: Nightly Tests
 
+# To run on a branch, add the `run-nightly` label to its PR. See "Nightly E2E tests" in the README.
 on:
   schedule:
     - cron: '0 2 * * *'  # Run at 2:00 AM UTC daily
-  workflow_dispatch:  # Allow manual trigger
+  workflow_dispatch:  # Master only: the Azure federated credential doesn't trust branch refs
+  pull_request:
+    types: [labeled, synchronize]
 
 permissions:
   contents: read
@@ -14,6 +17,14 @@ permissions:
 jobs:
   e2e:
     name: E2E Tests (Including Nightly)
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-nightly') ||
+      (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'run-nightly'))
+    # On the job, not the workflow: a skipped job joins no group, so adding another label can't cancel a running nightly
+    concurrency:
+      group: nightly-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
@@ -54,6 +65,10 @@ jobs:
       BASE_URL: https://localhost:8080
       PORT: 8080
 
+      # Use helm/values.dev.yaml, so Key Vault doesn't override the local services below
+      LOCAL_DEV: "true"
+      VAULT_URI_SUFFIX: aat
+
       # Database Configuration (using service containers)
       DATABASE_URL: postgresql://hmcts@localhost:5432/postgres
       REDIS_URL: redis://localhost:6379
@@ -86,23 +101,30 @@ jobs:
       - name: Load e2e test credentials from bootstrap Key Vault
         run: |
           KV="cath-bootstrap-aat"
-          fetch() { az keyvault secret show --vault-name "$KV" --name "$1" --query value -o tsv; }
+          # Register each value as a mask before exporting it. Values written to GITHUB_ENV are
+          # otherwise printed in plain text in every later step's env listing.
+          export_secret() {
+            local value
+            value=$(az keyvault secret show --vault-name "$KV" --name "$2" --query value -o tsv)
+            echo "::add-mask::$value"
+            echo "$1=$value" >> "$GITHUB_ENV"
+          }
 
-          echo "SSO_TEST_SYSTEM_ADMIN_EMAIL=$(fetch sso-test-system-admin-account-user)" >> $GITHUB_ENV
-          echo "SSO_TEST_SYSTEM_ADMIN_PASSWORD=$(fetch sso-test-system-admin-account-pwd)" >> $GITHUB_ENV
-          echo "SSO_TEST_LOCAL_ADMIN_EMAIL=$(fetch sso-test-admin-local-account-user)" >> $GITHUB_ENV
-          echo "SSO_TEST_LOCAL_ADMIN_PASSWORD=$(fetch sso-test-admin-local-account-pwd)" >> $GITHUB_ENV
-          echo "SSO_TEST_CTSC_ADMIN_EMAIL=$(fetch sso-test-admin-account-ctsc-user)" >> $GITHUB_ENV
-          echo "SSO_TEST_CTSC_ADMIN_PASSWORD=$(fetch sso-test-admin-account-ctsc-pwd)" >> $GITHUB_ENV
-          echo "SSO_TEST_NO_ROLES_EMAIL=$(fetch sso-test-no-roles-account-user)" >> $GITHUB_ENV
-          echo "SSO_TEST_NO_ROLES_PASSWORD=$(fetch sso-test-no-roles-account-pwd)" >> $GITHUB_ENV
-          echo "CFT_VALID_TEST_ACCOUNT=$(fetch cft-valid-test-account)" >> $GITHUB_ENV
-          echo "CFT_VALID_TEST_ACCOUNT_PASSWORD=$(fetch cft-valid-test-account-password)" >> $GITHUB_ENV
-          echo "CFT_INVALID_TEST_ACCOUNT=$(fetch cft-invalid-test-account)" >> $GITHUB_ENV
-          echo "CFT_INVALID_TEST_ACCOUNT_PASSWORD=$(fetch cft-invalid-test-account-password)" >> $GITHUB_ENV
-          echo "CRIME_IDAM_VALID_TEST_ACCOUNT=$(fetch crime-valid-test-account)" >> $GITHUB_ENV
-          echo "CRIME_IDAM_VALID_TEST_ACCOUNT_PASSWORD=$(fetch crime-valid-test-account-password)" >> $GITHUB_ENV
-          echo "GOVUK_NOTIFY_API_KEY=$(fetch gov-uk-notify-test-api-key)" >> $GITHUB_ENV
+          export_secret SSO_TEST_SYSTEM_ADMIN_EMAIL sso-test-system-admin-account-user
+          export_secret SSO_TEST_SYSTEM_ADMIN_PASSWORD sso-test-system-admin-account-pwd
+          export_secret SSO_TEST_LOCAL_ADMIN_EMAIL sso-test-admin-local-account-user
+          export_secret SSO_TEST_LOCAL_ADMIN_PASSWORD sso-test-admin-local-account-pwd
+          export_secret SSO_TEST_CTSC_ADMIN_EMAIL sso-test-admin-account-ctsc-user
+          export_secret SSO_TEST_CTSC_ADMIN_PASSWORD sso-test-admin-account-ctsc-pwd
+          export_secret SSO_TEST_NO_ROLES_EMAIL sso-test-no-roles-account-user
+          export_secret SSO_TEST_NO_ROLES_PASSWORD sso-test-no-roles-account-pwd
+          export_secret CFT_VALID_TEST_ACCOUNT cft-valid-test-account
+          export_secret CFT_VALID_TEST_ACCOUNT_PASSWORD cft-valid-test-account-password
+          export_secret CFT_INVALID_TEST_ACCOUNT cft-invalid-test-account
+          export_secret CFT_INVALID_TEST_ACCOUNT_PASSWORD cft-invalid-test-account-password
+          export_secret CRIME_IDAM_VALID_TEST_ACCOUNT crime-valid-test-account
+          export_secret CRIME_IDAM_VALID_TEST_ACCOUNT_PASSWORD crime-valid-test-account-password
+          export_secret GOVUK_NOTIFY_API_KEY gov-uk-notify-test-api-key
 
       - name: Enable Corepack
         run: corepack enable
@@ -110,7 +132,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '24.17.0'
+          node-version-file: '.nvmrc'
 
       - name: Cache Yarn dependencies
         uses: actions/cache@v5
@@ -131,6 +153,12 @@ jobs:
 
       - name: Run database migrations
         run: yarn db:migrate
+
+      # As apps/postgres/start.sh seeds deployed databases. `yarn db:seed` skips itself when CI=true
+      - name: Seed reference data
+        run: |
+          yarn workspace @hmcts/postgres exec tsx prisma/generate-seed-sql.ts > "$RUNNER_TEMP/seed.sql"
+          yarn workspace @hmcts/postgres exec prisma db execute --file "$RUNNER_TEMP/seed.sql" --config=./prisma.config.ts
 
       - name: Build packages
         run: yarn build
@@ -198,3 +226,31 @@ jobs:
           name: application-logs-${{ github.run_id }}
           path: e2e-server-logs.txt
           retention-days: 7
+
+      # The first login's token can expire before a long run finishes
+      - name: Azure login for failure alert
+        if: failure() && github.ref == 'refs/heads/master'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Alert Slack on failure
+        if: failure() && github.ref == 'refs/heads/master'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED_TESTS: ${{ steps.test-report.outputs.failed }}
+        run: |
+          set -euo pipefail
+          webhook=$(az keyvault secret show --vault-name cath-aat --name slack-webhook-url --query value -o tsv)
+          echo "::add-mask::$webhook"
+
+          if [ -n "${FAILED_TESTS:-}" ] && [ "$FAILED_TESTS" != "0" ]; then
+            detail="${FAILED_TESTS} test(s) failed"
+          else
+            detail="the run failed before or outside the tests"
+          fi
+          text=$(printf ':red_circle: *CaTH nightly E2E failed on master*: %s.\n<%s|View the run>' "$detail" "$RUN_URL")
+
+          jq -n --arg text "$text" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$webhook"
