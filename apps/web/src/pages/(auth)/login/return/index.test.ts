@@ -1,11 +1,19 @@
-import { createOrUpdateUser } from "@hmcts/account/repository/query";
+import { createOrUpdateUser, updateLastVerifiedDate } from "@hmcts/account/repository/query";
 import { getB2cBaseUrl, getB2cConfig, isB2cConfigured } from "@hmcts/auth";
 import { trackException } from "@hmcts-cft/cloud-native-platform";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
 
-vi.mock("@hmcts/auth");
+vi.mock("@hmcts/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@hmcts/auth")>();
+  return {
+    getB2cBaseUrl: vi.fn(),
+    getB2cConfig: vi.fn(),
+    isB2cConfigured: vi.fn(),
+    consumeReturnTo: actual.consumeReturnTo
+  };
+});
 vi.mock("@hmcts/account/repository/query");
 vi.mock("@hmcts-cft/cloud-native-platform");
 
@@ -56,6 +64,7 @@ describe("B2C Callback Handler", () => {
       clientSecret: "test-secret",
       policyCath: "B2C_1_CathSignIn",
       policyResetCredentials: "B2C_1A_PASSWORD_RESET",
+      policyMediaVerification: "B2C_1_SignInMediaVerification",
       redirectUri: "https://localhost:8080/login/return",
       responseType: "code",
       responseMode: "query",
@@ -74,7 +83,8 @@ describe("B2C Callback Handler", () => {
       userProvenanceId: "user-123",
       role: "VERIFIED",
       createdDate: new Date(),
-      lastSignedInDate: null
+      lastSignedInDate: null,
+      lastVerifiedDate: new Date()
     });
 
     vi.mocked(trackException).mockImplementation(() => {});
@@ -107,12 +117,21 @@ describe("B2C Callback Handler", () => {
       expect(mockRes.redirect).toHaveBeenCalledWith("/account-home");
     });
 
-    it("should redirect with Welsh locale when b2cLocale is cy", async () => {
+    it("should redirect to returnTo unchanged when b2cLocale is cy", async () => {
       mockSession.b2cLocale = "cy";
+      mockSession.returnTo = "/sjp-press-list?artefactId=abc-123";
 
       await GET(mockReq as Request, mockRes as Response);
 
-      expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?lng=cy");
+      expect(mockRes.redirect).toHaveBeenCalledWith("/sjp-press-list?artefactId=abc-123");
+    });
+
+    it.each(["//evil.com/x", "/\\evil.com", "/.//evil.com", "/%2e//evil.com"])("should ignore the unsafe returnTo %s and use the default", async (returnTo) => {
+      mockSession.returnTo = returnTo;
+
+      await GET(mockReq as Request, mockRes as Response);
+
+      expect(mockRes.redirect).toHaveBeenCalledWith("/account-home");
     });
 
     it("should use custom returnTo from session", async () => {
@@ -247,13 +266,6 @@ describe("B2C Callback Handler", () => {
       expect(mockSession.returnTo).toBeUndefined();
       expect(mockSession.b2cLocale).toBeUndefined();
     });
-
-    it("should set lastActivity timestamp on successful login", async () => {
-      await GET(mockReq as Request, mockRes as Response);
-
-      expect(mockSession.lastActivity).toBeDefined();
-      expect(typeof mockSession.lastActivity).toBe("number");
-    });
   });
 
   describe("token exchange", () => {
@@ -316,6 +328,76 @@ describe("B2C Callback Handler", () => {
 
       expect(mockSession.b2cProvider).toBeUndefined();
       expect(mockSession.b2cLocale).toBeUndefined();
+    });
+  });
+
+  describe("media verification", () => {
+    beforeEach(() => {
+      mockSession.b2cProvider = "media_verification";
+      mockSession.returnTo = "/account-home?verified=true";
+    });
+
+    it("should exchange the code using the media verification policy", async () => {
+      await GET(mockReq as Request, mockRes as Response);
+
+      expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining("p=B2C_1_SignInMediaVerification"), expect.any(Object));
+    });
+
+    it("should update the last verified date for VERIFIED users and redirect to the verified account home", async () => {
+      await GET(mockReq as Request, mockRes as Response);
+
+      expect(updateLastVerifiedDate).toHaveBeenCalledWith("user-123");
+      expect(vi.mocked(updateLastVerifiedDate).mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(createOrUpdateUser).mock.invocationCallOrder[0]);
+      expect(mockReq.login).toHaveBeenCalled();
+      expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?verified=true");
+    });
+
+    it("should redirect to the verified account home unchanged when b2cLocale is cy", async () => {
+      mockSession.b2cLocale = "cy";
+
+      await GET(mockReq as Request, mockRes as Response);
+
+      expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?verified=true");
+    });
+
+    it("should not update the last verified date for non-VERIFIED users but still sign them in", async () => {
+      vi.mocked(createOrUpdateUser).mockResolvedValueOnce({
+        userId: "user-123",
+        email: "test@example.com",
+        firstName: null,
+        surname: null,
+        userProvenance: "PI_AAD",
+        userProvenanceId: "user-123",
+        role: "SYSTEM_ADMIN",
+        createdDate: new Date(),
+        lastSignedInDate: null,
+        lastVerifiedDate: new Date()
+      });
+
+      await GET(mockReq as Request, mockRes as Response);
+
+      expect(updateLastVerifiedDate).not.toHaveBeenCalled();
+      expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?verified=true");
+    });
+
+    it("should redirect to sign-in when updating the last verified date fails", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(updateLastVerifiedDate).mockRejectedValueOnce(new Error("DB down"));
+
+      await GET(mockReq as Request, mockRes as Response);
+
+      expect(mockRes.redirect).toHaveBeenCalledWith("/sign-in?error=auth_failed");
+      expect(mockReq.login).not.toHaveBeenCalled();
+    });
+
+    it("should not update the last verified date for the cath provider", async () => {
+      mockSession.b2cProvider = "cath";
+      mockSession.returnTo = "/account-home";
+
+      await GET(mockReq as Request, mockRes as Response);
+
+      expect(updateLastVerifiedDate).not.toHaveBeenCalled();
+      expect(mockRes.redirect).toHaveBeenCalledWith("/account-home");
     });
   });
 

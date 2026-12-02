@@ -13,6 +13,8 @@ job:
     POSTGRES_DATABASE: cath
     CATH_SERVICE_URL: https://cath.{{ .Values.global.environment }}.platform.hmcts.net
     MAX_SUMMARY_PAYLOAD_KB: 256
+    # B2C account deletion by the inactive accounts cron stays off until release day (#1587)
+    MOCK_AZURE_B2C: "true"
   keyVaults:
     cath:
       secrets:
@@ -20,10 +22,16 @@ job:
           alias: APPLICATION_INSIGHTS_CONNECTION_STRING
         - name: postgres-url
           alias: DATABASE_URL
-        - name: redis-url
-          alias: REDIS_URL
         - name: govuk-notify-api-key
           alias: GOVUK_NOTIFY_API_KEY
+        - name: managed-redis-url
+          alias: REDIS_URL
+        - name: b2c-tenant-id
+          alias: AZURE_B2C_TENANT_ID
+        - name: b2c-<ENV>-graph-client-id
+          alias: B2C_GRAPH_CLIENT_ID
+        - name: b2c-<ENV>-graph-client-secret
+          alias: B2C_GRAPH_CLIENT_SECRET
         - name: storageaccount-connection-string
           alias: AZURE_STORAGE_CONNECTION_STRING
         - name: storageaccount-name
