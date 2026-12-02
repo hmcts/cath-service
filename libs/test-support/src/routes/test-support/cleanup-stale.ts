@@ -13,7 +13,7 @@ export const DELETE = async (req: Request, res: Response) => {
   try {
     const results = await cleanupStaleRuns(olderThan);
     const deleted = results.reduce((total, result) => total + result.deleted, 0);
-    const hasFailures = results.some((result) => result.failures.length > 0);
+    const hasFailures = results.some((result) => result.failures.length > 0 || result.cleanupRequestsError !== undefined);
 
     return res.status(hasFailures ? 500 : 200).json({ olderThan: olderThan.toISOString(), deleted, runs: results });
   } catch (error) {

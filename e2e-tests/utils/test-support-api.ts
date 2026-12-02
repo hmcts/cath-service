@@ -413,6 +413,9 @@ interface CleanupResponse {
   blobFailures: { artefactId: string; error: string }[];
   skippedSteps: string[];
   failures: { step: string; error: string }[];
+  // System Admin test data clean-up requests the run's journeys raised (#1496)
+  cleanupRequests: number;
+  cleanupRequestsError?: string;
 }
 
 interface StaleCleanupResponse {

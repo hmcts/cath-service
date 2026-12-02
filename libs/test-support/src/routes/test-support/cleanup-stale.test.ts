@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE } from "./cleanup-stale.js";
 
 vi.mock("@hmcts/postgres-prisma", () => {
-  const model = () => ({ findMany: vi.fn() });
+  const model = () => ({ findMany: vi.fn(), deleteMany: vi.fn() });
   return {
     prisma: {
       listType: model(),
@@ -15,7 +15,8 @@ vi.mock("@hmcts/postgres-prisma", () => {
       userArchive: model(),
       subJurisdiction: model(),
       jurisdiction: model(),
-      region: model()
+      region: model(),
+      testDataCleanupRequest: model()
     }
   };
 });
@@ -32,7 +33,7 @@ const THREE_HOURS_AGO = NOW.getTime() - 3 * 60 * 60 * 1000;
 const FOUR_HOURS_AGO = NOW.getTime() - 4 * 60 * 60 * 1000;
 const TEN_MINUTES_AGO = NOW.getTime() - 10 * 60 * 1000;
 
-const models = prisma as unknown as Record<string, { findMany: ReturnType<typeof vi.fn> }>;
+const models = prisma as unknown as Record<string, { findMany: ReturnType<typeof vi.fn>; deleteMany: ReturnType<typeof vi.fn> }>;
 
 describe("cleanup-stale route", () => {
   let mockRequest: Partial<Request>;
@@ -45,6 +46,7 @@ describe("cleanup-stale route", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     for (const model of Object.values(models)) {
       model.findMany.mockResolvedValue([]);
+      model.deleteMany.mockResolvedValue({ count: 0 });
     }
     vi.mocked(cleanupByPrefix).mockImplementation(async (prefix) => ({
       prefix,
@@ -90,6 +92,21 @@ describe("cleanup-stale route", () => {
           expect(JSON.stringify(args)).toMatch(/"startsWith":"E2E[_-]"/);
         }
       }
+    });
+
+    it("should clean up a stale run whose only leftovers are its clean-up requests, deleting them by the run prefix", async () => {
+      // Arrange
+      vi.mocked(prisma.testDataCleanupRequest.findMany).mockResolvedValue([{ prefix: `E2E_${THREE_HOURS_AGO}_TDC2_` }] as any);
+      vi.mocked(prisma.testDataCleanupRequest.deleteMany).mockResolvedValue({ count: 1 } as any);
+
+      // Act
+      await DELETE(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(cleanupByPrefix).toHaveBeenCalledWith(`E2E_${THREE_HOURS_AGO}_`);
+      expect(prisma.testDataCleanupRequest.deleteMany).toHaveBeenCalledWith({ where: { prefix: { startsWith: `E2E\\_${THREE_HOURS_AGO}\\_` } } });
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ runs: [expect.objectContaining({ cleanupRequests: 1 })] }));
     });
 
     it("should clean up each run older than the cutoff once, wherever its rows were found", async () => {

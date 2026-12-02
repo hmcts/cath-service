@@ -1,10 +1,11 @@
-import { cleanupByPrefix, type PrefixCleanupResult } from "@hmcts/test-data-cleanup";
+import { emptyCounts } from "@hmcts/test-data-cleanup";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanupRunByPrefix, type RunCleanupResult } from "../../test-data-cleanup.js";
 import { DELETE } from "./cleanup.js";
 
-vi.mock("@hmcts/test-data-cleanup", () => ({
-  cleanupByPrefix: vi.fn()
+vi.mock("../../test-data-cleanup.js", () => ({
+  cleanupRunByPrefix: vi.fn()
 }));
 
 describe("cleanup route", () => {
@@ -35,20 +36,20 @@ describe("cleanup route", () => {
       // Assert
       expect(mockResponse.status).toHaveBeenCalledWith(400);
       expect(mockResponse.json).toHaveBeenCalledWith({ error });
-      expect(cleanupByPrefix).not.toHaveBeenCalled();
+      expect(cleanupRunByPrefix).not.toHaveBeenCalled();
     });
 
     it("should clean up by prefix and return the counts and blob files", async () => {
       // Arrange
       mockRequest.body = { prefix: "E2E_123_" };
       const result = buildResult({ deleted: 3, blobFiles: { artefact: 2, publications: 1 } });
-      vi.mocked(cleanupByPrefix).mockResolvedValue(result);
+      vi.mocked(cleanupRunByPrefix).mockResolvedValue(result);
 
       // Act
       await DELETE(mockRequest as Request, mockResponse as Response);
 
       // Assert
-      expect(cleanupByPrefix).toHaveBeenCalledWith("E2E_123_");
+      expect(cleanupRunByPrefix).toHaveBeenCalledWith("E2E_123_");
       expect(mockResponse.status).not.toHaveBeenCalled();
       expect(mockResponse.json).toHaveBeenCalledWith(result);
     });
@@ -57,7 +58,21 @@ describe("cleanup route", () => {
       // Arrange
       mockRequest.body = { prefix: "E2E_123_" };
       const result = buildResult({ failures: [{ step: "listTypes", error: "Foreign key constraint violated" }] });
-      vi.mocked(cleanupByPrefix).mockResolvedValue(result);
+      vi.mocked(cleanupRunByPrefix).mockResolvedValue(result);
+
+      // Act
+      await DELETE(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({ error: "Failed to cleanup test data", ...result });
+    });
+
+    it("should return 500 with the result when the run's clean-up requests cannot be deleted", async () => {
+      // Arrange
+      mockRequest.body = { prefix: "E2E_123_" };
+      const result = buildResult({ cleanupRequestsError: "connection reset" });
+      vi.mocked(cleanupRunByPrefix).mockResolvedValue(result);
 
       // Act
       await DELETE(mockRequest as Request, mockResponse as Response);
@@ -71,7 +86,7 @@ describe("cleanup route", () => {
       // Arrange
       mockRequest.body = { prefix: "E2E_123_" };
       const result = buildResult({ blobFailures: [{ artefactId: "a-1", error: "Storage unavailable" }], skippedSteps: ["locations", "listTypes"] });
-      vi.mocked(cleanupByPrefix).mockResolvedValue(result);
+      vi.mocked(cleanupRunByPrefix).mockResolvedValue(result);
 
       // Act
       await DELETE(mockRequest as Request, mockResponse as Response);
@@ -83,22 +98,12 @@ describe("cleanup route", () => {
   });
 });
 
-function buildResult(overrides: Partial<PrefixCleanupResult> = {}): PrefixCleanupResult {
+function buildResult(overrides: Partial<RunCleanupResult> = {}): RunCleanupResult {
   return {
     prefix: "E2E_123_",
     deleted: 0,
-    details: {
-      artefacts: 0,
-      subscriptions: 0,
-      users: 0,
-      locations: 0,
-      listTypes: 0,
-      subJurisdictions: 0,
-      jurisdictions: 0,
-      regions: 0,
-      mediaApplications: 0,
-      thirdPartyUsers: 0
-    },
+    details: emptyCounts(),
+    cleanupRequests: 0,
     blobFiles: { artefact: 0, publications: 0 },
     blobFailures: [],
     skippedSteps: [],
