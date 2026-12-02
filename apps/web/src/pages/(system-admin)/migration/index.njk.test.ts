@@ -20,15 +20,17 @@ function renderPage(locale: typeof en | typeof cy = en, lngParam = "") {
 }
 
 describe("migration template", () => {
-  it("should render the heading and two tiles, for the connection check and for users", () => {
+  it("should render the heading and three tiles, for the connection check, users and publications", () => {
     const { $ } = renderPage();
 
     expect($("h1").text()).toContain(en.title);
-    expect($("a.admin-tile")).toHaveLength(2);
+    expect($("a.admin-tile")).toHaveLength(3);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__heading').text()).toBe(en.tiles[0].title);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__description').text()).toBe(en.tiles[0].description);
     expect($('a.admin-tile[href="/migration-users"] .admin-tile__heading').text()).toBe("Users (including subscriptions)");
     expect($('a.admin-tile[href="/migration-users"] .admin-tile__description').text()).toBe(en.tiles[1].description);
+    expect($('a.admin-tile[href="/migration-publications"] .admin-tile__heading').text()).toBe("Publications");
+    expect($('a.admin-tile[href="/migration-publications"] .admin-tile__description').text()).toBe(en.tiles[2].description);
   });
 
   it("should render a back link to the dashboard", () => {
@@ -43,6 +45,7 @@ describe("migration template", () => {
     expect($("h1").text()).toContain(cy.title);
     expect($('a.admin-tile[href="/migration-connection-check?lng=cy"]')).toHaveLength(1);
     expect($('a.admin-tile[href="/migration-users?lng=cy"] .admin-tile__heading').text()).toBe(cy.tiles[1].title);
+    expect($('a.admin-tile[href="/migration-publications?lng=cy"] .admin-tile__heading').text()).toBe(cy.tiles[2].title);
     expect($('a.govuk-back-link[href="/system-admin-dashboard?lng=cy"]').text()).toBe(cy.back);
   });
 

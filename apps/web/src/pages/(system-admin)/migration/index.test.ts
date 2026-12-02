@@ -34,7 +34,8 @@ describe("migration page", () => {
         lngParam: "",
         tiles: [
           expect.objectContaining({ title: en.tiles[0].title, href: "/migration-connection-check" }),
-          expect.objectContaining({ title: "Users (including subscriptions)", href: "/migration-users" })
+          expect.objectContaining({ title: "Users (including subscriptions)", href: "/migration-users" }),
+          expect.objectContaining({ title: "Publications", href: "/migration-publications" })
         ]
       })
     );
@@ -54,7 +55,11 @@ describe("migration page", () => {
       expect.objectContaining({
         title: cy.title,
         lngParam: "?lng=cy",
-        tiles: [expect.objectContaining({ href: "/migration-connection-check?lng=cy" }), expect.objectContaining({ href: "/migration-users?lng=cy" })]
+        tiles: [
+          expect.objectContaining({ href: "/migration-connection-check?lng=cy" }),
+          expect.objectContaining({ href: "/migration-users?lng=cy" }),
+          expect.objectContaining({ href: "/migration-publications?lng=cy" })
+        ]
       })
     );
   });

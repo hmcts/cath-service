@@ -97,3 +97,44 @@ export async function deleteBlob(blobName: string, containerName: ContainerName 
     throw error;
   }
 }
+
+// Stores the MD5 of the source bytes as the blob's Content-MD5, so a copied file can be checked against its source
+// by reading the properties back with getBlobChecksum
+export async function uploadBlobWithMd5(
+  blobName: string,
+  buffer: Buffer,
+  { contentMd5, contentType }: { contentMd5: Buffer; contentType?: string },
+  containerName: ContainerName = CONTAINER.ARTEFACT
+): Promise<void> {
+  const client = createBlobServiceClient();
+  const containerClient = client.getContainerClient(containerName);
+  await containerClient.createIfNotExists();
+  const blobClient = containerClient.getBlockBlobClient(blobName);
+  await blobClient.uploadData(buffer, {
+    blobHTTPHeaders: { blobContentMD5: new Uint8Array(contentMd5), ...(contentType ? { blobContentType: contentType } : {}) }
+  });
+}
+
+// contentMd5 is base64, or undefined when the blob was stored without one
+export async function getBlobChecksum(blobName: string, containerName: ContainerName = CONTAINER.ARTEFACT): Promise<BlobChecksum | null> {
+  const client = createBlobServiceClient();
+  const blobClient = client.getContainerClient(containerName).getBlobClient(blobName);
+
+  try {
+    const properties = await blobClient.getProperties();
+    return {
+      size: properties.contentLength ?? 0,
+      contentMd5: properties.contentMD5 ? Buffer.from(properties.contentMD5).toString("base64") : undefined
+    };
+  } catch (error) {
+    if (error instanceof Error && "statusCode" in error && (error as { statusCode: number }).statusCode === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export interface BlobChecksum {
+  size: number;
+  contentMd5?: string;
+}

@@ -643,3 +643,15 @@ export async function deleteMigrationTestData(startedByEmail: string, startedAft
     startedAfter: startedAfter.toISOString()
   });
 }
+
+// Migration (#1484): the artefacts and blobs a fixture publications migration created, and the publications runs
+// the given admin started since startedAfter
+export async function deletePublicationMigrationTestData(
+  startedByEmail: string,
+  startedAfter: Date
+): Promise<{ deletedArtefacts: number; deletedRuns: number }> {
+  return callTestSupportApi<{ deletedArtefacts: number; deletedRuns: number }>("DELETE", "/test-support/migration-publications", {
+    startedByEmail,
+    startedAfter: startedAfter.toISOString()
+  });
+}

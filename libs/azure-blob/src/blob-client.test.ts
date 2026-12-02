@@ -290,4 +290,87 @@ describe("blob-client", () => {
       await expect(deleteBlob("abc123.pdf")).rejects.toThrow("Storage error");
     });
   });
+  describe("uploadBlobWithMd5", () => {
+    it("should upload with the MD5 and content type as blob headers", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
+      mockCreateIfNotExists.mockResolvedValue({});
+      mockUploadData.mockResolvedValue({});
+      const md5 = Buffer.from("0123456789abcdef");
+      const { uploadBlobWithMd5 } = await import("./blob-client.js");
+
+      // Act
+      await uploadBlobWithMd5("abc123.pdf", Buffer.from("pdf"), { contentMd5: md5, contentType: "application/pdf" }, "publications");
+
+      // Assert
+      expect(mockGetContainerClient).toHaveBeenCalledWith("publications");
+      expect(mockUploadData).toHaveBeenCalledWith(Buffer.from("pdf"), {
+        blobHTTPHeaders: { blobContentMD5: new Uint8Array(md5), blobContentType: "application/pdf" }
+      });
+    });
+
+    it("should upload to the artefact container without a content type by default", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
+      mockUploadData.mockResolvedValue({});
+      const md5 = Buffer.from("0123456789abcdef");
+      const { uploadBlobWithMd5 } = await import("./blob-client.js");
+
+      // Act
+      await uploadBlobWithMd5("abc123", Buffer.from("{}"), { contentMd5: md5 });
+
+      // Assert
+      expect(mockGetContainerClient).toHaveBeenCalledWith("artefact");
+      expect(mockUploadData).toHaveBeenCalledWith(Buffer.from("{}"), { blobHTTPHeaders: { blobContentMD5: new Uint8Array(md5) } });
+    });
+  });
+
+  describe("getBlobChecksum", () => {
+    it("should return the size and the base64 MD5 when the blob exists", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
+      mockGetProperties.mockResolvedValue({ contentLength: 3, contentMD5: new Uint8Array([1, 2, 3]) });
+      const { getBlobChecksum } = await import("./blob-client.js");
+
+      // Act
+      const result = await getBlobChecksum("abc123.pdf", "publications");
+
+      // Assert
+      expect(result).toEqual({ size: 3, contentMd5: Buffer.from([1, 2, 3]).toString("base64") });
+      expect(mockGetContainerClient).toHaveBeenCalledWith("publications");
+    });
+
+    it("should leave the MD5 undefined when the blob has none", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
+      mockGetProperties.mockResolvedValue({});
+      const { getBlobChecksum } = await import("./blob-client.js");
+
+      // Act
+      const result = await getBlobChecksum("abc123");
+
+      // Assert
+      expect(result).toEqual({ size: 0, contentMd5: undefined });
+    });
+
+    it("should return null when the blob is not found (404)", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
+      mockGetProperties.mockRejectedValue(Object.assign(new Error("BlobNotFound"), { statusCode: 404 }));
+      const { getBlobChecksum } = await import("./blob-client.js");
+
+      // Act & Assert
+      await expect(getBlobChecksum("missing")).resolves.toBeNull();
+    });
+
+    it("should propagate non-404 errors", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
+      mockGetProperties.mockRejectedValue(Object.assign(new Error("Server error"), { statusCode: 500 }));
+      const { getBlobChecksum } = await import("./blob-client.js");
+
+      // Act & Assert
+      await expect(getBlobChecksum("abc123")).rejects.toThrow("Server error");
+    });
+  });
 });

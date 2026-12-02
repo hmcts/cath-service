@@ -1,5 +1,40 @@
 export { cy as migrationCy } from "./locales/cy.js";
 export { en as migrationEn } from "./locales/en.js";
+export { cy as publicationMigrationCy } from "./locales/publications/cy.js";
+export { en as publicationMigrationEn } from "./locales/publications/en.js";
+export {
+  type PublicationDateMessages,
+  type PublicationMigrationOptions,
+  type PublicationOptionsMessages,
+  type PublicationOptionsValidationResult,
+  SOURCE_SYSTEMS,
+  type SourceSystem,
+  validatePublicationMigrationOptions
+} from "./publications/options-validation.js";
+export {
+  checkForNewPublications,
+  type NewDataCheckResult,
+  type NewDataCounts,
+  type PreviewCounts,
+  type PreviewPublication,
+  type PublicationPreviewResult,
+  previewPublicationMigration
+} from "./publications/preview.js";
+export { PUBLICATION_MIGRATION_AREA, startPublicationMigration } from "./publications/publication-migration.js";
+export {
+  buildPublicationMigrationFailureCsv,
+  describePublicationMigrationOptions,
+  findRecentPublicationRuns,
+  getPublicationMigrationRun,
+  type PublicationFailureSectionReport,
+  type PublicationMigrationLocale,
+  type PublicationRunView,
+  toPublicationRunView
+} from "./publications/run-report.js";
+export { OG_PAYLOAD_SIZE_UNIT_BYTES, payloadSizeToBytes } from "./publications/selection.js";
+export type { MigrationPublicationsSession } from "./publications/session.js";
+export { isPublicationSourceConfigured } from "./publications/source-factory.js";
+export { getPublicationMigrationSummary, type PublicationMigrationSummary } from "./publications/summary.js";
 export { buildFailureCsv, type FailureRow, type MigrationLocale, toFailureRow } from "./run/failure-csv.js";
 export { isThresholdExceeded } from "./run/failure-threshold.js";
 export { describeRunStartForAudit } from "./run/run-audit.js";

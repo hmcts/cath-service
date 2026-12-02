@@ -1,0 +1,168 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/accordion/macro.njk" import govukAccordion %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{% block backLink %}
+  <a href="/migration-publications{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    <p class="govuk-body" id="run-status">
+      {% if run.isDryRun %}{{ govukTag({ text: run.modeText, classes: "govuk-tag--grey" }) }}{% endif %}
+      {{ govukTag({ text: run.statusTag.text, classes: run.statusTag.classes + " migration-status-tag" }) }}
+    </p>
+    {% if run.reasonText %}
+      <p class="govuk-body" id="run-reason">{{ run.reasonText }}</p>
+    {% endif %}
+
+    {# No meta refresh, so the page never changes under the admin (WCAG 2.2.1) #}
+    {% if run.isInProgress %}
+      {% set inProgressHtml %}
+        <p class="govuk-body">{{ inProgressHint }}</p>
+        <p class="govuk-body"><a class="govuk-link" href="{{ refreshHref }}" id="refresh-link">{{ refreshLink }}</a></p>
+      {% endset %}
+      {{ govukInsetText({ html: inProgressHtml }) }}
+    {% endif %}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    {{ govukSummaryList({ rows: detailRows, attributes: { id: "run-details" } }) }}
+    <h2 class="govuk-heading-m">{{ bytesHeading }}</h2>
+    {{ govukSummaryList({ rows: bytesRows, attributes: { id: "run-bytes" } }) }}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    <h2 class="govuk-heading-m">{{ talliesHeading }}</h2>
+    <table class="govuk-table" id="run-tallies">
+      <caption class="govuk-table__caption govuk-visually-hidden">{{ talliesCaption }}</caption>
+      <thead class="govuk-table__head">
+        <tr class="govuk-table__row">
+          <th scope="col" class="govuk-table__header">{{ tallies.recordType }}</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ tallies.sourceTotal }}</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ tallies.wouldMigrate if run.isDryRun else tallies.migrated }}</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ tallies.skipped }}</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">{{ tallies.failed }}</th>
+        </tr>
+      </thead>
+      <tbody class="govuk-table__body">
+        {% for tally in run.tallies %}
+          <tr class="govuk-table__row">
+            <th scope="row" class="govuk-table__header">{{ tally.recordType }}</th>
+            <td class="govuk-table__cell govuk-table__cell--numeric">{{ tally.sourceTotal if tally.sourceTotal is defined else tallies.notCountedYet }}</td>
+            <td class="govuk-table__cell govuk-table__cell--numeric">{{ tally.migrated }}</td>
+            <td class="govuk-table__cell govuk-table__cell--numeric">{{ tally.skipped }}</td>
+            <td class="govuk-table__cell govuk-table__cell--numeric">{{ tally.failed }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if run.skipReasons | length %}
+      {% set skipReasonRows = [] %}
+      {% for skip in run.skipReasons %}
+        {% set skipReasonRows = (skipReasonRows.push([
+          { text: skip.reason },
+          { text: skip.artefacts | string, format: "numeric" },
+          { text: skip.files | string, format: "numeric" }
+        ]), skipReasonRows) %}
+      {% endfor %}
+      <h2 class="govuk-heading-m" id="run-skip-reasons-heading">{{ skipReasonsCaption }}</h2>
+      {{ govukTable({
+        caption: skipReasonsCaption,
+        captionClasses: "govuk-visually-hidden",
+        firstCellIsHeader: true,
+        attributes: { id: "run-skip-reasons" },
+        head: [
+          { text: skipReasonHeadings.reason },
+          { text: skipReasonHeadings.artefacts, format: "numeric" },
+          { text: skipReasonHeadings.files, format: "numeric" }
+        ],
+        rows: skipReasonRows
+      }) }}
+    {% endif %}
+
+    <h2 class="govuk-heading-m">{{ failuresHeading }}</h2>
+    {% if totalFailures == 0 %}
+      <p class="govuk-body" id="no-failures">{{ noFailures }}</p>
+    {% else %}
+      <p class="govuk-body">{{ failuresCount(totalFailures) }}</p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ csvHref }}" id="download-csv" download>{{ downloadAllCsv }}</a></p>
+
+      {# Reason is left out: every row in a section has that section's reason #}
+      {% set failureItems = [] %}
+      {% for section in failureSections %}
+        {% set failureHead = [
+          { text: failureHeadings.artefactId },
+          { text: failureHeadings.recordType },
+          { text: failureHeadings.fileName }
+        ] %}
+        {% if section.hasDetail %}
+          {% set failureHead = (failureHead.push({ text: failureHeadings.detail }), failureHead) %}
+        {% endif %}
+        {% set failureRows = [] %}
+        {% for failure in section.rows %}
+          {% set failureRow = [
+            { text: failure.artefactId },
+            { text: failure.recordType },
+            { text: failure.fileName }
+          ] %}
+          {% if section.hasDetail %}
+            {% set failureRow = (failureRow.push({ text: failure.detail }), failureRow) %}
+          {% endif %}
+          {% set failureRows = (failureRows.push(failureRow), failureRows) %}
+        {% endfor %}
+
+        {% set sectionHeadingHtml %}<span id="{{ section.id }}">{{ section.label }}</span>{% endset %}
+        {% set sectionContentHtml %}
+          <p class="govuk-body">
+            <a class="govuk-link" href="{{ section.csvHref }}" id="{{ section.id }}-csv" download>{{ downloadSectionCsv }}<span class="govuk-visually-hidden">{{ section.csvHiddenText }}</span></a>
+          </p>
+          {{ govukTable({
+            caption: section.caption,
+            captionClasses: "govuk-visually-hidden",
+            classes: "govuk-table--small-text-until-tablet",
+            attributes: { id: section.id + "-table" },
+            head: failureHead,
+            rows: failureRows
+          }) }}
+          {% if section.pagination %}
+            {{ govukPagination(section.pagination) }}
+          {% endif %}
+        {% endset %}
+        {% set failureItems = (failureItems.push({
+          heading: { html: sectionHeadingHtml },
+          summary: { text: section.summary },
+          content: { html: sectionContentHtml },
+          expanded: section.isExpanded
+        }), failureItems) %}
+      {% endfor %}
+
+      {# Paging decides which section is open, so state remembered in sessionStorage must not override it #}
+      {{ govukAccordion({
+        id: "run-failures",
+        headingLevel: 3,
+        rememberExpanded: false,
+        showAllSectionsText: accordion.showAllSections,
+        hideAllSectionsText: accordion.hideAllSections,
+        showSectionText: accordion.showSection,
+        hideSectionText: accordion.hideSection,
+        showSectionAriaLabelText: accordion.showSectionAriaLabel,
+        hideSectionAriaLabelText: accordion.hideSectionAriaLabel,
+        items: failureItems
+      }) }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

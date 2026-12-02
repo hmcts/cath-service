@@ -1,6 +1,6 @@
 import { warnInCi } from "./utils/ci-warning.js";
 import { clearTestPrefix, getTestPrefix, getTestRunStartedAt } from "./utils/test-prefix.js";
-import { cleanupTestDataByPrefix, deleteMigrationTestData } from "./utils/test-support-api.js";
+import { cleanupTestDataByPrefix, deleteMigrationTestData, deletePublicationMigrationTestData } from "./utils/test-support-api.js";
 
 async function globalTeardown() {
   try {
@@ -33,6 +33,14 @@ async function globalTeardown() {
         console.log(`Migration cleanup: deleted ${result.deletedUsers} users and ${result.deletedRuns} runs`);
       } catch (error) {
         warnInCi(`Migration cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+
+      // Migrated fixture publications keep their fixed OG CaTH artefact IDs (#1484)
+      try {
+        const result = await deletePublicationMigrationTestData(systemAdminEmail, getTestRunStartedAt());
+        console.log(`Publication migration cleanup: deleted ${result.deletedArtefacts} artefacts and ${result.deletedRuns} runs`);
+      } catch (error) {
+        warnInCi(`Publication migration cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
 

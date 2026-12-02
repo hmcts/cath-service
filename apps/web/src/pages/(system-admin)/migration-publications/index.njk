@@ -1,0 +1,218 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
+{% from "govuk/components/date-input/macro.njk" import govukDateInput %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{% macro dateInput(field, legend) %}
+  {% set fieldError = fieldErrors[field] %}
+  {% set highlight = fieldError.highlight if fieldError else [] %}
+  {{ govukDateInput({
+    id: field,
+    namePrefix: field,
+    fieldset: { legend: { text: legend, classes: "govuk-fieldset__legend--s" } },
+    hint: { text: dateHint },
+    errorMessage: { text: fieldError.text } if fieldError else undefined,
+    items: [
+      { name: "day", label: dateParts.day, classes: "govuk-input--width-2" + (" govuk-input--error" if "day" in highlight else ""), value: data[field + "-day"] },
+      { name: "month", label: dateParts.month, classes: "govuk-input--width-2" + (" govuk-input--error" if "month" in highlight else ""), value: data[field + "-month"] },
+      { name: "year", label: dateParts.year, classes: "govuk-input--width-4" + (" govuk-input--error" if "year" in highlight else ""), value: data[field + "-year"] }
+    ]
+  }) }}
+{% endmacro %}
+
+{% macro countLines(lines) %}
+  <ul class="govuk-list govuk-!-margin-bottom-0 migration-counts">
+    {% for line in lines %}
+      <li>{{ line }}</li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
+{% block pageTitle %}{% if errors %}{{ errorTitlePrefix }} {% endif %}{% include "components/page-title.njk" %}{% endblock %}
+
+{% block backLink %}
+  <a href="/migration{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+{# The banner, error summary and summary span the page; the form stays at two-thirds, as GOV.UK recommends for line length #}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    {% if latestRunBanner %}
+      {% set bannerHtml %}
+        <p class="govuk-notification-banner__heading">{{ latestRunBanner.text }}</p>
+        <p class="govuk-body"><a class="govuk-notification-banner__link" href="{{ latestRunBanner.href }}">{{ viewRun }}</a></p>
+      {% endset %}
+      {{ govukNotificationBanner({ titleText: latestRunProblem, html: bannerHtml }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    <h2 class="govuk-heading-m">{{ summaryHeading }}</h2>
+    {{ govukTable({
+      caption: countsCaption,
+      captionClasses: "govuk-visually-hidden",
+      firstCellIsHeader: true,
+      attributes: { id: "migration-counts" },
+      head: [{ text: countsHeadings.record }, { text: countsHeadings.ogCath, format: "numeric" }, { text: countsHeadings.aiCath, format: "numeric" }],
+      rows: countRows
+    }) }}
+    <p class="govuk-body-s" id="migration-counts-hint">{{ countsHint }} {{ aiFilesHint }}</p>
+
+    <h3 class="govuk-heading-s" id="source-system-breakdown-heading">{{ breakdownCaption }}</h3>
+    {% if breakdownRows.length %}
+      {{ govukTable({
+        caption: breakdownCaption,
+        captionClasses: "govuk-visually-hidden",
+        firstCellIsHeader: true,
+        attributes: { id: "source-system-breakdown" },
+        head: [{ text: breakdownHeadings.sourceSystem }, { text: breakdownHeadings.ogCath, format: "numeric" }, { text: breakdownHeadings.aiCath, format: "numeric" }],
+        rows: breakdownRows
+      }) }}
+    {% else %}
+      <p class="govuk-body" id="no-breakdown">{{ noBreakdown }}</p>
+    {% endif %}
+
+    {{ govukSummaryList({ rows: summaryRows, attributes: { id: "migration-summary" } }) }}
+    <p class="govuk-body-s" id="new-data-hint">{{ summary.newDataHint }}</p>
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    {% if not isConfigured %}
+      {{ govukInsetText({ text: notConfiguredText, attributes: { id: "not-configured" } }) }}
+    {% elif activeRun %}
+      {% set activeRunHtml %}
+        <p class="govuk-body">{{ activeRun.text }}</p>
+        {% if activeRun.href %}<p class="govuk-body"><a class="govuk-link" href="{{ activeRun.href }}">{{ viewActiveRun }}</a></p>{% endif %}
+      {% endset %}
+      {{ govukInsetText({ html: activeRunHtml, attributes: { id: "active-run" } }) }}
+    {% else %}
+      {% set dateRangeHtml %}
+        <p class="govuk-hint" id="date-range-hint">{{ dateRangeHint }}</p>
+        {{ dateInput("dateFrom", dateFromLegend) }}
+        {{ dateInput("dateTo", dateToLegend) }}
+      {% endset %}
+
+      {% set individualHtml %}
+        {{ govukInput({
+          id: "artefactId",
+          name: "artefactId",
+          label: { text: artefactIdLabel },
+          hint: { text: artefactIdHint },
+          spellcheck: false,
+          autocomplete: "off",
+          value: data.artefactId,
+          errorMessage: { text: fieldErrors.artefactId.text } if fieldErrors.artefactId else undefined
+        }) }}
+      {% endset %}
+
+      {% set sourceSystemCheckboxes = [] %}
+      {% for item in sourceSystemItems %}
+        {% set sourceSystemCheckboxes = (sourceSystemCheckboxes.push({ value: item.value, text: item.text, checked: item.value in data.sourceSystems }), sourceSystemCheckboxes) %}
+      {% endfor %}
+
+      <form method="post" action="/migration-publications{{ lngParam }}" novalidate id="migration-options">
+        {{ govukRadios({
+          idPrefix: "scope",
+          name: "scope",
+          fieldset: { legend: { text: formLegend, classes: "govuk-fieldset__legend--m" } },
+          errorMessage: { text: fieldErrors.scope.text } if fieldErrors.scope else undefined,
+          items: [
+            { value: "ALL", text: scopeLabels.ALL, checked: data.scope == "ALL" },
+            { value: "DATE_RANGE", text: scopeLabels.DATE_RANGE, checked: data.scope == "DATE_RANGE", conditional: { html: dateRangeHtml } },
+            { value: "INDIVIDUAL", text: scopeLabels.INDIVIDUAL, checked: data.scope == "INDIVIDUAL", conditional: { html: individualHtml } }
+          ]
+        }) }}
+
+        {{ govukCheckboxes({
+          idPrefix: "sourceSystems",
+          name: "sourceSystems",
+          classes: "govuk-checkboxes--small",
+          fieldset: { legend: { text: sourceSystemsLegend, classes: "govuk-fieldset__legend--s" } },
+          hint: { text: sourceSystemsHint },
+          items: sourceSystemCheckboxes
+        }) }}
+
+        {{ govukCheckboxes({
+          idPrefix: "includeExpired",
+          name: "includeExpired",
+          classes: "govuk-checkboxes--small",
+          fieldset: { legend: { text: expiredLegend, classes: "govuk-fieldset__legend--s" } },
+          items: [{ value: "true", text: includeExpiredLabel, hint: { text: includeExpiredHint }, checked: data.includeExpired == "true" }]
+        }) }}
+
+        <p class="govuk-body">{{ dryRunHint }}</p>
+
+        {# Dry run comes first, so pressing Enter takes the action that changes nothing #}
+        <div class="govuk-button-group">
+          {{ govukButton({ text: dryRunButton, name: "action", value: "dryRun", preventDoubleClick: true, attributes: { id: "dry-run-button" } }) }}
+          {{ govukButton({ text: startButton, name: "action", value: "start", classes: "govuk-button--warning", preventDoubleClick: true, attributes: { id: "start-button" } }) }}
+          {{ govukButton({ text: checkNewDataButton, name: "action", value: "checkNewData", classes: "govuk-button--secondary", preventDoubleClick: true, attributes: { id: "check-new-data-button" } }) }}
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    <h2 class="govuk-heading-m">{{ historyHeading }}</h2>
+    {% if history.length == 0 %}
+      <p class="govuk-body" id="no-runs">{{ noRuns }}</p>
+    {% else %}
+      <table class="govuk-table govuk-table--small-text-until-tablet" id="run-history">
+        <caption class="govuk-table__caption govuk-visually-hidden">{{ historyHeading }}</caption>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header">{{ historyLabels.started }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.type }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.options }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.status }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.artefacts }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.files }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.details }}</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          {% for run in history %}
+            <tr class="govuk-table__row">
+              <td class="govuk-table__cell">{{ run.startedAt }}<br><span class="govuk-body-s">{{ run.startedByEmail }}</span></td>
+              <td class="govuk-table__cell">
+                {% if run.isDryRun %}{{ govukTag({ text: run.modeText, classes: "govuk-tag--grey" }) }}{% else %}{{ run.modeText }}{% endif %}
+              </td>
+              <td class="govuk-table__cell">{{ run.optionsText }}</td>
+              <td class="govuk-table__cell">
+                {{ govukTag({ text: run.statusTag.text, classes: run.statusTag.classes + " migration-status-tag" }) }}
+                {% if run.reasonText %}<p class="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-0">{{ run.reasonText }}</p>{% endif %}
+              </td>
+              <td class="govuk-table__cell">{{ countLines(run.artefactCounts) }}</td>
+              <td class="govuk-table__cell">{{ countLines(run.fileCounts) }}</td>
+              <td class="govuk-table__cell">
+                <a class="govuk-link" href="{{ run.href }}">{{ historyLabels.view }}<span class="govuk-visually-hidden"> {{ run.linkLabel }}</span></a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
