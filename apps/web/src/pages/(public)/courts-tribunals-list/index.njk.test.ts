@@ -98,6 +98,7 @@ describe("courts-tribunals-list template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       expect($("button").text()).toContain(en.applyFilters);
+      expect($("button.app-filter__apply").hasClass("govuk-!-margin-top-6")).toBe(true);
       expect($.root().text()).toContain(en.jurisdictionHeading);
       expect($.root().text()).toContain(en.regionHeading);
       expect($.root().text()).toContain(en.backToTop);

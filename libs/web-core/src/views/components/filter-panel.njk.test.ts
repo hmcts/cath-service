@@ -86,6 +86,18 @@ describe("appFilter macro", () => {
     expect($("button.app-filter__apply").text().trim()).toBe("Apply filters");
   });
 
+  it("should add extra submit classes to the apply button when given", () => {
+    const $ = renderFilter(buildParams({ submit: { text: "Apply filters", classes: "govuk-!-margin-top-6" } }));
+
+    expect($("button.app-filter__apply").attr("class")).toContain("govuk-!-margin-top-6");
+  });
+
+  it("should render only the default apply button classes when no submit classes are given", () => {
+    const $ = renderFilter(buildParams());
+
+    expect($("button.app-filter__apply").attr("class")).toBe("govuk-button app-filter__apply");
+  });
+
   it("should render selected filter tags and the clear link only when selected filters are given", () => {
     const withoutSelected = renderFilter(buildParams());
     expect(withoutSelected(".moj-filter__selected")).toHaveLength(0);

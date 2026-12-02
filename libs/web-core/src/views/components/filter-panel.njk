@@ -60,7 +60,7 @@
 
       {{ govukButton({
         text: params.submit.text if params.submit.text else "Apply filters",
-        classes: "app-filter__apply",
+        classes: "app-filter__apply" + (" " + params.submit.classes if params.submit.classes else ""),
         attributes: { "aria-describedby": hintId } if (params.hint and params.hint.text) else {}
       }) }}
 
