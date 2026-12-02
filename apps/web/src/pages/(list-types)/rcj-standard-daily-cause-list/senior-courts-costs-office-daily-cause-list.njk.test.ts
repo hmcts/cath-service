@@ -170,14 +170,14 @@ describe("senior-courts-costs-office-daily-cause-list.njk", () => {
       expect(paragraphs).toHaveLength(expectedParagraphs + 1);
     });
 
-    it("should render the more-info link with descriptive text followed by plain opens-in-new-tab text", () => {
+    it("should include the opens-in-new-tab text inside the more-info link", () => {
       const { $ } = renderList([], { opensInNewTab: "(opens in new tab)" });
 
       const details = $("details.govuk-details");
       expect(details.text()).toContain(listContent.moreInfoLinkPrefix);
       const moreInfoLink = details.find(`a[href="${listContent.moreInfoLinkUrl}"]`);
       expect(moreInfoLink).toHaveLength(1);
-      expect(moreInfoLink.text().trim()).toBe(listContent.moreInfoLinkText);
+      expect(moreInfoLink.text().trim()).toBe(`${listContent.moreInfoLinkText} (opens in new tab)`);
       expect(moreInfoLink.parent().text()).toContain(`${listContent.moreInfoLinkText} (opens in new tab).`);
       expect(moreInfoLink.text()).not.toContain(listContent.moreInfoLinkUrl);
       expect(moreInfoLink.attr("target")).toBe("_blank");
@@ -189,7 +189,7 @@ describe("senior-courts-costs-office-daily-cause-list.njk", () => {
 
       const moreInfoLink = $(`details.govuk-details a[href="${listContentCy.moreInfoLinkUrl}"]`);
       expect($("details.govuk-details").text()).toContain(listContentCy.moreInfoLinkPrefix);
-      expect(moreInfoLink.text().trim()).toBe(listContentCy.moreInfoLinkText);
+      expect(moreInfoLink.text().trim()).toBe(`${listContentCy.moreInfoLinkText} (yn agor mewn tab newydd)`);
       expect(moreInfoLink.parent().text()).toContain(`${listContentCy.moreInfoLinkText} (yn agor mewn tab newydd).`);
     });
   });
