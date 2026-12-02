@@ -34,13 +34,13 @@ async function judgeUrl(target: UrlTarget, hops: Hop[]) {
   let call = 0;
   const fetchImpl = vi.fn(async () => {
     const hop = hops[call++];
-    return new Response(hop.lang ? `<html lang="${hop.lang}"></html>` : null, { status: hop.status, headers: hop.location ? { location: hop.location } : {} });
+    return new Response(null, { status: hop.status, headers: hop.location ? { location: hop.location } : {} });
   }) as unknown as typeof fetch;
   return (await checkUrls([target], { cookiesFor: () => "", fetch: fetchImpl })).results[0];
 }
 
-function served(url: string, lang = "en") {
-  return { url, status: 200, lang };
+function served(url: string) {
+  return { url, status: 200 };
 }
 
 function redirect(url: string, location: string, status = 301) {
@@ -218,25 +218,14 @@ describe("judging a URL", () => {
   });
 
   it("should fail an error answer", async () => {
-    const result = await judgeUrl(target(), [{ url: `${BASE}/audit-log-viewer?id=1`, status: 404, lang: "en" }]);
+    const result = await judgeUrl(target(), [{ url: `${BASE}/audit-log-viewer?id=1`, status: 404 }]);
 
     expect(result.verdict).toBe("mismatch");
     expect(result.detail).toBe("CaTH answered 404");
   });
 
-  it("should fail a Welsh URL shown in English", async () => {
-    const result = await judgeUrl(target({ locale: "cy", url: `${BASE}/audit-log-viewer?id=1&lng=cy` }), [
-      served(`${BASE}/audit-log-viewer?id=1&lng=cy`, "en")
-    ]);
-
-    expect(result.verdict).toBe("mismatch");
-    expect(result.detail).toContain("Welsh");
-  });
-
   it("should accept the answer the route map explains", async () => {
-    const result = await judgeUrl(target({ expect: { kind: "explained", status: 404, reason: "dropped" } }), [
-      { url: `${BASE}/info`, status: 404, lang: "en" }
-    ]);
+    const result = await judgeUrl(target({ expect: { kind: "explained", status: 404, reason: "dropped" } }), [{ url: `${BASE}/info`, status: 404 }]);
 
     expect(result.verdict).toBe("explained");
     expect(result.detail).toBe("dropped");

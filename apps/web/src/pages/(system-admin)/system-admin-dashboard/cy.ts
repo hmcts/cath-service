@@ -29,7 +29,7 @@ export const cy = {
     {
       title: "Archwiliwr Blob",
       description: "Darganfod cynnwys wedi'i uwchlwytho i bob lleoliad",
-      href: "/blob-view-locations"
+      href: "/blob-explorer"
     },
     {
       title: "Creu Cyfrifon Cyfryngau Swmp",

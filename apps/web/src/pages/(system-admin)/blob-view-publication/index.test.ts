@@ -4,21 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@hmcts/publication", () => ({
   getArtefactMetadata: vi.fn(),
-  getArtefactType: vi.fn(),
-  getFlatFileUrl: vi.fn(),
   getJsonContent: vi.fn(),
   getRenderedTemplateUrl: vi.fn()
 }));
 
 const { GET, POST } = await import("./index.js");
 
-describe("blob-view-publication page", () => {
+describe("blob-explorer-json-file page", () => {
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(publication.getArtefactType).mockResolvedValue("json");
 
     mockRequest = {
       query: { artefactId: "abc-123" },
@@ -32,7 +29,7 @@ describe("blob-view-publication page", () => {
   });
 
   describe("GET", () => {
-    it("should redirect to blob-view-locations when artefactId is missing", async () => {
+    it("should redirect to blob-explorer-locations when artefactId is missing", async () => {
       mockRequest.query = {};
 
       const handler = GET[1];
@@ -41,7 +38,7 @@ describe("blob-view-publication page", () => {
       expect(mockResponse.redirect).toHaveBeenCalledWith("/blob-view-locations");
     });
 
-    it("should render the blob-view-publication page with English content", async () => {
+    it("should render the blob-explorer-json-file page with English content", async () => {
       const mockMetadata = {
         locationName: "Test Court",
         listType: "Civil Daily Cause List",
@@ -72,48 +69,7 @@ describe("blob-view-publication page", () => {
       expect(renderCall[1].jsonContent).toBeTruthy();
     });
 
-    it("should render the JSON view with a download link and payload size", async () => {
-      vi.mocked(publication.getArtefactMetadata).mockResolvedValue({ locationName: "Test Court" } as any);
-      vi.mocked(publication.getJsonContent).mockResolvedValue({ a: 1 });
-      vi.mocked(publication.getRenderedTemplateUrl).mockResolvedValue(null);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      const renderCall = vi.mocked(mockResponse.render).mock.calls[0];
-      expect(renderCall[1]).toMatchObject({
-        header: "Blob Explorer – JSON file",
-        isFlatFile: false,
-        downloadUrl: "/blob-view-publication-download?artefactId=abc-123",
-        downloadJsonText: "Download raw JSON payload (0.01KB)"
-      });
-      expect(publication.getFlatFileUrl).not.toHaveBeenCalled();
-    });
-
-    it("should render the flat file view when the artefact is a flat file", async () => {
-      const mockMetadata = { locationName: "Test Court", listType: "Civil Daily Cause List" };
-      vi.mocked(publication.getArtefactMetadata).mockResolvedValue(mockMetadata as any);
-      vi.mocked(publication.getArtefactType).mockResolvedValue("flat-file");
-      vi.mocked(publication.getFlatFileUrl).mockResolvedValue("/files/abc-123.pdf");
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(publication.getFlatFileUrl).toHaveBeenCalledWith("abc-123");
-      expect(publication.getJsonContent).not.toHaveBeenCalled();
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "blob-view-publication/index",
-        expect.objectContaining({
-          header: "Blob Explorer – Flat file",
-          isFlatFile: true,
-          metadata: mockMetadata,
-          flatFileUrl: "/files/abc-123.pdf",
-          locale: "en"
-        })
-      );
-    });
-
-    it("should render the blob-view-publication page with Welsh content when lng=cy", async () => {
+    it("should render the blob-explorer-json-file page with Welsh content when lng=cy", async () => {
       mockRequest.query = { artefactId: "abc-123", lng: "cy" };
 
       const mockMetadata = {
@@ -275,7 +231,7 @@ describe("blob-view-publication page", () => {
   });
 
   describe("POST", () => {
-    it("should redirect to blob-view-locations when artefactId is missing", async () => {
+    it("should redirect to blob-explorer-locations when artefactId is missing", async () => {
       mockRequest.query = {};
 
       const handler = POST[1];

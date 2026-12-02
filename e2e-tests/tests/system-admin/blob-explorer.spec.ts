@@ -66,7 +66,7 @@ test.describe("Blob Explorer", () => {
     await page.getByRole("link", { name: court.name, exact: true }).click();
 
     // STEP 5: Verify Publications page
-    await expect(page).toHaveURL(new RegExp(`blob-view-publications.*locationId=${court.locationId}`));
+    await expect(page).toHaveURL(new RegExp(`blob-explorer-publications.*locationId=${court.locationId}`));
     await expect(page.getByRole("heading", { name: /Blob Explorer Publications/i })).toBeVisible();
 
     // Check accessibility on publications page
@@ -85,12 +85,8 @@ test.describe("Blob Explorer", () => {
     // STEP 7: Open this test's own artefact to view the JSON file page
     await page.getByRole("link", { name: artefactId, exact: true }).click();
 
-    await expect(page).toHaveURL(new RegExp(`blob-view-publication\\?artefactId=${artefactId}`));
+    await expect(page).toHaveURL(new RegExp(`blob-explorer-json-file.*artefactId=${artefactId}`));
     await expect(page.getByRole("heading", { name: /Blob Explorer – JSON file/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Download raw JSON payload/i })).toHaveAttribute(
-      "href",
-      `/blob-view-publication-download?artefactId=${artefactId}`
-    );
 
     // Verify metadata summary list is visible
     const metadataSummaryList = page.locator(".govuk-summary-list").first();

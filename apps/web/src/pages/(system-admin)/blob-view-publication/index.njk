@@ -23,12 +23,12 @@
 
       <form method="post" novalidate>
         {{ govukButton({
-          text: resubmitButton,
+          text: jsonFileResubmitButton,
           classes: "govuk-button"
         }) }}
       </form>
 
-      <h2 class="govuk-heading-m govuk-!-margin-top-6">{{ metadataHeading }}</h2>
+      <h2 class="govuk-heading-m govuk-!-margin-top-6">{{ jsonFileMetadataHeading }}</h2>
 
       {{ govukSummaryList({
         rows: [
@@ -79,31 +79,17 @@
         ]
       }) }}
 
-      {% if isFlatFile %}
-        {% if flatFileUrl %}
-          <p class="govuk-body govuk-!-margin-top-4">
-            <a href="{{ flatFileUrl }}" class="govuk-link">{{ flatFileLinkToFile }}</a>
-          </p>
-        {% endif %}
-      {% else %}
-        {% if renderedTemplateUrl %}
-          <p class="govuk-body govuk-!-margin-top-4">
-            <a href="{{ renderedTemplateUrl }}" class="govuk-link">{{ jsonFileLinkToTemplate }}</a>
-          </p>
-        {% endif %}
+      {% if renderedTemplateUrl %}
+        <p class="govuk-body govuk-!-margin-top-4">
+          <a href="{{ renderedTemplateUrl }}" class="govuk-link">{{ jsonFileLinkToTemplate }}</a>
+        </p>
+      {% endif %}
 
-        {% if downloadJsonText %}
-          <p class="govuk-body">
-            <a href="{{ downloadUrl }}" class="govuk-link">{{ downloadJsonText }}</a>
-          </p>
-        {% endif %}
-
-        {% if jsonContent %}
-          {{ govukDetails({
-            summaryText: jsonFileAccordionTitle,
-            html: '<pre class="govuk-body" style="white-space: pre-wrap; word-wrap: break-word; max-height: 400px; overflow-y: auto; background-color: #f3f2f1; padding: 15px; border: 1px solid #b1b4b6;">' + jsonContent + '</pre>'
-          }) }}
-        {% endif %}
+      {% if jsonContent %}
+        {{ govukDetails({
+          summaryText: jsonFileAccordionTitle,
+          html: '<pre class="govuk-body" style="white-space: pre-wrap; word-wrap: break-word; max-height: 400px; overflow-y: auto; background-color: #f3f2f1; padding: 15px; border: 1px solid #b1b4b6;">' + jsonContent + '</pre>'
+        }) }}
       {% endif %}
 
     {% endif %}

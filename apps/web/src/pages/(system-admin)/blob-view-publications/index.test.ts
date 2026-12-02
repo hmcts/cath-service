@@ -8,7 +8,7 @@ vi.mock("@hmcts/publication", () => ({
 
 const { GET } = await import("./index.js");
 
-describe("blob-view-publications page", () => {
+describe("blob-explorer-publications page", () => {
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
 
@@ -26,7 +26,7 @@ describe("blob-view-publications page", () => {
   });
 
   describe("GET", () => {
-    it("should redirect to blob-view-locations when locationId is missing", async () => {
+    it("should redirect to blob-explorer-locations when locationId is missing", async () => {
       mockRequest.query = {};
 
       const handler = GET[1];
@@ -35,7 +35,7 @@ describe("blob-view-publications page", () => {
       expect(mockResponse.redirect).toHaveBeenCalledWith("/blob-view-locations");
     });
 
-    it("should render the blob-view-publications page with English content", async () => {
+    it("should render the blob-explorer-publications page with English content", async () => {
       const mockPublications = [
         {
           artefactId: "abc-123",
@@ -67,7 +67,7 @@ describe("blob-view-publications page", () => {
       );
     });
 
-    it("should render the blob-view-publications page with Welsh content when lng=cy", async () => {
+    it("should render the blob-explorer-publications page with Welsh content when lng=cy", async () => {
       mockRequest.query = { locationId: "123", lng: "cy" };
 
       vi.mocked(publication.getArtefactSummariesByLocation).mockResolvedValue([]);
@@ -105,7 +105,7 @@ describe("blob-view-publications page", () => {
           tableRows: expect.arrayContaining([
             expect.arrayContaining([
               expect.objectContaining({
-                html: expect.stringContaining("/blob-view-publication?artefactId=flat-123")
+                html: expect.stringContaining("/blob-view-publication-download?artefactId=flat-123")
               })
             ])
           ])

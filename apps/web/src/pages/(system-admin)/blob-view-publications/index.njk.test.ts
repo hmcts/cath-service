@@ -13,14 +13,14 @@ const TEMPLATE = "(system-admin)/blob-view-publications/index.njk";
 
 const buildTableRows = () => [
   [
-    { html: '<a href="/blob-view-publication?artefactId=abc-123" class="govuk-link">abc-123</a>' },
+    { html: '<a href="/blob-view-publication-download?artefactId=abc-123" class="govuk-link">abc-123</a>' },
     { text: "Civil Daily Cause List" },
     { text: "01/01/2024 00:00:00" },
     { text: "02/01/2024 00:00:00" }
   ]
 ];
 
-describe("blob-view-publications template", () => {
+describe("blob-explorer-publications template", () => {
   let env: nunjucks.Environment;
 
   beforeEach(() => {
@@ -52,7 +52,7 @@ describe("blob-view-publications template", () => {
         en.publicationsTableHeadingDisplayTo
       ]);
 
-      const link = $('a[href="/blob-view-publication?artefactId=abc-123"]');
+      const link = $('a[href="/blob-view-publication-download?artefactId=abc-123"]');
       expect(link).toHaveLength(1);
       expect(link.text()).toBe("abc-123");
     });

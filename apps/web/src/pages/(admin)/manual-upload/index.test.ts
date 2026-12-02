@@ -109,7 +109,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -127,28 +126,6 @@ describe("manual-upload page", () => {
       );
     });
 
-    it("should render manual-upload page with Welsh content when the locale is Welsh", async () => {
-      const req = {
-        session: {},
-        query: { lng: "cy" }
-      } as unknown as Request;
-      const res = {
-        locals: { locale: "cy" },
-        render: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "manual-upload/index",
-        expect.objectContaining({
-          title: "Llwytho â llaw",
-          warningTitle: "Rhybudd",
-          locale: "cy"
-        })
-      );
-    });
-
     it("should clear uploadConfirmed flag when starting new upload", async () => {
       const session = {
         uploadConfirmed: true
@@ -159,7 +136,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -174,7 +150,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -194,7 +169,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -213,7 +187,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -232,7 +205,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -254,7 +226,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -284,7 +255,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -315,7 +285,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -339,7 +308,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -363,7 +331,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -388,7 +355,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -406,7 +372,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -432,7 +397,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -451,7 +415,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -469,7 +432,6 @@ describe("manual-upload page", () => {
         query: { locationId: "1" }
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -493,7 +455,6 @@ describe("manual-upload page", () => {
         query: { locationId: "1" }
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -518,7 +479,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -546,7 +506,6 @@ describe("manual-upload page", () => {
         query: {}
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -568,7 +527,6 @@ describe("manual-upload page", () => {
         query: { locationId: "2" }
       } as unknown as Request;
       const res = {
-        locals: { locale: "en" },
         render: vi.fn()
       } as unknown as Response;
 
@@ -615,7 +573,6 @@ describe("manual-upload page", () => {
       } as unknown as Request;
 
       const res = {
-        locals: { locale: "en" },
         redirect: vi.fn(),
         render: vi.fn()
       } as unknown as Response;
@@ -674,7 +631,6 @@ describe("manual-upload page", () => {
       } as unknown as Request;
 
       const res = {
-        locals: { locale: "en" },
         redirect: vi.fn(),
         render: vi.fn()
       } as unknown as Response;
@@ -726,7 +682,6 @@ describe("manual-upload page", () => {
       } as unknown as Request;
 
       const res = {
-        locals: { locale: "en" },
         redirect: vi.fn(),
         render: vi.fn()
       } as unknown as Response;
@@ -768,7 +723,6 @@ describe("manual-upload page", () => {
       } as unknown as Request;
 
       const res = {
-        locals: { locale: "en" },
         redirect: vi.fn(),
         render: vi.fn()
       } as unknown as Response;
@@ -815,7 +769,6 @@ describe("manual-upload page", () => {
       } as unknown as Request;
 
       const res = {
-        locals: { locale: "en" },
         redirect: vi.fn(),
         render: vi.fn()
       } as unknown as Response;
@@ -860,7 +813,6 @@ describe("manual-upload page", () => {
       } as unknown as Request;
 
       const res = {
-        locals: { locale: "en" },
         redirect: vi.fn(),
         render: vi.fn()
       } as unknown as Response;
@@ -901,7 +853,6 @@ describe("manual-upload page", () => {
       } as unknown as Request;
 
       const res = {
-        locals: { locale: "en" },
         redirect: vi.fn(),
         render: vi.fn()
       } as unknown as Response;
@@ -940,7 +891,6 @@ describe("manual-upload page", () => {
       } as unknown as Request;
 
       const res = {
-        locals: { locale: "en" },
         redirect: vi.fn(),
         render: vi.fn()
       } as unknown as Response;

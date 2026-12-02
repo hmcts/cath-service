@@ -21,8 +21,9 @@ const getHandler = async (req: Request, res: Response) => {
     const publications = await getArtefactSummariesByLocation(locationId);
 
     const tableRows = publications.map((pub) => {
+      const path = pub.isFlatFile ? "/blob-view-publication-download" : "/blob-view-publication";
       const encodedArtefactId = encodeURIComponent(pub.artefactId);
-      const link = `/blob-view-publication?artefactId=${encodedArtefactId}`;
+      const link = `${path}?artefactId=${encodedArtefactId}`;
       const escapedArtefactId = escapeHtml(pub.artefactId);
 
       return [

@@ -138,7 +138,6 @@ function judgeUrl(target: UrlTarget, hops: Hop[]): UrlResult {
   const requested = new URL(target.url);
   const dropped = [...requested.searchParams.keys()].filter((name) => !landed.searchParams.has(name));
   if (dropped.length) return mismatch(`the redirect drops ${dropped.join(", ")} from the query`);
-  if (target.locale === "cy" && last.lang && last.lang !== "cy") return mismatch(`not shown in Welsh (lang="${last.lang}")`);
   return { ...base, landed: landed.pathname, verdict: redirects.length ? "redirects" : "serves", detail: "" };
 }
 
@@ -151,8 +150,8 @@ async function follow(url: string, cookies: string, fetchImpl: typeof fetch): Pr
       const response = await fetchImpl(current, { redirect: "manual", headers: cookies ? { cookie: cookies } : {} });
       const location = response.headers.get("location");
       const isRedirect = response.status >= 300 && response.status < 400 && location;
-      const body = isRedirect ? "" : await response.text();
-      hops.push({ url: current, status: response.status, ...(isRedirect ? { location } : { lang: body.match(/<html[^>]*\blang="([^"]+)"/i)?.[1] }) });
+      await response.body?.cancel();
+      hops.push({ url: current, status: response.status, ...(isRedirect ? { location } : {}) });
       if (!isRedirect) return hops;
       current = new URL(location, current).toString();
     } catch (error) {
@@ -216,7 +215,6 @@ export interface Hop {
   url: string;
   status: number;
   location?: string;
-  lang?: string;
   error?: string;
 }
 

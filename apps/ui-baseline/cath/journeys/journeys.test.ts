@@ -40,9 +40,9 @@ const without = (name: string) => {
 
 describe("CaTH journeys", () => {
   describe("blob-explorer-resubmit", () => {
-    it("should follow the dashboard tile to the locations page and on to the seeded publication", async () => {
+    it("should capture the locations page with no note when the dashboard tile leads there", async () => {
       // Arrange
-      const { context, checkpoints, gotos, did } = setUp({ page: { url: `${ORIGIN}/blob-view-locations` } });
+      const { context, checkpoints, gotos } = setUp({ page: { url: `${ORIGIN}/blob-view-locations` } });
 
       // Act
       await blobResubmit.run(context);
@@ -50,6 +50,18 @@ describe("CaTH journeys", () => {
       // Assert
       expect(checkpoints[0]).toEqual({ name: "blob-view-locations" });
       expect(gotos).toEqual(["/system-admin-dashboard"]);
+    });
+
+    it("should open the locations page by URL and say so when the tile leads nowhere", async () => {
+      // Arrange
+      const { context, checkpoints, gotos, did } = setUp({ page: { url: `${ORIGIN}/blob-explorer` } });
+
+      // Act
+      await blobResubmit.run(context);
+
+      // Assert
+      expect(gotos).toEqual(["/system-admin-dashboard", "/blob-view-locations"]);
+      expect(checkpoints[0].note).toContain("reached by URL");
       expect(did("click").map((entry) => entry.selector)).toContain(`main a[href*="artefactId=${SEEDED_PUBLICATION.artefactId}"] >> first`);
     });
 

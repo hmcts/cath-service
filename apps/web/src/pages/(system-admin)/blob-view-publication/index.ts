@@ -1,5 +1,5 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { getArtefactMetadata, getArtefactType, getFlatFileUrl, getJsonContent, getRenderedTemplateUrl } from "@hmcts/publication";
+import { getArtefactMetadata, getJsonContent, getRenderedTemplateUrl } from "@hmcts/publication";
 import "@hmcts/web-core";
 import { escapeHtml, formatDateTime } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
@@ -19,46 +19,32 @@ const getHandler = async (req: Request, res: Response) => {
 
   try {
     const metadata = await getArtefactMetadata(artefactId);
+    const jsonContent = await getJsonContent(artefactId);
+    const renderedTemplateUrl = await getRenderedTemplateUrl(artefactId);
 
     if (!metadata) {
-      return renderError(res, t, locale);
-    }
-
-    if ((await getArtefactType(artefactId)) === "flat-file") {
-      const flatFileUrl = await getFlatFileUrl(artefactId);
-
       return res.render("blob-view-publication/index", {
         ...t,
-        title: t.flatFileHeader,
-        header: t.flatFileHeader,
-        isFlatFile: true,
-        metadata,
-        flatFileUrl,
-        formatDateTime,
+        error: t.jsonFileError,
         locale
       });
     }
 
-    const jsonContent = await getJsonContent(artefactId);
-    const renderedTemplateUrl = await getRenderedTemplateUrl(artefactId);
-    const serialisedJson = jsonContent ? JSON.stringify(jsonContent, null, 2) : null;
-
     res.render("blob-view-publication/index", {
       ...t,
-      title: t.jsonFileHeader,
-      header: t.jsonFileHeader,
-      isFlatFile: false,
       metadata,
-      jsonContent: serialisedJson ? escapeHtml(serialisedJson) : null,
-      downloadJsonText: serialisedJson ? t.downloadJson(formatPayloadSize(serialisedJson)) : null,
-      downloadUrl: `/blob-view-publication-download?artefactId=${encodeURIComponent(artefactId)}`,
+      jsonContent: jsonContent ? escapeHtml(JSON.stringify(jsonContent, null, 2)) : null,
       renderedTemplateUrl,
       formatDateTime,
       locale
     });
   } catch (error) {
-    console.error("Error loading publication:", error);
-    renderError(res, t, locale);
+    console.error("Error loading JSON file:", error);
+    res.render("blob-view-publication/index", {
+      ...t,
+      error: t.jsonFileError,
+      locale
+    });
   }
 };
 
@@ -69,22 +55,11 @@ const postHandler = async (req: Request, res: Response) => {
     return res.redirect("/blob-view-locations");
   }
 
+  // Store artefact ID in session for confirmation page
   req.session.resubmissionArtefactId = artefactId;
 
   return res.redirect(`/blob-view-subscription-resubmit-confirmation?artefactId=${encodeURIComponent(artefactId)}`);
 };
-
-function renderError(res: Response, t: typeof en | typeof cy, locale: "en" | "cy") {
-  return res.render("blob-view-publication/index", {
-    ...t,
-    error: t.publicationError,
-    locale
-  });
-}
-
-function formatPayloadSize(serialisedJson: string) {
-  return `${(Buffer.byteLength(serialisedJson, "utf-8") / 1024).toFixed(2)}KB`;
-}
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];

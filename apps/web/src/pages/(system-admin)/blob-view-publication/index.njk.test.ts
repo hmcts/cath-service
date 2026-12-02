@@ -27,7 +27,7 @@ const mockMetadata = {
   displayTo: "2024-01-03T00:00:00Z"
 };
 
-describe("blob-view-publication template", () => {
+describe("blob-explorer-json-file template", () => {
   let env: nunjucks.Environment;
 
   beforeEach(() => {
@@ -48,8 +48,8 @@ describe("blob-view-publication template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       expect($("h1").text()).toContain(en.header);
-      expect($("h2").text()).toContain(en.metadataHeading);
-      expect($("button").text()).toContain(en.resubmitButton);
+      expect($("h2").text()).toContain(en.jsonFileMetadataHeading);
+      expect($("button").text()).toContain(en.jsonFileResubmitButton);
 
       const summaryListText = $(".govuk-summary-list").text();
       expect(summaryListText).toContain(en.metadataArtefactId);
@@ -81,57 +81,12 @@ describe("blob-view-publication template", () => {
       assertNoErrors($);
     });
 
-    it("should render the raw JSON download link for a JSON publication", () => {
-      const data = {
-        ...en,
-        metadata: mockMetadata,
-        isFlatFile: false,
-        downloadUrl: "/blob-view-publication-download?artefactId=abc-123",
-        downloadJsonText: en.downloadJson("1.00KB"),
-        formatDateTime,
-        locale: "en"
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      const link = $('a[href="/blob-view-publication-download?artefactId=abc-123"]');
-      expect(link).toHaveLength(1);
-      expect(link.text().trim()).toBe("Download raw JSON payload (1.00KB)");
-    });
-
-    it("should render the file link and no JSON content for a flat file publication", () => {
-      const data = {
-        ...en,
-        header: en.flatFileHeader,
-        metadata: mockMetadata,
-        isFlatFile: true,
-        flatFileUrl: "/files/abc-123.pdf",
-        jsonContent: "ignored",
-        renderedTemplateUrl: "https://example.com/rendered.html",
-        downloadJsonText: "ignored",
-        formatDateTime,
-        locale: "en"
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text().trim()).toBe(en.flatFileHeader);
-      expect($('a[href="/files/abc-123.pdf"]').text().trim()).toBe(en.flatFileLinkToFile);
-      expect($('a[href="https://example.com/rendered.html"]')).toHaveLength(0);
-      expect($(".govuk-details")).toHaveLength(0);
-      expect($("form[method='post'] button").text()).toContain(en.resubmitButton);
-    });
-
-    it("should have matching English and Welsh content keys", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-
     it("should render an error summary and hide the metadata when an error is present", () => {
-      const data = { ...en, error: en.publicationError, locale: "en" };
+      const data = { ...en, error: en.jsonFileError, locale: "en" };
 
       const { $ } = render(env, TEMPLATE, data);
 
-      assertErrorSummary($, [en.publicationError]);
+      assertErrorSummary($, [en.jsonFileError]);
       expect($(".govuk-summary-list")).toHaveLength(0);
       expect($("button")).toHaveLength(0);
     });
@@ -151,7 +106,7 @@ describe("blob-view-publication template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       expect($("h1").text()).toContain(cy.header);
-      expect($("h2").text()).toContain(cy.metadataHeading);
+      expect($("h2").text()).toContain(cy.jsonFileMetadataHeading);
       expect($(".govuk-summary-list").text()).toContain(cy.metadataArtefactId);
       assertNoErrors($);
     });

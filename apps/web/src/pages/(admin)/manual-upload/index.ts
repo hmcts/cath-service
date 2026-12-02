@@ -29,7 +29,7 @@ const LANGUAGE_OPTIONS = [{ value: "", text: "" }, ...Object.entries(LANGUAGE_LA
 const getTranslations = (locale: string) => (locale === "cy" ? cy : en);
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale === "cy" ? "cy" : "en";
+  const locale = "en";
   const t = getTranslations(locale);
 
   // Clear upload confirmation flags when starting a new upload
@@ -86,7 +86,7 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale: "en" | "cy" = res.locals.locale === "cy" ? "cy" : "en";
+  const locale = "en" as "en" | "cy";
   const t = getTranslations(locale);
 
   const formData = transformDateFields(req.body);
