@@ -1665,6 +1665,7 @@ __metadata:
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/publication": "workspace:*"
     "@hmcts/redis": "workspace:*"
+    "@hmcts/system-admin-pages": "workspace:*"
     "@types/config": "npm:4.4.0"
     "@types/node": "npm:24.19.2"
     config: "npm:4.4.2"
