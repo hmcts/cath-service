@@ -202,19 +202,21 @@ INSERT INTO "user" (user_id, email, first_name, surname, user_provenance, user_p
   (gen_random_uuid(), 'qa351-media-349@test.local', 'Max',  'Keep',   'PI_AAD',     'qa351-m349',  'VERIFIED',            now() - interval '400 days', now() - interval '1 day',   now() - interval '349 days'),
   (gen_random_uuid(), 'qa351-media-365@test.local', 'Mel',  'Delete', 'PI_AAD',     'qa351-m365',  'VERIFIED',            now() - interval '400 days', now() - interval '1 day',   now() - interval '365 days'),
   (gen_random_uuid(), 'qa351-media-364@test.local', 'Moe',  'Keep',   'PI_AAD',     'qa351-m364',  'VERIFIED',            now() - interval '400 days', now() - interval '1 day',   now() - interval '364 days'),
-  (gen_random_uuid(), 'qa351-aad-90@test.local',    'Ada',  'Delete', 'PI_AAD',     'qa351-a90',   'SYSTEM_ADMIN',        now() - interval '400 days', now() - interval '90 days', now()),
-  (gen_random_uuid(), 'qa351-aad-89@test.local',    'Abe',  'Keep',   'PI_AAD',     'qa351-a89',   'SYSTEM_ADMIN',        now() - interval '400 days', now() - interval '89 days', now()),
-  (gen_random_uuid(), 'qa351-sso-90@test.local',    'Sam',  'Delete', 'SSO',        'qa351-s90',   'INTERNAL_ADMIN_CTSC', now() - interval '400 days', now() - interval '90 days', now()),
-  (gen_random_uuid(), 'qa351-sso-never@test.local', 'Sid',  'Keep',   'SSO',        'qa351-snull', 'INTERNAL_ADMIN_CTSC', now() - interval '400 days', NULL,                     now()),
-  (gen_random_uuid(), 'qa351-cft-118@test.local',   'Cara', 'Remind', 'CFT_IDAM',   'qa351-c118',  'VERIFIED',            now() - interval '400 days', now() - interval '118 days', now()),
-  (gen_random_uuid(), 'qa351-cft-132@test.local',   'Cal',  'Delete', 'CFT_IDAM',   'qa351-c132',  'VERIFIED',            now() - interval '400 days', now() - interval '132 days', now()),
-  (gen_random_uuid(), 'qa351-cft-131@test.local',   'Cy',   'Keep',   'CFT_IDAM',   'qa351-c131',  'VERIFIED',            now() - interval '400 days', now() - interval '131 days', now()),
-  (gen_random_uuid(), 'qa351-crime-180@test.local', 'Kim',  'Remind', 'CRIME_IDAM', 'qa351-k180',  'VERIFIED',            now() - interval '400 days', now() - interval '180 days', now()),
-  (gen_random_uuid(), 'qa351-crime-208@test.local', 'Kit',  'Delete', 'CRIME_IDAM', 'qa351-k208',  'VERIFIED',            now() - interval '400 days', now() - interval '208 days', now());
+  (gen_random_uuid(), 'qa351-aad-90@test.local',    'Ada',  'Delete', 'PI_AAD',     'qa351-a90',   'SYSTEM_ADMIN',        now() - interval '400 days', now() - interval '90 days', now() - interval '90 days'),
+  (gen_random_uuid(), 'qa351-aad-89@test.local',    'Abe',  'Keep',   'PI_AAD',     'qa351-a89',   'SYSTEM_ADMIN',        now() - interval '400 days', now() - interval '89 days', now() - interval '89 days'),
+  (gen_random_uuid(), 'qa351-sso-90@test.local',    'Sam',  'Delete', 'SSO',        'qa351-s90',   'INTERNAL_ADMIN_CTSC', now() - interval '400 days', now() - interval '90 days', now() - interval '90 days'),
+  (gen_random_uuid(), 'qa351-sso-never@test.local', 'Sid',  'Keep',   'SSO',        'qa351-snull', 'INTERNAL_ADMIN_CTSC', now() - interval '400 days', NULL,                     now() - interval '400 days'),
+  (gen_random_uuid(), 'qa351-cft-118@test.local',   'Cara', 'Remind', 'CFT_IDAM',   'qa351-c118',  'VERIFIED',            now() - interval '400 days', now() - interval '118 days', now() - interval '118 days'),
+  (gen_random_uuid(), 'qa351-cft-132@test.local',   'Cal',  'Delete', 'CFT_IDAM',   'qa351-c132',  'VERIFIED',            now() - interval '400 days', now() - interval '132 days', now() - interval '132 days'),
+  (gen_random_uuid(), 'qa351-cft-131@test.local',   'Cy',   'Keep',   'CFT_IDAM',   'qa351-c131',  'VERIFIED',            now() - interval '400 days', now() - interval '131 days', now() - interval '131 days'),
+  (gen_random_uuid(), 'qa351-crime-180@test.local', 'Kim',  'Remind', 'CRIME_IDAM', 'qa351-k180',  'VERIFIED',            now() - interval '400 days', now() - interval '180 days', now() - interval '180 days'),
+  (gen_random_uuid(), 'qa351-crime-208@test.local', 'Kit',  'Delete', 'CRIME_IDAM', 'qa351-k208',  'VERIFIED',            now() - interval '400 days', now() - interval '208 days', now() - interval '208 days');
 INSERT INTO subscription (subscription_id, user_id, search_type, search_value)
   SELECT gen_random_uuid(), user_id, 'LOCATION_ID', '1' FROM "user" WHERE email = 'qa351-cft-132@test.local';
 SQL
 ```
+
+`last_verified_date` follows the same rule as the migration backfill: it equals `last_signed_in_date`, or `created_date` when the user has never signed in. Only media users (`PI_AAD` + `VERIFIED`) are judged on it, and for them a normal sign-in does not update it (only `/media-verification` does). That is why the media users signed in yesterday but were last verified 349–365 days ago.
 
 | User | Inactive for | Expected |
 |---|---|---|
