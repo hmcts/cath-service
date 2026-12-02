@@ -21,6 +21,11 @@ nodejs:
   image: 'hmctsprod.azurecr.io/cath/cath-web:latest'
   environment:
     NODE_ENV: 'production'
+    # System admin > Migration > Test data clean-up (#1496). Turns on only the clean-up screen, not the
+    # /test-support routes (those follow ENABLE_TEST_SUPPORT). Non-prod already has the screen through test
+    # support. Set to 'true' for PROD once PROD has at least two System Admins to approve requests;
+    # apps/web/helm/values.yaml.test.ts guards the value.
+    ENABLE_TEST_DATA_CLEANUP: 'false'
     ENVIRONMENT: '{{ .Values.global.environment }}'
     POSTGRES_DATABASE: cath
     THIRD_PARTY_KEY_VAULT: 'cath-tp-{{ .Values.global.environment }}'

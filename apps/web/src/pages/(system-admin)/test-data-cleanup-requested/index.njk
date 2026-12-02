@@ -1,0 +1,27 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block backLink %}{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    {{ govukPanel({ titleText: pageTitle, text: panelBody }) }}
+
+    <h2 class="govuk-heading-m">{{ nextStepsHeading }}</h2>
+    <p class="govuk-body">{{ nextStepsText }}</p>
+
+    <h2 class="govuk-heading-m">{{ criteriaHeading }}</h2>
+    {{ govukSummaryList({ rows: criteriaRows, attributes: { id: "criteria" } }) }}
+
+    <h2 class="govuk-heading-m">{{ countsHeading }}</h2>
+    {{ govukSummaryList({ rows: countRows, attributes: { id: "counts" } }) }}
+
+    <ul class="govuk-list">
+      <li><a class="govuk-link" href="/test-data-cleanup-requests{{ lngParam }}">{{ viewRequestsLink }}</a></li>
+      <li><a class="govuk-link" href="/test-data-cleanup{{ lngParam }}">{{ newSearchLink }}</a></li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

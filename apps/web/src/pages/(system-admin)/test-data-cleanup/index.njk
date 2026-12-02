@@ -1,0 +1,93 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
+{% from "govuk/components/date-input/macro.njk" import govukDateInput %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+
+{% block backLink %}
+  <a href="/migration{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% macro dateInput(name, legend, value, error, hint, parts) %}
+  {% set errorClass = " govuk-input--error" if error else "" %}
+  {{ govukDateInput({
+    id: name,
+    namePrefix: name,
+    fieldset: { legend: { text: legend, classes: "govuk-fieldset__legend--s" } },
+    hint: { text: hint },
+    errorMessage: error,
+    items: [
+      { name: "day", label: parts.day, classes: "govuk-input--width-2" + errorClass, value: value.day },
+      { name: "month", label: parts.month, classes: "govuk-input--width-2" + errorClass, value: value.month },
+      { name: "year", label: parts.year, classes: "govuk-input--width-4" + errorClass, value: value.year }
+    ]
+  }) }}
+{% endmacro %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+    <p class="govuk-body">{{ intro }}</p>
+
+    <form method="post" novalidate>
+      {{ govukInput({
+        id: "prefix",
+        name: "prefix",
+        spellcheck: false,
+        autocomplete: "off",
+        classes: "govuk-input--width-20",
+        label: { text: prefixLabel, classes: "govuk-label--s" },
+        hint: { text: prefixHint },
+        value: data.prefix,
+        errorMessage: fieldErrors.prefix
+      }) }}
+
+      {{ govukCheckboxes({
+        idPrefix: "dataTypes",
+        name: "dataTypes",
+        classes: "govuk-checkboxes--small",
+        fieldset: { legend: { text: dataTypesLegend, classes: "govuk-fieldset__legend--s" } },
+        hint: { text: dataTypesHint },
+        items: dataTypeItems,
+        errorMessage: fieldErrors.dataTypes
+      }) }}
+
+      <h2 class="govuk-heading-s">{{ dateRangeHeading }}</h2>
+      <p class="govuk-body">{{ dateRangeDescription }}</p>
+      {{ dateInput("createdFrom", createdFromLegend, data.createdFrom, fieldErrors.createdFrom, dateHint, dateParts) }}
+      {{ dateInput("createdTo", createdToLegend, data.createdTo, fieldErrors.createdTo, dateHint, dateParts) }}
+
+      {% if sourceSystemItems.length %}
+        {{ govukCheckboxes({
+          idPrefix: "sourceSystems",
+          name: "sourceSystems",
+          classes: "govuk-checkboxes--small",
+          fieldset: { legend: { text: sourceSystemsLegend, classes: "govuk-fieldset__legend--s" } },
+          hint: { text: sourceSystemsHint },
+          items: sourceSystemItems,
+          errorMessage: fieldErrors.sourceSystems
+        }) }}
+      {% else %}
+        <h2 class="govuk-heading-s">{{ sourceSystemsLegend }}</h2>
+        <p class="govuk-body" id="sourceSystems">{{ noSourceSystems }}</p>
+      {% endif %}
+
+      {{ govukButton({ text: findButton, preventDoubleClick: true }) }}
+    </form>
+
+    <p class="govuk-body">
+      <a class="govuk-link" href="/test-data-cleanup-requests{{ lngParam }}">{{ viewRequestsLink }}</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

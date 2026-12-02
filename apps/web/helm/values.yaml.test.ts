@@ -85,3 +85,13 @@ describe("pipeline values templates", () => {
     }
   );
 });
+
+describe("test data clean-up switch", () => {
+  // The screen deletes data permanently. Turning it on for PROD must be a deliberate, reviewed change
+  // that updates this test, never a side effect of another edit to values.yaml.
+  it("should ship ENABLE_TEST_DATA_CLEANUP off", () => {
+    const values = parse(readFileSync(path.join(REPO_ROOT, "apps/web/helm/values.yaml"), "utf8"));
+
+    expect(values.nodejs.environment.ENABLE_TEST_DATA_CLEANUP).toBe("false");
+  });
+});

@@ -4,7 +4,7 @@ import type { Request, Response } from "express";
 
 export const GET = async (req: Request, res: Response) => {
   try {
-    const { artefactId, extension } = req.query as { artefactId: string; extension?: string };
+    const { artefactId, extension, container } = req.query as { artefactId: string; extension?: string; container?: string };
 
     if (!artefactId) {
       return res.status(400).json({ error: "artefactId query parameter is required" });
@@ -12,7 +12,8 @@ export const GET = async (req: Request, res: Response) => {
 
     const fileExtension = extension || ".pdf";
     const blobName = `${artefactId}${fileExtension}`;
-    const buffer = await downloadBlob(blobName, CONTAINER.PUBLICATIONS);
+    // Generated files are checked by default; uploaded flat files live in the artefact container
+    const buffer = await downloadBlob(blobName, container === CONTAINER.ARTEFACT ? CONTAINER.ARTEFACT : CONTAINER.PUBLICATIONS);
 
     if (buffer) {
       return res.json({ exists: true, artefactId, filename: blobName, sizeBytes: buffer.length });
