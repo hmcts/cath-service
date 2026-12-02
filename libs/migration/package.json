@@ -18,14 +18,20 @@
     "lint:fix": "biome check --write ."
   },
   "dependencies": {
+    "@hmcts/azure-blob": "workspace:*",
+    "@hmcts/list-types-common": "workspace:*",
     "@hmcts/pip-api-client": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/system-admin-pages": "workspace:*",
     "@hmcts/web-core": "workspace:*",
-    "papaparse": "5.5.4"
+    "papaparse": "5.5.4",
+    "yauzl": "3.4.0"
   },
   "devDependencies": {
     "@types/express-session": "1.19.0",
-    "@types/papaparse": "5.5.2"
+    "@types/papaparse": "5.5.2",
+    "@types/yauzl": "3.4.0",
+    "@types/yazl": "3.3.1",
+    "yazl": "3.3.1"
   }
 }

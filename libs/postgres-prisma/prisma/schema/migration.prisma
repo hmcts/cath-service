@@ -17,6 +17,8 @@ model MigrationRun {
   startedByProvenance String    @map("started_by_provenance") @db.VarChar(50)
   startedAt           DateTime  @default(now()) @map("started_at")
   finishedAt          DateTime? @map("finished_at")
+  // PUBLICATIONS only: OG CaTH totals seen by the run (artefacts, flat files, files and bytes, count per provenance)
+  sourceSummary       Json?     @map("source_summary")
 
   tallies  MigrationRunTally[]
   skips    MigrationRunSkip[]
