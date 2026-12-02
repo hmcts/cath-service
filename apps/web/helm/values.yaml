@@ -25,6 +25,9 @@ nodejs:
     POSTGRES_DATABASE: cath
     THIRD_PARTY_KEY_VAULT: 'cath-tp-{{ .Values.global.environment }}'
     SSO_ALLOW_HTTP_REDIRECT: 'false'
+    # Authenticate to Managed Redis as cath-<env>-mi (Entra ID) rather than with
+    # an access key. REDIS_URL is managed-redis-entra-url, which has no credentials.
+    REDIS_MI: 'true'
     # Public hostname, not the ingress host. OIDC redirect URIs are built from
     # this (libs/auth/src/config/sso-config.ts, b2c-config.ts, crime-idam-config.ts),
     # so it must match what is registered on the app registrations and what the
@@ -34,6 +37,10 @@ nodejs:
     # Production hmcts-access sits on service.gov.uk rather than the platform domain
     CFT_IDAM_URL: 'https://hmcts-access.{{ if eq .Values.global.environment `prod` }}service.gov.uk{{ else }}{{ .Values.global.environment }}.platform.hmcts.net{{ end }}'
     CATH_SERVICE_URL: https://cath.{{ .Values.global.environment }}.platform.hmcts.net
+    # The API's ingress host (apps/api/helm/values.yaml, and the Flux prod overlay), for
+    # /health/deployment (#1099), so it checks the ingress and DNS as well as the pod.
+    # The pipeline's umbrella chart overrides this with its release-scoped host.
+    CATH_API_URL: 'https://cath-api.{{ if ne .Values.global.environment `prod` }}{{ .Values.global.environment }}.{{ end }}platform.hmcts.net'
     MEDIA_PASSWORD_RESET_LINK: 'https://sign-in.pip-frontend.staging.platform.hmcts.net/pip-frontend.staging.platform.hmcts.net/oauth2/v2.0/authorize?p=B2C_1A_PASSWORD_RESET&client_id=cae650ba-431b-4fc8-be14-22d476ebd31b&nonce=defaultNonce&redirect_uri=https://pip-frontend.staging.platform.hmcts.net/password-change-confirmation&scope=openid&response_type=code&prompt=login&response_mode=query'
     MEDIA_SIGN_IN_LINK: 'https://pip-frontend.staging.platform.hmcts.net/login?p=B2C_1_SignInUserFlow'
     CRIME_IDAM_BASE_URL: https://login.sit.cjscp.org.uk
@@ -59,7 +66,7 @@ nodejs:
           alias: APPLICATION_INSIGHTS_CONNECTION_STRING
         - name: session-secret
           alias: SESSION_SECRET
-        - name: managed-redis-url
+        - name: managed-redis-entra-url
           alias: REDIS_URL
         - name: postgres-url
           alias: DATABASE_URL
@@ -99,7 +106,17 @@ nodejs:
         - name: b2c-<ENV>-client-secret
           alias: B2C_CLIENT_SECRET
         # Azure Blob Storage
-        - name: storageaccount-connection-string
-          alias: AZURE_STORAGE_CONNECTION_STRING
         - name: storageaccount-name
           alias: AZURE_STORAGE_ACCOUNT_NAME
+        # PIP frontend's client for the system admin PIP connection check (#1482). It holds api.request.admin
+        # on PIP data and account management; CaTH's own client does not yet.
+        - name: app-tenant-id
+          alias: AZURE_TENANT_ID
+        - name: pip-frontend-id
+          alias: PIP_API_CLIENT_ID
+        - name: pip-frontend-pwd
+          alias: PIP_API_CLIENT_SECRET
+        - name: pip-data-management-scope
+          alias: PIP_DATA_MANAGEMENT_SCOPE
+        - name: pip-account-management-scope
+          alias: PIP_ACCOUNT_MANAGEMENT_SCOPE

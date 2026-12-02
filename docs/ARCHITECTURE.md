@@ -180,12 +180,30 @@ The application uses a **separation of concerns** architecture:
 - TLS only, on port 10000, through a private endpoint. Public access is disabled.
 - `EnterpriseCluster` clustering, so the single-endpoint client works without cluster redirects. Database 0 only.
 - `VolatileLRU` eviction, with no persistence.
+- Access keys are disabled. The only way in is Entra ID through the Data Owner access policy held by `cath-<env>-mi`.
 
 **Client**: `createRedisClient(url, managedIdentity)` in `@hmcts/redis`, used for the web session store and by `getRedisClient()`. It pings every 5 minutes to keep idle connections open.
-- `REDIS_MI` unset or `false`: authenticates with the access key in `REDIS_URL` (Key Vault `managed-redis-url`).
-- `REDIS_MI=true`: authenticates through Entra ID as the pod's managed identity, `cath-<env>-mi` (`MANAGED_IDENTITY_CLIENT_ID`), which holds the Data Owner access policy. Any credentials in the URL are ignored, and the URL must be `rediss://`.
+- Deployed environments and previews set `REDIS_MI=true` and map Key Vault `managed-redis-entra-url` (`rediss://<host>:10000`, no credentials) to `REDIS_URL`. The client authenticates as the pod's workload identity, `cath-<env>-mi`, whose client ID the AKS workload identity webhook injects as `AZURE_CLIENT_ID`. The URL must be `rediss://`, and any credentials in it are ignored.
+- `REDIS_MI` unset or `false` uses whatever credentials are in `REDIS_URL`. That is only for local development, because deployed instances no longer accept keys.
 
 **Local**: docker `redis:8-alpine` on `redis://localhost:6380` with no auth and no `REDIS_MI`, so no Azure login is needed.
+
+### 5. Blob Storage authentication
+
+**Purpose**: Uploaded list files, generated PDFs and artefacts are stored in the `cathsa<env>` storage account through `@hmcts/azure-blob` (#1510).
+
+**Credential order**: `createBlobServiceClient` in `libs/azure-blob/src/blob-client.ts` uses the first of these that is set:
+1. `AZURE_STORAGE_CONNECTION_STRING`: the connection string.
+2. `AZURE_STORAGE_ACCOUNT_KEY` with `AZURE_STORAGE_ACCOUNT_NAME`: a shared-key credential.
+3. `AZURE_STORAGE_ACCOUNT_NAME` alone: `DefaultAzureCredential` (managed identity). The credential is built once per process, so its token cache is reused across blob calls.
+
+Without a connection string or an account name, the client throws. The selected mode (`connection-string`, `shared-key` or `managed-identity`) is logged once per process as `[AzureBlob] Blob Storage auth mode: <mode>`, with no secret values.
+
+**Deployed (aat, demo, perftest, prod) and previews**: web and api mount only Key Vault `storageaccount-name` as `AZURE_STORAGE_ACCOUNT_NAME`, so the client uses managed identity. It authenticates as the pod's workload identity, `cath-<env>-mi`, whose client ID the AKS workload identity webhook injects as `AZURE_CLIENT_ID`. Previews use the aat identity against `cathsaaat`. `infrastructure/storage.tf` grants the identity **Storage Blob Data Contributor** on the account. `MANAGED_IDENTITY_CLIENT_ID` is optional and only needed to choose a different user-assigned identity. An empty value is treated as unset. Because no key is mounted, a token failure surfaces as an error rather than falling back to a key.
+
+**Local and CI**: the Azurite connection string (`apps/web/.env.example`, and `UseDevelopmentStorage=true` in `.github/workflows/nightly.yml`), so no Azure login is needed.
+
+**Shared keys stay enabled on purpose**: shared-key access is still on for `cathsa<env>`, and the `storageaccount-connection-string` Key Vault secret is kept as a fallback. Rolling back is a Helm-only change: restore the `storageaccount-connection-string` → `AZURE_STORAGE_CONNECTION_STRING` mapping in `apps/web/helm/values.yaml`, `apps/api/helm/values.yaml` and the preview template.
 
 ## Shared Libraries
 

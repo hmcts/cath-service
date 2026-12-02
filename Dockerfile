@@ -47,7 +47,15 @@ RUN yarn install
 # ---- Build ----
 FROM deps AS build
 COPY --chown=hmcts:hmcts . /opt/app
-RUN yarn build
+# Turbo cache mount, so unchanged packages skip recompiling. CI persists it in
+# job.build-and-publish-images.yml (same id/uid/gid). Kept to the newest 1500
+# files (~750 task results) by mtime. A hit doesn't refresh mtime, so a package
+# that hasn't changed in a long time is eventually dropped and rebuilt once.
+RUN --mount=type=cache,id=cath-turbo,target=/opt/app/.turbo,uid=1000,gid=1000 \
+    yarn build \
+ && if [ -d .turbo/cache ]; then \
+      ls -1t .turbo/cache | tail -n +1501 | sed 's#^#.turbo/cache/#' | xargs -r rm -f; \
+    fi
 # Dev trees; each runtime stage installs its own production tree.
 RUN find apps libs \( -name node_modules -o -name .turbo \) -type d -prune -exec rm -rf {} +
 
@@ -65,6 +73,12 @@ COPY --from=build --chown=hmcts:hmcts /opt/app/libs ./libs
 # condition resolves @hmcts/* to dist/ files the compile has not written yet.
 ENV NODE_ENV=production
 ENV NODE_OPTIONS='--conditions=production'
+# The commit the image was built from, reported by /health/deployment so the PROD smoke
+# test can tell when Flux has rolled out a promoted release (#1099). Built in, not set by
+# the chart, for the reason given in ui-baseline below. Last, so a new commit rebuilds no
+# layer before it.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=${GIT_COMMIT}
 
 WORKDIR /opt/app/apps/web
 EXPOSE 8080
@@ -79,6 +93,9 @@ COPY --from=build --chown=hmcts:hmcts /opt/app/apps/api ./apps/api
 COPY --from=build --chown=hmcts:hmcts /opt/app/libs ./libs
 ENV NODE_ENV=production
 ENV NODE_OPTIONS='--conditions=production'
+# Reported by GET / (and through it /health/deployment and APIM), as for web above.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=${GIT_COMMIT}
 
 WORKDIR /opt/app/apps/api
 EXPOSE 3001
