@@ -2,12 +2,15 @@ import { validateListTypeJson } from "@hmcts/list-types-common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ArtefactContext, processArtefact } from "./artefact-processing.js";
 import { deleteBlobs, readBackup, restoreBlob, uploadVerified } from "./blob-copy.js";
+import { md5 } from "./file-verification.js";
 import { type MappingResult, mapPublication } from "./mapping.js";
+import { applyPayloadTransforms } from "./payload-transforms.js";
 import type { PublicationReferenceData } from "./reference-data.js";
 import type { FileBundle, ManifestEntry, ManifestFile, SourcePublication } from "./source.js";
 import { finaliseMigratedArtefact, findArtefactSnapshot, restoreArtefactSnapshot, writeMigratedArtefact } from "./target-queries.js";
 
 vi.mock("@hmcts/list-types-common", () => ({ validateListTypeJson: vi.fn() }));
+vi.mock("./payload-transforms.js", () => ({ applyPayloadTransforms: vi.fn() }));
 vi.mock("./blob-copy.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./blob-copy.js")>()),
   uploadVerified: vi.fn(),
@@ -116,6 +119,7 @@ describe("processArtefact", () => {
     vi.clearAllMocks();
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(validateListTypeJson).mockResolvedValue({ isValid: true, errors: [], schemaVersion: "1" });
+    vi.mocked(applyPayloadTransforms).mockImplementation((_listTypeName, payload) => ({ payload, applied: [] }));
     vi.mocked(uploadVerified).mockResolvedValue(true);
     vi.mocked(writeMigratedArtefact).mockResolvedValue();
     vi.mocked(findArtefactSnapshot).mockResolvedValue({
@@ -144,6 +148,7 @@ describe("processArtefact", () => {
       artefact: { kind: "migrated" },
       files: [{ kind: "migrated" }, { kind: "migrated" }, { kind: "migrated" }, { kind: "skipped", reason: "ADDITIONAL_PDF_NOT_SUPPORTED" }],
       failures: [],
+      notes: [],
       bytes: JSON_PAYLOAD.length + PDF.length * 2 + EXCEL.length,
       bytesCopied: JSON_PAYLOAD.length + PDF.length + EXCEL.length,
       checksumOnlyFiles: 0
@@ -166,8 +171,9 @@ describe("processArtefact", () => {
     expect(validateListTypeJson).toHaveBeenCalled();
     expect(outcome).toEqual({
       artefact: { kind: "migrated" },
-      files: [{ kind: "migrated" }, { kind: "failed" }],
-      failures: [{ recordType: "FILE", sourceId: `${ID}.pdf`, parentSourceId: ID, reason: "FILE_MISSING", detail: "not found in OG CaTH" }],
+      files: [{ kind: "migrated" }, { kind: "skipped", reason: "NOT_IN_OG_CATH" }],
+      failures: [],
+      notes: [],
       bytes: JSON_PAYLOAD.length,
       bytesCopied: JSON_PAYLOAD.length,
       checksumOnlyFiles: 0
@@ -186,6 +192,7 @@ describe("processArtefact", () => {
         { kind: "skipped", reason: "ARTEFACT_NOT_MIGRATED" }
       ],
       failures: [{ recordType: "ARTEFACT", sourceId: ID, reason: "UNMAPPED_SENSITIVITY", detail: "sensitivity INTERNAL" }],
+      notes: [],
       bytes: JSON_PAYLOAD.length + PDF.length,
       bytesCopied: 0,
       checksumOnlyFiles: 0
@@ -328,6 +335,133 @@ describe("processArtefact", () => {
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("db down");
   });
 
+  describe("an artefact left out on purpose", () => {
+    it("should skip it for its exclusion reason and note why, without reading its files", async () => {
+      // Act
+      const outcome = await processArtefact(ID, plan({ locationId: "999" }), entry([jsonFile(), pdfFile()]), context());
+
+      // Assert
+      expect(outcome).toEqual({
+        artefact: { kind: "skipped", reason: "TEST_LOCATION" },
+        files: [
+          { kind: "skipped", reason: "ARTEFACT_NOT_MIGRATED" },
+          { kind: "skipped", reason: "ARTEFACT_NOT_MIGRATED" }
+        ],
+        failures: [],
+        notes: [{ recordType: "ARTEFACT", sourceId: ID, kind: "NOT_MIGRATED", reason: "TEST_LOCATION", detail: "location 999" }],
+        bytes: JSON_PAYLOAD.length + PDF.length,
+        bytesCopied: 0,
+        checksumOnlyFiles: 0
+      });
+      expect(validateListTypeJson).not.toHaveBeenCalled();
+      expect(uploadVerified).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a payload transformed so AI CaTH's schema accepts it", () => {
+    const TRANSFORMED = { courtLists: [{ courtHouse: { courtRoom: [{ courtRoomName: "" }] } }] };
+    const TRANSFORMED_BYTES = Buffer.from(JSON.stringify(TRANSFORMED));
+
+    beforeEach(() => {
+      vi.mocked(applyPayloadTransforms).mockReturnValue({ payload: TRANSFORMED, applied: ["COP_COURT_ROOM_NAME"] });
+    });
+
+    it("should validate, upload and read back the transformed bytes, and note the transform", async () => {
+      // Act
+      const outcome = await processArtefact(ID, plan(), entry([jsonFile()]), context());
+
+      // Assert
+      expect(applyPayloadTransforms).toHaveBeenCalledWith("CIVIL_DAILY_CAUSE_LIST", { courtLists: [] });
+      expect(validateListTypeJson).toHaveBeenCalledWith(expect.any(String), TRANSFORMED, REFERENCE.listTypes);
+      const [, uploaded] = vi.mocked(uploadVerified).mock.calls[0];
+      expect(uploaded.buffer).toEqual(TRANSFORMED_BYTES);
+      expect(uploaded.md5).toEqual(md5(TRANSFORMED_BYTES));
+      expect(outcome.artefact).toEqual({ kind: "migrated" });
+      expect(outcome.bytesCopied).toBe(TRANSFORMED_BYTES.length);
+      expect(outcome.notes).toEqual([{ recordType: "ARTEFACT", sourceId: ID, kind: "TRANSFORMED", reason: "COP_COURT_ROOM_NAME" }]);
+    });
+
+    it("should note the transform in a dry run too, uploading nothing", async () => {
+      // Act
+      const outcome = await processArtefact(ID, plan(), entry([jsonFile()]), context({ isDryRun: true }));
+
+      // Assert
+      expect(uploadVerified).not.toHaveBeenCalled();
+      expect(outcome.notes).toEqual([expect.objectContaining({ kind: "TRANSFORMED", reason: "COP_COURT_ROOM_NAME" })]);
+    });
+
+    it("should stage and then replace with the transformed bytes when updating an artefact", async () => {
+      // Act
+      await processArtefact(ID, plan({ lastReceivedDate: "2026-06-09T10:00:00Z" }), entry([jsonFile()]), update());
+
+      // Assert
+      const uploads = vi.mocked(uploadVerified).mock.calls.map(([target, verified]) => [target.name, verified.buffer.toString()]);
+      expect(uploads).toEqual([
+        [`${STAGING}/${ID}`, TRANSFORMED_BYTES.toString()],
+        [ID, TRANSFORMED_BYTES.toString()]
+      ]);
+    });
+
+    it("should fail the read-back against the transformed bytes and note nothing", async () => {
+      // Arrange
+      vi.mocked(uploadVerified).mockResolvedValue(false);
+
+      // Act
+      const outcome = await processArtefact(ID, plan(), entry([jsonFile()]), context());
+
+      // Assert
+      expect(outcome.failures).toEqual([
+        expect.objectContaining({ reason: "FILE_VERIFY_FAILED", detail: expect.stringMatching(/^read-back did not match \(sha256 [0-9a-f]{64}\)$/) })
+      ]);
+      expect(outcome.notes).toEqual([]);
+    });
+
+    it("should name the transforms applied when the payload is still invalid", async () => {
+      // Arrange
+      vi.mocked(validateListTypeJson).mockResolvedValue({
+        isValid: false,
+        errors: [{ instancePath: "/courtLists", message: "must be array" }],
+        schemaVersion: "1"
+      });
+
+      // Act
+      const outcome = await processArtefact(ID, plan(), entry([jsonFile()]), context());
+
+      // Assert
+      expect(outcome.failures).toEqual([
+        expect.objectContaining({ reason: "INVALID_PAYLOAD", detail: "schema: /courtLists must be array (after COP_COURT_ROOM_NAME)" })
+      ]);
+      expect(uploadVerified).not.toHaveBeenCalled();
+    });
+  });
+
+  it("should upload OG CaTH's exact bytes when no transform applies", async () => {
+    // Act
+    await processArtefact(ID, plan(), entry([jsonFile()]), context());
+
+    // Assert
+    const [, uploaded] = vi.mocked(uploadVerified).mock.calls[0];
+    expect(uploaded.buffer).toBe(JSON_PAYLOAD);
+  });
+
+  it("should fail a payload that is not JSON without transforming or validating it", async () => {
+    // Arrange
+    const notJson = Buffer.from("{ nope");
+
+    // Act
+    const outcome = await processArtefact(
+      ID,
+      plan(),
+      entry([file("JSON", ID, "artefact", notJson)]),
+      context({ bundle: { ...bundle, readEntry: vi.fn(async () => notJson) } })
+    );
+
+    // Assert
+    expect(outcome.failures).toEqual([expect.objectContaining({ reason: "INVALID_PAYLOAD", detail: "not valid JSON" })]);
+    expect(applyPayloadTransforms).not.toHaveBeenCalled();
+    expect(validateListTypeJson).not.toHaveBeenCalled();
+  });
+
   describe("an update of an artefact already in AI CaTH", () => {
     it("should stage and verify the new files, write the row holding back two fields, then replace the files and finish the row", async () => {
       // Act
@@ -403,7 +537,8 @@ describe("processArtefact", () => {
 
       // Assert
       expect(outcome.artefact).toEqual({ kind: "migrated" });
-      expect(outcome.failures).toEqual([expect.objectContaining({ recordType: "FILE", reason: "FILE_MISSING" })]);
+      expect(outcome.failures).toEqual([]);
+      expect(outcome.files).toContainEqual({ kind: "skipped", reason: "NOT_IN_OG_CATH" });
       expect(deletedNames()).not.toContain(`publications/${ID}.pdf`);
       expect(deletedNames()).toContain(`publications/${ID}.xlsx`);
     });

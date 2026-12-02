@@ -8,6 +8,7 @@ import {
   incrementTallies,
   recordFailures,
   recordHeartbeat,
+  recordNotes,
   type SkipCounts,
   setSourceTotals,
   type TallyCounts
@@ -34,6 +35,7 @@ vi.mock("../run/run-queries.js", () => ({
   finishRun: vi.fn(),
   incrementTallies: vi.fn(),
   recordFailures: vi.fn(),
+  recordNotes: vi.fn(),
   recordHeartbeat: vi.fn(async () => true),
   setSourceTotals: vi.fn()
 }));
@@ -67,12 +69,14 @@ const REFERENCE = {
   locationIds: new Set([1, 2]),
   listTypeIdByName: new Map([
     ["CIVIL_AND_FAMILY_DAILY_CAUSE_LIST", 901],
-    ["CIVIL_DAILY_CAUSE_LIST", 902]
+    ["CIVIL_DAILY_CAUSE_LIST", 902],
+    ["INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", 903],
+    ["FTT_TAX_WEEKLY_HEARING_LIST", 904]
   ]),
   listTypes: []
 };
 const ALL = { scope: "ALL", sourceSystems: [], includeExpired: false };
-const MIGRATED_BY_ALL = ["01", "02", "03", "04", "13"];
+const MIGRATED_BY_ALL = ["01", "02", "03", "04", "13", "17", "18", "19"];
 
 function id(number: string) {
   return `${FIXTURE_ARTEFACT_ID_PREFIX}${number}`;
@@ -114,6 +118,14 @@ function recordedSkips() {
       ARTEFACT: {} as SkipCounts,
       FILE: {} as SkipCounts
     });
+}
+
+function recordedNotes() {
+  return vi
+    .mocked(recordNotes)
+    .mock.calls.flatMap(([, notes]) => notes)
+    .map((note) => `${note.kind}:${note.sourceId.slice(-2)}:${note.reason}`)
+    .sort();
 }
 
 function recordedFailureReasons() {
@@ -193,10 +205,13 @@ describe("runPublicationMigration", () => {
     // Assert
     expect(uploadVerified).not.toHaveBeenCalled();
     expect(writeMigratedArtefact).not.toHaveBeenCalled();
-    expect(recordedTallies()).toEqual({ ARTEFACT: { migrated: 5, skipped: 0, failed: 9 }, FILE: { migrated: 8, skipped: 10, failed: 1 } });
-    expect(recordedSkips()).toEqual({ ARTEFACT: {}, FILE: { ADDITIONAL_PDF_NOT_SUPPORTED: 1, ARTEFACT_NOT_MIGRATED: 9 } });
+    expect(recordedTallies()).toEqual({ ARTEFACT: { migrated: 8, skipped: 2, failed: 8 }, FILE: { migrated: 11, skipped: 12, failed: 0 } });
+    expect(recordedSkips()).toEqual({
+      ARTEFACT: { NO_MATCH_LOCATION: 1, TEST_LOCATION: 1 },
+      FILE: { ADDITIONAL_PDF_NOT_SUPPORTED: 1, NOT_IN_OG_CATH: 1, ARTEFACT_NOT_MIGRATED: 10 }
+    });
+    expect(recordedNotes()).toEqual(["NOT_MIGRATED:06:NO_MATCH_LOCATION", "NOT_MIGRATED:16:TEST_LOCATION", "TRANSFORMED:19:VENUE_PLATFORM"]);
     expect(recordedFailureReasons()).toEqual([
-      "ARTEFACT:06:LOCATION_NOT_FOUND",
       "ARTEFACT:07:LOCATION_NOT_FOUND",
       "ARTEFACT:08:LIST_TYPE_NOT_FOUND",
       "ARTEFACT:09:UNMAPPED_SENSITIVITY",
@@ -204,8 +219,7 @@ describe("runPublicationMigration", () => {
       "ARTEFACT:11:INVALID_PAYLOAD",
       "ARTEFACT:12:FILE_MISSING",
       "ARTEFACT:14:FILE_SIZE_MISMATCH",
-      "ARTEFACT:15:FILE_CHECKSUM_MISMATCH",
-      "FILE:df:FILE_MISSING"
+      "ARTEFACT:15:FILE_CHECKSUM_MISMATCH"
     ]);
     expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
     expect(logRunFinished).toHaveBeenCalledWith(expect.objectContaining({ runId: RUN_ID }), { status: "COMPLETED_WITH_ERRORS" }, recordedTallies());
@@ -219,15 +233,15 @@ describe("runPublicationMigration", () => {
     await runPublicationMigration(RUN_ID);
 
     // Assert
-    expect(setSourceTotals).toHaveBeenNthCalledWith(1, RUN_ID, { ARTEFACT: 14, FILE: 0 });
-    expect(setSourceTotals).toHaveBeenLastCalledWith(RUN_ID, { ARTEFACT: 14, FILE: 19 });
+    expect(setSourceTotals).toHaveBeenNthCalledWith(1, RUN_ID, { ARTEFACT: 18, FILE: 0 });
+    expect(setSourceTotals).toHaveBeenLastCalledWith(RUN_ID, { ARTEFACT: 18, FILE: 23 });
     expect(saveRunSourceSummary).toHaveBeenLastCalledWith(
       RUN_ID,
       expect.objectContaining({
-        artefacts: 15,
+        artefacts: 19,
         flatFiles: 2,
-        byProvenance: { MANUAL_UPLOAD: 4, SNL: 4, COMMON_PLATFORM: 2, CP_CATH: 2, PDDA: 2, E2E_OTHER_SYSTEM: 1 },
-        files: 19,
+        byProvenance: { MANUAL_UPLOAD: 8, SNL: 4, COMMON_PLATFORM: 2, CP_CATH: 2, PDDA: 2, E2E_OTHER_SYSTEM: 1 },
+        files: 23,
         bytesCopied: expect.any(Number)
       })
     );
@@ -242,37 +256,40 @@ describe("runPublicationMigration", () => {
 
     // Assert
     expect(writtenIds()).toEqual(MIGRATED_BY_ALL);
-    expect(recordedTallies().ARTEFACT).toEqual({ migrated: 5, skipped: 0, failed: 9 });
-    expect(uploadVerified).toHaveBeenCalledTimes(8);
+    expect(recordedTallies().ARTEFACT).toEqual({ migrated: 8, skipped: 2, failed: 8 });
+    expect(uploadVerified).toHaveBeenCalledTimes(11);
     expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
   });
 
   it.each([
-    ["one source system", { scope: "ALL", sourceSystems: ["MANUAL_UPLOAD"], includeExpired: false }, ["01", "02"], 1],
-    ["the other source systems", { scope: "ALL", sourceSystems: ["OTHER"], includeExpired: false }, [], 1],
-    ["all, with expired publications", { scope: "ALL", sourceSystems: [], includeExpired: true }, [...MIGRATED_BY_ALL, "05"].sort(), 9],
+    ["one source system", { scope: "ALL", sourceSystems: ["MANUAL_UPLOAD"], includeExpired: false }, ["01", "02", "17", "18", "19"], 1, 1],
+    ["the other source systems", { scope: "ALL", sourceSystems: ["OTHER"], includeExpired: false }, [], 0, 1],
+    ["all, with expired publications", { scope: "ALL", sourceSystems: [], includeExpired: true }, [...MIGRATED_BY_ALL, "05"].sort(), 2, 8],
     // Every fixture but 05 is displayed from 2026 to 2099, so only a range before 2026 tells them apart
-    ["a date range", { scope: "DATE_RANGE", dateFrom: "2024-12-01", dateTo: "2025-06-30", sourceSystems: [], includeExpired: true }, ["05"], 0],
+    ["a date range", { scope: "DATE_RANGE", dateFrom: "2024-12-01", dateTo: "2025-06-30", sourceSystems: [], includeExpired: true }, ["05"], 0, 0],
     [
       "a date range and a matching source system",
       { scope: "DATE_RANGE", dateFrom: "2024-12-01", dateTo: "2025-06-30", sourceSystems: ["MANUAL_UPLOAD"], includeExpired: true },
       ["05"],
+      0,
       0
     ],
     [
       "a date range and another source system",
       { scope: "DATE_RANGE", dateFrom: "2024-12-01", dateTo: "2025-06-30", sourceSystems: ["SNL"], includeExpired: true },
       [],
+      0,
       0
     ],
     [
       "a date range in the display period, for one source system",
       { scope: "DATE_RANGE", dateFrom: "2031-01-01", dateTo: "2031-01-31", sourceSystems: ["COMMON_PLATFORM"], includeExpired: false },
       ["04"],
+      0,
       1
     ],
-    ["an individual expired publication", { scope: "INDIVIDUAL", artefactId: id("05") }, ["05"], 0]
-  ])("should migrate %s", async (_name, options, migrated, failed) => {
+    ["an individual expired publication", { scope: "INDIVIDUAL", artefactId: id("05") }, ["05"], 0, 0]
+  ])("should migrate %s", async (_name, options, migrated, skipped, failed) => {
     // Arrange
     givenRun("MIGRATE", options);
 
@@ -281,7 +298,7 @@ describe("runPublicationMigration", () => {
 
     // Assert
     expect(writtenIds().sort()).toEqual(migrated);
-    expect(recordedTallies().ARTEFACT).toEqual({ migrated: migrated.length, skipped: 0, failed });
+    expect(recordedTallies().ARTEFACT).toEqual({ migrated: migrated.length, skipped, failed });
   });
 
   it("should complete with nothing to do for an individual publication not in OG CaTH", async () => {
@@ -310,8 +327,8 @@ describe("runPublicationMigration", () => {
     // Assert
     expect(writeMigratedArtefact).not.toHaveBeenCalled();
     expect(uploadVerified).not.toHaveBeenCalled();
-    expect(recordedTallies()).toEqual({ ARTEFACT: { migrated: 0, skipped: 5, failed: 9 }, FILE: { migrated: 0, skipped: 19, failed: 0 } });
-    expect(recordedSkips().ARTEFACT).toEqual({ ALREADY_IN_AI_CATH: 5 });
+    expect(recordedTallies()).toEqual({ ARTEFACT: { migrated: 0, skipped: 10, failed: 8 }, FILE: { migrated: 0, skipped: 23, failed: 0 } });
+    expect(recordedSkips().ARTEFACT).toEqual({ ALREADY_IN_AI_CATH: 8, NO_MATCH_LOCATION: 1, TEST_LOCATION: 1 });
   });
 
   it("should update an artefact OG CaTH has received again since it was migrated", async () => {
@@ -402,7 +419,16 @@ describe("runPublicationMigration", () => {
     await runPublicationMigration(RUN_ID);
 
     // Assert
-    expect(recordedFailureReasons()).toEqual(["ARTEFACT:01:FILE_LIMIT_EXCEEDED", "ARTEFACT:02:FILE_LIMIT_EXCEEDED", "ARTEFACT:11:FILE_LIMIT_EXCEEDED"]);
+    expect(recordedFailureReasons()).toEqual([
+      "ARTEFACT:01:FILE_LIMIT_EXCEEDED",
+      "ARTEFACT:02:FILE_LIMIT_EXCEEDED",
+      "ARTEFACT:11:FILE_LIMIT_EXCEEDED",
+      "ARTEFACT:17:FILE_LIMIT_EXCEEDED",
+      "ARTEFACT:18:FILE_LIMIT_EXCEEDED",
+      "ARTEFACT:19:FILE_LIMIT_EXCEEDED"
+    ]);
+    // The test court's publication needed no files to be left out
+    expect(recordedNotes()).toEqual(["NOT_MIGRATED:16:TEST_LOCATION"]);
     expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
   });
 
@@ -669,7 +695,7 @@ describe("runPublicationMigration", () => {
     // Arrange
     givenRun("DRY_RUN");
     const fetchPublicationFiles = vi.fn(async () => bundleOf([]));
-    givenSource({ fetchPublications: async () => [{ ...mappable("01", "2026-06-01T10:00:00Z"), locationId: "NoMatch1" }], fetchPublicationFiles });
+    givenSource({ fetchPublications: async () => [{ ...mappable("01", "2026-06-01T10:00:00Z"), locationId: "ABC1" }], fetchPublicationFiles });
 
     // Act
     await runPublicationMigration(RUN_ID);

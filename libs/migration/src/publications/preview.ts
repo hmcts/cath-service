@@ -1,4 +1,4 @@
-import { mapPublication, type PublicationFailureReason, supersedeKey, type TargetArtefact } from "./mapping.js";
+import { mapPublication, type PublicationExclusionReason, type PublicationFailureReason, supersedeKey, type TargetArtefact } from "./mapping.js";
 import type { PublicationMigrationOptions } from "./options-validation.js";
 import { loadPublicationReferenceData } from "./reference-data.js";
 import { filterPublications, isExpired, summariseSource } from "./selection.js";
@@ -33,7 +33,7 @@ export async function previewPublicationMigration(options: PublicationMigrationO
   return {
     kind: "ready",
     counts,
-    publication: toPreviewPublication(publication, plan.kind === "failed" ? [{ reason: plan.reason, detail: plan.detail }] : [])
+    publication: toPreviewPublication(publication, plan.kind === "mapped" ? [] : [{ reason: plan.reason, detail: plan.detail }])
   };
 }
 
@@ -142,7 +142,8 @@ export interface PreviewPublication {
   isExpired: boolean;
   isFlatFile: boolean;
   sourceArtefactId?: string;
-  mappingErrors: { reason: PublicationFailureReason; detail?: string }[];
+  // Failures, or why the publication is left out on purpose
+  mappingErrors: { reason: PublicationFailureReason | PublicationExclusionReason; detail?: string }[];
   payload: { fileType: string; fileName: string; payloadKb: number };
 }
 

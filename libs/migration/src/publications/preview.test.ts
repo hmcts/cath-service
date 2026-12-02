@@ -14,7 +14,9 @@ const REFERENCE = {
   locationIds: new Set([1, 2]),
   listTypeIdByName: new Map([
     ["CIVIL_AND_FAMILY_DAILY_CAUSE_LIST", 901],
-    ["CIVIL_DAILY_CAUSE_LIST", 902]
+    ["CIVIL_DAILY_CAUSE_LIST", 902],
+    ["INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", 903],
+    ["FTT_TAX_WEEKLY_HEARING_LIST", 904]
   ]),
   listTypes: []
 };
@@ -39,7 +41,7 @@ describe("preview", () => {
       const result = await previewPublicationMigration(ALL);
 
       // Assert
-      expect(result).toEqual({ kind: "ready", counts: { artefacts: 14, jsonPayloads: 12, flatFiles: 2, payloadKb: expect.any(Number) } });
+      expect(result).toEqual({ kind: "ready", counts: { artefacts: 18, jsonPayloads: 16, flatFiles: 2, payloadKb: expect.any(Number) } });
     });
 
     it("should preview an individual publication with its expected payload and mapping errors", async () => {
@@ -150,9 +152,9 @@ describe("preview", () => {
       // Assert
       expect(result).toEqual({
         kind: "checked",
-        counts: { selected: 14, notInAiCath: 6, newerInOgCath: 1, alreadyInAiCath: 2, cannotBeMapped: 5, payloadKb: expect.any(Number) }
+        counts: { selected: 18, notInAiCath: 9, newerInOgCath: 1, alreadyInAiCath: 2, cannotBeMapped: 6, payloadKb: expect.any(Number) }
       });
-      expect(vi.mocked(findExistingArtefacts).mock.calls[0][0]).toHaveLength(9);
+      expect(vi.mocked(findExistingArtefacts).mock.calls[0][0]).toHaveLength(12);
     });
 
     it("should apply the selected filters", async () => {
@@ -160,7 +162,7 @@ describe("preview", () => {
       const result = await checkForNewPublications({ scope: "ALL", sourceSystems: ["MANUAL_UPLOAD"], includeExpired: true });
 
       // Assert
-      expect(result).toMatchObject({ kind: "checked", counts: { selected: 4, notInAiCath: 4, cannotBeMapped: 0 } });
+      expect(result).toMatchObject({ kind: "checked", counts: { selected: 8, notInAiCath: 7, cannotBeMapped: 1 } });
     });
 
     it("should report unavailable without counting anything", async () => {

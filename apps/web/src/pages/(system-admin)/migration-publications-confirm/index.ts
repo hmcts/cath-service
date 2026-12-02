@@ -95,7 +95,7 @@ function toPublicationView(publication: PreviewPublication, t: Content, p: Publi
       [t.publication.displayTo, dateTime(publication.displayTo)],
       [t.publication.lastReceived, dateTime(publication.lastReceivedDate)]
     ]),
-    mappingErrors: publication.mappingErrors.map(({ reason, detail }) => [p.failureReasons[reason], detail].filter(Boolean).join(": ")),
+    mappingErrors: publication.mappingErrors.map(({ reason, detail }) => [reasonLabel(p, reason), detail].filter(Boolean).join(": ")),
     fileRows: [
       [
         { text: t.fileTypes[publication.payload.fileType as keyof Content["fileTypes"]] ?? publication.payload.fileType },
@@ -104,6 +104,12 @@ function toPublicationView(publication: PreviewPublication, t: Content, p: Publi
       ]
     ]
   };
+}
+
+// A failure, or why the publication is left out on purpose
+function reasonLabel(p: PublicationMigrationLocale, reason: string): string | undefined {
+  const labels: Record<string, string> = { ...p.failureReasons, ...p.skipReasons };
+  return labels[reason];
 }
 
 function toRows(rows: [string, string][]) {

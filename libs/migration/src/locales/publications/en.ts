@@ -42,7 +42,14 @@ export const en = {
   skipReasons: {
     ALREADY_IN_AI_CATH: "Already in AI CaTH",
     SAME_PUBLICATION_IN_AI_CATH: "AI CaTH already has this publication under another ID",
+    TEST_LOCATION: "Test court in OG CaTH",
+    NO_MATCH_LOCATION: "OG CaTH could not match the publication to a court",
+    OG_LOCATION_NOT_IN_REFERENCE_DATA: "Court has no reference data in OG CaTH",
+    TEST_PROVENANCE: "Test source system in OG CaTH",
+    DEPRECATED_LIST_TYPE: "List type is no longer used",
+    LIST_TYPE_NOT_VIEWABLE: "AI CaTH has no page for this list type",
     ADDITIONAL_PDF_NOT_SUPPORTED: "Welsh PDF (_cy.pdf) not migrated: AI CaTH has nowhere to keep a second PDF for a publication",
+    NOT_IN_OG_CATH: "OG CaTH has no copy of this file; AI CaTH can generate it",
     ARTEFACT_NOT_MIGRATED: "Publication was not migrated"
   },
   csvHeadings: {

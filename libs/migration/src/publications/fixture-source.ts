@@ -45,6 +45,37 @@ const CIVIL_AND_FAMILY_PAYLOAD = Buffer.from(
     ]
   })
 );
+// OG CaTH's INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST, which AI CaTH calls INTERIM_APPLICATIONS_DAILY_CAUSE_LIST
+const INTERIM_APPLICATIONS_PAYLOAD = Buffer.from(
+  JSON.stringify({
+    hearingList: [
+      {
+        judge: "E2E Judge",
+        time: "10am",
+        venue: "E2E Venue",
+        type: "Interim",
+        caseNumber: "E2E-PUB-018",
+        caseName: "E2E Migration v Fixture",
+        additionalInformation: ""
+      }
+    ],
+    openJusticeStatementDetails: [{ nameToBeDisplayed: "E2E Judge", email: "judge@example.com" }]
+  })
+);
+// OG CaTH's FTT tax list names a field venue/platform; AI CaTH's schema calls it venuePlatform, so it is transformed
+const FTT_TAX_OG_PAYLOAD = Buffer.from(
+  JSON.stringify([
+    {
+      date: "01/12/2031",
+      hearingTime: "10am",
+      caseName: "E2E Migration v Fixture",
+      caseReferenceNumber: "E2E-PUB-019",
+      judges: "J",
+      members: "M",
+      "venue/platform": "E2E Venue"
+    }
+  ])
+);
 const PDF = Buffer.from("%PDF-1.4\n% E2E publication migration fixture\n%%EOF\n");
 const EXCEL = Buffer.from("PK E2E publication migration fixture workbook");
 
@@ -104,7 +135,7 @@ const FIXTURES: FixturePublication[] = [
   { publication: artefact(7, { provenance: "CP_CATH", locationId: "999999999", lastReceivedDate: DAY_2 }), files: [json(7)] },
   { publication: artefact(8, { provenance: "PDDA", listType: "E2E_UNKNOWN_LIST", lastReceivedDate: DAY_3 }), files: [json(8)] },
   { publication: artefact(9, { provenance: "PDDA", sensitivity: "INTERNAL", lastReceivedDate: DAY_3 }), files: [json(9)] },
-  { publication: artefact(10, { provenance: "E2E_OTHER_SYSTEM", type: "GENERAL_PUBLICATION", lastReceivedDate: DAY_3 }), files: [json(10)] },
+  { publication: artefact(10, { provenance: "E2E_OTHER_SYSTEM", type: "JUDGEMENTS_AND_OUTCOMES", lastReceivedDate: DAY_3 }), files: [json(10)] },
   { publication: artefact(11, { lastReceivedDate: DAY_3 }), files: [{ ...json(11), content: Buffer.from("{ not json") }] },
   { publication: artefact(12, { provenance: "COMMON_PLATFORM", lastReceivedDate: DAY_3 }), files: [{ ...json(12), status: FILE_STATUS.NOT_FOUND }] },
   {
@@ -113,7 +144,24 @@ const FIXTURES: FixturePublication[] = [
     files: [json(13), { ...pdf(13), status: FILE_STATUS.NOT_FOUND }]
   },
   { publication: artefact(14, { provenance: "SNL", lastReceivedDate: DAY_3 }), files: [{ ...json(14), manifestSize: CIVIL_AND_FAMILY_PAYLOAD.length + 1 }] },
-  { publication: artefact(15, { provenance: "SNL", lastReceivedDate: DAY_3 }), files: [{ ...json(15), isCorrupt: true }] }
+  { publication: artefact(15, { provenance: "SNL", lastReceivedDate: DAY_3 }), files: [{ ...json(15), isCorrupt: true }] },
+  // OG CaTH's E2E test court: left out on purpose, before any other check
+  { publication: artefact(16, { locationId: "999", listType: "E2E_UNKNOWN_LIST", lastReceivedDate: DAY_3 }), files: [json(16)] },
+  // OG CaTH's general publications are lists in AI CaTH
+  {
+    publication: artefact(17, { type: "GENERAL_PUBLICATION", contentDate: "2031-01-17T00:00:00Z", lastReceivedDate: DAY_3 }),
+    files: [json(17)]
+  },
+  // A list type AI CaTH renamed
+  {
+    publication: artefact(18, { listType: "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", lastReceivedDate: DAY_3 }),
+    files: [{ ...json(18), content: INTERIM_APPLICATIONS_PAYLOAD }]
+  },
+  // A payload transformed so AI CaTH's schema accepts it
+  {
+    publication: artefact(19, { listType: "FTT_TAX_WEEKLY_HEARING_LIST", lastReceivedDate: DAY_3 }),
+    files: [{ ...json(19), content: FTT_TAX_OG_PAYLOAD }]
+  }
 ];
 
 export function createFixturePublicationSource(): PublicationSource {

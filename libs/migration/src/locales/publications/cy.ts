@@ -41,8 +41,15 @@ export const cy = {
   skipReasons: {
     ALREADY_IN_AI_CATH: "[WELSH TRANSLATION REQUIRED: 'Already in AI CaTH']",
     SAME_PUBLICATION_IN_AI_CATH: "[WELSH TRANSLATION REQUIRED: 'AI CaTH already has this publication under another ID']",
+    TEST_LOCATION: "[WELSH TRANSLATION REQUIRED: 'Test court in OG CaTH']",
+    NO_MATCH_LOCATION: "[WELSH TRANSLATION REQUIRED: 'OG CaTH could not match the publication to a court']",
+    OG_LOCATION_NOT_IN_REFERENCE_DATA: "[WELSH TRANSLATION REQUIRED: 'Court has no reference data in OG CaTH']",
+    TEST_PROVENANCE: "[WELSH TRANSLATION REQUIRED: 'Test source system in OG CaTH']",
+    DEPRECATED_LIST_TYPE: "[WELSH TRANSLATION REQUIRED: 'List type is no longer used']",
+    LIST_TYPE_NOT_VIEWABLE: "[WELSH TRANSLATION REQUIRED: 'AI CaTH has no page for this list type']",
     ADDITIONAL_PDF_NOT_SUPPORTED:
       "[WELSH TRANSLATION REQUIRED: 'Welsh PDF (_cy.pdf) not migrated: AI CaTH has nowhere to keep a second PDF for a publication']",
+    NOT_IN_OG_CATH: "[WELSH TRANSLATION REQUIRED: 'OG CaTH has no copy of this file; AI CaTH can generate it']",
     ARTEFACT_NOT_MIGRATED: "[WELSH TRANSLATION REQUIRED: 'Publication was not migrated']"
   },
   csvHeadings: {
