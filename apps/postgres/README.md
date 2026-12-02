@@ -8,7 +8,7 @@ Migration and seed runner for the CaTH database. It owns the Prisma migrations; 
 |------|---------|
 | `prisma.config.ts` | Points Prisma at the shared schema directory and at `prisma/migrations`. Builds `DATABASE_URL` from `POSTGRES_*` vars when they are set (deployed environments), otherwise falls back to the local docker-compose database. |
 | `prisma/migrations/` | Prisma migrations, applied to every environment. |
-| `prisma/generate-seed-sql.ts` | Emits idempotent `INSERT ... ON CONFLICT` SQL for reference data (locations, list types) from `location-data.ts` and `list-type-data.ts`. Used on deploy. |
+| `prisma/generate-seed-sql.ts` | Emits idempotent `INSERT ... ON CONFLICT` SQL for reference data (regions, jurisdictions, sub-jurisdictions, list types, and location metadata once its location exists) from `location-data.ts` and `list-type-data.ts`. Used on deploy. It never writes locations: those come from the reference data CSVs in `libs/location/reference-data`. |
 | `prisma/seed.ts` | Local seed via Prisma upserts (`yarn db:seed`). |
 | `start.sh` | Container entrypoint: loads Key Vault secrets, starts the health server, applies migrations, runs the generated seed SQL, then serves Prisma Studio. |
 | `health-server.mjs` | Answers `/health/liveness` and `/health/readiness` and proxies everything else to Prisma Studio. |

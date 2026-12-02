@@ -109,6 +109,25 @@ describe("upsertLocations", () => {
     });
   });
 
+  it("should give the transaction an explicit timeout long enough for a full environment CSV", async () => {
+    // Arrange
+    const mockTx = {
+      subJurisdiction: { findMany: vi.fn().mockResolvedValue([]) },
+      region: { findMany: vi.fn().mockResolvedValue([]) },
+      location: { upsert: vi.fn().mockResolvedValue({}) },
+      locationSubJurisdiction: { deleteMany: vi.fn().mockResolvedValue({}), createMany: vi.fn().mockResolvedValue({}) },
+      locationRegion: { deleteMany: vi.fn().mockResolvedValue({}), createMany: vi.fn().mockResolvedValue({}) },
+      locationReference: { deleteMany: vi.fn().mockResolvedValue({}), createMany: vi.fn().mockResolvedValue({}) }
+    };
+    vi.mocked(prisma.$transaction).mockImplementation(async (callback: any) => callback(mockTx));
+
+    // Act
+    await upsertLocations(mockData);
+
+    // Assert
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), { timeout: 120_000 });
+  });
+
   it("should not set a deletedAt field when upserting a location", async () => {
     const mockTx = {
       subJurisdiction: { findMany: vi.fn().mockResolvedValue([]) },

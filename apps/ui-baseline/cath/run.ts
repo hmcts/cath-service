@@ -2,9 +2,9 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { locationData } from "@hmcts/location/location-data";
 import { type BlobContainer, openBlobContainer } from "../core/index.js";
 import { type Environment, filesStorage } from "../environments.js";
+import { fixtureLocations } from "../fixtures/fixture-locations.js";
 
 // A check of a deployed CaTH (aat) seeds courts of its own rather than publishing to the real ones:
 // each fixture court is copied under a name marked with the run's token ("uicsm9x2kab Oxford Combined
@@ -39,8 +39,8 @@ export function runEmail(token: string, email: string): string {
 export async function createRunLocations(api: CathApi, token: string, fixtureLocationIds: number[]): Promise<Record<string, number>> {
   const locations: Record<string, number> = {};
   for (const fixtureId of [...new Set(fixtureLocationIds)]) {
-    const court = locationData.locations.find((location) => location.locationId === fixtureId);
-    if (!court) throw new Error(`no location ${fixtureId} in location-data.ts to copy for the run`);
+    const court = fixtureLocations.find((location) => location.locationId === fixtureId);
+    if (!court) throw new Error(`no location ${fixtureId} in fixture-locations.ts to copy for the run`);
     const created = (await api("POST", "/test-support/locations", {
       name: `${token} ${court.name}`,
       welshName: `${token} ${court.welshName}`,

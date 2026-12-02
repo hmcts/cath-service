@@ -9,7 +9,7 @@ import { chooseCourt, courtName, primaryButton } from "./steps.js";
 // what it uploaded. The upload uses a location, list type and content date no seeded publication
 // has: pip treats identical metadata as an update and would otherwise overwrite a baseline list.
 const FIXTURES_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../fixtures");
-// Manchester Civil Justice Centre in location-data.ts
+// Manchester Civil Justice Centre in fixture-locations.ts
 const LOCATION_ID = 3;
 const LIST_TYPE = "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST";
 const PAYLOAD = "payloads/civil-and-family-daily-cause-list.json";

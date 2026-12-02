@@ -16,19 +16,8 @@ const mockPrisma = {
   },
   location: {
     count: vi.fn(),
-    upsert: vi.fn()
-  },
-  locationRegion: {
-    deleteMany: vi.fn(),
-    createMany: vi.fn()
-  },
-  locationSubJurisdiction: {
-    deleteMany: vi.fn(),
-    createMany: vi.fn()
-  },
-  locationReference: {
-    deleteMany: vi.fn(),
-    create: vi.fn()
+    upsert: vi.fn(),
+    findUnique: vi.fn()
   },
   locationMetadata: {
     upsert: vi.fn()
@@ -63,29 +52,11 @@ const mockLocationData = {
       jurisdictionId: 2
     }
   ],
-  locations: [
+  locationMetadata: [
     {
-      locationId: 1,
-      name: "Test Location 1",
-      welshName: "Lleoliad Prawf 1",
-      regions: [1],
-      subJurisdictions: [1],
+      locationId: 9,
       cautionMessage: "<strong>Please note:</strong> Test caution",
       welshCautionMessage: "<strong>Sylwer:</strong> Rhybudd prawf"
-    },
-    {
-      locationId: 2,
-      name: "Test Location 2",
-      welshName: "Lleoliad Prawf 2",
-      regions: [2],
-      subJurisdictions: [2]
-    },
-    {
-      locationId: 3,
-      name: "Test Location 3",
-      welshName: "Lleoliad Prawf 3",
-      regions: [],
-      subJurisdictions: []
     }
   ]
 };
@@ -146,11 +117,9 @@ describe("seed-data", () => {
       mockPrisma.region.count.mockResolvedValue(1);
       mockPrisma.jurisdiction.count.mockResolvedValue(0);
       mockPrisma.subJurisdiction.count.mockResolvedValue(0);
-      mockPrisma.location.count.mockResolvedValue(0);
       mockPrisma.region.upsert.mockResolvedValue({});
       mockPrisma.jurisdiction.upsert.mockResolvedValue({});
       mockPrisma.subJurisdiction.upsert.mockResolvedValue({});
-      mockPrisma.location.upsert.mockResolvedValue({});
 
       const { seedLocationData } = await import("./seed-data.js");
       await seedLocationData();
@@ -160,7 +129,7 @@ describe("seed-data", () => {
       expect(mockPrisma.region.upsert).toHaveBeenCalledTimes(mockLocationData.regions.length);
       expect(mockPrisma.jurisdiction.upsert).toHaveBeenCalledTimes(mockLocationData.jurisdictions.length);
       expect(mockPrisma.subJurisdiction.upsert).toHaveBeenCalledTimes(mockLocationData.subJurisdictions.length);
-      expect(mockPrisma.location.upsert).toHaveBeenCalledTimes(mockLocationData.locations.length);
+      expect(mockPrisma.location.upsert).not.toHaveBeenCalled();
       expect(mockSeedListTypes).toHaveBeenCalledTimes(1);
     });
 
@@ -170,11 +139,9 @@ describe("seed-data", () => {
       mockPrisma.region.count.mockResolvedValue(0);
       mockPrisma.jurisdiction.count.mockResolvedValue(1);
       mockPrisma.subJurisdiction.count.mockResolvedValue(0);
-      mockPrisma.location.count.mockResolvedValue(0);
       mockPrisma.region.upsert.mockResolvedValue({});
       mockPrisma.jurisdiction.upsert.mockResolvedValue({});
       mockPrisma.subJurisdiction.upsert.mockResolvedValue({});
-      mockPrisma.location.upsert.mockResolvedValue({});
 
       const { seedLocationData } = await import("./seed-data.js");
       await seedLocationData();
@@ -183,31 +150,26 @@ describe("seed-data", () => {
       expect(mockPrisma.region.upsert).toHaveBeenCalledTimes(mockLocationData.regions.length);
       expect(mockPrisma.jurisdiction.upsert).toHaveBeenCalledTimes(mockLocationData.jurisdictions.length);
       expect(mockPrisma.subJurisdiction.upsert).toHaveBeenCalledTimes(mockLocationData.subJurisdictions.length);
-      expect(mockPrisma.location.upsert).toHaveBeenCalledTimes(mockLocationData.locations.length);
+      expect(mockPrisma.location.upsert).not.toHaveBeenCalled();
       expect(mockSeedListTypes).toHaveBeenCalledTimes(1);
     });
 
-    it("should return false when tables already contain data (location not empty)", async () => {
+    it("should seed when reference tables are empty even if locations are already loaded", async () => {
+      // Arrange
       process.env.NODE_ENV = "development";
       process.env.CI = "false";
       mockPrisma.region.count.mockResolvedValue(0);
       mockPrisma.jurisdiction.count.mockResolvedValue(0);
       mockPrisma.subJurisdiction.count.mockResolvedValue(0);
-      mockPrisma.location.count.mockResolvedValue(1);
-      mockPrisma.region.upsert.mockResolvedValue({});
-      mockPrisma.jurisdiction.upsert.mockResolvedValue({});
-      mockPrisma.subJurisdiction.upsert.mockResolvedValue({});
-      mockPrisma.location.upsert.mockResolvedValue({});
-
+      mockPrisma.location.count.mockResolvedValue(290);
       const { seedLocationData } = await import("./seed-data.js");
+
+      // Act
       await seedLocationData();
 
-      expect(consoleLogSpy).toHaveBeenCalledWith("Skipping seed: Tables already contain data");
-      expect(mockPrisma.region.upsert).toHaveBeenCalledTimes(mockLocationData.regions.length);
-      expect(mockPrisma.jurisdiction.upsert).toHaveBeenCalledTimes(mockLocationData.jurisdictions.length);
-      expect(mockPrisma.subJurisdiction.upsert).toHaveBeenCalledTimes(mockLocationData.subJurisdictions.length);
-      expect(mockPrisma.location.upsert).toHaveBeenCalledTimes(mockLocationData.locations.length);
-      expect(mockSeedListTypes).toHaveBeenCalledTimes(1);
+      // Assert
+      expect(consoleLogSpy).toHaveBeenCalledWith("Seeding location reference data...");
+      expect(mockPrisma.location.count).not.toHaveBeenCalled();
     });
 
     it("should return true when all tables are empty", async () => {
@@ -216,17 +178,9 @@ describe("seed-data", () => {
       mockPrisma.region.count.mockResolvedValue(0);
       mockPrisma.jurisdiction.count.mockResolvedValue(0);
       mockPrisma.subJurisdiction.count.mockResolvedValue(0);
-      mockPrisma.location.count.mockResolvedValue(0);
       mockPrisma.region.upsert.mockResolvedValue({});
       mockPrisma.jurisdiction.upsert.mockResolvedValue({});
       mockPrisma.subJurisdiction.upsert.mockResolvedValue({});
-      mockPrisma.location.upsert.mockResolvedValue({});
-      mockPrisma.locationRegion.deleteMany.mockResolvedValue({ count: 0 });
-      mockPrisma.locationSubJurisdiction.deleteMany.mockResolvedValue({ count: 0 });
-      mockPrisma.locationRegion.createMany.mockResolvedValue({ count: 1 });
-      mockPrisma.locationSubJurisdiction.createMany.mockResolvedValue({ count: 1 });
-      mockPrisma.locationReference.deleteMany.mockResolvedValue({ count: 0 });
-      mockPrisma.locationReference.create.mockResolvedValue({});
 
       const { seedLocationData } = await import("./seed-data.js");
       await seedLocationData();
@@ -243,17 +197,9 @@ describe("seed-data", () => {
       mockPrisma.region.count.mockResolvedValue(0);
       mockPrisma.jurisdiction.count.mockResolvedValue(0);
       mockPrisma.subJurisdiction.count.mockResolvedValue(0);
-      mockPrisma.location.count.mockResolvedValue(0);
       mockPrisma.region.upsert.mockResolvedValue({});
       mockPrisma.jurisdiction.upsert.mockResolvedValue({});
       mockPrisma.subJurisdiction.upsert.mockResolvedValue({});
-      mockPrisma.location.upsert.mockResolvedValue({});
-      mockPrisma.locationRegion.deleteMany.mockResolvedValue({ count: 0 });
-      mockPrisma.locationSubJurisdiction.deleteMany.mockResolvedValue({ count: 0 });
-      mockPrisma.locationRegion.createMany.mockResolvedValue({ count: 1 });
-      mockPrisma.locationSubJurisdiction.createMany.mockResolvedValue({ count: 1 });
-      mockPrisma.locationReference.deleteMany.mockResolvedValue({ count: 0 });
-      mockPrisma.locationReference.create.mockResolvedValue({});
     });
 
     it("should seed regions correctly", async () => {
@@ -321,103 +267,7 @@ describe("seed-data", () => {
       expect(consoleLogSpy).toHaveBeenCalledWith(`Seeded ${mockLocationData.subJurisdictions.length} sub-jurisdictions`);
     });
 
-    it("should seed locations correctly", async () => {
-      const { seedLocationData } = await import("./seed-data.js");
-      await seedLocationData();
-
-      expect(consoleLogSpy).toHaveBeenCalledWith("Seeding locations...");
-      expect(mockPrisma.location.upsert).toHaveBeenCalledTimes(mockLocationData.locations.length);
-      expect(mockPrisma.location.upsert).toHaveBeenCalledWith({
-        where: { locationId: 1 },
-        create: {
-          locationId: 1,
-          name: "Test Location 1",
-          welshName: "Lleoliad Prawf 1",
-          email: null,
-          contactNo: null
-        },
-        update: {
-          name: "Test Location 1",
-          welshName: "Lleoliad Prawf 1"
-        }
-      });
-      expect(consoleLogSpy).toHaveBeenCalledWith(`Seeded ${mockLocationData.locations.length} locations`);
-    });
-
-    it("should delete and create location region junction records", async () => {
-      const { seedLocationData } = await import("./seed-data.js");
-      await seedLocationData();
-
-      // Should delete existing records for each location
-      expect(mockPrisma.locationRegion.deleteMany).toHaveBeenCalledTimes(mockLocationData.locations.length);
-      expect(mockPrisma.locationRegion.deleteMany).toHaveBeenCalledWith({
-        where: { locationId: 1 }
-      });
-
-      // Should create new records only for locations with regions
-      const locationsWithRegions = mockLocationData.locations.filter((l) => l.regions.length > 0);
-      expect(mockPrisma.locationRegion.createMany).toHaveBeenCalledTimes(locationsWithRegions.length);
-      expect(mockPrisma.locationRegion.createMany).toHaveBeenCalledWith({
-        data: [{ locationId: 1, regionId: 1 }]
-      });
-    });
-
-    it("should delete and create location sub-jurisdiction junction records", async () => {
-      const { seedLocationData } = await import("./seed-data.js");
-      await seedLocationData();
-
-      // Should delete existing records for each location
-      expect(mockPrisma.locationSubJurisdiction.deleteMany).toHaveBeenCalledTimes(mockLocationData.locations.length);
-      expect(mockPrisma.locationSubJurisdiction.deleteMany).toHaveBeenCalledWith({
-        where: { locationId: 1 }
-      });
-
-      // Should create new records only for locations with sub-jurisdictions
-      const locationsWithSubJurisdictions = mockLocationData.locations.filter((l) => l.subJurisdictions.length > 0);
-      expect(mockPrisma.locationSubJurisdiction.createMany).toHaveBeenCalledTimes(locationsWithSubJurisdictions.length);
-      expect(mockPrisma.locationSubJurisdiction.createMany).toHaveBeenCalledWith({
-        data: [{ locationId: 1, subJurisdictionId: 1 }]
-      });
-    });
-
-    it("should delete and create SNL location reference records for each location", async () => {
-      const { seedLocationData } = await import("./seed-data.js");
-      await seedLocationData();
-
-      expect(mockPrisma.locationReference.deleteMany).toHaveBeenCalledTimes(mockLocationData.locations.length);
-      expect(mockPrisma.locationReference.deleteMany).toHaveBeenCalledWith({
-        where: { locationId: 1 }
-      });
-
-      expect(mockPrisma.locationReference.create).toHaveBeenCalledTimes(mockLocationData.locations.length);
-      expect(mockPrisma.locationReference.create).toHaveBeenCalledWith({
-        data: {
-          locationId: 1,
-          provenance: "SNL",
-          provenanceLocationId: "101",
-          provenanceLocationType: "VENUE"
-        }
-      });
-    });
-
-    it("should not create junction records for locations with empty arrays", async () => {
-      const { seedLocationData } = await import("./seed-data.js");
-      await seedLocationData();
-
-      // Verify deleteMany was called for location 3 (has empty arrays)
-      expect(mockPrisma.locationRegion.deleteMany).toHaveBeenCalledWith({
-        where: { locationId: 3 }
-      });
-      expect(mockPrisma.locationSubJurisdiction.deleteMany).toHaveBeenCalledWith({
-        where: { locationId: 3 }
-      });
-
-      // But createMany should only be called 2 times (for locations 1 and 2 that have data)
-      expect(mockPrisma.locationRegion.createMany).toHaveBeenCalledTimes(2);
-      expect(mockPrisma.locationSubJurisdiction.createMany).toHaveBeenCalledTimes(2);
-    });
-
-    it("should create caution message metadata only for locations that define one, without overwriting existing rows", async () => {
+    it("should never create, update or link locations", async () => {
       // Arrange
       const { seedLocationData } = await import("./seed-data.js");
 
@@ -425,11 +275,25 @@ describe("seed-data", () => {
       await seedLocationData();
 
       // Assert
+      expect(mockPrisma.location.upsert).not.toHaveBeenCalled();
+      expect(consoleLogSpy).not.toHaveBeenCalledWith("Seeding locations...");
+    });
+
+    it("should create caution message metadata when its location exists, without overwriting an existing row", async () => {
+      // Arrange
+      mockPrisma.location.findUnique.mockResolvedValue({ locationId: 9 });
+      const { seedLocationData } = await import("./seed-data.js");
+
+      // Act
+      await seedLocationData();
+
+      // Assert
+      expect(mockPrisma.location.findUnique).toHaveBeenCalledWith({ where: { locationId: 9 }, select: { locationId: true } });
       expect(mockPrisma.locationMetadata.upsert).toHaveBeenCalledTimes(1);
       expect(mockPrisma.locationMetadata.upsert).toHaveBeenCalledWith({
-        where: { locationId: 1 },
+        where: { locationId: 9 },
         create: {
-          locationId: 1,
+          locationId: 9,
           cautionMessage: "<strong>Please note:</strong> Test caution",
           welshCautionMessage: "<strong>Sylwer:</strong> Rhybudd prawf"
         },
@@ -437,9 +301,23 @@ describe("seed-data", () => {
       });
     });
 
+    it("should skip caution message metadata when its location has not been loaded", async () => {
+      // Arrange
+      mockPrisma.location.findUnique.mockResolvedValue(null);
+      const { seedLocationData } = await import("./seed-data.js");
+
+      // Act
+      await seedLocationData();
+
+      // Assert
+      expect(mockPrisma.locationMetadata.upsert).not.toHaveBeenCalled();
+      expect(consoleLogSpy).toHaveBeenCalledWith("Skipping location metadata for location 9: location not loaded yet");
+    });
+
     it("should seed caution message metadata when reference tables already contain data", async () => {
       // Arrange
       mockPrisma.region.count.mockResolvedValue(5);
+      mockPrisma.location.findUnique.mockResolvedValue({ locationId: 9 });
       const { seedLocationData } = await import("./seed-data.js");
 
       // Act
@@ -447,7 +325,7 @@ describe("seed-data", () => {
 
       // Assert
       expect(mockPrisma.locationMetadata.upsert).toHaveBeenCalledTimes(1);
-      expect(mockPrisma.locationMetadata.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { locationId: 1 }, update: {} }));
+      expect(mockPrisma.locationMetadata.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { locationId: 9 }, update: {} }));
     });
 
     it("should log completion message", async () => {
@@ -475,11 +353,25 @@ describe("seed-data", () => {
       expect(calls.indexOf("Seeding location reference data...")).toBeLessThan(calls.indexOf("Seeding regions..."));
       expect(calls.indexOf("Seeding regions...")).toBeLessThan(calls.indexOf("Seeding jurisdictions..."));
       expect(calls.indexOf("Seeding jurisdictions...")).toBeLessThan(calls.indexOf("Seeding sub-jurisdictions..."));
-      expect(calls.indexOf("Seeding sub-jurisdictions...")).toBeLessThan(calls.indexOf("Seeding locations..."));
-      expect(calls.indexOf("Seeding locations...")).toBeLessThan(calls.indexOf("Location reference data seeding completed successfully"));
+      expect(calls.indexOf("Seeding sub-jurisdictions...")).toBeLessThan(calls.indexOf("Location reference data seeding completed successfully"));
 
       // Verify seedListTypes was called
       expect(mockSeedListTypes).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("seedLocationMetadata", () => {
+    it("should create metadata for each loaded location", async () => {
+      // Arrange
+      mockPrisma.location.findUnique.mockResolvedValue({ locationId: 9 });
+      const { seedLocationMetadata } = await import("./seed-data.js");
+
+      // Act
+      await seedLocationMetadata();
+
+      // Assert
+      expect(mockPrisma.locationMetadata.upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { locationId: 9 }, update: {} }));
+      expect(mockPrisma.region.upsert).not.toHaveBeenCalled();
     });
   });
 });

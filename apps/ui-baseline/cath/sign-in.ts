@@ -20,7 +20,7 @@ const PARITY_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..")
 const { values: args } = parseArgs({ options: { env: { type: "string" } } });
 const environment = await loadEnvironment(args.env);
 const output = process.env.PARITY_SIGN_IN_OUTPUT ?? path.join(PARITY_DIR, "output/seed", `cath-sign-in-${environment.name}.json`);
-// What seed.ts seeded, at the path it wrote it to: a deployed CaTH's subscriptions go to its run's courts
+// What seed.ts seeded, at the path it wrote it to: subscriptions go to its run's courts
 const seedOutput = process.env.PARITY_SEED_OUTPUT ?? path.join(PARITY_DIR, "output/seed", `cath-${environment.name}.json`);
 const users = await loadUsers();
 
@@ -36,17 +36,16 @@ const store =
     ? await prismaRecordStore()
     : testSupportRecordStore(environment.cath.apiUrl, openBlobContainer(filesStorage("cath", environment.cath, "files")));
 const isDeployed = environment.cath.signIn !== "session";
-const seeded = isDeployed
-  ? await readFile(seedOutput, "utf-8").then(
-      (text) => JSON.parse(text) as SeedResult,
-      () => null
-    )
-  : null;
-// On a deployed CaTH, records are only seeded as part of a run, which removes them; with no run
-// (nothing was seeded), they would be left in the shared CaTH for good, so none are made
+const seeded = await readFile(seedOutput, "utf-8").then(
+  (text) => JSON.parse(text) as SeedResult,
+  () => null
+);
+// Records are seeded as part of the run, on its courts, and removed with it. On a deployed CaTH with
+// no run (nothing was seeded), they would be left in the shared CaTH for good, so none are made; a
+// local CaTH with no run gets them unmarked, at the fixture location IDs
 const run = seeded?.runToken ? { token: seeded.runToken, locations: seeded.locations ?? {} } : null;
 if (isDeployed && !run) console.log("no records created: nothing was seeded, so there is no run to remove them with");
-const records = !isDeployed ? await seedRecords(store, signIns.cathUsers) : run ? await seedRecords(store, signIns.cathUsers, run) : {};
+const records = run ? await seedRecords(store, signIns.cathUsers, run) : isDeployed ? {} : await seedRecords(store, signIns.cathUsers);
 if (environment.cath.signIn === "session") await (await import("@hmcts/postgres-prisma")).prisma.$disconnect();
 
 // Looked up by name, never assumed: list type ids differ between environments. Through cathApi, so a

@@ -45,4 +45,4 @@ export {
   hasActiveSubscriptions
 } from "./repository/queries.js";
 export { getLocationsGroupedByLetter, type Location, searchLocations } from "./repository/service.js";
-export { seedLocationData } from "./seed-data.js";
+export { seedLocationData, seedLocationMetadata } from "./seed-data.js";

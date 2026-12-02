@@ -1,37 +1,26 @@
-import type { ListTypeData } from "@hmcts/list-types-common/list-type-data";
-import type { locationData } from "@hmcts/location/location-data";
+import { type ListTypeData, listTypeData } from "@hmcts/list-types-common/list-type-data";
+import { locationData } from "@hmcts/location/location-data";
 import { describe, expect, it } from "vitest";
 import { generateSeedSql } from "./generate-seed-sql.js";
 
 // Synthetic fixture: includes an apostrophe (quote escaping), a null defaultSensitivity,
-// a location with empty junction arrays, the two ET list types that must reach STG, and
-// a flat-file-only list type with no urlPath to prove the empty-string url coercion.
+// the two ET list types that must reach STG, and a flat-file-only list type with no urlPath
+// to prove the empty-string url coercion.
 const LOCATION_DATA: typeof locationData = {
   regions: [
     { regionId: 1, name: "London", welshName: "Llundain" },
     { regionId: 2, name: "Midlands", welshName: "Canolbarth" }
   ],
-  jurisdictions: [{ jurisdictionId: 1, name: "Civil", welshName: "Sifil" }],
+  jurisdictions: [{ jurisdictionId: 1, name: "Children's Court", welshName: "Llys Plant" }],
   subJurisdictions: [
     { subJurisdictionId: 3, name: "Employment", welshName: "Cyflogaeth", jurisdictionId: 1 },
     { subJurisdictionId: 4, name: "Crime", welshName: "Trosedd", jurisdictionId: 1 }
   ],
-  locations: [
+  locationMetadata: [
     {
-      locationId: 10,
-      name: "Birmingham Magistrates' Court",
-      welshName: "Llys Ynadon Birmingham",
-      regions: [2],
-      subJurisdictions: [3, 4],
+      locationId: 9,
       cautionMessage: "<strong>Please note:</strong> Lists aren't published before 10am.",
       welshCautionMessage: "<strong>Sylwer:</strong> Rhybudd prawf"
-    },
-    {
-      locationId: 11,
-      name: "Empty Court",
-      welshName: "Llys Gwag",
-      regions: [],
-      subJurisdictions: []
     }
   ]
 };
@@ -88,15 +77,13 @@ describe("generateSeedSql", () => {
     for (const [table, idColumn] of [
       ["region", "region_id"],
       ["jurisdiction", "jurisdiction_id"],
-      ["sub_jurisdiction", "sub_jurisdiction_id"],
-      ["location", "location_id"]
+      ["sub_jurisdiction", "sub_jurisdiction_id"]
     ]) {
       expect(sql).toContain(`UPDATE ${table} SET\n  name = '__realign_' || ${idColumn},\n  welsh_name = '__realign_w_' || ${idColumn}\nWHERE name IN (`);
     }
     // The seed names appear in the WHERE clause of the realign, and the realign precedes the insert.
     expect(sql.indexOf("UPDATE region SET")).toBeLessThan(sql.indexOf("INSERT INTO region ("));
     expect(sql).toContain("WHERE name IN ('London'");
-    expect(sql).toContain("Birmingham Magistrates'' Court");
   });
 
   it("should emit an atomic ON CONFLICT insert for every reference table", () => {
@@ -108,14 +95,6 @@ describe("generateSeedSql", () => {
     expect(sql).toContain("ON CONFLICT (jurisdiction_id) DO UPDATE SET");
     expect(sql).toContain("INSERT INTO sub_jurisdiction (sub_jurisdiction_id, name, welsh_name, jurisdiction_id) VALUES");
     expect(sql).toContain("ON CONFLICT (sub_jurisdiction_id) DO UPDATE SET");
-    expect(sql).toContain("INSERT INTO location (location_id, name, welsh_name, email, contact_no) VALUES");
-    expect(sql).toContain("ON CONFLICT (location_id) DO UPDATE SET");
-    expect(sql).toContain("INSERT INTO location_reference");
-    expect(sql).toContain("ON CONFLICT (provenance, provenance_location_id) DO UPDATE SET");
-    expect(sql).toContain("INSERT INTO location_region (location_id, region_id) VALUES");
-    expect(sql).toContain("ON CONFLICT (location_id, region_id) DO NOTHING;");
-    expect(sql).toContain("INSERT INTO location_sub_jurisdiction (location_id, sub_jurisdiction_id) VALUES");
-    expect(sql).toContain("ON CONFLICT (location_id, sub_jurisdiction_id) DO NOTHING;");
     expect(sql).toContain("INSERT INTO list_types");
     expect(sql).toContain("ON CONFLICT (name) DO UPDATE SET");
   });
@@ -123,8 +102,8 @@ describe("generateSeedSql", () => {
   it("should double single quotes so apostrophes do not break the SQL string", () => {
     const sql = generate();
 
-    expect(sql).toContain("Birmingham Magistrates'' Court");
-    expect(sql).not.toContain("Magistrates' Court");
+    expect(sql).toContain("Children''s Court");
+    expect(sql).not.toContain("Children's Court");
   });
 
   it("should emit a literal NULL for a null default_sensitivity", () => {
@@ -143,27 +122,15 @@ describe("generateSeedSql", () => {
     expect(sql).toContain("'FLAT_FILE_ONLY_LIST', 'Flat File Only List', 'Rhestr Ffeil Wastad', 'Flat File Only List', '', 'Public'");
   });
 
-  it("should supply a deterministic location_reference id and derived provenance id", () => {
+  it("should never create or update locations, their references or their junction rows", () => {
     const sql = generate();
 
-    expect(sql).toContain("'seedref_10'");
-    expect(sql).toContain("'seedref_11'");
-    // provenanceLocationId is locationId + 100 as a string.
-    expect(sql).toContain("'110'");
-    expect(sql).toContain("'111'");
-    expect(sql).toContain("'SNL'");
-    expect(sql).toContain("'VENUE'");
-  });
-
-  it("should omit junction rows for a location with empty region/sub-jurisdiction arrays", () => {
-    const sql = generate();
-
-    // location 11 has no regions/sub-jurisdictions, so it must not appear in either junction insert.
-    expect(sql).toContain("(10, 2)");
-    expect(sql).not.toMatch(/location_region[\s\S]*\(11,/);
-    expect(sql).toContain("(10, 3)");
-    expect(sql).toContain("(10, 4)");
-    expect(sql).not.toMatch(/location_sub_jurisdiction[\s\S]*\(11,/);
+    expect(sql).not.toContain("INSERT INTO location (");
+    expect(sql).not.toContain("UPDATE location SET");
+    expect(sql).not.toContain("location_reference");
+    expect(sql).not.toContain("seedref_");
+    expect(sql).not.toContain("location_region");
+    expect(sql).not.toContain("location_sub_jurisdiction");
   });
 
   it("should resolve list_type_id by name subquery for every sub-jurisdiction link", () => {
@@ -205,29 +172,49 @@ describe("generateSeedSql", () => {
     expect(sql).toContain("'ET_FORTNIGHTLY_PRESS_LIST'");
   });
 
-  it("should insert caution message metadata only for locations that define one", () => {
+  it("should insert caution message metadata only when its location exists", () => {
     const sql = generate();
 
     expect(sql).toContain(
-      "INSERT INTO location_metadata (location_metadata_id, location_id, caution_message, welsh_caution_message, created_at, updated_at) VALUES\n" +
-        "  ('seedmeta_10', 10, '<strong>Please note:</strong> Lists aren''t published before 10am.', '<strong>Sylwer:</strong> Rhybudd prawf', NOW(), NOW())\n"
+      "INSERT INTO location_metadata (location_metadata_id, location_id, caution_message, welsh_caution_message, created_at, updated_at)\n" +
+        "SELECT 'seedmeta_9', location_id, '<strong>Please note:</strong> Lists aren''t published before 10am.', '<strong>Sylwer:</strong> Rhybudd prawf', NOW(), NOW() FROM location WHERE location_id = 9\n" +
+        "ON CONFLICT (location_id) DO NOTHING;"
     );
-    expect(sql).not.toContain("'seedmeta_11'");
+    expect(sql).not.toContain(
+      "INSERT INTO location_metadata (location_metadata_id, location_id, caution_message, welsh_caution_message, created_at, updated_at) VALUES"
+    );
   });
 
   it("should never overwrite an existing location_metadata row so admin edits survive a redeploy", () => {
     const sql = generate();
 
     expect(sql).toContain("ON CONFLICT (location_id) DO NOTHING;");
+    expect(sql).not.toMatch(/location_metadata[\s\S]*?ON CONFLICT \(location_id\) DO UPDATE/);
   });
 
-  it("should emit no location_metadata insert when no location defines a caution message", () => {
-    const locations = LOCATION_DATA.locations.map(({ cautionMessage, welshCautionMessage, ...location }) => location);
+  it("should emit one conditional metadata insert per entry", () => {
+    const metadata = [...LOCATION_DATA.locationMetadata, { locationId: 12, cautionMessage: "Second caution", welshCautionMessage: "Ail rybudd" }];
 
-    const sql = generateSeedSql({ ...LOCATION_DATA, locations }, LIST_TYPES);
+    const sql = generateSeedSql({ ...LOCATION_DATA, locationMetadata: metadata }, LIST_TYPES);
+
+    expect(sql.match(/INSERT INTO location_metadata/g)).toHaveLength(2);
+    expect(sql).toContain("FROM location WHERE location_id = 12");
+  });
+
+  it("should emit no location_metadata insert when there is no metadata", () => {
+    const sql = generateSeedSql({ ...LOCATION_DATA, locationMetadata: [] }, LIST_TYPES);
 
     expect(sql).not.toContain("INSERT INTO location_metadata");
     expect(sql).toContain("-- no location_metadata rows");
+  });
+
+  it("should seed the SJP caution conditionally and no locations from the real reference data", () => {
+    const sql = generateSeedSql(locationData, listTypeData);
+
+    expect(sql).not.toContain("INSERT INTO location (");
+    expect(sql).not.toContain("location_reference");
+    expect(sql).toContain("SELECT 'seedmeta_9', location_id, '<strong>Please note:</strong> SJP hearing lists");
+    expect(sql).toContain("FROM location WHERE location_id = 9\nON CONFLICT (location_id) DO NOTHING;");
   });
 
   it("should order inserts so foreign keys resolve (parents before children)", () => {
@@ -236,10 +223,6 @@ describe("generateSeedSql", () => {
       "INSERT INTO region",
       "INSERT INTO jurisdiction",
       "INSERT INTO sub_jurisdiction",
-      "INSERT INTO location (",
-      "INSERT INTO location_reference",
-      "INSERT INTO location_region",
-      "INSERT INTO location_sub_jurisdiction",
       "INSERT INTO location_metadata",
       "INSERT INTO list_types",
       "INSERT INTO list_types_sub_jurisdictions"

@@ -93,6 +93,22 @@ describe("cath sign-in script", () => {
     expect(console.log).toHaveBeenCalledWith(`signed in 1 users and ensured 1 records → ${output}`);
   });
 
+  it("should seed a local CaTH's records on the courts of the run seed.ts recorded", async () => {
+    // Arrange
+    process.argv = ["node", "sign-in.ts"];
+    mocks.loadEnvironment.mockResolvedValue({ name: "local", cath: { signIn: "session", apiUrl: "http://api" } });
+    mocks.signInWithSessions.mockResolvedValue(SIGN_INS);
+    const store = { kind: "prisma" };
+    mocks.prismaRecordStore.mockResolvedValue(store);
+    await writeFile(path.join(dir, "seed.json"), JSON.stringify({ runToken: "uicsm9x2kababcd", locations: { "9": 90001 } }));
+
+    // Act
+    await import("./sign-in.js");
+
+    // Assert
+    expect(mocks.seedRecords).toHaveBeenCalledWith(store, SIGN_INS.cathUsers, { token: "uicsm9x2kababcd", locations: { "9": 90001 } });
+  });
+
   it("should say what CaTH answered when it refuses the list types, rather than fail to read a page as JSON", async () => {
     // Arrange
     process.argv = ["node", "sign-in.ts"];

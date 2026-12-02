@@ -1,209 +1,14 @@
-import type { Jurisdiction, Location, Region, SubJurisdiction } from "./repository/model.js";
+import type { Jurisdiction, Region, SubJurisdiction } from "./repository/model.js";
 
+// Locations are not seeded: they come from OG reference data CSVs (shared within the team, not
+// committed), loaded with `yarn db:seed:locations <csv>` or System Admin > Reference data upload.
+// That upload resolves regions and sub-jurisdictions by name, so these must stay seeded.
 export const locationData: {
-  locations: SeedLocation[];
   regions: Region[];
   jurisdictions: Jurisdiction[];
   subJurisdictions: SubJurisdiction[];
+  locationMetadata: SeedLocationMetadata[];
 } = {
-  locations: [
-    {
-      locationId: 1,
-      name: "Oxford Combined Court Centre",
-      welshName: "Canolfan Llysoedd Cyfun Rhydychen",
-      regions: [3],
-      subJurisdictions: [1, 4]
-    },
-    {
-      locationId: 2,
-      name: "Birmingham Civil and Family Justice Centre",
-      welshName: "Canolfan Cyfiawnder Sifil a Theulu Birmingham",
-      regions: [2],
-      subJurisdictions: [1, 2]
-    },
-    {
-      locationId: 3,
-      name: "Manchester Civil Justice Centre",
-      welshName: "Canolfan Cyfiawnder Sifil Manceinion",
-      regions: [4],
-      subJurisdictions: [1]
-    },
-    {
-      locationId: 4,
-      name: "Royal Courts of Justice",
-      welshName: "Llysoedd Barn Brenhinol",
-      regions: [1],
-      subJurisdictions: [1, 5, 10, 11, 12]
-    },
-    {
-      locationId: 5,
-      name: "Cardiff Civil and Family Justice Centre",
-      welshName: "Canolfan Cyfiawnder Sifil a Theulu Caerdydd",
-      regions: [5],
-      subJurisdictions: [1, 2]
-    },
-    {
-      locationId: 6,
-      name: "Leeds Combined Court Centre",
-      welshName: "Canolfan Llysoedd Cyfun Leeds",
-      regions: [6],
-      subJurisdictions: [1, 4]
-    },
-    {
-      locationId: 7,
-      name: "Bristol Civil and Family Justice Centre",
-      welshName: "Canolfan Cyfiawnder Sifil a Theulu Bryste",
-      regions: [3],
-      subJurisdictions: [1, 2]
-    },
-    {
-      locationId: 8,
-      name: "Liverpool Civil and Family Court",
-      welshName: "Llys Sifil a Theulu Lerpwl",
-      regions: [4],
-      subJurisdictions: [1, 2]
-    },
-    {
-      locationId: 9,
-      name: "Single Justice Procedure",
-      welshName: "Gweithdrefn Un Ynad",
-      regions: [1, 2, 3, 4, 5],
-      subJurisdictions: [7],
-      cautionMessage:
-        "<strong>Please note:</strong> SJP hearing lists are published up until 10:15am. If no lists are currently displayed, please check again after this time.",
-      welshCautionMessage:
-        "<strong>Sylwer:</strong> Caiff rhestrau gwrandawiadau'r Weithdrefn Un Ynad (SJP) eu cyhoeddi tan 10:15am. Os nad oes unrhyw restrau yn ymddangos ar hyn o bryd, gwiriwch eto ar ôl yr amser hwn."
-    },
-    {
-      locationId: 10,
-      name: "Newcastle Combined Court Centre",
-      welshName: "Canolfan Llysoedd Cyfun Newcastle",
-      regions: [9],
-      subJurisdictions: [1, 4]
-    },
-    {
-      locationId: 11,
-      name: "Birmingham Crown Court",
-      welshName: "Llys y Goron Birmingham",
-      regions: [2],
-      subJurisdictions: [4]
-    },
-    {
-      locationId: 12,
-      name: "Birmingham Magistrates' Court",
-      welshName: "Llys Ynadon Birmingham",
-      regions: [2],
-      subJurisdictions: [7]
-    },
-    {
-      locationId: 13,
-      name: "First-tier Tribunal (Special Educational Needs and Disability)",
-      welshName: "Tribiwnlys Haen Gyntaf (Anghenion Addysgol Arbennig ac Anabledd)",
-      regions: [8],
-      subJurisdictions: [18]
-    },
-    {
-      locationId: 14,
-      name: "Criminal Injuries Compensation Tribunal",
-      welshName: "Tribiwnlys Iawndal am Anafiadau Troseddol",
-      regions: [8],
-      subJurisdictions: [14]
-    },
-    {
-      locationId: 15,
-      name: "East London Tribunal Service",
-      welshName: "Gwasanaeth Tribiwnlys Dwyrain Llundain",
-      regions: [1],
-      subJurisdictions: [13]
-    },
-    {
-      locationId: 16,
-      name: "Asylum Support Tribunal",
-      welshName: "Tribiwnlys Cefnogi Ceiswyr Lloches",
-      regions: [1],
-      subJurisdictions: [13],
-      provenanceLocationType: "NATIONAL"
-    },
-    {
-      locationId: 17,
-      name: "Midlands Social Security and Child Support Tribunal",
-      welshName: "Tribiwnlys Nawdd Cymdeithasol a Chynhaliaeth Plant Canolbarth Lloegr",
-      regions: [2],
-      subJurisdictions: [8]
-    },
-    {
-      locationId: 18,
-      name: "South East Social Security and Child Support Tribunal",
-      welshName: "Tribiwnlys Nawdd Cymdeithasol a Chynhaliaeth Plant De Ddwyrain",
-      regions: [3],
-      subJurisdictions: [8]
-    },
-    {
-      locationId: 19,
-      name: "Wales and South West Social Security and Child Support Tribunal",
-      welshName: "Tribiwnlys Nawdd Cymdeithasol a Chynhaliaeth Plant Cymru a De Orllewin Lloegr",
-      regions: [5, 13],
-      subJurisdictions: [8]
-    },
-    {
-      locationId: 20,
-      name: "Scotland Social Security and Child Support Tribunal",
-      welshName: "Tribiwnlys Nawdd Cymdeithasol a Chynhaliaeth Plant Yr Alban",
-      regions: [12],
-      subJurisdictions: [8]
-    },
-    {
-      locationId: 21,
-      name: "North East Social Security and Child Support Tribunal",
-      welshName: "Tribiwnlys Nawdd Cymdeithasol a Chynhaliaeth Plant Gogledd Ddwyrain Lloegr",
-      regions: [9],
-      subJurisdictions: [8]
-    },
-    {
-      locationId: 22,
-      name: "North West Social Security and Child Support Tribunal",
-      welshName: "Tribiwnlys Nawdd Cymdeithasol a Chynhaliaeth Plant Gogledd Orllewin Lloegr",
-      regions: [4],
-      subJurisdictions: [8]
-    },
-    {
-      locationId: 23,
-      name: "London Social Security and Child Support Tribunal",
-      welshName: "Tribiwnlys Nawdd Cymdeithasol a Chynhaliaeth Plant Llundain",
-      regions: [1],
-      subJurisdictions: [8]
-    },
-    {
-      locationId: 24,
-      name: "Liverpool Social Security and Child Support Tribunal",
-      welshName: "Tribiwnlys Nawdd Cymdeithasol a Chynhaliaeth Plant Lerpwl",
-      regions: [4],
-      subJurisdictions: [8]
-    },
-    {
-      locationId: 25,
-      name: "Primary Health Tribunal",
-      welshName: "Tribiwnlys Iechyd Sylfaenol",
-      regions: [8],
-      subJurisdictions: [22],
-      provenanceLocationType: "NATIONAL"
-    },
-    {
-      locationId: 26,
-      name: "Business and Property Division Rolls Building",
-      welshName: "Adran Busnes ac Eiddo - Adeilad Rolls",
-      regions: [11],
-      subJurisdictions: [10]
-    },
-    {
-      locationId: 27,
-      name: "First-tier Tribunal (Property Chamber) - Residential Property Division",
-      welshName: "Tribiwnlys Haen Gyntaf (Siambr Eiddo) – Adran Eiddo Preswyl",
-      regions: [8],
-      subJurisdictions: [24],
-      provenanceLocationType: "NATIONAL"
-    }
-  ],
   regions: [
     {
       regionId: 1,
@@ -484,12 +289,23 @@ export const locationData: {
       welshName: "Uwch Dribiwnlys (Siambr Treth a Siawnsri)",
       jurisdictionId: 4
     }
+  ],
+  locationMetadata: [
+    {
+      // OG CaTH uses location 9 for Single Justice Procedure in every environment
+      locationId: 9,
+      cautionMessage:
+        "<strong>Please note:</strong> SJP hearing lists are published up until 10:15am. If no lists are currently displayed, please check again after this time.",
+      welshCautionMessage:
+        "<strong>Sylwer:</strong> Caiff rhestrau gwrandawiadau'r Weithdrefn Un Ynad (SJP) eu cyhoeddi tan 10:15am. Os nad oes unrhyw restrau yn ymddangos ar hyn o bryd, gwiriwch eto ar ôl yr amser hwn."
+    }
   ]
 };
 
-// Seeded into location_metadata only when a location has no metadata row, so admin edits made
-// through location-metadata-manage are never overwritten by a later deploy.
-type SeedLocation = Location & {
-  cautionMessage?: string;
-  welshCautionMessage?: string;
-};
+// Seeded into location_metadata only once the location exists and has no metadata row, so admin
+// edits made through location-metadata-manage are never overwritten by a later deploy.
+interface SeedLocationMetadata {
+  locationId: number;
+  cautionMessage: string;
+  welshCautionMessage: string;
+}

@@ -93,7 +93,7 @@ describe("CaTH journey steps", () => {
   });
 
   describe("courtNames", () => {
-    it("should give both names from location-data.ts when the location exists", () => {
+    it("should give both names from fixture-locations.ts when the location exists", () => {
       // Act
       const names = courtNames(3);
 
@@ -101,9 +101,9 @@ describe("CaTH journey steps", () => {
       expect(names).toEqual(COURT);
     });
 
-    it("should throw when the location is not in location-data.ts", () => {
+    it("should throw when the location is not in fixture-locations.ts", () => {
       // Act & Assert
-      expect(() => courtNames(-1)).toThrow("location -1 is not in location-data.ts");
+      expect(() => courtNames(-1)).toThrow("location -1 is not in fixture-locations.ts");
     });
   });
 

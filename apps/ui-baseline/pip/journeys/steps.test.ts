@@ -86,9 +86,9 @@ describe("pip journey steps", () => {
       expect(name).toBe("Canolfan Cyfiawnder Sifil Manceinion");
     });
 
-    it("should throw when the location is not in location-data.ts", () => {
+    it("should throw when the location is not in fixture-locations.ts", () => {
       // Act & Assert
-      expect(() => courtName(-1, "en")).toThrow("location -1 is not in location-data.ts");
+      expect(() => courtName(-1, "en")).toThrow("location -1 is not in fixture-locations.ts");
     });
   });
 

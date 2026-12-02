@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { locationData } from "@hmcts/location/location-data";
 import { loadEnvironment } from "../environments.js";
+import { fixtureLocations } from "../fixtures/fixture-locations.js";
 import { loadManifest, loadUsers, type ParityUser, publicationMetadata, readPayload, type SeedResult } from "../fixtures/manifest.js";
 import type { PipSignIns } from "./account-sign-in.js";
 import { type PipApi, pipApi } from "./pip-api.js";
@@ -12,8 +13,8 @@ import { type PipUser, seedRecords } from "./records.js";
 import { type PipRun, runEmail, runLocationId, runName, startRun } from "./run.js";
 
 // Seeds pip through pip's own ingestion: locations via the reference-data CSV upload, publications
-// via data-management's POST /publication. Locations come from CaTH's location-data.ts so both apps
-// share one source of reference data.
+// via data-management's POST /publication. Locations are the fixture courts (fixtures/fixture-locations.ts),
+// with CaTH's seeded regions and sub-jurisdictions (location-data.ts), so both apps share one source.
 //
 // --env local (the default) seeds the local pip stack, which starts empty, and creates the fixture
 // users, who sign in through /parity-login. Any other environment is a deployed pip that other
@@ -253,15 +254,15 @@ function locationsCsv(): { text: string; count: number } {
   const regions = new Map(locationData.regions.map((region) => [region.regionId, region]));
   const jurisdictions = new Map(locationData.jurisdictions.map((jurisdiction) => [jurisdiction.jurisdictionId, jurisdiction]));
   const subJurisdictions = new Map(locationData.subJurisdictions.map((sub) => [sub.subJurisdictionId, sub]));
-  const uploaded = run ? locationData.locations.filter((location) => locations.has(location.locationId)) : locationData.locations;
+  const uploaded = run ? fixtureLocations.filter((location) => locations.has(location.locationId)) : fixtureLocations;
 
   const rows = uploaded.map((location) => {
-    const locationRegions = location.regions.map((id) => required(regions.get(id), `location-data.ts references a missing region ${id}`));
+    const locationRegions = location.regions.map((id) => required(regions.get(id), `fixture-locations.ts references a missing region ${id}`));
     const locationSubs = location.subJurisdictions.map((id) =>
-      required(subJurisdictions.get(id), `location-data.ts references a missing sub-jurisdiction ${id}`)
+      required(subJurisdictions.get(id), `fixture-locations.ts references a missing sub-jurisdiction ${id}`)
     );
     const locationJurisdictions = [...new Set(locationSubs.map((sub) => sub.jurisdictionId))].map((id) =>
-      required(jurisdictions.get(id), `location-data.ts references a missing jurisdiction ${id}`)
+      required(jurisdictions.get(id), `fixture-locations.ts references a missing jurisdiction ${id}`)
     );
     const id = String(runLocationId(run, location.locationId));
     return [
