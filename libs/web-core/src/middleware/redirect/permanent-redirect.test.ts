@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
-import { permanentRedirect } from "./permanent-redirect.js";
+import { permanentRedirect, temporaryRedirect } from "./permanent-redirect.js";
 
 describe("permanentRedirect", () => {
   it("should redirect with 301 to the target when there is no query string", () => {
@@ -37,5 +37,19 @@ describe("permanentRedirect", () => {
 
     // Assert
     expect(res.redirect).toHaveBeenCalledWith(301, "/new-page?lng=cy");
+  });
+});
+
+describe("temporaryRedirect", () => {
+  it("should redirect with 302 to the target, keeping the query string", () => {
+    // Arrange
+    const req = { originalUrl: "/remove-subscription?court=1&lng=cy" } as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+
+    // Act
+    temporaryRedirect("/pending-subscriptions")(req, res, vi.fn() as NextFunction);
+
+    // Assert
+    expect(res.redirect).toHaveBeenCalledWith(302, "/pending-subscriptions?court=1&lng=cy");
   });
 });

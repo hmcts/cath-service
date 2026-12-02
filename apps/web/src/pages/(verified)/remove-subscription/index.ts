@@ -1,5 +1,5 @@
 import { blockUserAccess, requireAuth } from "@hmcts/auth";
-import { permanentRedirect } from "@hmcts/web-core";
+import { temporaryRedirect } from "@hmcts/web-core";
 import type { RequestHandler } from "express";
 
-export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), permanentRedirect("/pending-subscriptions")];
+export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), temporaryRedirect("/pending-subscriptions")];

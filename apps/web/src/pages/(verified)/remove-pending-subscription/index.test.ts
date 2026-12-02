@@ -15,7 +15,7 @@ describe("remove-pending-subscription", () => {
       expect(GET.slice(0, 2)).toEqual(["requireAuth", "blockUserAccess"]);
     });
 
-    it("should permanently redirect to /subscription-confirmation-preview without removing anything", () => {
+    it("should redirect to /subscription-confirmation-preview without removing anything", () => {
       // Arrange
       const req = {
         originalUrl: "/remove-pending-subscription?lng=cy",
@@ -28,7 +28,7 @@ describe("remove-pending-subscription", () => {
       handler(req, res, vi.fn() as NextFunction);
 
       // Assert
-      expect(res.redirect).toHaveBeenCalledWith(301, "/subscription-confirmation-preview?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith(302, "/subscription-confirmation-preview?lng=cy");
       expect(req.session.emailSubscriptions?.pendingSubscriptions).toEqual(["1"]);
     });
   });
