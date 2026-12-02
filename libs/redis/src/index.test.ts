@@ -170,7 +170,14 @@ describe("Redis Client", () => {
 
 describe("getRedisClient managed identity flag", () => {
   beforeEach(() => {
-    vi.mocked(createClient).mockReturnValue({ connect: vi.fn().mockResolvedValue(undefined), quit: vi.fn(), on: vi.fn(), isOpen: true } as any);
+    vi.mocked(createClient).mockReturnValue({
+      connect: vi.fn().mockResolvedValue(undefined),
+      quit: vi.fn(),
+      destroy: vi.fn(),
+      on: vi.fn(),
+      isOpen: true,
+      isReady: true
+    } as any);
   });
 
   afterEach(async () => {
