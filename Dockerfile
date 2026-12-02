@@ -4,8 +4,9 @@
 #   docker build --target api      -t cath-api .
 #   docker build --target crons    -t cath-crons .
 #   docker build --target postgres -t cath-postgres .
+#   docker build --target ui-baseline -t cath-ui-baseline .
 
-ARG NODE_IMAGE=hmctspublic.azurecr.io/base/node:22-alpine
+ARG NODE_IMAGE=hmctspublic.azurecr.io/base/node:24-alpine
 ARG COREPACK_VERSION=0.36.0
 
 # ---- Toolchain ----
@@ -46,7 +47,15 @@ RUN yarn install
 # ---- Build ----
 FROM deps AS build
 COPY --chown=hmcts:hmcts . /opt/app
-RUN yarn build
+# Turbo cache mount, so unchanged packages skip recompiling. CI persists it in
+# job.build-and-publish-images.yml (same id/uid/gid). Kept to the newest 1500
+# files (~750 task results) by mtime. A hit doesn't refresh mtime, so a package
+# that hasn't changed in a long time is eventually dropped and rebuilt once.
+RUN --mount=type=cache,id=cath-turbo,target=/opt/app/.turbo,uid=1000,gid=1000 \
+    yarn build \
+ && if [ -d .turbo/cache ]; then \
+      ls -1t .turbo/cache | tail -n +1501 | sed 's#^#.turbo/cache/#' | xargs -r rm -f; \
+    fi
 # Dev trees; each runtime stage installs its own production tree.
 RUN find apps libs \( -name node_modules -o -name .turbo \) -type d -prune -exec rm -rf {} +
 
@@ -64,6 +73,12 @@ COPY --from=build --chown=hmcts:hmcts /opt/app/libs ./libs
 # condition resolves @hmcts/* to dist/ files the compile has not written yet.
 ENV NODE_ENV=production
 ENV NODE_OPTIONS='--conditions=production'
+# The commit the image was built from, reported by /health/deployment so the PROD smoke
+# test can tell when Flux has rolled out a promoted release (#1099). Built in, not set by
+# the chart, for the reason given in ui-baseline below. Last, so a new commit rebuilds no
+# layer before it.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=${GIT_COMMIT}
 
 WORKDIR /opt/app/apps/web
 EXPOSE 8080
@@ -78,6 +93,9 @@ COPY --from=build --chown=hmcts:hmcts /opt/app/apps/api ./apps/api
 COPY --from=build --chown=hmcts:hmcts /opt/app/libs ./libs
 ENV NODE_ENV=production
 ENV NODE_OPTIONS='--conditions=production'
+# Reported by GET / (and through it /health/deployment and APIM), as for web above.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=${GIT_COMMIT}
 
 WORKDIR /opt/app/apps/api
 EXPOSE 3001
@@ -110,3 +128,28 @@ ENV NODE_ENV=production
 
 WORKDIR /opt/app/apps/postgres
 CMD ["sh", "./start.sh"]
+
+# ---- UI baseline (the hosted parity check, test environment only) ----
+# Runs apps/ui-baseline from source through tsx, as the postgres runner does, so it ships
+# source and does not depend on `build`. It takes the whole dev install: the tool seeds CaTH
+# with the list-type packages' own converters and validators, from source. Chromium is Alpine's,
+# as Playwright's builds do not run on Alpine; tar and zip pack runs and evidence.
+FROM toolchain-chromium AS ui-baseline
+RUN apk add --no-cache tar zip
+COPY --from=deps --chown=hmcts:hmcts /opt/app /opt/app
+USER hmcts
+COPY --chown=hmcts:hmcts tsconfig.json ./tsconfig.json
+COPY --chown=hmcts:hmcts libs ./libs
+COPY --chown=hmcts:hmcts apps/ui-baseline ./apps/ui-baseline
+ENV PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium-browser
+# Not --conditions=production: the tool and the libs it uses resolve to their TypeScript sources
+ENV NODE_ENV=production
+# The commit the image was built from, which a check's report records (src/server.ts). Built in,
+# not set by the chart: a value that changed on every deploy would replace the pod on every master
+# merge, even when its image had not changed. Last, so a new commit rebuilds no layer before it.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=${GIT_COMMIT}
+
+WORKDIR /opt/app/apps/ui-baseline
+EXPOSE 8090
+CMD ["../../node_modules/.bin/tsx", "src/server.ts"]

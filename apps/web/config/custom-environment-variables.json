@@ -2,7 +2,11 @@
   "port": "PORT",
   "BASE_URL": "BASE_URL",
   "redis": {
-    "url": "REDIS_URL"
+    "url": "REDIS_URL",
+    "managedIdentity": {
+      "__name": "REDIS_MI",
+      "__format": "boolean"
+    }
   },
   "session": {
     "secret": "SESSION_SECRET"
@@ -20,5 +24,6 @@
   "CFT_IDAM_URL": "CFT_IDAM_URL",
   "CFT_IDAM_CLIENT_SECRET": "CFT_IDAM_CLIENT_SECRET",
   "GOVUK_NOTIFY_API_KEY": "GOVUK_NOTIFY_API_KEY",
-  "CATH_SERVICE_URL": "CATH_SERVICE_URL"
+  "CATH_SERVICE_URL": "CATH_SERVICE_URL",
+  "B2C_POLICY_MEDIA_VERIFICATION": "B2C_POLICY_MEDIA_VERIFICATION"
 }
