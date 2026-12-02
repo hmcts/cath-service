@@ -4,7 +4,7 @@ import { chooseCourt, courtNames, link, primaryButton } from "./steps.js";
 // CaTH's side of pip/journeys/location-metadata.ts: create, update and delete a court's caution and
 // no-list messages, ending with no metadata. CaTH reaches the search through its /reference-data
 // menu, and its manage page posts create, update and delete as values of one "action" button name.
-// Manchester Civil Justice Centre in fixture-locations.ts, which no seeded fixture gives metadata
+// Manchester Civil Justice Centre in location-data.ts, which no seeded fixture gives metadata
 const LOCATION_ID = 3;
 
 export const locationMetadata: Journey = {

@@ -93,7 +93,7 @@ flowchart TD
   capture --> journeys["Run journeys<br/>local CaTH only"]
   journeys --> compare["Compare with pip<br/>core/compare/compare.ts"]
   compare --> filecmp["Compare PDF, Excel and downloads<br/>core/compare/file-compare.ts"]
-  filecmp --> remove["Remove what was seeded<br/>the run's courts and records"]
+  filecmp --> remove["Remove what was seeded<br/>shared CaTH only"]
   remove --> review["Review differences against the ticket<br/>core/review/, 4 reviewers at once"]
   review --> report["Write the report<br/>report/make-report.mjs"]
   report --> evidence["Write PR evidence<br/>--post-pr posts it"]
@@ -180,14 +180,8 @@ sequenceDiagram
   a removal that fails partway leaves the courts for the next check to find the run by, and never
   stops that check. The audit entry is not named with the token: test-support cannot delete one, so
   every run reuses the test account's entry.
-- **Locally**, CaTH is seeded the same way, on copies of the fixture courts
-  (`fixtures/fixture-locations.ts`) named with the run's token, at IDs CaTH gives them, and the
-  pinned fixture IDs are mapped through the seed record's `locations`. A local database holds
-  OG's reference data (`yarn db:seed:locations`), whose courts use the fixture IDs, and some of the
-  fixture names at other IDs, so the fixture courts are never created at their own IDs. Unless the
-  root `.env` has a publication API client, the publication is processed in this process, without
-  notifications. The run is removed when the check ends, as in aat. pip's local stack starts empty,
-  so pip is still seeded at the fixture IDs.
+- **Locally**, CaTH is seeded at the fixture courts themselves (`location-data.ts`), and the
+  publication is processed in this process, without notifications.
 
 ## The hosted check's runs
 

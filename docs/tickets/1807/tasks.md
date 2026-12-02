@@ -1,5 +1,11 @@
 # #1807: Tasks
 
+> **Plan change (2026-12-02):** PR A no longer removes the location seed. Seeded locations stay
+> as they are. Clearing them and loading OG's locations moves to a separate location-migration
+> ticket. PR A now only adds the OG export converter
+> (`libs/location/reference-data/convert-og-reference-data.ts`), which that ticket will use.
+> The seed removal, the CSV loader, ui-baseline, E2E and ops runbook sections below are superseded.
+
 ## Implementation Tasks
 
 ### PR A: locations (branch from `master`, ships first and independently)

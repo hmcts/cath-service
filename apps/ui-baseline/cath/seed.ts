@@ -8,18 +8,17 @@ import { loadManifest, type PublicationFixture, publicationMetadata, readPayload
 import { cathApi, createRunLocations, newRunToken, removeRuns, runFiles } from "./run.js";
 
 // Seeds CaTH with the same publications and metadata as apps/ui-baseline/pip/seed.ts.
-// Each run publishes to courts of its own: copies of the fixture courts under the run's token
-// (run.ts), at IDs CaTH gives them. A deployed CaTH (--env aat) is shared, so, as CaTH's own E2E
-// tests do, nobody else is notified and no one else's lists show on the run's pages. A local CaTH
-// holds OG's reference data (yarn db:seed:locations), whose courts use the fixture IDs and some of
-// the fixture names, so its runs take copies too rather than overwriting OG's courts. The check
-// removes them when it ends (check.ts), and the next run removes any a run left behind. A deployed
-// CaTH is published to through the real publication API (with the environment's client
-// credentials); a local one through the publication API when the root .env has a client for it,
-// otherwise with the artefact row created through test-support, the payload written to blob
-// storage, and the publication processed as the upload pages process it, which is what writes its
-// PDF and Excel files. The API process must run with TZ=Europe/London so the metadata's London
-// wall-clock times are read the same way pip reads them.
+// A deployed CaTH (--env aat) is shared, so, as CaTH's own E2E tests do, each run publishes through
+// the real publication API (with the environment's client credentials) to courts of its own:
+// copies of the fixture courts under the run's token (run.ts). Nobody else subscribes to them, so no
+// one else is notified, and no one else's lists show on their pages. The check removes them when it
+// ends (check.ts), and the next run removes any a run left behind. A local CaTH is seeded at the
+// fixture courts themselves (location-data.ts): through the publication API when the root .env has
+// a client for it, otherwise with the artefact
+// row created through test-support, the payload written to blob storage, and the publication
+// processed as the upload pages process it, which is what writes its PDF and Excel files. The API
+// process must run with TZ=Europe/London so the metadata's London wall-clock times are read the
+// same way pip reads them.
 const { values: args } = parseArgs({ options: { env: { type: "string" }, only: { type: "string" } } });
 const environment = await loadEnvironment(args.env);
 const API_URL = environment.cath.apiUrl;
@@ -46,12 +45,13 @@ await removePreviousSeed();
 // Runs that ended without removing what they seeded (the pod restarted, say), however old the file
 // that recorded them; never one recent enough to still be going. One that cannot be removed now is
 // left for a later run: it must not stop this one.
-await removeRuns(api, { staleAt: Date.now() }, runFiles(environment)).catch((error: Error) =>
-  console.log(`left for a later run: ${error.message.split("\n")[0]}`)
-);
+if (isDeployed)
+  await removeRuns(api, { staleAt: Date.now() }, runFiles(environment)).catch((error: Error) =>
+    console.log(`left for a later run: ${error.message.split("\n")[0]}`)
+  );
 // A flat file has no page of its own: CaTH lists it on the court's summary of publications
 const seedable = manifest.publications.filter((publication) => publication.paths.cath || (publication.format === "flat-file" && publication.cathListType));
-const run = newRunToken();
+const run = isDeployed ? newRunToken() : null;
 // Until the record of the run is written, nothing else knows its token, so a run that fails partway
 // (a court that could not be created, say) removes what it seeded as this script ends, and so does
 // one stopped partway (the check stopped, by Ctrl+C or the hosted check's time limit, which stop
@@ -62,7 +62,7 @@ const onStop = (signal: keyof typeof stopped) => void removeUnrecordedRun().fina
 let removal: Promise<void> | undefined;
 const removeUnrecordedRun = (): Promise<void> => {
   removal ??= (
-    !isRecorded
+    run && !isRecorded
       ? removeRuns(api, { token: run }, runFiles(environment)).then(
           () => undefined,
           (error: Error) => console.log(`could not remove run ${run}: ${error.message}`)
@@ -74,20 +74,22 @@ const removeUnrecordedRun = (): Promise<void> => {
   return removal;
 };
 await using _removesUnrecordedRun = { [Symbol.asyncDispose]: removeUnrecordedRun };
-for (const signal of Object.keys(stopped) as (keyof typeof stopped)[]) process.on(signal, onStop);
-const locations = await createRunLocations(
-  api,
-  run,
-  seedable.map((publication) => publication.locationId)
-);
-const locationOf = (publication: PublicationFixture) => locations[String(publication.locationId)];
+if (run) for (const signal of Object.keys(stopped) as (keyof typeof stopped)[]) process.on(signal, onStop);
+const locations = run
+  ? await createRunLocations(
+      api,
+      run,
+      seedable.map((publication) => publication.locationId)
+    )
+  : null;
+const locationOf = (publication: PublicationFixture) => locations?.[String(publication.locationId)] ?? publication.locationId;
 const result: SeedResult = {
   app: "cath",
   seededAt: seededAt.toISOString(),
-  ingestion: `${token ? "publication API POST /publication" : "test-support POST /test-support/artefacts + blob upload + processPublication"}, on courts of the run's own`,
-  environment: environment.name,
-  runToken: run,
-  locations,
+  ingestion: token
+    ? `publication API POST /publication${run ? ", on courts of the run's own" : ""}`
+    : "test-support POST /test-support/artefacts + blob upload + processPublication",
+  ...(run && locations ? { environment: environment.name, runToken: run, locations } : {}),
   publications: {},
   rejected: {}
 };

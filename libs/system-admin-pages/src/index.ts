@@ -48,7 +48,6 @@ export * from "./reference-data-upload/repository/jurisdiction-repository.js";
 export * from "./reference-data-upload/repository/region-repository.js";
 export * from "./reference-data-upload/repository/sub-jurisdiction-repository.js";
 export * from "./reference-data-upload/repository/upload-repository.js";
-export { loadReferenceDataCsv, type ReferenceDataLoadResult } from "./reference-data-upload/services/csv-load-service.js";
 export * from "./reference-data-upload/services/download-service.js";
 export { generateReferenceDataCsv } from "./reference-data-upload/services/download-service.js";
 export * from "./reference-data-upload/services/enrichment-service.js";

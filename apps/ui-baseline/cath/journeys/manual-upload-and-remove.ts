@@ -12,7 +12,7 @@ import { chooseCourt, courtNames, link, primaryButton } from "./steps.js";
 // pip's "remove-list-confirmation-yes-after-error" (pip's error page) has no CaTH step, and that
 // answer leads straight to remove-list-success.
 const FIXTURES_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../fixtures");
-// Manchester Civil Justice Centre in fixture-locations.ts
+// Manchester Civil Justice Centre in location-data.ts
 const LOCATION_ID = 3;
 const LIST_TYPE = "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST";
 const PAYLOAD = "payloads/civil-and-family-daily-cause-list.json";

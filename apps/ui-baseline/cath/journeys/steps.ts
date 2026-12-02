@@ -1,6 +1,6 @@
+import { locationData } from "@hmcts/location/location-data";
 import type { Page } from "playwright";
 import { gotoSettled, settle } from "../../core/index.js";
-import { fixtureLocations } from "../../fixtures/fixture-locations.js";
 
 // Locale-neutral helpers for CaTH's journeys, the counterparts of pip/journeys/steps.ts. They
 // select by id, name and value rather than visible text, so the same journey runs in Welsh.
@@ -32,10 +32,10 @@ export async function unsubscribeFromEverything(page: Page, baseUrl: string): Pr
   await settle(page);
 }
 
-// A fixture court's English and Welsh names (fixture-locations.ts), which both apps are seeded with
+// A court's English and Welsh names, from location-data.ts, which CaTH's reference data is built from
 export function courtNames(locationId: number): CourtNames {
-  const location = fixtureLocations.find((candidate) => candidate.locationId === locationId);
-  if (!location) throw new Error(`location ${locationId} is not in fixture-locations.ts`);
+  const location = locationData.locations.find((candidate) => candidate.locationId === locationId);
+  if (!location) throw new Error(`location ${locationId} is not in location-data.ts`);
   return { name: location.name, welshName: location.welshName };
 }
 

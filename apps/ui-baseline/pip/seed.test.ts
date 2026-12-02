@@ -54,11 +54,9 @@ vi.mock("@hmcts/location/location-data", () => ({
     subJurisdictions: [
       { subJurisdictionId: 1, jurisdictionId: 1, name: "Civil Court", welshName: "Llys Sifil" },
       { subJurisdictionId: 2, jurisdictionId: 1, name: "County Court", welshName: "Llys Sirol" }
-    ]
+    ],
+    locations: [{ locationId: 9, name: 'Court "Nine", Annex', welshName: "Llys Naw", regions: [1, 2], subJurisdictions: [1, 2] }]
   }
-}));
-vi.mock("../fixtures/fixture-locations.js", () => ({
-  fixtureLocations: [{ locationId: 9, name: 'Court "Nine", Annex', welshName: "Llys Naw", regions: [1, 2], subJurisdictions: [1, 2] }]
 }));
 
 const DATA = "http://localhost:18090";

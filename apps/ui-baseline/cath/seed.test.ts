@@ -100,7 +100,7 @@ describe("cath seed script", () => {
   let artefactCount: number;
   let locationCount: number;
   // What GET /test-support/locations answers: CaTH's locations, including runs' own courts
-  let existingLocations: { locationId: number; name: string; welshName?: string }[];
+  let existingLocations: { locationId: number; name: string }[];
 
   function route(url: string, init?: RequestInit): Response {
     const method = init?.method ?? "GET";
@@ -113,7 +113,6 @@ describe("cath seed script", () => {
     if (url === `${API}/test-support/locations` && method === "GET") return Response.json(existingLocations);
     if (url === `${API}/test-support/locations` && method === "POST") return Response.json({ locationId: 90000 + ++locationCount });
     if (url === `${API}/test-support/locations` && method === "DELETE") return Response.json({ deleted: 1 });
-    if (url === `${API}/test-support/seed-locations` && method === "POST") return Response.json({ seeded: 27 }, { status: 201 });
     if (url === `${API}/test-support/subscriptions` && method === "DELETE") return Response.json({ deleted: 0 });
     // A run's records, which removing it looks for: none here
     if (url.startsWith(`${API}/test-support/media-applications?`)) return new Response("not found", { status: 404 });
@@ -164,13 +163,13 @@ describe("cath seed script", () => {
     // Assert
     const result = JSON.parse(await readFile(output, "utf-8"));
     expect(result.app).toBe("cath");
-    expect(result.ingestion).toBe("test-support POST /test-support/artefacts + blob upload + processPublication, on courts of the run's own");
+    expect(result.ingestion).toBe("test-support POST /test-support/artefacts + blob upload + processPublication");
     expect(Object.keys(result.publications).sort()).toEqual(["excel-list", "flat-list", "json-list", "welsh-list"]);
     expect(result.rejected).toEqual({
       "invalid-list": 'schema rejected: [{"message":"bad"}]',
       "unknown-list": "CaTH has no list type MISSING_LIST"
     });
-    expect(result.publications["json-list"]).toMatchObject({ locationId: 90001, metadata: { contentDate: "2026-01-01T00:00:00" } });
+    expect(result.publications["json-list"]).toMatchObject({ locationId: 9, metadata: { contentDate: "2026-01-01T00:00:00" } });
     expect(result.publications["excel-list"].excelUploaded).toBeUndefined();
     expect(mocks.validateListTypeJson).toHaveBeenCalledWith("1", { list: "json-list" }, LIST_TYPES);
     expect(mocks.convertExcelForListTypeName).toHaveBeenCalledWith("EXCEL_LIST", Buffer.from("excel-list-bytes"));
@@ -178,7 +177,7 @@ describe("cath seed script", () => {
     const jsonId = result.publications["json-list"].artefactId;
     expect(mocks.uploadBlob).toHaveBeenCalledWith(jsonId, Buffer.from(JSON.stringify({ list: "json-list" })), "application/json");
     expect(mocks.processPublication).toHaveBeenCalledWith(
-      expect.objectContaining({ artefactId: jsonId, locationId: "90001", listTypeId: 1, locale: "en", uploadedExcel: undefined, skipNotifications: true })
+      expect.objectContaining({ artefactId: jsonId, locationId: "9", listTypeId: 1, locale: "en", uploadedExcel: undefined, skipNotifications: true })
     );
     expect(mocks.processPublication).toHaveBeenCalledWith(expect.objectContaining({ artefactId: result.publications["welsh-list"].artefactId, locale: "cy" }));
     expect(mocks.processPublication).toHaveBeenCalledWith(
@@ -195,54 +194,10 @@ describe("cath seed script", () => {
     const flatArtefact = calls(`${API}/test-support/artefacts`)
       .map((init) => JSON.parse(init.body as string))
       .find((body) => body.isFlatFile);
-    expect(flatArtefact).toMatchObject({ locationId: "90001", listTypeId: 3, isFlatFile: true });
+    expect(flatArtefact).toMatchObject({ locationId: "9", listTypeId: 3, isFlatFile: true });
     expect(calls(`${API}/test-support/artefacts`, "DELETE")).toHaveLength(0);
     expect(mocks.disconnect).toHaveBeenCalled();
     expect(console.log).toHaveBeenCalledWith(`wrote ${output}`);
-  });
-
-  it("should publish a local CaTH's lists to copies of the fixture courts, leaving OG's courts at the fixture IDs alone", async () => {
-    // Arrange
-    existingLocations = [
-      { locationId: 9, name: "Single Justice Procedure", welshName: "Gweithdrefn Un Ynad" },
-      { locationId: 3, name: "Oxford Combined Court Centre", welshName: "Canolfan Llysoedd Cyfun Rhydychen" }
-    ];
-
-    // Act
-    await import("./seed.js");
-
-    // Assert
-    const result = JSON.parse(await readFile(output, "utf-8"));
-    expect(result.runToken).toMatch(/^uic[0-9a-z]{8,}$/);
-    expect(result).toMatchObject({ environment: "local", locations: { "9": 90001 } });
-    expect(calls(`${API}/test-support/seed-locations`)).toHaveLength(0);
-    const courts = calls(`${API}/test-support/locations`);
-    expect(courts.map((init) => JSON.parse(init.body as string))).toEqual([
-      {
-        name: `${result.runToken} Single Justice Procedure`,
-        welshName: `${result.runToken} Gweithdrefn Un Ynad`,
-        regionIds: [1, 2, 3, 4, 5],
-        subJurisdictionIds: [7]
-      }
-    ]);
-    expect(calls(`${API}/test-support/locations`, "DELETE")).toHaveLength(0);
-    const order = fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${url}`);
-    expect(order.indexOf(`POST ${API}/test-support/locations`)).toBeLessThan(order.indexOf(`POST ${API}/test-support/artefacts`));
-  });
-
-  it("should first remove a local CaTH's runs old enough to be over", async () => {
-    // Arrange
-    const old = `uic${Math.floor((Date.now() - 4 * 60 * 60 * 1000) / 1000).toString(36)}abcd`;
-    existingLocations = [
-      { locationId: 91, name: `${old} Single Justice Procedure` },
-      { locationId: 9, name: "Single Justice Procedure" }
-    ];
-
-    // Act
-    await import("./seed.js");
-
-    // Assert
-    expect(calls(`${API}/test-support/locations`, "DELETE").map((init) => JSON.parse(init.body as string))).toEqual([{ locationIds: [91] }]);
   });
 
   it("should remove the previous seed's artefacts and seed only the publications asked for", async () => {
@@ -279,13 +234,13 @@ describe("cath seed script", () => {
     expect(published).toHaveLength(3);
     expect(published[0].headers).toMatchObject({
       Authorization: "Bearer token-1",
-      "x-court-id": "90001",
+      "x-court-id": "9",
       "x-list-type": "JSON_LIST",
       "x-language": "ENGLISH",
       "x-content-date": "2026-01-01T00:00:00"
     });
     const result = JSON.parse(await readFile(output, "utf-8"));
-    expect(result.ingestion).toBe("publication API POST /publication, on courts of the run's own");
+    expect(result.ingestion).toBe("publication API POST /publication");
     expect(result.publications["excel-list"].excelUploaded).toBe(false);
     expect(result.publications["json-list"].artefactId).toMatch(/^api-/);
     expect(mocks.processPublication).not.toHaveBeenCalled();
@@ -367,7 +322,6 @@ describe("cath seed script", () => {
       expect(result.runToken).toMatch(/^uic[0-9a-z]{8,}$/);
       expect(result).toMatchObject({ environment: "aat", locations: { "9": 90001 } });
       expect(result.ingestion).toBe("publication API POST /publication, on courts of the run's own");
-      expect(calls(`${API}/test-support/seed-locations`)).toHaveLength(0);
       const [court] = calls(`${API}/test-support/locations`);
       expect(body(court)).toEqual({
         name: `${result.runToken} Single Justice Procedure`,

@@ -44,14 +44,12 @@ vi.mock("@hmcts/location/location-data", () => ({
     subJurisdictions: [
       { subJurisdictionId: 1, name: "Civil Court" },
       { subJurisdictionId: 2, name: "Tribunal" }
+    ],
+    locations: [
+      { locationId: 10, subJurisdictions: [1] },
+      { locationId: 20, subJurisdictions: [2] }
     ]
   }
-}));
-vi.mock("./fixture-locations.js", () => ({
-  fixtureLocations: [
-    { locationId: 10, subJurisdictions: [1] },
-    { locationId: 20, subJurisdictions: [2] }
-  ]
 }));
 
 const FIXTURES_DIR = path.dirname(fileURLToPath(import.meta.url));

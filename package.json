@@ -44,7 +44,6 @@
     "ui-baseline:report": "bash apps/ui-baseline/report/baseline-report.sh",
     "ui-baseline:stop-pip": "bash apps/ui-baseline/pip/stop.sh",
     "db:seed": "tsx --env-file-if-exists=.env apps/postgres/prisma/seed.ts",
-    "db:seed:locations": "tsx --env-file-if-exists=.env scripts/seed-locations.mts",
     "db:migrate:dev": "yarn workspace @hmcts/postgres run migrate:dev",
     "db:generate": "yarn workspace @hmcts/postgres-prisma run generate",
     "db:studio": "yarn workspace @hmcts/postgres run studio",

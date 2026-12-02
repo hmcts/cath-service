@@ -3,7 +3,7 @@ import { chooseCourt, courtName, primaryButton } from "./steps.js";
 
 // Ported from pip's system-admin/manage-location-metadata-test.ts: create, update and delete a
 // court's caution and no-list messages, ending with no metadata so each run starts from the same state.
-// Manchester Civil Justice Centre in fixture-locations.ts
+// Manchester Civil Justice Centre in location-data.ts
 const LOCATION_ID = 3;
 
 export const locationMetadata: Journey = {

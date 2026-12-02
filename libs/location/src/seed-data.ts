@@ -20,9 +20,10 @@ async function shouldSeed(): Promise<boolean> {
   const regionCount = await prisma.region.count();
   const jurisdictionCount = await prisma.jurisdiction.count();
   const subJurisdictionCount = await prisma.subJurisdiction.count();
+  const locationCount = await prisma.location.count();
 
   // Only seed if all tables are empty — checking subJurisdiction prevents partial state issues
-  const isEmpty = regionCount === 0 && jurisdictionCount === 0 && subJurisdictionCount === 0;
+  const isEmpty = regionCount === 0 && jurisdictionCount === 0 && subJurisdictionCount === 0 && locationCount === 0;
 
   if (!isEmpty) {
     console.log("Skipping seed: Tables already contain data");
@@ -35,8 +36,6 @@ async function shouldSeed(): Promise<boolean> {
 // Local-only seed path: `yarn db:seed` runs this single-process, so there is no
 // cross-process race. Deploys seed via apps/postgres/start.sh, which applies
 // atomic ON CONFLICT SQL generated from this same source of truth.
-// Locations are not seeded here: `yarn db:seed:locations <csv>` loads them from an OG reference
-// data CSV, which needs the regions and sub-jurisdictions seeded first.
 export async function seedLocationData() {
   console.log("Checking if location data seeding is needed...");
 
@@ -72,6 +71,23 @@ export async function seedLocationData() {
           name: subJurisdiction.name,
           welshName: subJurisdiction.welshName,
           jurisdictionId: subJurisdiction.jurisdictionId
+        }
+      });
+    }
+
+    for (const location of locationData.locations) {
+      await prisma.location.upsert({
+        where: { locationId: location.locationId },
+        create: {
+          locationId: location.locationId,
+          name: location.name,
+          welshName: location.welshName,
+          email: null,
+          contactNo: null
+        },
+        update: {
+          name: location.name,
+          welshName: location.welshName
         }
       });
     }
@@ -142,31 +158,85 @@ export async function seedLocationData() {
   // Seed list types
   await seedListTypes();
 
+  // Seed locations
+  console.log("Seeding locations...");
+  for (const location of locationData.locations) {
+    await prisma.location.upsert({
+      where: { locationId: location.locationId },
+      create: {
+        locationId: location.locationId,
+        name: location.name,
+        welshName: location.welshName,
+        email: null,
+        contactNo: null
+      },
+      update: {
+        name: location.name,
+        welshName: location.welshName
+      }
+    });
+
+    // Delete existing junction records
+    await prisma.locationRegion.deleteMany({
+      where: { locationId: location.locationId }
+    });
+
+    await prisma.locationSubJurisdiction.deleteMany({
+      where: { locationId: location.locationId }
+    });
+
+    // Create new junction records
+    if (location.regions.length > 0) {
+      await prisma.locationRegion.createMany({
+        data: location.regions.map((regionId) => ({
+          locationId: location.locationId,
+          regionId
+        }))
+      });
+    }
+
+    if (location.subJurisdictions.length > 0) {
+      await prisma.locationSubJurisdiction.createMany({
+        data: location.subJurisdictions.map((subJurisdictionId) => ({
+          locationId: location.locationId,
+          subJurisdictionId
+        }))
+      });
+    }
+
+    await prisma.locationReference.deleteMany({
+      where: { locationId: location.locationId }
+    });
+
+    await prisma.locationReference.create({
+      data: {
+        locationId: location.locationId,
+        provenance: "SNL",
+        provenanceLocationId: String(location.locationId + 100),
+        provenanceLocationType: location.provenanceLocationType ?? "VENUE"
+      }
+    });
+  }
+  console.log(`Seeded ${locationData.locations.length} locations`);
+
   await seedLocationMetadata();
 
   console.log("Location reference data seeding completed successfully");
 }
 
 // Create-only: an existing row belongs to admins (location-metadata-manage), so leave it untouched.
-// Metadata for a location not loaded yet is skipped; it is created once the location exists.
-export async function seedLocationMetadata(): Promise<void> {
-  for (const metadata of locationData.locationMetadata) {
-    const location = await prisma.location.findUnique({
-      where: { locationId: metadata.locationId },
-      select: { locationId: true }
-    });
-
-    if (!location) {
-      console.log(`Skipping location metadata for location ${metadata.locationId}: location not loaded yet`);
+async function seedLocationMetadata() {
+  for (const location of locationData.locations) {
+    if (!location.cautionMessage && !location.welshCautionMessage) {
       continue;
     }
 
     await prisma.locationMetadata.upsert({
-      where: { locationId: metadata.locationId },
+      where: { locationId: location.locationId },
       create: {
-        locationId: metadata.locationId,
-        cautionMessage: metadata.cautionMessage,
-        welshCautionMessage: metadata.welshCautionMessage
+        locationId: location.locationId,
+        cautionMessage: location.cautionMessage,
+        welshCautionMessage: location.welshCautionMessage
       },
       update: {}
     });
