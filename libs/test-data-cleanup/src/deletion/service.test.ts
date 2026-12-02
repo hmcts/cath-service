@@ -17,6 +17,7 @@ vi.mock("@hmcts/postgres-prisma", () => {
       artefact: model(),
       subscription: model(),
       user: model(),
+      userArchive: model(),
       location: model(),
       listType: model(),
       subJurisdiction: model(),
@@ -58,6 +59,7 @@ describe("deletion service", () => {
       models.artefact.deleteMany.mockResolvedValue({ count: 1 });
       models.subscription.deleteMany.mockResolvedValue({ count: 2 });
       models.user.deleteMany.mockResolvedValue({ count: 1 });
+      models.userArchive.deleteMany.mockResolvedValue({ count: 1 });
       models.location.deleteMany.mockResolvedValue({ count: 1 });
       models.listType.deleteMany.mockResolvedValue({ count: 1 });
       models.mediaApplication.deleteMany.mockResolvedValue({ count: 1 });
@@ -71,6 +73,7 @@ describe("deletion service", () => {
         artefacts: 1,
         subscriptions: 2,
         users: 1,
+        userArchives: 1,
         locations: 1,
         listTypes: 1,
         subJurisdictions: 0,
@@ -81,7 +84,7 @@ describe("deletion service", () => {
       });
       expect(result.blobFiles).toEqual({ artefact: 2, publications: 2 });
       expect(result.failures).toEqual([]);
-      const order = ["artefact", "subscription", "user", "location", "listType", "jurisdiction", "mediaApplication", "thirdPartyUser"].map(
+      const order = ["artefact", "subscription", "user", "userArchive", "location", "listType", "jurisdiction", "mediaApplication", "thirdPartyUser"].map(
         (name) => models[name].deleteMany.mock.invocationCallOrder[0]
       );
       expect(order).toEqual([...order].sort((a, b) => a - b));

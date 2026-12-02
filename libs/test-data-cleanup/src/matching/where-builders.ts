@@ -77,6 +77,15 @@ export function buildUserWhere(criteria: CleanupCriteria): Prisma.UserWhereInput
   return { ...buildPrefixedUserWhere(criteria.prefix), createdDate: dateRange(criteria) };
 }
 
+// Archive rows are written when a prefixed user is deleted through the System Admin journey, so they carry the same prefix
+export function buildUserArchiveWhere(criteria: CleanupCriteria): Prisma.UserArchiveWhereInput | null {
+  if (!isSelected("userArchives", criteria)) return null;
+  return {
+    OR: [{ email: prefixMatch(criteria.prefix) }, { provenanceUserId: prefixMatch(criteria.prefix) }],
+    archivedDate: dateRange(criteria)
+  };
+}
+
 export function buildLocationWhere(criteria: CleanupCriteria): Prisma.LocationWhereInput | null {
   if (!isSelected("locations", criteria)) return null;
   return { name: prefixMatch(criteria.prefix) };

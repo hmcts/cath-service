@@ -5,6 +5,7 @@ export const en = {
     artefacts: "Publications",
     subscriptions: "Subscriptions",
     users: "Users",
+    userArchives: "Archived users",
     locations: "Locations",
     listTypes: "List types",
     subJurisdictions: "Sub-jurisdictions",

@@ -1,4 +1,5 @@
 import { getSourceSystemOptions, validateCleanupRequestCriteria } from "@hmcts/system-admin-pages";
+import { DATA_TYPES } from "@hmcts/test-data-cleanup";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "./cy.js";
@@ -65,7 +66,7 @@ describe("test-data-cleanup search page", () => {
         createdTo: { day: "", month: "", year: "" },
         sourceSystems: []
       });
-      expect(options.dataTypeItems).toHaveLength(10);
+      expect(options.dataTypeItems).toHaveLength(DATA_TYPES.length);
       expect(options.dataTypeItems[0]).toEqual({ value: "artefacts", text: "Publications", checked: false });
       expect(options.sourceSystemItems).toEqual([
         { value: "MANUAL_UPLOAD", text: "Manual Upload", checked: false },

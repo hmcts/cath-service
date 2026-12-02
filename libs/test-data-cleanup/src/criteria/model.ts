@@ -3,6 +3,7 @@ export const DATA_TYPES = [
   "artefacts",
   "subscriptions",
   "users",
+  "userArchives",
   "locations",
   "listTypes",
   "subJurisdictions",
@@ -13,7 +14,15 @@ export const DATA_TYPES = [
 ] as const;
 
 // Only these tables have a column the created date range can be applied to
-export const DATE_FILTERABLE_DATA_TYPES: readonly DataType[] = ["artefacts", "subscriptions", "users", "listTypes", "mediaApplications", "thirdPartyUsers"];
+export const DATE_FILTERABLE_DATA_TYPES: readonly DataType[] = [
+  "artefacts",
+  "subscriptions",
+  "users",
+  "userArchives",
+  "listTypes",
+  "mediaApplications",
+  "thirdPartyUsers"
+];
 
 // Deleting these removes every artefact under them whatever its source system, so they cannot be combined with that filter
 export const SOURCE_SYSTEM_CONFLICTING_DATA_TYPES: readonly DataType[] = ["locations", "listTypes"];

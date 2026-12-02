@@ -1,4 +1,4 @@
-import { countCleanupMatches, listSourceSystems, runCleanup } from "@hmcts/test-data-cleanup";
+import { countCleanupMatches, emptyCounts, listSourceSystems, runCleanup } from "@hmcts/test-data-cleanup";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuditLogAction, logAction } from "../audit-log/logger.js";
 import {
@@ -57,19 +57,7 @@ const APPROVER = { id: "approver-id", email: "approver@example.com", role: "SYST
 const REQUESTED_AT = new Date("2026-12-01T10:00:00.000Z");
 
 function counts(overrides: Record<string, number> = {}) {
-  return {
-    artefacts: 0,
-    subscriptions: 0,
-    users: 0,
-    locations: 0,
-    listTypes: 0,
-    subJurisdictions: 0,
-    jurisdictions: 0,
-    regions: 0,
-    mediaApplications: 0,
-    thirdPartyUsers: 0,
-    ...overrides
-  };
+  return { ...emptyCounts(), ...overrides };
 }
 
 function row(overrides: Record<string, unknown> = {}) {

@@ -1,5 +1,5 @@
 import { prisma } from "@hmcts/postgres-prisma";
-import { countCleanupMatches } from "@hmcts/test-data-cleanup";
+import { countCleanupMatches, DATA_TYPES } from "@hmcts/test-data-cleanup";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "./test-data-cleanup-requests.js";
@@ -45,7 +45,7 @@ describe("test-data-cleanup-requests route", () => {
     // Assert
     const data = vi.mocked(prisma.testDataCleanupRequest.create).mock.calls[0][0].data as any;
     expect(data).toEqual(expect.objectContaining({ prefix: "E2E_123_", previewCounts: COUNTS, requestedByEmail: "synthetic@example.com", sourceSystems: [] }));
-    expect(data.dataTypes).toHaveLength(10);
+    expect(data.dataTypes).toEqual([...DATA_TYPES]);
     expect(data.requestedById).toMatch(/^e2e-synthetic-admin-/);
     expect(data.status).toBeUndefined();
     expect(res.status).toHaveBeenCalledWith(201);

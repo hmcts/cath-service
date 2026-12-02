@@ -10,6 +10,7 @@ vi.mock("@hmcts/postgres-prisma", () => {
       artefact: model(),
       subscription: model(),
       user: model(),
+      userArchive: model(),
       location: model(),
       listType: model(),
       subJurisdiction: model(),
@@ -60,6 +61,7 @@ describe("preview service", () => {
         artefacts: 2,
         subscriptions: 3,
         users: 1,
+        userArchives: 0,
         locations: 1,
         listTypes: 1,
         subJurisdictions: 0,
@@ -85,6 +87,10 @@ describe("preview service", () => {
       models.region.findMany.mockResolvedValue([{ regionId: 9, name: "E2E_123_Region" }]);
       models.mediaApplication.findMany.mockResolvedValue([{ id: "m-1", name: "E2E_123_Name", email: "e2e@example.com", appliedDate: DATE }]);
       models.thirdPartyUser.findMany.mockResolvedValue([{ id: "t-1", name: "E2E-123-Third", createdAt: DATE }]);
+      models.userArchive.findMany.mockResolvedValue([
+        { userId: "ua-1", email: "E2E_123_gone@example.com", provenanceUserId: "E2E_123_p1", archivedDate: DATE },
+        { userId: "ua-2", email: null, provenanceUserId: "E2E_123_p2", archivedDate: DATE }
+      ]);
 
       // Act
       const { samples } = await previewCleanup(criteria());
@@ -96,6 +102,10 @@ describe("preview service", () => {
       expect(samples.regions).toEqual([{ id: "9", label: "E2E_123_Region", date: null }]);
       expect(samples.mediaApplications).toEqual([{ id: "m-1", label: "E2E_123_Name (e2e@example.com)", date: DATE }]);
       expect(samples.thirdPartyUsers).toEqual([{ id: "t-1", label: "E2E-123-Third", date: DATE }]);
+      expect(samples.userArchives).toEqual([
+        { id: "ua-1", label: "E2E_123_gone@example.com", date: DATE },
+        { id: "ua-2", label: "E2E_123_p2", date: DATE }
+      ]);
     });
 
     it("should report the selected data types a date range excludes and not query them", async () => {

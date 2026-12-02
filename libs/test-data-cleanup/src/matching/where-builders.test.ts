@@ -11,6 +11,7 @@ import {
   buildSubJurisdictionWhere,
   buildSubscriptionWhere,
   buildThirdPartyUserWhere,
+  buildUserArchiveWhere,
   buildUserWhere
 } from "./where-builders.js";
 
@@ -158,6 +159,7 @@ describe("where builders", () => {
   describe("date range", () => {
     it.each([
       ["users", () => buildUserWhere(criteria(DATED)), "createdDate"],
+      ["archived users", () => buildUserArchiveWhere(criteria(DATED)), "archivedDate"],
       ["list types", () => buildListTypeWhere(criteria(DATED)), "createdAt"],
       ["media applications", () => buildMediaApplicationWhere(criteria(DATED)), "appliedDate"],
       ["third party users", () => buildThirdPartyUserWhere(criteria(DATED)), "createdAt"]
@@ -190,6 +192,14 @@ describe("where builders", () => {
     });
   });
 
+  it("should match archived users by email or provenance user id", () => {
+    // Act & Assert
+    expect(buildUserArchiveWhere(criteria())).toEqual({
+      OR: [{ email: { startsWith: ESCAPED } }, { provenanceUserId: { startsWith: ESCAPED } }],
+      archivedDate: undefined
+    });
+  });
+
   it("should match media applications by name or email", () => {
     // Act & Assert
     expect(buildMediaApplicationWhere(criteria())).toEqual({
@@ -215,6 +225,7 @@ describe("where builders", () => {
 
   it.each([
     ["users", buildUserWhere],
+    ["userArchives", buildUserArchiveWhere],
     ["locations", buildLocationWhere],
     ["listTypes", buildListTypeWhere],
     ["subJurisdictions", buildSubJurisdictionWhere],

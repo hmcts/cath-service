@@ -34,6 +34,7 @@ function previewWith(overrides: Record<string, unknown> = {}) {
     artefacts: 0,
     subscriptions: 1,
     users: 2,
+    userArchives: 0,
     locations: 0,
     listTypes: 0,
     subJurisdictions: 0,

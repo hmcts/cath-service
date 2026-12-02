@@ -10,6 +10,7 @@ import {
   buildSubJurisdictionWhere,
   buildSubscriptionWhere,
   buildThirdPartyUserWhere,
+  buildUserArchiveWhere,
   buildUserWhere
 } from "../matching/where-builders.js";
 import { type BlobFailure, deleteArtefactBlobs } from "./blob-deletion.js";
@@ -20,6 +21,7 @@ const STEPS_NEEDING_ARTEFACTS_GONE: readonly DataType[] = ["locations", "listTyp
 const DELETERS: Record<Exclude<DataType, "artefacts">, (criteria: CleanupCriteria) => Promise<number>> = {
   subscriptions: async (criteria) => deleteWhere(await buildSubscriptionWhere(criteria), (where) => prisma.subscription.deleteMany({ where })),
   users: (criteria) => deleteWhere(buildUserWhere(criteria), (where) => prisma.user.deleteMany({ where })),
+  userArchives: (criteria) => deleteWhere(buildUserArchiveWhere(criteria), (where) => prisma.userArchive.deleteMany({ where })),
   // CASCADE handles the location junction tables
   locations: (criteria) => deleteWhere(buildLocationWhere(criteria), (where) => prisma.location.deleteMany({ where })),
   listTypes: (criteria) => deleteWhere(buildListTypeWhere(criteria), (where) => prisma.listType.deleteMany({ where })),

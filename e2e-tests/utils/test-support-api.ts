@@ -400,6 +400,7 @@ interface CleanupResponse {
     artefacts: number;
     subscriptions: number;
     users: number;
+    userArchives: number;
     locations: number;
     listTypes: number;
     mediaApplications: number;

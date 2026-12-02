@@ -10,6 +10,7 @@ import {
   buildSubJurisdictionWhere,
   buildSubscriptionWhere,
   buildThirdPartyUserWhere,
+  buildUserArchiveWhere,
   buildUserWhere
 } from "../matching/where-builders.js";
 
@@ -63,6 +64,20 @@ const PREVIEWERS: Record<DataType, (criteria: CleanupCriteria, includeSamples: b
           select: { userId: true, email: true, userProvenance: true, createdDate: true }
         }),
       (row) => ({ id: row.userId, label: `${row.email} (${row.userProvenance})`, date: row.createdDate })
+    ),
+  userArchives: async (criteria, includeSamples) =>
+    previewMatches(
+      buildUserArchiveWhere(criteria),
+      includeSamples,
+      (where) => prisma.userArchive.count({ where }),
+      (where) =>
+        prisma.userArchive.findMany({
+          where,
+          take: SAMPLE_SIZE,
+          orderBy: { archivedDate: "desc" },
+          select: { userId: true, email: true, provenanceUserId: true, archivedDate: true }
+        }),
+      (row) => ({ id: row.userId, label: row.email ?? row.provenanceUserId ?? row.userId, date: row.archivedDate })
     ),
   locations: async (criteria, includeSamples) =>
     previewMatches(

@@ -5,6 +5,7 @@ export const cy = {
     artefacts: "[WELSH TRANSLATION REQUIRED: 'Publications']",
     subscriptions: "Tanysgrifiadau",
     users: "Defnyddwyr",
+    userArchives: "[WELSH TRANSLATION REQUIRED: 'Archived users']",
     locations: "[WELSH TRANSLATION REQUIRED: 'Locations']",
     listTypes: "[WELSH TRANSLATION REQUIRED: 'List types']",
     subJurisdictions: "[WELSH TRANSLATION REQUIRED: 'Sub-jurisdictions']",
