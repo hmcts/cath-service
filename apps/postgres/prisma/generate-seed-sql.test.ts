@@ -181,13 +181,21 @@ describe("generateSeedSql", () => {
     expect(sql).toContain("deleted_at = NULL");
   });
 
+  it("should never write is_hidden so an admin's hide setting survives a redeploy", () => {
+    const sql = generate();
+
+    expect(sql).not.toContain("is_hidden");
+  });
+
   it("should soft-delete active list types absent from the source data, preserving TEST_/E2E_ fixtures", () => {
     const sql = generate();
 
     expect(sql).toContain("UPDATE list_types SET deleted_at = NOW()");
     expect(sql).toContain("name NOT IN ('ET_DAILY_LIST', 'ET_FORTNIGHTLY_PRESS_LIST', 'FLAT_FILE_ONLY_LIST')");
-    expect(sql).toContain("name NOT LIKE 'TEST_%'");
-    expect(sql).toContain("name NOT LIKE 'E2E_%'");
+    expect(sql).toContain("AND NOT starts_with(name, 'TEST_')");
+    expect(sql).toContain("AND NOT starts_with(name, 'E2E_')");
+    const reconciliation = sql.slice(sql.indexOf("UPDATE list_types SET deleted_at"));
+    expect(reconciliation.slice(0, reconciliation.indexOf(";"))).not.toContain("LIKE");
   });
 
   it("should include both Employment Tribunal list types", () => {

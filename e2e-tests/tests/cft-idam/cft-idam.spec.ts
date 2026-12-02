@@ -112,23 +112,21 @@ test.describe("CFT IDAM Login Flow", () => {
     await expect(page).toHaveURL(/\/sign-in\?error=invalid_state/);
   });
 
-  test("CFT IDAM login preserves original destination URL", async ({ page }) => {
-    // Try to access a specific protected page
-    await page.goto("/account-home");
+  test("CFT IDAM login returns to the original destination in the chosen language", async ({ page }) => {
+    // The deep link carries no lng, so Welsh after sign-in can only come from the locale cookie
+    await page.goto("/?lng=cy");
+    await page.goto("/subscription-management");
 
-    // Should redirect to sign-in
     await expect(page).toHaveURL(/sign-in/);
 
-    // Complete login
-    const hmctsRadio = page.getByRole("radio", { name: /with a myhmcts account/i });
+    const hmctsRadio = page.getByRole("radio", { name: /myhmcts/i });
     await hmctsRadio.check();
-    const continueButton = page.getByRole("button", { name: /continue/i });
-    await continueButton.click();
+    await page.getByRole("button", { name: /^(continue|parhau)$/i }).click();
 
     await loginWithCftIdam(page, process.env.CFT_VALID_TEST_ACCOUNT!, process.env.CFT_VALID_TEST_ACCOUNT_PASSWORD!);
 
-    // Should be redirected back to original destination
-    await expect(page).toHaveURL(/\/account-home/);
+    await expect(page).toHaveURL(/\/subscription-management$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Eich tanysgrifiadau e-bost" })).toBeVisible();
   });
 
   test("CFT login endpoint redirects to IDAM when configured", async ({ page }) => {
@@ -141,7 +139,10 @@ test.describe("CFT IDAM Login Flow", () => {
 });
 
 test.describe("CFT IDAM Session Management", () => {
-  test("Complete session lifecycle: login, navigation, reload, and logout @nightly", async ({ page }) => {
+  // Skipped until app-cath-frontend registers post_logout_redirect_uris in hmcts/idam-access-config; re-enable then.
+  test.fixme("Complete session lifecycle: login, navigation, reload, and logout @nightly", {
+    annotation: { type: "issue", description: "https://hmcts.atlassian.net/browse/VIBE-737" }
+  }, async ({ page }) => {
     // Test 1: Accessing protected route without session redirects to sign-in
     await page.goto("/account-home");
     await expect(page).toHaveURL(/sign-in/);
