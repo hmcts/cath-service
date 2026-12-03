@@ -51,8 +51,13 @@ vi.mock("@hmcts/location", () => ({
   getLocationById: vi.fn()
 }));
 
+vi.mock("@hmcts/web-core", () => ({
+  trackBackgroundTask: vi.fn()
+}));
+
 import { getLocationById } from "@hmcts/location";
 import { prisma } from "@hmcts/postgres-prisma";
+import { trackBackgroundTask } from "@hmcts/web-core";
 
 describe("createArtefact", () => {
   beforeEach(() => {
@@ -765,6 +770,23 @@ describe("deleteArtefacts", () => {
     expect(deleteBlob).toHaveBeenCalledWith("550e8400-e29b-41d4-a716-446655440001.pdf", "publications");
     expect(deleteBlob).toHaveBeenCalledWith("550e8400-e29b-41d4-a716-446655440000.xlsx", "publications");
     expect(deleteBlob).toHaveBeenCalledWith("550e8400-e29b-41d4-a716-446655440001.xlsx", "publications");
+  });
+
+  it("should track each blob deletion so shutdown waits for it", async () => {
+    // Arrange
+    vi.mocked(prisma.artefact.findMany).mockResolvedValue([
+      { artefactId: "550e8400-e29b-41d4-a716-446655440000", sourceArtefactId: "upload.json" },
+      { artefactId: "550e8400-e29b-41d4-a716-446655440001", sourceArtefactId: null }
+    ] as any);
+    vi.mocked(prisma.artefact.deleteMany).mockResolvedValue({ count: 2 });
+
+    // Act
+    await deleteArtefacts(["550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440001"]);
+
+    // Assert
+    expect(trackBackgroundTask).toHaveBeenCalledTimes(2);
+    expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "deleteArtefactBlobs artefactId=550e8400-e29b-41d4-a716-446655440000");
+    expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "deleteArtefactBlobs artefactId=550e8400-e29b-41d4-a716-446655440001");
   });
 
   it("should delete both new-style and legacy blobs for flat file names", async () => {
