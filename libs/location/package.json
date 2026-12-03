@@ -43,6 +43,8 @@
     "@prisma/client": "*"
   },
   "devDependencies": {
+    "@types/papaparse": "5.5.2",
+    "papaparse": "5.5.4",
     "typescript": "6.0.3"
   }
 }
