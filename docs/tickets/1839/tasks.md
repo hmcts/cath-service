@@ -61,7 +61,7 @@
 - [x] UI-baseline local mode (`apps/ui-baseline/cath/seed.ts`, no `--env`): create its own fixture courts before publishing, reusing `createRunLocations` from the AAT path, plus tests
 
 ### E2E
-- [x] Add `e2e-tests/tests/system-admin/migration-locations.spec.ts`: one `@nightly` journey covering navigation, Welsh, Axe, the invalid `dryRunId` redirect and keyboard; it never presses Dry run or Start migration (scenario 32)
+- [x] ~~E2E journey~~ — dropped at the user's request; covered by unit and template tests
 
 ### Finish
 - [x] `yarn lint:fix`, `yarn test`, `yarn build` from the root
