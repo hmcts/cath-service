@@ -54,6 +54,6 @@
   - Skipped: the local `.env` has a real-looking `GOVUK_NOTIFY_API_KEY`, so the run could send a real email.
 
 ### 6. Deployment (later, separate cnp-flux-config PR — not part of this PR)
-- [ ] Check template `0fbd150f-ff5b-49f0-aa34-6a6273901ceb` in the Notify dashboard
+- [ ] Check template `1b69b2a0-33e0-4cce-9e9e-1f612b1ddd35` in the Notify dashboard
 - [ ] Add `cath-crons-no-match-artefacts` (layout as `cath-clear-audit-cron`): `SCRIPT_NAME=no-match-artefacts`, schedule `0 1 1-31/2 * *` (00) / `0 1 2-30/2 * *` (01)
 - [ ] Add `cath-crons-refresh-views`: `SCRIPT_NAME=refresh-views`, schedule `0 2 1-31/2 * *` (00) / `0 2 2-30/2 * *` (01), only once #630 is deployed in that environment

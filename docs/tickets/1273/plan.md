@@ -248,7 +248,7 @@ Checked against legacy pip and decided with the user on 2026-12-03.
 
 **Resolved**
 - **Views:** #630 creates them; this ticket only refreshes them.
-- **NoMatch outcome:** email the PI team with `BAD_BLOB_EMAIL` (`0fbd150f-ff5b-49f0-aa34-6a6273901ceb`); artefacts unchanged.
+- **NoMatch outcome:** email the PI team with template `1b69b2a0-33e0-4cce-9e9e-1f612b1ddd35` (replaces legacy `BAD_BLOB_EMAIL` `0fbd150f-ff5b-49f0-aa34-6a6273901ceb`); artefacts unchanged.
 - **Notify failure:** follow legacy; log and swallow, Job succeeds.
 - **Recipient:** Key Vault secret `pip-team-email`, which already exists in the `cath` Key Vaults. Share the mount with PR #1182.
 - **Scope of the refresh:** all four views. #355 (the parent) only names the artefact and location views, and #630 defers refresh, so nothing else covers the user and subscription views. Amend AC2 on #1273 to list all four.
@@ -256,7 +256,7 @@ Checked against legacy pip and decided with the user on 2026-12-03.
 
 - **Release order with #630:** cath-service changes first; flux later. #630 (https://github.com/hmcts/cath-service/issues/630) is an open, unassigned issue with no PR yet, so the `refresh-views` CronJob must not be added to flux until #630's migration is live in that environment.
 - **Recipient mount:** reuse #1182's existing `pip-team-email` mount, renamed to `PI_TEAM_EMAIL` on this branch; do not add a second mount.
-- **Notify template:** `0fbd150f-ff5b-49f0-aa34-6a6273901ceb` (legacy `BAD_BLOB_EMAIL`) for now.
+- **Notify template:** `1b69b2a0-33e0-4cce-9e9e-1f612b1ddd35` (chosen by the user; legacy used `BAD_BLOB_EMAIL` `0fbd150f-ff5b-49f0-aa34-6a6273901ceb`).
 
 **Still open**
 - None blocking implementation. Before the flux PR: confirm #630 is deployed, and check the template in the Notify dashboard.
