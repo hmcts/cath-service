@@ -3,12 +3,12 @@ import { createFixturePublicationSource, FIXTURE_ARTEFACT_ID_PREFIX } from "./fi
 import { EntryChecksumError, FileBundleError } from "./source.js";
 
 describe("createFixturePublicationSource", () => {
-  it("should give 15 artefacts with IDs the E2E cleanup can find, received over three days", async () => {
+  it("should give 19 artefacts with IDs the E2E cleanup can find, received over three days", async () => {
     // Act
     const publications = await createFixturePublicationSource().fetchPublications();
 
     // Assert
-    expect(publications).toHaveLength(15);
+    expect(publications).toHaveLength(19);
     expect(publications.every(({ artefactId }) => artefactId.startsWith(FIXTURE_ARTEFACT_ID_PREFIX) && artefactId.length === 36)).toBe(true);
     expect(new Set(publications.map(({ lastReceivedDate }) => lastReceivedDate?.slice(0, 10)))).toEqual(new Set(["2026-11-02", "2026-11-03", "2026-11-04"]));
   });

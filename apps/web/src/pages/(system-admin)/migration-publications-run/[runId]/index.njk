@@ -11,6 +11,65 @@
 {% endblock %}
 
 {% block page_content %}
+{# One accordion section per reason, each with its rows, CSV link and pages. Detail is added to the columns only in a
+   section that has one #}
+{% macro reasonAccordion(params) %}
+  {% set items = [] %}
+  {% for section in params.sections %}
+    {% set columns = params.columns.concat([params.detailColumn]) if section.hasDetail else params.columns %}
+    {% set head = [] %}
+    {% for column in columns %}
+      {% set head = (head.push({ text: column.heading }), head) %}
+    {% endfor %}
+    {% set rows = [] %}
+    {% for row in section.rows %}
+      {% set cells = [] %}
+      {% for column in columns %}
+        {% set cells = (cells.push({ text: row[column.key] }), cells) %}
+      {% endfor %}
+      {% set rows = (rows.push(cells), rows) %}
+    {% endfor %}
+
+    {% set sectionHeadingHtml %}<span id="{{ section.id }}">{{ section.label }}</span>{% endset %}
+    {% set sectionContentHtml %}
+      <p class="govuk-body">
+        <a class="govuk-link" href="{{ section.csvHref }}" id="{{ section.id }}-csv" download>{{ params.downloadText }}<span class="govuk-visually-hidden">{{ section.csvHiddenText }}</span></a>
+      </p>
+      {{ govukTable({
+        caption: section.caption,
+        captionClasses: "govuk-visually-hidden",
+        classes: "govuk-table--small-text-until-tablet",
+        attributes: { id: section.id + "-table" },
+        head: head,
+        rows: rows
+      }) }}
+      {% if section.pagination %}
+        {{ govukPagination(section.pagination) }}
+      {% endif %}
+    {% endset %}
+    {% set items = (items.push({
+      heading: { html: sectionHeadingHtml },
+      summary: { text: section.summary },
+      content: { html: sectionContentHtml },
+      expanded: section.isExpanded
+    }), items) %}
+  {% endfor %}
+
+  {# Paging decides which section is open, so state remembered in sessionStorage must not override it #}
+  {{ govukAccordion({
+    id: params.id,
+    headingLevel: 3,
+    rememberExpanded: false,
+    showAllSectionsText: accordion.showAllSections,
+    hideAllSectionsText: accordion.hideAllSections,
+    showSectionText: accordion.showSection,
+    hideSectionText: accordion.hideSection,
+    showSectionAriaLabelText: accordion.showSectionAriaLabel,
+    hideSectionAriaLabelText: accordion.hideSectionAriaLabel,
+    items: items
+  }) }}
+{% endmacro %}
+
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
     <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
@@ -101,68 +160,37 @@
       <p class="govuk-body"><a class="govuk-link" href="{{ csvHref }}" id="download-csv" download>{{ downloadAllCsv }}</a></p>
 
       {# Reason is left out: every row in a section has that section's reason #}
-      {% set failureItems = [] %}
-      {% for section in failureSections %}
-        {% set failureHead = [
-          { text: failureHeadings.artefactId },
-          { text: failureHeadings.recordType },
-          { text: failureHeadings.fileName }
-        ] %}
-        {% if section.hasDetail %}
-          {% set failureHead = (failureHead.push({ text: failureHeadings.detail }), failureHead) %}
-        {% endif %}
-        {% set failureRows = [] %}
-        {% for failure in section.rows %}
-          {% set failureRow = [
-            { text: failure.artefactId },
-            { text: failure.recordType },
-            { text: failure.fileName }
-          ] %}
-          {% if section.hasDetail %}
-            {% set failureRow = (failureRow.push({ text: failure.detail }), failureRow) %}
-          {% endif %}
-          {% set failureRows = (failureRows.push(failureRow), failureRows) %}
-        {% endfor %}
-
-        {% set sectionHeadingHtml %}<span id="{{ section.id }}">{{ section.label }}</span>{% endset %}
-        {% set sectionContentHtml %}
-          <p class="govuk-body">
-            <a class="govuk-link" href="{{ section.csvHref }}" id="{{ section.id }}-csv" download>{{ downloadSectionCsv }}<span class="govuk-visually-hidden">{{ section.csvHiddenText }}</span></a>
-          </p>
-          {{ govukTable({
-            caption: section.caption,
-            captionClasses: "govuk-visually-hidden",
-            classes: "govuk-table--small-text-until-tablet",
-            attributes: { id: section.id + "-table" },
-            head: failureHead,
-            rows: failureRows
-          }) }}
-          {% if section.pagination %}
-            {{ govukPagination(section.pagination) }}
-          {% endif %}
-        {% endset %}
-        {% set failureItems = (failureItems.push({
-          heading: { html: sectionHeadingHtml },
-          summary: { text: section.summary },
-          content: { html: sectionContentHtml },
-          expanded: section.isExpanded
-        }), failureItems) %}
-      {% endfor %}
-
-      {# Paging decides which section is open, so state remembered in sessionStorage must not override it #}
-      {{ govukAccordion({
+      {{ reasonAccordion({
         id: "run-failures",
-        headingLevel: 3,
-        rememberExpanded: false,
-        showAllSectionsText: accordion.showAllSections,
-        hideAllSectionsText: accordion.hideAllSections,
-        showSectionText: accordion.showSection,
-        hideSectionText: accordion.hideSection,
-        showSectionAriaLabelText: accordion.showSectionAriaLabel,
-        hideSectionAriaLabelText: accordion.hideSectionAriaLabel,
-        items: failureItems
+        sections: failureSections,
+        columns: [
+          { heading: failureHeadings.artefactId, key: "artefactId" },
+          { heading: failureHeadings.recordType, key: "recordType" },
+          { heading: failureHeadings.fileName, key: "fileName" }
+        ],
+        detailColumn: { heading: failureHeadings.detail, key: "detail" },
+        downloadText: downloadSectionCsv
       }) }}
     {% endif %}
+
+    {% for group in [
+      { id: "not-migrated", view: notMigratedGroup, content: notMigrated },
+      { id: "transformed", view: transformedGroup, content: transformed }
+    ] %}
+      {% if group.view.total > 0 %}
+        <h2 class="govuk-heading-m" id="{{ group.id }}-heading">{{ group.content.heading }}</h2>
+        <p class="govuk-body">{{ group.content.intro }}</p>
+        <p class="govuk-body" id="{{ group.id }}-count">{{ group.view.countText }}</p>
+        <p class="govuk-body"><a class="govuk-link" href="{{ group.view.csvHref }}" id="download-{{ group.id }}-csv" download>{{ group.content.downloadAllCsv }}</a></p>
+        {{ reasonAccordion({
+          id: "run-" + group.id,
+          sections: group.view.sections,
+          columns: [{ heading: failureHeadings.artefactId, key: "artefactId" }],
+          detailColumn: { heading: failureHeadings.detail, key: "detail" },
+          downloadText: group.content.downloadSectionCsv
+        }) }}
+      {% endif %}
+    {% endfor %}
   </div>
 </div>
 {% endblock %}

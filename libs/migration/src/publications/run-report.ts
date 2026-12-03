@@ -1,16 +1,37 @@
 import Papa from "papaparse";
 import type { en } from "../locales/publications/en.js";
 import { type FailureSection, findFailureSections } from "../run/failure-sections.js";
+import { findNoteSections, type NoteSection } from "../run/note-sections.js";
 import { RUN_MODE } from "../run/run-lifecycle.js";
-import { type FailureRecord, findAllFailures, findRecentRuns, findRunById, type MigrationRunRecord } from "../run/run-queries.js";
-import { PUBLICATION_FAILURE_REASON, PUBLICATION_RECORD_TYPE, PUBLICATION_RECORD_TYPES, PUBLICATION_SKIP_REASON } from "./mapping.js";
+import {
+  type FailureRecord,
+  findAllFailures,
+  findAllNotes,
+  findRecentRuns,
+  findRunById,
+  type MigrationRunRecord,
+  type NoteRecord
+} from "../run/run-queries.js";
+import {
+  PUBLICATION_EXCLUSION_REASON,
+  PUBLICATION_FAILURE_REASON,
+  PUBLICATION_NOTE_KIND,
+  PUBLICATION_RECORD_TYPE,
+  PUBLICATION_RECORD_TYPES,
+  PUBLICATION_SKIP_REASON
+} from "./mapping.js";
 import { parsePublicationMigrationOptions, UUID_PATTERN } from "./options-validation.js";
+import { PAYLOAD_TRANSFORM } from "./payload-transforms.js";
 import { PUBLICATION_MIGRATION_AREA } from "./publication-migration.js";
 import { findRunSourceSummary, type RunSourceSummary } from "./run-summary-queries.js";
 
 const HISTORY_SIZE = 20;
 const SKIP_REASON_ORDER: string[] = Object.values(PUBLICATION_SKIP_REASON);
 const FAILURE_REASON_ORDER: string[] = Object.values(PUBLICATION_FAILURE_REASON);
+const NOTE_REASON_ORDER: Record<PublicationNoteKind, string[]> = {
+  NOT_MIGRATED: Object.values(PUBLICATION_EXCLUSION_REASON),
+  TRANSFORMED: Object.values(PAYLOAD_TRANSFORM)
+};
 
 const STATUS_TAG_CLASSES: Record<string, string> = {
   COMPLETED: "govuk-tag--green",
@@ -23,28 +44,42 @@ export async function findRecentPublicationRuns(): Promise<MigrationRunRecord[]>
   return findRecentRuns(PUBLICATION_MIGRATION_AREA, { modes: [RUN_MODE.MIGRATE, RUN_MODE.DRY_RUN], take: HISTORY_SIZE });
 }
 
+// A requested note reason only expands a section of the requested kind, so the failure and note accordions page apart
 export async function getPublicationMigrationRun(
   runId: string,
-  requested: { reason?: string; page: number },
+  requested: PublicationRunRequest,
   pageSize: number,
   t: PublicationMigrationLocale
 ): Promise<PublicationMigrationRunReport | undefined> {
   const run = await findPublicationRun(runId);
   if (!run) return undefined;
-  const [sections, sourceSummary] = await Promise.all([
-    findFailureSections(runId, { reasonOrder: FAILURE_REASON_ORDER, ...requested, pageSize }),
+  const noteSectionsOf = (kind: PublicationNoteKind) =>
+    findNoteSections(runId, {
+      kind,
+      reasonOrder: NOTE_REASON_ORDER[kind],
+      ...(requested.note?.kind === kind ? { reason: requested.note.reason, page: requested.note.page } : { page: 1 }),
+      pageSize
+    });
+  const [sections, notMigrated, transformed, sourceSummary] = await Promise.all([
+    findFailureSections(runId, { reasonOrder: FAILURE_REASON_ORDER, reason: requested.reason, page: requested.page, pageSize }),
+    noteSectionsOf(PUBLICATION_NOTE_KIND.NOT_MIGRATED),
+    noteSectionsOf(PUBLICATION_NOTE_KIND.TRANSFORMED),
     findRunSourceSummary(runId)
   ]);
 
   return {
     run,
     sourceSummary,
-    totalFailures: sections.reduce((sum, section) => sum + section.total, 0),
+    totalFailures: totalOf(sections),
     failureSections: sections.map(({ failures, ...section }) => ({
       ...section,
       label: labelOf(t.failureReasons, section.reason),
       rows: failures.map((failure) => toPublicationFailureRow(failure, t))
-    }))
+    })),
+    totalNotMigrated: totalOf(notMigrated),
+    notMigratedSections: toNoteSectionReports(notMigrated, noteLabelsOf(PUBLICATION_NOTE_KIND.NOT_MIGRATED, t)),
+    totalTransformed: totalOf(transformed),
+    transformedSections: toNoteSectionReports(transformed, noteLabelsOf(PUBLICATION_NOTE_KIND.TRANSFORMED, t))
   };
 }
 
@@ -61,6 +96,29 @@ export async function buildPublicationMigrationFailureCsv(runId: string, t: Publ
   });
   return Papa.unparse(
     { fields: [headings.artefactId, headings.recordType, headings.fileName, headings.reason, headings.detail], data: rows },
+    { escapeFormulae: true }
+  );
+}
+
+// As the failure CSV, for one kind of note; an unknown kind, or a reason with no notes of that kind, is not found
+export async function buildPublicationMigrationNoteCsv(
+  runId: string,
+  kind: string,
+  t: PublicationMigrationLocale,
+  reason?: string
+): Promise<string | undefined> {
+  if (!isNoteKind(kind) || !(await findPublicationRun(runId))) return undefined;
+  const notes = await findAllNotes(runId, kind, reason);
+  if (reason && notes.length === 0) return undefined;
+
+  const headings = t.csvHeadings;
+  const labels = noteLabelsOf(kind, t);
+  const rows = notes.map((note) => {
+    const row = toPublicationNoteRow(note, labels);
+    return [row.artefactId, row.reason, row.detail];
+  });
+  return Papa.unparse(
+    { fields: [headings.artefactId, kind === PUBLICATION_NOTE_KIND.TRANSFORMED ? headings.change : headings.reason, headings.detail], data: rows },
     { escapeFormulae: true }
   );
 }
@@ -120,6 +178,31 @@ function toPublicationFailureRow(failure: FailureRecord, t: PublicationMigration
   };
 }
 
+function totalOf(sections: { total: number }[]): number {
+  return sections.reduce((sum, section) => sum + section.total, 0);
+}
+
+function noteLabelsOf(kind: PublicationNoteKind, t: PublicationMigrationLocale): Record<string, string> {
+  return kind === PUBLICATION_NOTE_KIND.TRANSFORMED ? t.transformReasons : t.skipReasons;
+}
+
+function toNoteSectionReports(sections: NoteSection[], labels: Record<string, string>): PublicationNoteSectionReport[] {
+  return sections.map(({ notes, ...section }) => ({
+    ...section,
+    label: labelOf(labels, section.reason),
+    rows: notes.map((note) => toPublicationNoteRow(note, labels))
+  }));
+}
+
+// Notes are about artefacts, so the source ID is the artefact's ID
+function toPublicationNoteRow(note: NoteRecord, labels: Record<string, string>): PublicationNoteRow {
+  return { artefactId: note.sourceId, reason: labelOf(labels, note.reason), detail: note.detail ?? "" };
+}
+
+function isNoteKind(kind: string): kind is PublicationNoteKind {
+  return Object.values<string>(PUBLICATION_NOTE_KIND).includes(kind);
+}
+
 // One row per reason with a skipped artefact or file, in a fixed order; a code with no label sorts last
 function toSkipReasonRows(skips: MigrationRunRecord["skips"], t: PublicationMigrationLocale): PublicationSkipReasonRow[] {
   const countOf = (reason: string, recordType: string) => skips.find((skip) => skip.reason === reason && skip.recordType === recordType)?.count ?? 0;
@@ -139,12 +222,23 @@ function labelOf(labels: Record<string, string>, code: string): string {
 }
 
 export type PublicationMigrationLocale = typeof en;
+export type PublicationNoteKind = (typeof PUBLICATION_NOTE_KIND)[keyof typeof PUBLICATION_NOTE_KIND];
+
+export interface PublicationRunRequest {
+  reason?: string;
+  page: number;
+  note?: { kind: string; reason: string; page: number };
+}
 
 export interface PublicationMigrationRunReport {
   run: MigrationRunRecord;
   sourceSummary?: RunSourceSummary;
   totalFailures: number;
   failureSections: PublicationFailureSectionReport[];
+  totalNotMigrated: number;
+  notMigratedSections: PublicationNoteSectionReport[];
+  totalTransformed: number;
+  transformedSections: PublicationNoteSectionReport[];
 }
 
 export interface PublicationFailureSectionReport extends Omit<FailureSection, "failures"> {
@@ -156,6 +250,17 @@ export interface PublicationFailureRow {
   artefactId: string;
   recordType: string;
   fileName: string;
+  reason: string;
+  detail: string;
+}
+
+export interface PublicationNoteSectionReport extends Omit<NoteSection, "notes"> {
+  label: string;
+  rows: PublicationNoteRow[];
+}
+
+export interface PublicationNoteRow {
+  artefactId: string;
   reason: string;
   detail: string;
 }

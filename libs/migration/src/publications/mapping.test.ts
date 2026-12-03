@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapPublication, PUBLICATION_FAILURE_REASON, supersedeKey } from "./mapping.js";
+import { mapPublication, PUBLICATION_EXCLUSION_REASON, PUBLICATION_FAILURE_REASON, supersedeKey } from "./mapping.js";
 import type { PublicationReferenceData } from "./reference-data.js";
 import type { SourcePublication } from "./source.js";
 
@@ -7,7 +7,10 @@ const REFERENCE: PublicationReferenceData = {
   locationIds: new Set([1, 240]),
   listTypeIdByName: new Map([
     ["CIVIL_DAILY_CAUSE_LIST", 999],
-    ["SJP_PUBLIC_LIST", 998]
+    ["SJP_PUBLIC_LIST", 998],
+    ["CROWN_ADVANCE_PDDA_LIST", 997],
+    ["INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", 996],
+    ["BUSINESS_AND_PROPERTY_DAILY_CAUSE_LIST", 995]
   ]),
   listTypes: []
 };
@@ -132,11 +135,10 @@ describe("mapPublication", () => {
   it.each([
     ["an unknown list type", { listType: "E2E_UNKNOWN_LIST" }, PUBLICATION_FAILURE_REASON.LIST_TYPE_NOT_FOUND, "list type E2E_UNKNOWN_LIST"],
     ["no list type", { listType: undefined }, PUBLICATION_FAILURE_REASON.LIST_TYPE_NOT_FOUND, "list type (none)"],
-    ["a NoMatch location", { locationId: "NoMatch240" }, PUBLICATION_FAILURE_REASON.LOCATION_NOT_FOUND, "location NoMatch240"],
+    ["a location that is not a number", { locationId: "ABC240" }, PUBLICATION_FAILURE_REASON.LOCATION_NOT_FOUND, "location ABC240"],
     ["an unknown location", { locationId: "999999" }, PUBLICATION_FAILURE_REASON.LOCATION_NOT_FOUND, "location 999999"],
     ["no location", { locationId: undefined }, PUBLICATION_FAILURE_REASON.LOCATION_NOT_FOUND, "location (none)"],
-    ["a general publication", { type: "GENERAL_PUBLICATION" }, PUBLICATION_FAILURE_REASON.UNMAPPED_TYPE, "type GENERAL_PUBLICATION"],
-    ["a judgement", { type: "JUDGEMENTS_AND_OUTCOMES" }, PUBLICATION_FAILURE_REASON.UNMAPPED_TYPE, "type JUDGEMENTS_AND_OUTCOMES"],
+    ["an unknown type", { type: "E2E_UNKNOWN_TYPE" }, PUBLICATION_FAILURE_REASON.UNMAPPED_TYPE, "type E2E_UNKNOWN_TYPE"],
     ["no type", { type: undefined }, PUBLICATION_FAILURE_REASON.UNMAPPED_TYPE, "type (none)"],
     ["INTERNAL sensitivity", { sensitivity: "INTERNAL" }, PUBLICATION_FAILURE_REASON.UNMAPPED_SENSITIVITY, "sensitivity INTERNAL"],
     ["no sensitivity", { sensitivity: undefined }, PUBLICATION_FAILURE_REASON.UNMAPPED_SENSITIVITY, "sensitivity (none)"],
@@ -169,4 +171,66 @@ describe("supersedeKey", () => {
       });
     }
   );
+  it.each(["LIST", "JUDGEMENTS_AND_OUTCOMES", "GENERAL_PUBLICATION", "LCSU"])("should keep OG CaTH's %s type", (type) => {
+    // Act
+    const result = mapPublication(publication({ type }), REFERENCE);
+
+    // Assert
+    expect(result).toMatchObject({ kind: "mapped", artefact: { type } });
+  });
+
+  it.each([
+    ["CROWN_ADVANCE_PDDA_LIST", 997],
+    ["INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", 996]
+  ])("should map OG CaTH's %s to the AI CaTH list type of the same name", (listType, aiId) => {
+    // Act
+    const result = mapPublication(publication({ listType }), REFERENCE);
+
+    // Assert
+    expect(result).toMatchObject({ kind: "mapped", artefact: { listTypeName: listType, listTypeId: aiId } });
+  });
+
+  it.each([
+    ["test court 996", { locationId: "996" }, PUBLICATION_EXCLUSION_REASON.TEST_LOCATION, "location 996"],
+    ["test court 999", { locationId: "999" }, PUBLICATION_EXCLUSION_REASON.TEST_LOCATION, "location 999"],
+    ["test court 5555", { locationId: "5555" }, PUBLICATION_EXCLUSION_REASON.TEST_LOCATION, "location 5555"],
+    ["a NoMatch location", { locationId: "NoMatchB01OB00" }, PUBLICATION_EXCLUSION_REASON.NO_MATCH_LOCATION, "location NoMatchB01OB00"],
+    ...["4", "5", "6", "7", "8", "10", "12"].map(
+      (locationId) =>
+        [`OG location ${locationId}`, { locationId }, PUBLICATION_EXCLUSION_REASON.OG_LOCATION_NOT_IN_REFERENCE_DATA, `location ${locationId}`] as const
+    ),
+    ["the RandomProvenance test provenance", { provenance: "RandomProvenance" }, PUBLICATION_EXCLUSION_REASON.TEST_PROVENANCE, "provenance RandomProvenance"],
+    ["the EMULATOR test provenance", { provenance: "EMULATOR" }, PUBLICATION_EXCLUSION_REASON.TEST_PROVENANCE, "provenance EMULATOR"],
+    ...["CROWN_DAILY_LIST", "CROWN_FIRM_LIST", "SSCS_DAILY_LIST"].map(
+      (listType) => [`the deprecated ${listType}`, { listType }, PUBLICATION_EXCLUSION_REASON.DEPRECATED_LIST_TYPE, `list type ${listType}`] as const
+    ),
+    [
+      "a JSON list type AI CaTH has no page for",
+      { listType: "BUSINESS_AND_PROPERTY_DAILY_CAUSE_LIST" },
+      PUBLICATION_EXCLUSION_REASON.LIST_TYPE_NOT_VIEWABLE,
+      "list type BUSINESS_AND_PROPERTY_DAILY_CAUSE_LIST"
+    ]
+  ])("should exclude %s", (_, overrides, reason, detail) => {
+    // Act
+    const result = mapPublication(publication(overrides), REFERENCE);
+
+    // Assert
+    expect(result).toEqual({ kind: "excluded", reason, detail });
+  });
+
+  it("should still migrate a flat file of a list type AI CaTH has no page for", () => {
+    // Act
+    const result = mapPublication(publication({ listType: "BUSINESS_AND_PROPERTY_DAILY_CAUSE_LIST", isFlatFile: true }), REFERENCE);
+
+    // Assert
+    expect(result).toMatchObject({ kind: "mapped", artefact: { listTypeName: "BUSINESS_AND_PROPERTY_DAILY_CAUSE_LIST", isFlatFile: true } });
+  });
+
+  it("should exclude before any failure check, so a test court with a bad artefact ID and list type is excluded", () => {
+    // Act
+    const result = mapPublication(publication({ locationId: "999", artefactId: "not-a-uuid", listType: "UNKNOWN" }), REFERENCE);
+
+    // Assert
+    expect(result).toEqual({ kind: "excluded", reason: PUBLICATION_EXCLUSION_REASON.TEST_LOCATION, detail: "location 999" });
+  });
 });

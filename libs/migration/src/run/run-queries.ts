@@ -3,6 +3,9 @@ import { type Prisma, prisma } from "@hmcts/postgres-prisma";
 export const MIGRATION_LOCK = "MIGRATION";
 
 const FAILURE_SELECT = { recordType: true, sourceId: true, parentSourceId: true, reason: true, detail: true } satisfies Prisma.MigrationFailureSelect;
+const NOTE_SELECT = { recordType: true, sourceId: true, kind: true, reason: true, detail: true } satisfies Prisma.MigrationRecordNoteSelect;
+// note_id breaks ties, because a batch's notes share one created_at
+const NOTE_ORDER = [{ createdAt: "asc" }, { noteId: "asc" }] satisfies Prisma.MigrationRecordNoteOrderByWithRelationInput[];
 // failure_id breaks ties, because a batch's failures share one created_at
 const FAILURE_ORDER = [{ createdAt: "asc" }, { failureId: "asc" }] satisfies Prisma.MigrationFailureOrderByWithRelationInput[];
 
@@ -87,6 +90,11 @@ export async function recordFailures(runId: string, failures: NewFailure[]): Pro
   await prisma.migrationFailure.createMany({ data: failures.map((failure) => ({ ...failure, runId })) });
 }
 
+export async function recordNotes(runId: string, notes: NewNote[]): Promise<void> {
+  if (notes.length === 0) return;
+  await prisma.migrationRecordNote.createMany({ data: notes.map((note) => ({ ...note, runId })) });
+}
+
 // Conditional on the lock, so a run already marked interrupted by recoverStaleRuns is not overwritten
 export async function finishRun(runId: string, outcome: RunOutcome): Promise<boolean> {
   const result = await prisma.migrationRun.updateMany({
@@ -164,6 +172,25 @@ export async function findAllFailures(runId: string, reason?: string): Promise<F
   return prisma.migrationFailure.findMany({ where: { runId, ...(reason ? { reason } : {}) }, orderBy: FAILURE_ORDER, select: FAILURE_SELECT });
 }
 
+export async function countNotesByReason(runId: string, kind: string): Promise<NoteReasonCount[]> {
+  const groups = await prisma.migrationRecordNote.groupBy({ by: ["reason"], where: { runId, kind }, _count: { _all: true } });
+  return groups.map((group) => ({ reason: group.reason, total: group._count._all }));
+}
+
+export async function findNotesPageByReason(runId: string, kind: string, reason: string, page: number, pageSize: number): Promise<NoteRecord[]> {
+  return prisma.migrationRecordNote.findMany({
+    where: { runId, kind, reason },
+    orderBy: NOTE_ORDER,
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+    select: NOTE_SELECT
+  });
+}
+
+export async function findAllNotes(runId: string, kind: string, reason?: string): Promise<NoteRecord[]> {
+  return prisma.migrationRecordNote.findMany({ where: { runId, kind, ...(reason ? { reason } : {}) }, orderBy: NOTE_ORDER, select: NOTE_SELECT });
+}
+
 export interface RunActor {
   userId: string;
   email: string;
@@ -196,6 +223,19 @@ export interface NewFailure {
   detail?: string;
 }
 
+export interface NewNote {
+  recordType: string;
+  sourceId: string;
+  kind: string;
+  reason: string;
+  detail?: string;
+}
+
+export interface NoteReasonCount {
+  reason: string;
+  total: number;
+}
+
 export interface FailureReasonCount {
   reason: string;
   total: number;
@@ -208,6 +248,7 @@ export interface RunOutcome {
 }
 
 export type MigrationRunRecord = Prisma.MigrationRunGetPayload<{ select: typeof RUN_SELECT }>;
+export type NoteRecord = Prisma.MigrationRecordNoteGetPayload<{ select: typeof NOTE_SELECT }>;
 export type FailureRecord = Prisma.MigrationFailureGetPayload<{ select: typeof FAILURE_SELECT }>;
 
 interface StaleRun {

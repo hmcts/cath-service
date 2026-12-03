@@ -2,6 +2,7 @@ export { cy as migrationCy } from "./locales/cy.js";
 export { en as migrationEn } from "./locales/en.js";
 export { cy as publicationMigrationCy } from "./locales/publications/cy.js";
 export { en as publicationMigrationEn } from "./locales/publications/en.js";
+export { PUBLICATION_NOTE_KIND } from "./publications/mapping.js";
 export {
   type PublicationDateMessages,
   type PublicationMigrationOptions,
@@ -23,11 +24,15 @@ export {
 export { PUBLICATION_MIGRATION_AREA, startPublicationMigration } from "./publications/publication-migration.js";
 export {
   buildPublicationMigrationFailureCsv,
+  buildPublicationMigrationNoteCsv,
   describePublicationMigrationOptions,
   findRecentPublicationRuns,
   getPublicationMigrationRun,
   type PublicationFailureSectionReport,
   type PublicationMigrationLocale,
+  type PublicationNoteKind,
+  type PublicationNoteSectionReport,
+  type PublicationRunRequest,
   type PublicationRunView,
   toPublicationRunView
 } from "./publications/run-report.js";

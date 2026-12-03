@@ -35,20 +35,23 @@ export async function readVerifiedFile(bundle: FileBundle, file: ManifestFile): 
   return { kind: "verified", buffer, md5: md5(buffer), sha256: sha256(buffer), isSizeChecked };
 }
 
-// A JSON payload must parse and, where AI CaTH has a schema for its list type, pass it. The detail names the first
-// failing path and rule, never a value from the payload.
-export async function validatePayload(buffer: Buffer, listTypeId: number, reference: PublicationReferenceData): Promise<PayloadResult> {
-  let json: unknown;
+// The payload's JSON, or undefined when it is not valid JSON
+export function parsePayload(buffer: Buffer): { json: unknown } | undefined {
   try {
-    json = JSON.parse(buffer.toString("utf8"));
+    return { json: JSON.parse(buffer.toString("utf8")) };
   } catch {
-    return { kind: "invalid", detail: "not valid JSON" };
+    return undefined;
   }
+}
 
+// Where AI CaTH has a schema for the list type, the payload must pass it. The detail names the first failing path
+// and rule, never a value from the payload. Validators built on createJsonValidator report errors as
+// "field.path: message" strings, the others as Ajv error objects.
+export async function validatePayload(json: unknown, listTypeId: number, reference: PublicationReferenceData): Promise<PayloadResult> {
   const result = await validateListTypeJson(String(listTypeId), json, reference.listTypes);
   if (result.isValid) return { kind: "valid" };
 
-  const first = result.errors.find(isSchemaError);
+  const first = toSchemaError(result.errors[0]);
   if (first?.message?.startsWith(NO_SCHEMA_MESSAGE)) return { kind: "valid" };
   return {
     kind: "invalid",
@@ -56,15 +59,32 @@ export async function validatePayload(buffer: Buffer, listTypeId: number, refere
   };
 }
 
+// Bytes made in AI CaTH (a transformed payload), hashed as a file read from OG CaTH is
+export function toVerified(buffer: Buffer, isSizeChecked: boolean): Verified {
+  return { kind: "verified", buffer, md5: md5(buffer), sha256: sha256(buffer), isSizeChecked };
+}
+
 // The read-back must match the bytes uploaded: the same length, and the MD5 uploaded with them
 export function isReadBackMatch(checksum: BlobChecksum | null, verified: { buffer: Buffer; md5: Buffer }): boolean {
   return checksum !== null && checksum.size === verified.buffer.length && checksum.contentMd5 === verified.md5.toString("base64");
 }
 
-function isSchemaError(value: unknown): value is SchemaError {
-  if (typeof value !== "object" || value === null) return false;
+function toSchemaError(value: unknown): SchemaError | undefined {
+  if (typeof value === "string") return fromErrorString(value);
+  if (typeof value !== "object" || value === null) return undefined;
   const error = value as Record<string, unknown>;
-  return (error.instancePath === undefined || typeof error.instancePath === "string") && (error.message === undefined || typeof error.message === "string");
+  const isSchemaError =
+    (error.instancePath === undefined || typeof error.instancePath === "string") && (error.message === undefined || typeof error.message === "string");
+  return isSchemaError ? (error as SchemaError) : undefined;
+}
+
+// "a.b.0.c: must have required property 'x'" becomes the path /a/b/0/c; "root: ..." is the whole payload
+function fromErrorString(value: string): SchemaError {
+  if (value.startsWith(NO_SCHEMA_MESSAGE)) return { message: value };
+  const separator = value.indexOf(": ");
+  if (separator === -1) return { message: value };
+  const field = value.slice(0, separator);
+  return { instancePath: field === "root" ? "" : `/${field.replaceAll(".", "/")}`, message: value.slice(separator + 2) };
 }
 
 export function md5(buffer: Buffer): Buffer {
@@ -78,6 +98,8 @@ function sha256(buffer: Buffer): string {
 export type VerifiedFile =
   | { kind: "verified"; buffer: Buffer; md5: Buffer; sha256: string; isSizeChecked: boolean }
   | { kind: "failed"; reason: PublicationFailureReason; detail: string };
+
+type Verified = Extract<VerifiedFile, { kind: "verified" }>;
 
 type PayloadResult = { kind: "valid" } | { kind: "invalid"; detail: string };
 

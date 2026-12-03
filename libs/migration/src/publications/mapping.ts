@@ -43,23 +43,68 @@ export const DATA_FAILURE_REASONS: string[] = [
   PUBLICATION_FAILURE_REASON.INVALID_DATES
 ];
 
+// OG CaTH data left out on purpose. These are skips, not failures: they never count towards the failure threshold,
+// and each one is noted against the artefact so the run page can list them by reason.
+export const PUBLICATION_EXCLUSION_REASON = {
+  TEST_LOCATION: "TEST_LOCATION",
+  NO_MATCH_LOCATION: "NO_MATCH_LOCATION",
+  OG_LOCATION_NOT_IN_REFERENCE_DATA: "OG_LOCATION_NOT_IN_REFERENCE_DATA",
+  TEST_PROVENANCE: "TEST_PROVENANCE",
+  DEPRECATED_LIST_TYPE: "DEPRECATED_LIST_TYPE",
+  LIST_TYPE_NOT_VIEWABLE: "LIST_TYPE_NOT_VIEWABLE"
+} as const;
+
 export const PUBLICATION_SKIP_REASON = {
   ALREADY_IN_AI_CATH: "ALREADY_IN_AI_CATH",
   SAME_PUBLICATION_IN_AI_CATH: "SAME_PUBLICATION_IN_AI_CATH",
+  ...PUBLICATION_EXCLUSION_REASON,
   ADDITIONAL_PDF_NOT_SUPPORTED: "ADDITIONAL_PDF_NOT_SUPPORTED",
+  NOT_IN_OG_CATH: "NOT_IN_OG_CATH",
   ARTEFACT_NOT_MIGRATED: "ARTEFACT_NOT_MIGRATED"
 } as const;
 
-// OG CaTH values with an AI CaTH equivalent. INTERNAL sensitivity, and the JUDGEMENTS_AND_OUTCOMES and
-// GENERAL_PUBLICATION types, have none, so they fail rather than being guessed at.
-const TYPE_MAP: Record<string, string> = { LIST: "LIST", LCSU: "LCSU" };
+export const PUBLICATION_NOTE_KIND = {
+  NOT_MIGRATED: "NOT_MIGRATED",
+  TRANSFORMED: "TRANSFORMED"
+} as const;
+
+// OG CaTH values with an AI CaTH equivalent. INTERNAL sensitivity has none, so it fails rather than being guessed at.
+const TYPE_MAP: Record<string, string> = {
+  LIST: "LIST",
+  JUDGEMENTS_AND_OUTCOMES: "JUDGEMENTS_AND_OUTCOMES",
+  GENERAL_PUBLICATION: "GENERAL_PUBLICATION",
+  LCSU: "LCSU"
+};
 const SENSITIVITY_MAP: Record<string, string> = { PUBLIC: "PUBLIC", PRIVATE: "PRIVATE", CLASSIFIED: "CLASSIFIED" };
 const LANGUAGE_MAP: Record<string, string> = { ENGLISH: "ENGLISH", WELSH: "WELSH", BI_LINGUAL: "BILINGUAL", BILINGUAL: "BILINGUAL" };
 const LOCATION_ID = /^\d+$/;
+// OG CaTH's E2E, performance and automated test courts
+const TEST_LOCATION_IDS = ["996", "999", "5555"];
+// OG CaTH SSCS courts with no provenance reference, so AI CaTH's reference data cannot hold them
+const LOCATION_IDS_NOT_IN_REFERENCE_DATA = ["4", "5", "6", "7", "8", "10", "12"];
+// OG CaTH gives a publication this location when its provenance location ID matched no court
+const NO_MATCH_PREFIX = "NoMatch";
+const TEST_PROVENANCES = ["RandomProvenance", "EMULATOR"];
+// Deprecated in OG CaTH, with no AI CaTH list type or schema
+const DEPRECATED_LIST_TYPES = ["CROWN_DAILY_LIST", "CROWN_FIRM_LIST", "SSCS_DAILY_LIST"];
+// AI CaTH has no schema or page for these, so a JSON payload could not be viewed; flat files still migrate
+const NO_PAGE_LIST_TYPES = [
+  "BUSINESS_AND_PROPERTY_DAILY_CAUSE_LIST",
+  "PCOL_DAILY_CAUSE_LIST",
+  "MENTAL_HEALTH_TRIBUNAL_HEARING_LIST",
+  "TRAFFIC_VIRTUAL_COURTS_LIST",
+  "CIRCUIT_COMMERCIAL_COURT_DAILY_CAUSE_LIST",
+  "HIGH_COURT_CIVIL_DAILY_CAUSE_LIST",
+  "HIGH_COURT_FAMILY_DAILY_CAUSE_LIST"
+];
 
 // Pure: the artefact as AI CaTH stores it, keeping the OG CaTH artefact ID so links, re-runs and #1485 all match
 export function mapPublication(publication: SourcePublication, reference: PublicationReferenceData): MappingResult {
   const fail = (reason: PublicationFailureReason, detail?: string): MappingResult => ({ kind: "failed", reason, detail });
+
+  // Before any failure check, so OG CaTH test data is reported as left out, whatever else is wrong with it
+  const exclusion = findExclusion(publication);
+  if (exclusion) return { kind: "excluded", ...exclusion };
 
   // AI CaTH's artefact_id is a UUID column; anything else would fail the whole batch's lookup, not just this record
   if (!UUID_PATTERN.test(publication.artefactId)) return fail(PUBLICATION_FAILURE_REASON.INVALID_ARTEFACT_ID);
@@ -113,6 +158,23 @@ export function supersedeKey(key: SupersedeKeyFields): string {
   return [key.locationId, key.listTypeId, key.contentDate.toISOString().slice(0, 10), key.language, key.provenance].join("|");
 }
 
+function findExclusion(publication: SourcePublication): { reason: PublicationExclusionReason; detail: string } | undefined {
+  const locationId = publication.locationId ?? "";
+  const provenance = publication.provenance ?? "";
+  const listType = publication.listType ?? "";
+  if (TEST_LOCATION_IDS.includes(locationId)) return { reason: PUBLICATION_EXCLUSION_REASON.TEST_LOCATION, detail: `location ${locationId}` };
+  if (locationId.startsWith(NO_MATCH_PREFIX)) return { reason: PUBLICATION_EXCLUSION_REASON.NO_MATCH_LOCATION, detail: `location ${locationId}` };
+  if (LOCATION_IDS_NOT_IN_REFERENCE_DATA.includes(locationId)) {
+    return { reason: PUBLICATION_EXCLUSION_REASON.OG_LOCATION_NOT_IN_REFERENCE_DATA, detail: `location ${locationId}` };
+  }
+  if (TEST_PROVENANCES.includes(provenance)) return { reason: PUBLICATION_EXCLUSION_REASON.TEST_PROVENANCE, detail: `provenance ${provenance}` };
+  if (DEPRECATED_LIST_TYPES.includes(listType)) return { reason: PUBLICATION_EXCLUSION_REASON.DEPRECATED_LIST_TYPE, detail: `list type ${listType}` };
+  if (NO_PAGE_LIST_TYPES.includes(listType) && publication.isFlatFile !== true) {
+    return { reason: PUBLICATION_EXCLUSION_REASON.LIST_TYPE_NOT_VIEWABLE, detail: `list type ${listType}` };
+  }
+  return undefined;
+}
+
 // OG CaTH writes dates as yyyy-MM-dd'T'HH:mm:ss'Z', so they are read as UTC; the content date is the London calendar date
 function mapDates(publication: SourcePublication): Pick<TargetArtefact, "contentDate" | "displayFrom" | "displayTo" | "lastReceivedDate"> | undefined {
   const contentDay = toLondonDay(publication.contentDate);
@@ -150,6 +212,7 @@ function blobName(payload: string | null | undefined): string {
 }
 
 export type PublicationFailureReason = (typeof PUBLICATION_FAILURE_REASON)[keyof typeof PUBLICATION_FAILURE_REASON];
+export type PublicationExclusionReason = (typeof PUBLICATION_EXCLUSION_REASON)[keyof typeof PUBLICATION_EXCLUSION_REASON];
 export type PublicationSkipReason = (typeof PUBLICATION_SKIP_REASON)[keyof typeof PUBLICATION_SKIP_REASON];
 
 export interface TargetArtefact {
@@ -179,4 +242,5 @@ type SupersedeKeyFields = Pick<TargetArtefact, "locationId" | "listTypeId" | "co
 
 export type MappingResult =
   | { kind: "mapped"; artefact: TargetArtefact; search: TargetSearch[] }
+  | { kind: "excluded"; reason: PublicationExclusionReason; detail: string }
   | { kind: "failed"; reason: PublicationFailureReason; detail?: string };

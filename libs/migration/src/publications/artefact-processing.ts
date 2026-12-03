@@ -1,17 +1,19 @@
-import type { NewFailure } from "../run/run-queries.js";
+import type { NewFailure, NewNote } from "../run/run-queries.js";
 import { deleteBlobs, readBackup, restoreBlob, stagingBlobFor, type TargetBlob, targetBlobFor, uploadVerified } from "./blob-copy.js";
 import { errorName } from "./error-name.js";
-import { readVerifiedFile, type VerifiedFile, validatePayload } from "./file-verification.js";
+import { parsePayload, readVerifiedFile, toVerified, type VerifiedFile, validatePayload } from "./file-verification.js";
 import {
   type MappingResult,
   PUBLICATION_FAILURE_REASON,
+  PUBLICATION_NOTE_KIND,
   PUBLICATION_RECORD_TYPE,
   PUBLICATION_SKIP_REASON,
   supersedeKey,
   type TargetArtefact,
   type TargetSearch
 } from "./mapping.js";
-import { type ArtefactOutcome, artefactNotMigrated, type RecordOutcome } from "./publication-tally.js";
+import { applyPayloadTransforms } from "./payload-transforms.js";
+import { type ArtefactOutcome, artefactExcluded, artefactNotMigrated, type RecordOutcome } from "./publication-tally.js";
 import type { PublicationReferenceData } from "./reference-data.js";
 import { FILE_STATUS, FILE_TYPE, type FileBundle, type ManifestEntry, type ManifestFile } from "./source.js";
 import { type ArtefactSnapshot, finaliseMigratedArtefact, findArtefactSnapshot, restoreArtefactSnapshot, writeMigratedArtefact } from "./target-queries.js";
@@ -38,6 +40,7 @@ export async function processArtefact(
     bytes
   });
 
+  if (plan.kind === "excluded") return { ...artefactExcluded(artefactId, files.length, plan), bytes };
   if (plan.kind === "failed") return notMigrated({ reason: plan.reason, detail: plan.detail });
   if (!entry) return notMigrated({ reason: PUBLICATION_FAILURE_REASON.FILE_MISSING, detail: context.missingDetail ?? "not in the manifest" });
 
@@ -54,21 +57,52 @@ export async function processArtefact(
   const payloadFile = files.find((file) => PAYLOAD_TYPES.includes(file.fileType));
   if (!payloadFile) return notMigrated({ reason: PUBLICATION_FAILURE_REASON.FILE_MISSING, detail: "no payload in the manifest" });
 
-  const payload = await readVerifiedFile(context.bundle, payloadFile);
-  if (payload.kind === "failed") return notMigrated({ reason: payload.reason, detail: payload.detail });
-  if (!artefact.isFlatFile) {
-    const validation = await validatePayload(payload.buffer, artefact.listTypeId, context.reference);
-    if (validation.kind === "invalid") return notMigrated({ reason: PUBLICATION_FAILURE_REASON.INVALID_PAYLOAD, detail: validation.detail });
-  }
+  const read = await readVerifiedFile(context.bundle, payloadFile);
+  if (read.kind === "failed") return notMigrated({ reason: read.reason, detail: read.detail });
+  const prepared = artefact.isFlatFile ? { payload: read, applied: [] } : await preparePayload(read, artefact, context.reference);
+  if ("detail" in prepared) return notMigrated({ reason: PUBLICATION_FAILURE_REASON.INVALID_PAYLOAD, detail: prepared.detail });
+  const { payload, applied } = prepared;
+  const notes = applied.map(
+    (transformId): NewNote => ({
+      recordType: PUBLICATION_RECORD_TYPE.ARTEFACT,
+      sourceId: artefact.artefactId,
+      kind: PUBLICATION_NOTE_KIND.TRANSFORMED,
+      reason: transformId
+    })
+  );
 
   const others = await Promise.all(files.filter((file) => file !== payloadFile).map((file) => planOtherFile(artefact.artefactId, file, context.bundle)));
-  const copy: ArtefactCopy = { artefact, search, payloadFile, payload, others, bytes };
+  const copy: ArtefactCopy = { artefact, search, payloadFile, payload, others, bytes, notes };
   if (context.isDryRun) return toCopiedOutcome(copy, new Set(others.filter((other) => other.kind === "copy")));
   return existingReceived === undefined ? migrateNew(copy) : migrateUpdate(copy, context.runId);
 }
 
+// OG CaTH's JSON, changed where AI CaTH's schema needs a different shape, then checked against that schema. It is
+// re-serialised only when a transform changed it, so an untouched payload keeps OG CaTH's exact bytes, and the
+// transformed bytes are the ones hashed, uploaded and read back.
+async function preparePayload(
+  read: Verified,
+  artefact: TargetArtefact,
+  reference: ArtefactContext["reference"]
+): Promise<{ payload: Verified; applied: string[] } | { detail: string }> {
+  const parsed = parsePayload(read.buffer);
+  if (!parsed) return { detail: "not valid JSON" };
+
+  const transformed = applyPayloadTransforms(artefact.listTypeName, parsed.json);
+  const validation = await validatePayload(transformed.payload, artefact.listTypeId, reference);
+  if (validation.kind === "invalid") {
+    return { detail: transformed.applied.length > 0 ? `${validation.detail} (after ${transformed.applied.join(", ")})` : validation.detail };
+  }
+  if (transformed.applied.length === 0) return { payload: read, applied: [] };
+  return { payload: toVerified(Buffer.from(JSON.stringify(transformed.payload)), read.isSizeChecked), applied: transformed.applied };
+}
+
 async function planOtherFile(artefactId: string, file: ManifestFile, bundle: FileBundle): Promise<OtherFile> {
   if (file.fileType === FILE_TYPE.ADDITIONAL_PDF) return { file, kind: "skipped", reason: PUBLICATION_SKIP_REASON.ADDITIONAL_PDF_NOT_SUPPORTED };
+  // AI CaTH can generate these itself, so a list OG CaTH never made one for still migrates
+  if (file.status === FILE_STATUS.NOT_FOUND && GENERATED_TYPES.includes(file.fileType)) {
+    return { file, kind: "skipped", reason: PUBLICATION_SKIP_REASON.NOT_IN_OG_CATH };
+  }
   const target = targetBlobFor(artefactId, file.fileType);
   if (!target) return { file, kind: "failed", reason: PUBLICATION_FAILURE_REASON.FILE_ERROR, detail: `file type ${file.fileType} not supported` };
   const verified = await readVerifiedFile(bundle, file);
@@ -217,6 +251,7 @@ function toCopiedOutcome(copy: ArtefactCopy, copiedOthers: Set<OtherFile>): Arte
     artefact: { kind: "migrated" },
     files: [{ kind: "migrated" }, ...outcomes.map(({ outcome }) => outcome)],
     failures: outcomes.flatMap(({ failure }) => (failure ? [failure] : [])),
+    notes: copy.notes,
     bytes: copy.bytes,
     bytesCopied: copiedFiles.reduce((total, file) => total + file.buffer.length, 0),
     checksumOnlyFiles: copiedFiles.filter((file) => !file.isSizeChecked).length
@@ -263,4 +298,5 @@ interface ArtefactCopy {
   payload: Verified;
   others: OtherFile[];
   bytes: number;
+  notes: NewNote[];
 }
