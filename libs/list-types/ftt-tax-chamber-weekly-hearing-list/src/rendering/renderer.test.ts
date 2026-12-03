@@ -13,7 +13,7 @@ describe("renderFttTaxChamberData", () => {
         caseReferenceNumber: "TC/00001/2025",
         judges: "Judge Smith",
         members: "Member Jones",
-        venuePlatform: "London"
+        "venue/platform": "London"
       }
     ];
 
@@ -54,7 +54,7 @@ describe("renderFttTaxChamberData", () => {
         caseReferenceNumber: "TC/00001/2025",
         judges: "Judge Smith",
         members: "",
-        venuePlatform: "London"
+        "venue/platform": "London"
       },
       {
         date: "03/01/2025",
@@ -63,7 +63,7 @@ describe("renderFttTaxChamberData", () => {
         caseReferenceNumber: "TC/00002/2025",
         judges: "Judge Brown",
         members: "Member Jones",
-        venuePlatform: "Manchester"
+        "venue/platform": "Manchester"
       }
     ];
 
@@ -114,7 +114,7 @@ describe("renderFttTaxChamberData", () => {
         caseReferenceNumber: "TC/00001/2025",
         judges: "Judge Smith",
         members: "",
-        venuePlatform: "London"
+        "venue/platform": "London"
       }
     ];
 

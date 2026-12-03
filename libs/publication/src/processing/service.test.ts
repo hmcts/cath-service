@@ -620,7 +620,7 @@ describe("publication-processor", async () => {
 
     it("should generate PDF for Crown Advance List", async () => {
       vi.mocked(prisma.listType.findUnique).mockResolvedValue({
-        name: "CROWN_ADVANCED_PDDA_LIST",
+        name: "CROWN_ADVANCE_PDDA_LIST",
         friendlyName: "Crown Advance List"
       } as any);
       vi.mocked(generateCrownAdvanceListPdf).mockResolvedValue({
@@ -2440,7 +2440,7 @@ describe("publication-processor", async () => {
     it.each([
       "CROWN_DAILY_PDDA_LIST",
       "CROWN_FIRM_PDDA_LIST",
-      "CROWN_ADVANCED_PDDA_LIST",
+      "CROWN_ADVANCE_PDDA_LIST",
       "CIVIL_DAILY_CAUSE_LIST",
       "FAMILY_DAILY_CAUSE_LIST",
       "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST"
@@ -2551,19 +2551,19 @@ describe("publication-processor", async () => {
       expect(result).toEqual({ hasExcel: true });
     });
 
-    it("should return hasExcel for CROWN_ADVANCED_PDDA_LIST when generator succeeds", async () => {
+    it("should return hasExcel for CROWN_ADVANCE_PDDA_LIST when generator succeeds", async () => {
       vi.mocked(generateCrownAdvanceListExcel).mockResolvedValue({ success: true, excelPath: "crown-advance.xlsx" });
 
       const result = await generatePublicationExcel({
         artefactId: "test-id",
-        listTypeName: "CROWN_ADVANCED_PDDA_LIST",
+        listTypeName: "CROWN_ADVANCE_PDDA_LIST",
         contentDate: new Date(),
         locale: "en",
         locationId: "123",
         jsonData: {}
       });
 
-      expect(generateCrownAdvanceListExcel).toHaveBeenCalledWith(expect.objectContaining({ artefactId: "test-id", listTypeName: "CROWN_ADVANCED_PDDA_LIST" }));
+      expect(generateCrownAdvanceListExcel).toHaveBeenCalledWith(expect.objectContaining({ artefactId: "test-id", listTypeName: "CROWN_ADVANCE_PDDA_LIST" }));
       expect(result).toEqual({ hasExcel: true });
     });
 
@@ -3079,7 +3079,7 @@ describe("publication-processor", async () => {
         reformatBusinessAndPropertyDivisionRollsBuildingDailyCauseListExcel,
         vi.mocked(generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf)
       ],
-      ["INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", reformatInterimApplicationsDailyCauseListExcel, vi.mocked(generateInterimApplicationsDailyCauseListPdf)]
+      ["INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", reformatInterimApplicationsDailyCauseListExcel, vi.mocked(generateInterimApplicationsDailyCauseListPdf)]
     ];
     const uploadedExcel = Buffer.from("uploaded-rolls-excel");
     const reformattedExcel = Buffer.from("reformatted-rolls-excel");
