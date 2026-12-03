@@ -24,7 +24,9 @@ const USER = {
   userProvenance: "PI_AAD",
   userProvenanceId: "b2c-1",
   role: "VERIFIED",
-  lastSignedInDate: null
+  lastSignedInDate: null,
+  createdDate: new Date("2024-03-01T08:30:00Z"),
+  lastVerifiedDate: new Date("2025-11-20T10:00:00Z")
 };
 const SUBSCRIPTION = { searchType: "LOCATION_ID", searchValue: "1", caseName: null, caseNumber: null };
 
