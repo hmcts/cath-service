@@ -2,10 +2,11 @@ import { autoFitColumns, sanitiseCellValue, saveExcelToStorage } from "@hmcts/li
 import ExcelJS from "exceljs";
 import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
-import type { SscsDailyHearing, SscsDailyHearingList } from "../models/types.js";
+import type { RenderedSscsDailyHearing, SscsDailyHearingList } from "../models/types.js";
+import { toRenderedHearing } from "../rendering/renderer.js";
 
 // Same order as the PDF table columns
-const COLUMNS: (keyof SscsDailyHearing)[] = [
+const COLUMNS: (keyof RenderedSscsDailyHearing)[] = [
   "venue",
   "appealReferenceNumber",
   "hearingType",
@@ -30,7 +31,7 @@ export async function generateSscsDailyHearingListExcel(options: ExcelGeneration
     headerRow.font = { bold: true };
 
     // The SSCS PDF prints each hearing's values unchanged, so the rows need no formatting
-    for (const hearing of jsonData) {
+    for (const hearing of jsonData.map(toRenderedHearing)) {
       worksheet.addRow(COLUMNS.map((column) => sanitiseCellValue(hearing[column] ?? "")));
     }
 

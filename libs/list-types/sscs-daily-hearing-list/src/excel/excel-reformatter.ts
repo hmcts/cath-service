@@ -7,5 +7,12 @@ export async function reformatSscsDailyHearingListExcel(buffer: Buffer, locale: 
   const t = locale === "cy" ? cy : en;
 
   // The SSCS PDF prints the converted values as they are, so rows need no extra formatting
-  return reformatUploadedWorkbook(buffer, [{ worksheetIndex: 0, fields: SSCS_EXCEL_CONFIG.fields, headers: t.tableHeaders, formatRow: (row) => row }]);
+  return reformatUploadedWorkbook(buffer, [
+    {
+      worksheetIndex: 0,
+      fields: SSCS_EXCEL_CONFIG.fields,
+      headers: { ...t.tableHeaders, "fta/respondent": t.tableHeaders.respondent },
+      formatRow: (row) => row
+    }
+  ]);
 }

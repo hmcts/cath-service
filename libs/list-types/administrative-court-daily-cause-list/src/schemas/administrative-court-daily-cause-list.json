@@ -1,53 +1,60 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Administrative Court Daily Cause List",
-  "description": "Schema for Administrative Court Daily Cause Lists",
+  "title": "Root",
   "type": "array",
   "items": {
+    "title": "Hearing list",
     "type": "object",
-    "required": ["venue", "judge", "time", "caseNumber", "caseDetails", "hearingType"],
+    "required": ["venue", "judge", "time", "caseNumber", "caseDetails", "hearingType", "additionalInformation"],
     "properties": {
       "venue": {
         "title": "Venue",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Court 1"]
+        "default": "",
+        "examples": ["Venue 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "judge": {
         "title": "Judge",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Judge Smith"]
+        "default": "",
+        "examples": ["Judge 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "time": {
         "title": "Time",
         "type": "string",
-        "pattern": "^\\d{1,2}([:.]\\d{2})?[ap]m\\s*$",
-        "examples": ["10:00am", "2:30pm", "9am"]
+        "default": "",
+        "examples": ["10am"],
+        "pattern": "^\\s*\\d{1,2}([:.]\\d{2})?[ap]m\\s*$"
       },
       "caseNumber": {
-        "title": "Case Number",
+        "title": "Case number",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["T20257890"]
+        "default": "",
+        "examples": ["12345"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "caseDetails": {
-        "title": "Case Details",
+        "title": "Case details",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["R v Smith"]
+        "default": "",
+        "examples": ["Judge 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "hearingType": {
         "title": "Hearing Type",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Hearing", "Directions"]
+        "default": "",
+        "examples": ["Hearing type 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "additionalInformation": {
-        "title": "Additional Information",
+        "title": "Additional information",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": [""]
+        "default": "",
+        "examples": ["This is additional information"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       }
     }
   }

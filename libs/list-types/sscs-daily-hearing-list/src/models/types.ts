@@ -6,8 +6,10 @@ export interface SscsDailyHearing {
   courtroom: string;
   hearingTime: string;
   tribunal: string;
-  respondent: string;
+  "fta/respondent": string;
   additionalInformation: string;
 }
 
 export type SscsDailyHearingList = SscsDailyHearing[];
+
+export type RenderedSscsDailyHearing = Omit<SscsDailyHearing, "fta/respondent"> & { respondent: string };
