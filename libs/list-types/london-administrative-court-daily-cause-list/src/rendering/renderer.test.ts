@@ -11,7 +11,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should render header with English title", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [],
+      londonAdministrativeCourt: [],
       planningCourt: []
     };
 
@@ -25,7 +25,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should render header with Welsh title when locale is cy", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [],
+      londonAdministrativeCourt: [],
       planningCourt: []
     };
 
@@ -36,7 +36,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should render main hearings correctly", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [
+      londonAdministrativeCourt: [
         {
           venue: "Court 1",
           judge: "Mr Justice Smith",
@@ -64,7 +64,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should render planning court hearings correctly", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [],
+      londonAdministrativeCourt: [],
       planningCourt: [
         {
           venue: "Court 5",
@@ -87,7 +87,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should normalize time format by replacing dots with colons", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [
+      londonAdministrativeCourt: [
         {
           venue: "Court 1",
           judge: "Mr Justice Smith",
@@ -108,7 +108,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should handle time without minutes", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [
+      londonAdministrativeCourt: [
         {
           venue: "Court 1",
           judge: "Mr Justice Smith",
@@ -129,7 +129,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should handle empty additionalInformation", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [
+      londonAdministrativeCourt: [
         {
           venue: "Court 1",
           judge: "Mr Justice Smith",
@@ -150,7 +150,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should render multiple hearings in both sections", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [
+      londonAdministrativeCourt: [
         {
           venue: "Court 1",
           judge: "Mr Justice Smith",
@@ -194,7 +194,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should format lastUpdated with time correctly", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [],
+      londonAdministrativeCourt: [],
       planningCourt: []
     };
 
@@ -208,7 +208,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should format PM times correctly in lastUpdated", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [],
+      londonAdministrativeCourt: [],
       planningCourt: []
     };
 
@@ -222,7 +222,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should format times on the hour without minutes in lastUpdated", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [],
+      londonAdministrativeCourt: [],
       planningCourt: []
     };
 
@@ -236,7 +236,7 @@ describe("renderLondonAdminCourt", () => {
 
   it("should handle empty data", () => {
     const data: LondonAdminCourtData = {
-      mainHearings: [],
+      londonAdministrativeCourt: [],
       planningCourt: []
     };
 
