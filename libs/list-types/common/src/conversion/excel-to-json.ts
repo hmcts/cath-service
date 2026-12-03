@@ -1,5 +1,5 @@
 import ExcelJSPkg from "exceljs";
-import { ExcelFileReadError, ExcelValidationError, type ExcelValidationIssue } from "./excel-validation-error.js";
+import { ExcelFileReadError, ExcelValidationError, type ExcelValidationIssue, FIRST_DATA_ROW_NUMBER } from "./excel-validation-error.js";
 
 const { Workbook } = ExcelJSPkg;
 
@@ -132,7 +132,7 @@ export async function convertExcelToJson<T = Record<string, string>>(buffer: Buf
   const issues: ExcelValidationIssue[] = [];
 
   for (let i = 0; i < jsonData.length; i++) {
-    const parsed = parseRow(jsonData[i], i + 1, i + 2, config.fields);
+    const parsed = parseRow(jsonData[i], i + FIRST_DATA_ROW_NUMBER, config.fields);
     results.push(parsed.data as T);
     issues.push(...parsed.issues);
   }
@@ -189,7 +189,7 @@ function findMissingHeadersIssue(actualHeaders: (string | undefined)[], fields: 
   };
 }
 
-function parseRow(row: Record<string, unknown>, dataRowNumber: number, legacyRowNumber: number, fields: FieldConfig[]): ParsedRow {
+function parseRow(row: Record<string, unknown>, rowNumber: number, fields: FieldConfig[]): ParsedRow {
   const data: Record<string, string> = {};
   const issues: ExcelValidationIssue[] = [];
 
@@ -200,22 +200,22 @@ function parseRow(row: Record<string, unknown>, dataRowNumber: number, legacyRow
     if (value === "") {
       if (field.required ?? true) {
         issues.push({
-          rowNumber: dataRowNumber,
+          rowNumber,
           columnHeader: field.header,
           reason: MISSING_REQUIRED_VALUE_REASON,
-          message: `Error in row ${legacyRowNumber}: Missing required field '${field.header}' in row ${legacyRowNumber}`
+          message: `Error in row ${rowNumber}: Missing required field '${field.header}' in row ${rowNumber}`
         });
       }
       continue;
     }
 
-    const validatorMessage = runValidators(value, legacyRowNumber, field.validators);
+    const validatorMessage = runValidators(value, rowNumber, field.validators);
     if (validatorMessage) {
       issues.push({
-        rowNumber: dataRowNumber,
+        rowNumber,
         columnHeader: field.header,
-        reason: validatorMessage.replace(` in row ${legacyRowNumber}`, ""),
-        message: `Error in row ${legacyRowNumber}: ${validatorMessage}`
+        reason: validatorMessage.replace(` in row ${rowNumber}`, ""),
+        message: `Error in row ${rowNumber}: ${validatorMessage}`
       });
     }
   }

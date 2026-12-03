@@ -91,10 +91,10 @@ describe("formatExcelValidationErrors", () => {
   it("should order rows numerically within a tab, keeping tab and column order as received", () => {
     // Arrange
     const issues = [
-      buildIssue({ sheetName: "Appeal List", rowNumber: 10, columnHeader: "Judge" }),
-      buildIssue({ sheetName: "Appeal List", rowNumber: 2, columnHeader: "Venue" }),
-      buildIssue({ sheetName: "Business List", rowNumber: 1, columnHeader: "Judge" }),
-      buildIssue({ sheetName: "Appeal List", rowNumber: 2, columnHeader: "Time" })
+      buildIssue({ sheetName: "Appeal List", rowNumber: 11, columnHeader: "Judge" }),
+      buildIssue({ sheetName: "Appeal List", rowNumber: 3, columnHeader: "Venue" }),
+      buildIssue({ sheetName: "Business List", rowNumber: 2, columnHeader: "Judge" }),
+      buildIssue({ sheetName: "Appeal List", rowNumber: 3, columnHeader: "Time" })
     ];
 
     // Act
@@ -102,17 +102,17 @@ describe("formatExcelValidationErrors", () => {
 
     // Assert
     expect(result.map((error) => error.text)).toEqual([
-      "Sheet 'Appeal List' - Row 2 of 'Venue' column",
-      "Sheet 'Appeal List' - Row 2 of 'Time' column",
-      "Sheet 'Appeal List' - Row 10 of 'Judge' column",
-      "Sheet 'Business List' - Row 1 of 'Judge' column"
+      "Sheet 'Appeal List' - Row 3 of 'Venue' column",
+      "Sheet 'Appeal List' - Row 3 of 'Time' column",
+      "Sheet 'Appeal List' - Row 11 of 'Judge' column",
+      "Sheet 'Business List' - Row 2 of 'Judge' column"
     ]);
   });
 
   it("should put a tab-level issue before the rows of its tab", () => {
     // Arrange
     const issues = [
-      buildIssue({ sheetName: "Appeal List", rowNumber: 1, columnHeader: "Judge" }),
+      buildIssue({ sheetName: "Appeal List", rowNumber: 2, columnHeader: "Judge" }),
       buildIssue({ sheetName: "Appeal List", reason: "Missing columns: Time" })
     ];
 

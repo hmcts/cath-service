@@ -1,6 +1,9 @@
 const DEFAULT_VALIDATION_MESSAGE = "Excel file contains invalid data";
 const FILE_READ_MESSAGE = "Excel file could not be read";
 
+// Row numbers match what the user sees in Excel: the header is row 1, so the first data row is row 2
+export const FIRST_DATA_ROW_NUMBER = 2;
+
 export class ExcelValidationError extends Error {
   readonly issues: ExcelValidationIssue[];
   readonly partialData?: unknown;
@@ -33,7 +36,7 @@ export interface ExcelValidationIssue {
   sheetName?: string;
   /** The data key the tab converts into; used to match schema errors back to the tab */
   sheetKey?: string;
-  /** 1-based data row (header not counted); absent for sheet-level issues */
+  /** The spreadsheet row the user sees (the header is row 1); absent for sheet-level issues */
   rowNumber?: number;
   /** FieldConfig.header, e.g. "Time"; absent for sheet- and row-level issues */
   columnHeader?: string;

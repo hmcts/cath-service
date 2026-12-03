@@ -267,8 +267,8 @@ describe("createMultiSheetConverter located issues", () => {
     // Assert
     expect(isExcelValidationError(error)).toBe(true);
     expect(error.issues.map(({ sheetName, sheetKey, rowNumber, columnHeader }) => ({ sheetName, sheetKey, rowNumber, columnHeader }))).toEqual([
-      { sheetName: "Appeal List", sheetKey: "appealList", rowNumber: 2, columnHeader: "Judge" },
-      { sheetName: "Financial List", sheetKey: "financialList", rowNumber: 1, columnHeader: "Time" }
+      { sheetName: "Appeal List", sheetKey: "appealList", rowNumber: 3, columnHeader: "Judge" },
+      { sheetName: "Financial List", sheetKey: "financialList", rowNumber: 2, columnHeader: "Time" }
     ]);
     expect(error.message).toBe("Error in row 3: Missing required field 'Judge' in row 3");
   });
@@ -322,7 +322,7 @@ describe("createMultiSheetConverter located issues", () => {
     expect(error.issues).toHaveLength(2);
     expect(error.issues[0]).toMatchObject({ sheetName: "Appeal List", reason: "Missing columns: Time, Type, Case Number, Case Name, Additional Information" });
     expect(error.issues[0].rowNumber).toBeUndefined();
-    expect(error.issues[1]).toMatchObject({ sheetName: "Financial List", rowNumber: 1, columnHeader: "Time" });
+    expect(error.issues[1]).toMatchObject({ sheetName: "Financial List", rowNumber: 2, columnHeader: "Time" });
   });
 
   it("should rethrow a non-validation error from a tab at once", async () => {

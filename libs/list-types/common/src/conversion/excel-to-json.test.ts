@@ -685,7 +685,7 @@ describe("convertExcelToJson located issues", () => {
     throw new Error("Expected convertExcelToJson to throw");
   }
 
-  it("should collect every row and field error with 1-based data-row numbers, columns and reasons", async () => {
+  it("should collect every row and field error with spreadsheet row numbers counting the header, columns and reasons", async () => {
     // Arrange
     const buffer = await createExcelBuffer([
       ["Judge", "Time", "Venue", "Notes"],
@@ -701,10 +701,10 @@ describe("convertExcelToJson located issues", () => {
     expect(isExcelValidationError(error)).toBe(true);
     const { issues } = error as ExcelValidationError;
     expect(issues.map(({ rowNumber, columnHeader, reason }) => ({ rowNumber, columnHeader, reason }))).toEqual([
-      { rowNumber: 2, columnHeader: "Judge", reason: "Missing required value" },
-      { rowNumber: 2, columnHeader: "Time", reason: "Invalid time format 'half ten'. Expected format: h:mma (e.g., 9:30am) or ha (e.g., 2pm)" },
-      { rowNumber: 3, columnHeader: "Judge", reason: "Invalid content in 'Judge': HTML tags are not allowed" },
-      { rowNumber: 3, columnHeader: "Venue", reason: "Missing required value" }
+      { rowNumber: 3, columnHeader: "Judge", reason: "Missing required value" },
+      { rowNumber: 3, columnHeader: "Time", reason: "Invalid time format 'half ten'. Expected format: h:mma (e.g., 9:30am) or ha (e.g., 2pm)" },
+      { rowNumber: 4, columnHeader: "Judge", reason: "Invalid content in 'Judge': HTML tags are not allowed" },
+      { rowNumber: 4, columnHeader: "Venue", reason: "Missing required value" }
     ]);
     expect(issues.every((issue) => issue.sheetName === undefined)).toBe(true);
   });

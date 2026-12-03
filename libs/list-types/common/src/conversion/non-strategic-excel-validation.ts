@@ -1,7 +1,7 @@
 import type { ValidationIssue, ValidationResult } from "../validation/json-validator.js";
 import { resolveListTypePackageName } from "../validation/list-type-package.js";
 import type { FieldConfig } from "./excel-to-json.js";
-import { ExcelValidationError, type ExcelValidationIssue, isExcelValidationError } from "./excel-validation-error.js";
+import { ExcelValidationError, type ExcelValidationIssue, FIRST_DATA_ROW_NUMBER, isExcelValidationError } from "./excel-validation-error.js";
 import type { SheetConfig } from "./multi-sheet-converter.js";
 import { getConverterForListTypeName, type ListTypeConverter } from "./non-strategic-list-registry.js";
 
@@ -103,10 +103,10 @@ function locateInSheet(
     return {};
   }
   if (fieldName === undefined) {
-    return { rowNumber: index + 1 };
+    return { rowNumber: index + FIRST_DATA_ROW_NUMBER };
   }
   const field = fields.find((candidate) => candidate.fieldName === fieldName);
-  return { rowNumber: index + 1, columnHeader: field?.header ?? toTitleCase(fieldName) };
+  return { rowNumber: index + FIRST_DATA_ROW_NUMBER, columnHeader: field?.header ?? toTitleCase(fieldName) };
 }
 
 function parsePath(instancePath: string): string[] {

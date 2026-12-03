@@ -22,7 +22,7 @@ The reference is [hmcts/pip-data-management#955](https://github.com/hmcts/pip-da
   - `/rowIndex/field` and `/rowIndex` give `Row 1 of 'Time' column` and `Row 3` for single-sheet lists.
   - An error with no location (such as a missing sheet) shows its detail text on its own.
   - The errors are sorted, joined with `" | "`, and sent back as `uiError: true`.
-- "Row N" is `index + 1` in the converted data, so the header is not counted and the first data row is Row 1.
+- "Row N" is the spreadsheet row (`index + 2` in the converted data): the header counts as Row 1, so the first data row is Row 2.
 - The schema message is dropped (location only). There is no cap on the number of errors. Strings are built in English only. The sort is a plain string sort (`Collections.sort`), so "Row 10" sorts before "Row 2".
 - Sheet and column labels come from the internal JSON keys, converted from camelCase to Title Case and put in single quotes (`formatInternalFieldNameForDisplay`). They are not the real tab and header names.
 - **Frontend (`ManualUploadSummaryController`, `manual-upload-summary.njk`).** It splits the message on `" | "` and renders one `govukErrorSummary` item per location, each linking to `#`, on the summary page after the upload is submitted. Anything else, including a file that cannot be converted, falls back to the generic message.
@@ -61,7 +61,7 @@ The change sits in the shared converter, so every Excel non-strategic list type 
 // excel-validation-error.ts (shape only)
 export interface ExcelValidationIssue {
   sheetName?: string;     // set by the multi-sheet converter; absent for single-sheet lists
-  rowNumber?: number;     // 1-based data row (header not counted), as in PIP; absent for sheet-level issues
+  rowNumber?: number;     // spreadsheet row (header is row 1); absent for sheet-level issues
   columnHeader?: string;  // FieldConfig.header, e.g. "Time"; absent for sheet/row-level issues
   reason: string;         // e.g. "Missing required value", "Invalid time format '25pm'. Expected format: ..."
   message: string;        // original full message in today's format, used for Error.message back-compat
@@ -177,7 +177,7 @@ E2E (one journey, in the existing `e2e-tests/tests/admin/non-strategic-upload.sp
 ## Decisions (resolved 2026-11-20)
 
 1. **Reason and location**: show both (`... column: Missing required value`). PIP shows location only. To be revisited later.
-2. **Row number**: follow PIP. "Row N" is the 1-based data row; the header is not counted.
+2. **Row number**: "Row N" is the spreadsheet row the user sees; the header counts as Row 1.
 3. **Error cap**: none. PIP lists every error.
 4. **Welsh**: English only, as in PIP (strings built server-side, no translation). `cy.ts` keeps key parity with placeholders.
 5. **" in row N" in validator messages**: removed when building the reason. The validator signature is not refactored. PIP has no equivalent because it drops the message.

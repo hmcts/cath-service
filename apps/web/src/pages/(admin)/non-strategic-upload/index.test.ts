@@ -168,7 +168,7 @@ function buildIssue(overrides: Partial<ExcelValidationIssue> = {}): ExcelValidat
     rowNumber: 2,
     columnHeader: "Time",
     reason: "Invalid time format '25pm'",
-    message: "Error in row 3: Invalid time format '25pm' in row 3",
+    message: "Error in row 2: Invalid time format '25pm' in row 2",
     ...overrides
   };
 }
@@ -652,7 +652,7 @@ describe("non-strategic-upload page", () => {
       // Arrange
       vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
       const issues = [
-        buildIssue({ sheetName: "Insolvency & Companies Court", rowNumber: 1, columnHeader: "Venue", reason: "Missing required value" }),
+        buildIssue({ sheetName: "Insolvency & Companies Court", rowNumber: 2, columnHeader: "Venue", reason: "Missing required value" }),
         buildIssue()
       ];
       mockExcelValidation(vi.fn().mockRejectedValue(new ExcelValidationError(issues)));
@@ -665,7 +665,7 @@ describe("non-strategic-upload page", () => {
 
       // Assert
       expect(session.nonStrategicUploadErrors).toEqual([
-        { text: "Sheet 'Insolvency & Companies Court' - Row 1 of 'Venue' column", href: "#file" },
+        { text: "Sheet 'Insolvency & Companies Court' - Row 2 of 'Venue' column", href: "#file" },
         { text: "Sheet 'Appeal List' - Row 2 of 'Time' column", href: "#file" }
       ]);
       expect(session.nonStrategicUploadForm).toBeDefined();

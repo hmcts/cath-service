@@ -4,7 +4,7 @@
 
 ### Converter: collect located errors (`@hmcts/list-types-common`)
 - [x] Create `libs/list-types/common/src/conversion/excel-validation-error.ts` with the `ExcelValidationIssue` interface (`sheetName?`, `rowNumber?`, `columnHeader?`, `reason`, `message`), `ExcelValidationError extends Error` (`issues`), `ExcelFileReadError` (original error as `cause`), and the `isExcelValidationError()` / `isExcelFileReadError()` type guards. `message` is the first issue's legacy text.
-- [x] Update `convertExcelToJson()` in `libs/list-types/common/src/conversion/excel-to-json.ts` so each issue's `rowNumber` is the 1-based data-row index (`i + 1`, header not counted), as in PIP. Keep the legacy `message` wording (`i + 2`) unchanged.
+- [x] Update `convertExcelToJson()` in `libs/list-types/common/src/conversion/excel-to-json.ts` so each issue's `rowNumber` is the spreadsheet row the user sees (`i + 2`, header is row 1).
 - [x] Wrap the ExcelJS `load()` call so a corrupt or non-xlsx file throws `ExcelFileReadError`.
 - [x] Update `convertExcelToJson()` so missing headers give one sheet-level issue (`Missing columns: ...`) and the rows of that tab are not validated.
 - [x] Update `parseRow`/`getField` to collect an issue for every failing field without stopping at the first. A missing required value gets reason `Missing required value`. A validator failure gets the validator message with ` in row N` removed. Blank-row handling stays as today.

@@ -97,7 +97,7 @@ describe("validateNonStrategicExcel", () => {
       { sheetName: "Appeal List", rowNumber: undefined, columnHeader: undefined, reason: "Sheet is missing from the file" },
       {
         sheetName: "Business List",
-        rowNumber: 1,
+        rowNumber: 2,
         columnHeader: "Time",
         reason: "Invalid time format 'half ten'. Expected format: h:mma (e.g., 9:30am) or ha (e.g., 2pm)"
       }
@@ -115,7 +115,7 @@ describe("validateNonStrategicExcel", () => {
 
     // Assert
     expect(error.issues).toHaveLength(1);
-    expect(error.issues[0]).toMatchObject({ sheetName: "Commercial Court", sheetKey: "commercialCourt", rowNumber: 2, columnHeader: "Time" });
+    expect(error.issues[0]).toMatchObject({ sheetName: "Commercial Court", sheetKey: "commercialCourt", rowNumber: 3, columnHeader: "Time" });
     expect(error.issues[0].reason).toMatch(/^must match pattern/);
     expect(error.message).toMatch(/^commercialCourt\.1\.time: must match pattern/);
   });
@@ -128,7 +128,7 @@ describe("validateNonStrategicExcel", () => {
     const error = await captureError(validateNonStrategicExcel(NO_SCHEMA_LIST_TYPE_NAME, buffer));
 
     // Assert
-    expect(locations(error.issues)).toEqual([{ sheetName: undefined, rowNumber: 2, columnHeader: "Judge", reason: "Missing required value" }]);
+    expect(locations(error.issues)).toEqual([{ sheetName: undefined, rowNumber: 3, columnHeader: "Judge", reason: "Missing required value" }]);
   });
 
   it("should return the data for a valid workbook of a list type with no schema", async () => {

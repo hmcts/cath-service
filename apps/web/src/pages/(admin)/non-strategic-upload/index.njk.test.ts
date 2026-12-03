@@ -165,7 +165,7 @@ describe("non-strategic-upload template", () => {
 
     it("should list each located Excel error in the error summary", () => {
       const locatedErrors = [
-        "Sheet 'Appeal List' - Row 1 of 'Venue' column: Missing required value",
+        "Sheet 'Appeal List' - Row 2 of 'Venue' column: Missing required value",
         "Sheet 'Insolvency & Companies Court' - Row 3 of 'Time' column: Invalid time format '25pm'"
       ];
       const data = buildData(en, { errors: locatedErrors.map((text) => ({ text, href: "#file" })) });
@@ -179,8 +179,8 @@ describe("non-strategic-upload template", () => {
 
     it("should show each located Excel error under the file upload field", () => {
       const locatedErrors = [
-        "Sheet 'Appeal List' - Row 1 of 'Time' column: Missing required value",
-        "Sheet 'Appeal List' - Row 2 of 'Time' column: Missing required value"
+        "Sheet 'Appeal List' - Row 2 of 'Time' column: Missing required value",
+        "Sheet 'Appeal List' - Row 3 of 'Time' column: Missing required value"
       ];
       const data = buildData(en, { errors: locatedErrors.map((text) => ({ text, href: "#file" })) });
 
@@ -223,7 +223,7 @@ describe("non-strategic-upload template", () => {
     });
 
     it("should escape cell values in located errors", () => {
-      const data = buildData(en, { errors: [{ text: "Row 1 of 'Judge' column: Invalid content <b>bold</b>", href: "#file" }] });
+      const data = buildData(en, { errors: [{ text: "Row 2 of 'Judge' column: Invalid content <b>bold</b>", href: "#file" }] });
 
       const { $ } = render(env, TEMPLATE, data);
 
