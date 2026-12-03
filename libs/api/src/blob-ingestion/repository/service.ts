@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { CauseListData } from "@hmcts/civil-and-family-daily-cause-list";
 import { createArtefact, extractAndStoreArtefactSearch, isNoMatchLocationId, Provenance, processPublication, updateSourceArtefactId } from "@hmcts/publication";
+import { trackBackgroundTask } from "@hmcts/web-core";
 import { buildArtefactResponse, joinValidationMessages } from "../artefact-response.js";
 import { saveUploadedFile } from "../file-storage.js";
 import type { PublicationMetadata } from "../publication-headers.js";
@@ -49,7 +50,7 @@ export async function processBlobIngestion(metadata: PublicationMetadata, payloa
     await logIngestionResult({ sourceSystem: metadata.provenance, courtId: metadata.courtId, status: "SUCCESS", artefactId });
 
     if (!noMatch) {
-      fireAndForgetPublication(metadata, artefactId, locationId, validation.listTypeId, isUpdate, payload as CauseListData, "[blob-ingestion]", rawBodySize);
+      startPublicationProcessing(metadata, artefactId, locationId, validation.listTypeId, isUpdate, payload as CauseListData, "[blob-ingestion]", rawBodySize);
     } else {
       console.log("[blob-ingestion] Skipping PDF/notifications (no_match=true):", { artefactId, courtId: metadata.courtId });
     }
@@ -86,7 +87,7 @@ export async function processFlatFileBlobIngestion(metadata: PublicationMetadata
     await logIngestionResult({ sourceSystem: metadata.provenance, courtId: metadata.courtId, status: "SUCCESS", artefactId });
 
     if (!noMatch) {
-      fireAndForgetPublication(metadata, artefactId, locationId, validation.listTypeId, isUpdate, undefined, "[flat-file-ingestion]");
+      startPublicationProcessing(metadata, artefactId, locationId, validation.listTypeId, isUpdate, undefined, "[flat-file-ingestion]");
     }
 
     return {
@@ -153,7 +154,7 @@ function buildArtefactParams(metadata: PublicationMetadata, validation: BlobVali
   };
 }
 
-function fireAndForgetPublication(
+function startPublicationProcessing(
   metadata: PublicationMetadata,
   artefactId: string,
   locationId: string,
@@ -163,7 +164,7 @@ function fireAndForgetPublication(
   logPrefix: string,
   payloadSizeBytes?: number
 ) {
-  processPublication({
+  const publicationProcessing = processPublication({
     artefactId,
     locationId,
     listTypeId,
@@ -185,6 +186,7 @@ function fireAndForgetPublication(
       error: error instanceof Error ? error.message : String(error)
     });
   });
+  trackBackgroundTask(publicationProcessing, `processPublication artefactId=${artefactId}`);
 }
 
 function toDateOrNull(value: string | null): Date | null {
