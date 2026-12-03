@@ -52,7 +52,7 @@ perftest runs two API releases on the same database:
 | Release | Host | Use it for |
 |---|---|---|
 | Flux `cath-api` | `https://cath-api.perftest.platform.hmcts.net` | **The load.** It runs with the production HPA (3 to 6 pods) |
-| Pipeline `cath-service-perftest` | `https://cath-cath-service-perftest-api.perftest.platform.hmcts.net` | **Seeding and cleanup only.** It has `/test-support` on but is pinned to one pod, so it is not representative under load |
+| Pipeline `cath-service-perftest` | `https://cath-cath-service-perftest-api.perftest.platform.hmcts.net` | **Seeding and cleanup only.** It is pinned to one pod, so it is not representative under load. Both releases have `/test-support` on; seeding here keeps setup traffic off the pods being measured |
 
 ```bash
 export TEST_SUPPORT_API_URL=https://cath-cath-service-perftest-api.perftest.platform.hmcts.net

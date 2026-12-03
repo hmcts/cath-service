@@ -108,8 +108,9 @@ perf-tests/
 - The compile check is a `type-check` script (`tsc --noEmit`) run by a new `turbo type-check` step in `job.lint.yml`
   (changed packages on PRs), using the task already defined in `turbo.json`. No CI job runs `turbo build`, and
   `gatling build` downloads a ~400 MB JVM bundle every time, so it is the local-only `bundle` script.
-- Load goes to Flux's `cath-api` (3 to 6 pods, HPA); seeding goes to the pipeline release `cath-service-perftest`, the only
-  one with `/test-support`, which is pinned to one pod. Both share the perftest database. The seeding URL is `TEST_SUPPORT_API_URL`.
+- Load goes to Flux's `cath-api` (3 to 6 pods, HPA); seeding goes to the pipeline release `cath-service-perftest`, which is
+  pinned to one pod, so setup traffic stays off the pods being measured. Both have `/test-support` on (checked 2026-12-03)
+  and share the perftest database. The seeding URL is `TEST_SUPPORT_API_URL`.
 - Dates in the simulation are formatted with integer arithmetic: GraalJS `Date#toISOString` from concurrent users
   returned corrupted strings, and CaTH answered 400.
 - Every run seeds fresh courts. The slot sequence restarts at 0 per run, so reusing a seed would supersede.
