@@ -14,7 +14,7 @@ function mapHearingToSummary(hearing: StandardHearing): CaseSummary {
 export function extractCaseSummary(jsonData: LondonAdminCourtData): CaseSummary[] {
   const summaries: CaseSummary[] = [];
 
-  for (const hearing of jsonData.mainHearings) {
+  for (const hearing of jsonData.londonAdministrativeCourt) {
     summaries.push(mapHearingToSummary(hearing));
   }
 
