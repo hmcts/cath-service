@@ -17,7 +17,7 @@ const testListTypes: ListTypeInfo[] = [
   { id: 99, name: "CROWN_COURT_DAILY_LIST", friendlyName: "Crown Court Daily List" },
   { id: 100, name: "CROWN_DAILY_PDDA_LIST", friendlyName: "Crown Daily List" },
   { id: 101, name: "CROWN_FIRM_PDDA_LIST", friendlyName: "Crown Firm List" },
-  { id: 102, name: "CROWN_ADVANCED_PDDA_LIST", friendlyName: "Crown Advance List" },
+  { id: 102, name: "CROWN_ADVANCE_PDDA_LIST", friendlyName: "Crown Advance List" },
   { id: 110, name: "CIVIL_COURTS_RCJ_DAILY_CAUSE_LIST", friendlyName: "Civil Courts at the RCJ Daily Cause List" },
   { id: 111, name: "BIRMINGHAM_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST", friendlyName: "Birmingham Administrative Court Daily Cause List" },
   { id: 112, name: "SSCS_LONDON_DAILY_HEARING_LIST", friendlyName: "SSCS London Daily Hearing List" },
@@ -322,7 +322,7 @@ describe("list-type-validator", () => {
       expect(result.isValid).toBe(true);
     });
 
-    it("should validate CROWN_ADVANCED_PDDA_LIST using its own package without an alias", async () => {
+    it("should validate CROWN_ADVANCE_PDDA_LIST using its own package without an alias", async () => {
       const result = await validateListTypeJson("102", { test: "data" }, testListTypes);
 
       expect(result.isValid).toBe(true);

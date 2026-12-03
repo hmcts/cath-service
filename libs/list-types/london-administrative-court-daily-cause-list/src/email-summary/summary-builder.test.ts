@@ -11,7 +11,7 @@ describe("SPECIAL_CATEGORY_DATA_WARNING", () => {
 describe("extractCaseSummary", () => {
   it("should extract case summaries from hearing list", () => {
     const hearingList: LondonAdminCourtData = {
-      mainHearings: [
+      londonAdministrativeCourt: [
         {
           venue: "Royal Courts of Justice",
           judge: "Judge Smith",

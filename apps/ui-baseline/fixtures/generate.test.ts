@@ -36,7 +36,7 @@ vi.mock("@hmcts/list-types-common", () => ({
     { name: "CIVIL_DAILY_CAUSE_LIST", urlPath: "civil-daily-cause-list", subJurisdictionIds: [1] },
     { name: "ODD_LIST", subJurisdictionIds: [] },
     { name: "SSCS_A", urlPath: "sscs-a", subJurisdictionIds: [9] },
-    { name: "CROWN_ADVANCED_PDDA_LIST", urlPath: "crown-advanced-pdda-list", subJurisdictionIds: [1] }
+    { name: "CROWN_ADVANCE_PDDA_LIST", urlPath: "crown-advanced-pdda-list", subJurisdictionIds: [1] }
   ]
 }));
 vi.mock("@hmcts/location/location-data", () => ({
@@ -181,9 +181,9 @@ describe("generate script", () => {
       notes: ["payload matched via pip a11y test oddListTest.ts"]
     });
     expect(byId["crown-advance-pdda-list"]).toMatchObject({
-      cathListType: "CROWN_ADVANCED_PDDA_LIST",
+      cathListType: "CROWN_ADVANCE_PDDA_LIST",
       paths: { cath: "/crown-advanced-pdda-list" },
-      notes: ["renamed in CaTH to CROWN_ADVANCED_PDDA_LIST", "payload matched via pip a11y test crownTest.ts"]
+      notes: ["payload matched via pip a11y test crownTest.ts"]
     });
     expect(byId["flat-only"]).toMatchObject({
       format: "flat-file",

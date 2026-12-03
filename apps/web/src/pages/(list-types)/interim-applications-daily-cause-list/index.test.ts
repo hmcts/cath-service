@@ -48,7 +48,7 @@ const baseArtefact = {
   artefactId: "test-artefact-123",
   locationId: "26",
   listTypeId: 999,
-  listTypeName: "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST",
+  listTypeName: "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST",
   contentDate: new Date("2026-01-15"),
   displayFrom: new Date("2026-01-15"),
   displayTo: new Date("2026-01-15"),

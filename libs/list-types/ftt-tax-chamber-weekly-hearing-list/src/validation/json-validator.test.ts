@@ -9,7 +9,7 @@ const VALID_DATA = [
     caseReferenceNumber: "TC/00001/2025",
     judges: "Judge Smith",
     members: "Member Jones",
-    venuePlatform: "London"
+    "venue/platform": "London"
   }
 ];
 
@@ -68,9 +68,9 @@ describe("validateFttTaxChamberWeeklyHearingList", () => {
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when venuePlatform is missing", () => {
+  it("should return invalid when venue/platform is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data[0].venuePlatform;
+    delete data[0]["venue/platform"];
     const result = validateFttTaxChamberWeeklyHearingList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);

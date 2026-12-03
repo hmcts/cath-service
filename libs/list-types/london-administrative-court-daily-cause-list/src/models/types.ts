@@ -9,6 +9,6 @@ export interface StandardHearing {
 }
 
 export interface LondonAdminCourtData {
-  mainHearings: StandardHearing[];
+  londonAdministrativeCourt: StandardHearing[];
   planningCourt: StandardHearing[];
 }

@@ -1150,7 +1150,7 @@
     {
       "id": "interim-applications-chd-daily-cause-list",
       "listType": "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST",
-      "cathListType": "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST",
+      "cathListType": "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST",
       "paths": {
         "pip": "/interim-applications-chd-daily-cause-list",
         "cath": "/interim-applications-daily-cause-list"
@@ -1164,7 +1164,7 @@
       "language": "ENGLISH",
       "sensitivity": "PUBLIC",
       "provenance": "MANUAL_UPLOAD",
-      "notes": ["renamed in CaTH to INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", "non-strategic: uploaded as Excel and converted by each app"]
+      "notes": ["renamed in CaTH to INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", "non-strategic: uploaded as Excel and converted by each app"]
     },
     {
       "id": "court-of-appeal-civil-daily-cause-list",
@@ -1438,7 +1438,7 @@
     {
       "id": "crown-advance-pdda-list",
       "listType": "CROWN_ADVANCE_PDDA_LIST",
-      "cathListType": "CROWN_ADVANCED_PDDA_LIST",
+      "cathListType": "CROWN_ADVANCE_PDDA_LIST",
       "paths": {
         "pip": "/crown-advance-list",
         "cath": "/crown-advance-list"
@@ -1453,7 +1453,7 @@
       "sensitivity": "CLASSIFIED",
       "provenance": "MANUAL_UPLOAD",
       "viewAs": "verified-media",
-      "notes": ["renamed in CaTH to CROWN_ADVANCED_PDDA_LIST", "CLASSIFIED by default: captured signed in as verified-media"]
+      "notes": ["renamed in CaTH to CROWN_ADVANCE_PDDA_LIST", "CLASSIFIED by default: captured signed in as verified-media"]
     },
     {
       "id": "high-court-civil-daily-cause-list",
