@@ -4,7 +4,7 @@ import { getLocationById } from "@hmcts/location";
 import { deleteArtefacts, getArtefactsByIds } from "@hmcts/publication";
 import { AuditLogAction, findAllListTypes } from "@hmcts/system-admin-pages";
 import { sendPublicationDeletionToThirdParties } from "@hmcts/third-party-subscription-fulfilment";
-import { saveSession } from "@hmcts/web-core";
+import { saveSession, trackBackgroundTask } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -130,7 +130,7 @@ const postHandler = async (req: Request, res: Response) => {
     await deleteArtefacts(sessionData.selectedArtefacts);
 
     for (const artefact of artefactsToDelete) {
-      sendThirdPartyDeletion({
+      const thirdPartyDeletion = sendThirdPartyDeletion({
         artefactId: artefact.artefactId,
         sourceArtefactId: artefact.sourceArtefactId ?? null,
         type: artefact.type,
@@ -145,14 +145,16 @@ const postHandler = async (req: Request, res: Response) => {
       }).catch((error) => {
         console.error("Third-party deletion push failed:", error);
       });
+      trackBackgroundTask(thirdPartyDeletion, `thirdPartyDeletion artefactId=${artefact.artefactId}`);
 
-      sendPublicationDeletionToThirdParties({
+      const thirdPartyOAuthDeletion = sendPublicationDeletionToThirdParties({
         artefactId: artefact.artefactId,
         listTypeId: artefact.listTypeId,
         sensitivity: artefact.sensitivity
       }).catch((error) => {
         console.error("Third-party OAuth deletion failed:", { artefactId: artefact.artefactId, error: error instanceof Error ? error.message : String(error) });
       });
+      trackBackgroundTask(thirdPartyOAuthDeletion, `thirdPartyOAuthDeletion artefactId=${artefact.artefactId}`);
     }
 
     delete req.session.removalData;

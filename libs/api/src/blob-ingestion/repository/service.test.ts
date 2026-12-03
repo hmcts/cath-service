@@ -22,6 +22,10 @@ vi.mock("@hmcts/publication", () => ({
   }
 }));
 
+vi.mock("@hmcts/web-core", () => ({
+  trackBackgroundTask: vi.fn()
+}));
+
 vi.mock("./queries.js", () => ({
   createIngestionLog: vi.fn()
 }));
@@ -56,6 +60,7 @@ function metadata(overrides: Partial<PublicationMetadata> = {}): PublicationMeta
 
 describe("processBlobIngestion", async () => {
   const { createArtefact, extractAndStoreArtefactSearch, processPublication, updateSourceArtefactId } = await import("@hmcts/publication");
+  const { trackBackgroundTask } = await import("@hmcts/web-core");
   const { createIngestionLog } = await import("./queries.js");
   const { validateBlobRequest } = await import("../validation.js");
   const { saveUploadedFile } = await import("../file-storage.js");
@@ -245,6 +250,27 @@ describe("processBlobIngestion", async () => {
     });
   });
 
+  it("should track publication processing so shutdown waits for it", async () => {
+    // Act
+    await processBlobIngestion(metadata(), PAYLOAD, 1000);
+
+    // Assert
+    expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "processPublication artefactId=test-artefact-id");
+  });
+
+  it("should track the error-handled promise so a processing failure cannot reject the shutdown drain", async () => {
+    // Arrange
+    vi.mocked(processPublication).mockRejectedValue(new Error("PDF generation failed"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    // Act
+    await processBlobIngestion(metadata(), PAYLOAD, 1000);
+    const trackedTask = vi.mocked(trackBackgroundTask).mock.calls[0][0];
+
+    // Assert
+    await expect(trackedTask).resolves.toBeUndefined();
+  });
+
   it("should not call processPublication when the location did not match", async () => {
     // Arrange
     vi.mocked(validateBlobRequest).mockResolvedValue({ isValid: true, errors: [], listTypeId: 8, resolvedLocationId: "NoMatch123" });
@@ -256,6 +282,7 @@ describe("processBlobIngestion", async () => {
 
     // Assert
     expect(processPublication).not.toHaveBeenCalled();
+    expect(trackBackgroundTask).not.toHaveBeenCalled();
   });
 
   it("should use the resolved location id for an external provenance", async () => {
@@ -359,6 +386,7 @@ describe("processBlobIngestion", async () => {
 
 describe("processFlatFileBlobIngestion", async () => {
   const { createArtefact, extractAndStoreArtefactSearch, processPublication, updateSourceArtefactId } = await import("@hmcts/publication");
+  const { trackBackgroundTask } = await import("@hmcts/web-core");
   const { createIngestionLog } = await import("./queries.js");
   const { validateFlatFileRequest } = await import("../validation.js");
   const { saveUploadedFile } = await import("../file-storage.js");
@@ -435,6 +463,14 @@ describe("processFlatFileBlobIngestion", async () => {
     // Assert
     expect(result.outcome).toBe("CREATED");
     expect(createArtefact).toHaveBeenCalledWith(expect.objectContaining({ locationId: "NoMatch123" }));
+  });
+
+  it("should track publication processing so shutdown waits for it", async () => {
+    // Act
+    await processFlatFileBlobIngestion(metadata(), fileBuffer, fileBuffer.length);
+
+    // Assert
+    expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "processPublication artefactId=flat-artefact-id");
   });
 
   it("should not call processPublication when the location is absent", async () => {
