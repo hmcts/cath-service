@@ -12,6 +12,12 @@ let mockServer: {
 
 let mockCreateApp: ReturnType<typeof vi.fn>;
 
+const mockRegisterGracefulShutdown = vi.hoisted(() => vi.fn());
+
+vi.mock("@hmcts/web-core", () => ({
+  registerGracefulShutdown: mockRegisterGracefulShutdown
+}));
+
 beforeEach(() => {
   vi.clearAllMocks();
 
@@ -161,8 +167,9 @@ describe("API Server", () => {
     });
   });
 
-  describe("signal handlers", () => {
-    it("should register SIGTERM handler", async () => {
+  describe("graceful shutdown", () => {
+    it("should register graceful shutdown for the created server", async () => {
+      // Arrange
       mockCreateApp.mockResolvedValue({
         listen: vi.fn((_port: number, callback: () => void) => {
           callback();
@@ -174,100 +181,11 @@ describe("API Server", () => {
         createApp: mockCreateApp
       }));
 
+      // Act
       await import("./server.js");
 
-      const listeners = process.listeners("SIGTERM");
-      expect(listeners.length).toBeGreaterThan(0);
-    });
-
-    it("should register SIGINT handler", async () => {
-      mockCreateApp.mockResolvedValue({
-        listen: vi.fn((_port: number, callback: () => void) => {
-          callback();
-          return mockServer;
-        })
-      });
-
-      vi.doMock("./app.js", () => ({
-        createApp: mockCreateApp
-      }));
-
-      await import("./server.js");
-
-      const listeners = process.listeners("SIGINT");
-      expect(listeners.length).toBeGreaterThan(0);
-    });
-
-    it("should close server gracefully on SIGTERM", async () => {
-      let sigtermHandler: () => void;
-      const originalOn = process.on.bind(process);
-
-      process.on = vi.fn((event: string, handler: any) => {
-        if (event === "SIGTERM") {
-          sigtermHandler = handler;
-        }
-        return originalOn(event, handler);
-      }) as any;
-
-      mockServer.close.mockImplementation((callback: () => void) => {
-        callback();
-      });
-
-      mockCreateApp.mockResolvedValue({
-        listen: vi.fn((_port: number, callback: () => void) => {
-          callback();
-          return mockServer;
-        })
-      });
-
-      vi.doMock("./app.js", () => ({
-        createApp: mockCreateApp
-      }));
-
-      await import("./server.js");
-
-      sigtermHandler!();
-
-      expect(mockConsoleLog).toHaveBeenCalledWith("SIGTERM signal received: closing HTTP server");
-      expect(mockServer.close).toHaveBeenCalled();
-      expect(mockConsoleLog).toHaveBeenCalledWith("HTTP server closed");
-      expect(mockExit).toHaveBeenCalledWith(0);
-    });
-
-    it("should close server gracefully on SIGINT", async () => {
-      let sigintHandler: () => void;
-      const originalOn = process.on.bind(process);
-
-      process.on = vi.fn((event: string, handler: any) => {
-        if (event === "SIGINT") {
-          sigintHandler = handler;
-        }
-        return originalOn(event, handler);
-      }) as any;
-
-      mockServer.close.mockImplementation((callback: () => void) => {
-        callback();
-      });
-
-      mockCreateApp.mockResolvedValue({
-        listen: vi.fn((_port: number, callback: () => void) => {
-          callback();
-          return mockServer;
-        })
-      });
-
-      vi.doMock("./app.js", () => ({
-        createApp: mockCreateApp
-      }));
-
-      await import("./server.js");
-
-      sigintHandler!();
-
-      expect(mockConsoleLog).toHaveBeenCalledWith("SIGINT signal received: closing HTTP server");
-      expect(mockServer.close).toHaveBeenCalled();
-      expect(mockConsoleLog).toHaveBeenCalledWith("HTTP server closed");
-      expect(mockExit).toHaveBeenCalledWith(0);
+      // Assert
+      expect(mockRegisterGracefulShutdown).toHaveBeenCalledWith(mockServer);
     });
   });
 

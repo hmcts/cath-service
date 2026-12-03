@@ -114,3 +114,52 @@ describe("reverse users migration target (#1492)", () => {
     expect(example).toMatch(/^MIGRATION_REVERSE_TARGET=fixture$/m);
   });
 });
+
+describe("web pod sizing and autoscaling", () => {
+  const nodejs = parse(readFileSync(path.join(REPO_ROOT, "apps/web/helm/values.yaml"), "utf8")).nodejs;
+
+  // libs/web-core/src/shutdown/graceful-shutdown.ts waits 10s before closing and then up to 90s for
+  // background publication work, so the pod must not be killed before that has finished
+  it("should give pods at least 120s to drain on termination", () => {
+    expect(nodejs.terminationGracePeriodSeconds).toBeGreaterThanOrEqual(120);
+  });
+
+  it("should raise the CPU request above the 25m chart default so the HPA CPU target is meaningful", () => {
+    expect(nodejs.cpuRequests).toBe("250m");
+    expect(nodejs.cpuLimits).toBe("1000m");
+  });
+
+  it("should set a memory limit above the request to leave room for Chromium", () => {
+    expect(nodejs.memoryRequests).toBe("512Mi");
+    expect(nodejs.memoryLimits).toBe("1Gi");
+  });
+
+  it("should scale between 2 and 4 replicas on 70% CPU only", () => {
+    expect(nodejs.autoscaling.minReplicas).toBe(2);
+    expect(nodejs.autoscaling.maxReplicas).toBe(4);
+    expect(nodejs.autoscaling.cpu.averageUtilization).toBe(70);
+    expect(nodejs.autoscaling.memory.enabled).toBe(false);
+  });
+
+  // The chart renders replicas on the Deployment even with the HPA on, so a value other than the HPA minimum
+  // makes each helm upgrade reset the HPA's count or fail on a Helm 4 .spec.replicas conflict
+  it("should set replicas to the HPA minimum", () => {
+    expect(nodejs.replicas).toBe(nodejs.autoscaling.minReplicas);
+  });
+});
+
+describe("E2E target releases run a single pod", () => {
+  // Preview and the pipeline's cath-service-<env> releases are E2E targets: fixtures held in process memory need
+  // every request on the same pod, and the HPA would take .spec.replicas away from Helm. Without the HPA,
+  // replicas is the pod count, and the base values set it to the HPA minimum used by the Flux releases
+  const E2E_TARGETS = ["helm/cath-service/values.preview.template.yaml", "helm/cath-service/values.template.yaml"].flatMap((template) =>
+    ["cath-web", "cath-api"].map((release) => [template, release])
+  );
+
+  it.each(E2E_TARGETS)("should disable autoscaling and run one pod in %s for %s", (template, release) => {
+    const nodejs = parse(readFileSync(path.join(REPO_ROOT, template), "utf8"))[release].nodejs;
+
+    expect(nodejs.autoscaling.enabled).toBe(false);
+    expect(nodejs.replicas).toBe(1);
+  });
+});

@@ -31,6 +31,12 @@ cath-web:
   nodejs:
     image: "hmctsprod.azurecr.io/cath/cath-web:${WEB_IMAGE}"
     ingressHost: "{{ .Release.Name }}-web.preview.platform.hmcts.net"
+    # One pod per preview: the HPA takes .spec.replicas from Helm (Helm 4 SSA conflict on the next upgrade),
+    # and E2E fixtures held in process memory need every request on the same pod. replicas overrides the
+    # base values' count, which matches the HPA minimum used elsewhere
+    replicas: 1
+    autoscaling:
+      enabled: false
     environment:
       BASE_URL: "https://{{ .Release.Name }}-web.preview.platform.hmcts.net"
       CATH_API_URL: "https://{{ .Release.Name }}-api.preview.platform.hmcts.net"
@@ -136,6 +142,12 @@ cath-api:
   nodejs:
     image: "hmctsprod.azurecr.io/cath/cath-api:${API_IMAGE}"
     ingressHost: "{{ .Release.Name }}-api.preview.platform.hmcts.net"
+    # One pod per preview: the HPA takes .spec.replicas from Helm (Helm 4 SSA conflict on the next upgrade),
+    # and E2E fixtures held in process memory need every request on the same pod. replicas overrides the
+    # base values' count, which matches the HPA minimum used elsewhere
+    replicas: 1
+    autoscaling:
+      enabled: false
     environment:
       POSTGRES_DATABASE: "{{ .Release.Name }}"
       ENABLE_TEST_SUPPORT: "true"
