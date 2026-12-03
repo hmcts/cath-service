@@ -11,6 +11,7 @@ import {
 const mockSendThirdPartyPublications = vi.hoisted(() => vi.fn());
 const mockSendPublicationToThirdParties = vi.hoisted(() => vi.fn());
 const mockFindArtefactPushFields = vi.hoisted(() => vi.fn());
+const mockTrackBackgroundTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@hmcts/care-standards-tribunal-weekly-hearing-list", () => ({
   generateCareStandardsTribunalWeeklyHearingListPdf: vi.fn(),
@@ -221,6 +222,11 @@ vi.mock("@hmcts/legacy-third-party-fulfilment", () => ({
 
 vi.mock("@hmcts/third-party-subscription-fulfilment", () => ({
   sendPublicationToThirdParties: mockSendPublicationToThirdParties
+}));
+
+vi.mock("@hmcts/web-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/web-core")>()),
+  trackBackgroundTask: mockTrackBackgroundTask
 }));
 
 vi.mock("../repository/queries.js", () => ({
@@ -1798,10 +1804,33 @@ describe("publication-processor", async () => {
       expect(mockSendThirdPartyPublications).toHaveBeenCalled();
     });
 
+    it("tracks both third-party pushes so shutdown waits for them", async () => {
+      // Act
+      await processPublication({ ...baseParams, skipNotifications: true });
+
+      // Assert
+      expect(mockTrackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyPush artefactId=test-artefact-id");
+      expect(mockTrackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthFulfilment artefactId=test-artefact-id");
+    });
+
+    it("tracks the error-handled OAuth fulfilment so a failed push cannot reject the shutdown drain", async () => {
+      // Arrange
+      mockSendPublicationToThirdParties.mockRejectedValueOnce(new Error("OAuth token request failed"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+
+      // Act
+      await processPublication({ ...baseParams, skipNotifications: true });
+      const trackedFulfilment = mockTrackBackgroundTask.mock.calls.find(([, description]) => description.startsWith("thirdPartyOAuthFulfilment"))?.[0];
+
+      // Assert
+      await expect(trackedFulfilment).resolves.toBeUndefined();
+    });
+
     it("does not call sendThirdPartyPublications when skipThirdPartyPush is true", async () => {
       await processPublication({ ...baseParams, skipThirdPartyPush: true });
 
       expect(mockSendThirdPartyPublications).not.toHaveBeenCalled();
+      expect(mockTrackBackgroundTask).not.toHaveBeenCalled();
     });
 
     describe("third-party file loading", () => {
