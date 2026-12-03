@@ -68,9 +68,13 @@ export const PUBLICATION_NOTE_KIND = {
   TRANSFORMED: "TRANSFORMED"
 } as const;
 
-// OG CaTH values with an AI CaTH equivalent. INTERNAL sensitivity and the JUDGEMENTS_AND_OUTCOMES type have none, so
-// they fail rather than being guessed at. OG CaTH's GENERAL_PUBLICATION payloads are lists AI CaTH renders as such.
-const TYPE_MAP: Record<string, string> = { LIST: "LIST", LCSU: "LCSU", GENERAL_PUBLICATION: "LIST" };
+// OG CaTH values with an AI CaTH equivalent. INTERNAL sensitivity has none, so it fails rather than being guessed at.
+const TYPE_MAP: Record<string, string> = {
+  LIST: "LIST",
+  JUDGEMENTS_AND_OUTCOMES: "JUDGEMENTS_AND_OUTCOMES",
+  GENERAL_PUBLICATION: "GENERAL_PUBLICATION",
+  LCSU: "LCSU"
+};
 const SENSITIVITY_MAP: Record<string, string> = { PUBLIC: "PUBLIC", PRIVATE: "PRIVATE", CLASSIFIED: "CLASSIFIED" };
 const LANGUAGE_MAP: Record<string, string> = { ENGLISH: "ENGLISH", WELSH: "WELSH", BI_LINGUAL: "BILINGUAL", BILINGUAL: "BILINGUAL" };
 const LOCATION_ID = /^\d+$/;

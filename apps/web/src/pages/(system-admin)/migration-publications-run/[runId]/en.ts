@@ -46,6 +46,24 @@ export const en = {
   downloadSectionCsv: "Download these failures as CSV",
   downloadSectionCsvHidden: (reason: string) => `: ${reason}`,
   sectionPaginationLabel: (reason: string) => `Pages of failed records: ${reason}`,
+  notMigrated: {
+    heading: "Not migrated",
+    intro: "These publications are left out on purpose, for example because they are OG CaTH test data. They do not count as failures.",
+    count: (count: number) => (count === 1 ? "1 publication not migrated" : `${count} publications not migrated`),
+    downloadAllCsv: "Download all publications not migrated as CSV",
+    downloadSectionCsv: "Download these publications as CSV",
+    sectionCaption: (reason: string) => `Not migrated: ${reason}`,
+    sectionPaginationLabel: (reason: string) => `Pages of publications not migrated: ${reason}`
+  },
+  transformed: {
+    heading: "Changed during migration",
+    intro: "These publications are changed so that AI CaTH accepts them. Each change is listed with the publications it is made to.",
+    count: (count: number) => (count === 1 ? "1 change" : `${count} changes`),
+    downloadAllCsv: "Download all changes as CSV",
+    downloadSectionCsv: "Download these changes as CSV",
+    sectionCaption: (change: string) => `Changed during migration: ${change}`,
+    sectionPaginationLabel: (change: string) => `Pages of publications changed: ${change}`
+  },
   accordion: {
     showAllSections: "Show all sections",
     hideAllSections: "Hide all sections",

@@ -138,8 +138,7 @@ describe("mapPublication", () => {
     ["a location that is not a number", { locationId: "ABC240" }, PUBLICATION_FAILURE_REASON.LOCATION_NOT_FOUND, "location ABC240"],
     ["an unknown location", { locationId: "999999" }, PUBLICATION_FAILURE_REASON.LOCATION_NOT_FOUND, "location 999999"],
     ["no location", { locationId: undefined }, PUBLICATION_FAILURE_REASON.LOCATION_NOT_FOUND, "location (none)"],
-    ["a judgements and outcomes publication", { type: "JUDGEMENTS_AND_OUTCOMES" }, PUBLICATION_FAILURE_REASON.UNMAPPED_TYPE, "type JUDGEMENTS_AND_OUTCOMES"],
-    ["a judgement", { type: "JUDGEMENTS_AND_OUTCOMES" }, PUBLICATION_FAILURE_REASON.UNMAPPED_TYPE, "type JUDGEMENTS_AND_OUTCOMES"],
+    ["an unknown type", { type: "E2E_UNKNOWN_TYPE" }, PUBLICATION_FAILURE_REASON.UNMAPPED_TYPE, "type E2E_UNKNOWN_TYPE"],
     ["no type", { type: undefined }, PUBLICATION_FAILURE_REASON.UNMAPPED_TYPE, "type (none)"],
     ["INTERNAL sensitivity", { sensitivity: "INTERNAL" }, PUBLICATION_FAILURE_REASON.UNMAPPED_SENSITIVITY, "sensitivity INTERNAL"],
     ["no sensitivity", { sensitivity: undefined }, PUBLICATION_FAILURE_REASON.UNMAPPED_SENSITIVITY, "sensitivity (none)"],
@@ -172,12 +171,12 @@ describe("supersedeKey", () => {
       });
     }
   );
-  it("should map a general publication to a list", () => {
+  it.each(["LIST", "JUDGEMENTS_AND_OUTCOMES", "GENERAL_PUBLICATION", "LCSU"])("should keep OG CaTH's %s type", (type) => {
     // Act
-    const result = mapPublication(publication({ type: "GENERAL_PUBLICATION" }), REFERENCE);
+    const result = mapPublication(publication({ type }), REFERENCE);
 
     // Assert
-    expect(result).toMatchObject({ kind: "mapped", artefact: { type: "LIST" } });
+    expect(result).toMatchObject({ kind: "mapped", artefact: { type } });
   });
 
   it.each([

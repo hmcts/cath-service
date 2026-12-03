@@ -52,11 +52,28 @@ export const en = {
     NOT_IN_OG_CATH: "OG CaTH has no copy of this file; AI CaTH can generate it",
     ARTEFACT_NOT_MIGRATED: "Publication was not migrated"
   },
+  transformReasons: {
+    COP_COURT_ROOM_NAME: "Missing court room name added (blank)",
+    IAC_SESSION_CHANNEL: "Missing session channel added (empty)",
+    CASE_URN: "Missing case URN added (blank)",
+    MAGS_STANDARD_DATE_OF_BIRTH: "Date of birth changed from DD/MM/YYYY to YYYY-MM-DD",
+    MAGS_STANDARD_ORGANISATION_NAME: "Line breaks removed from organisation name",
+    SJP_PRESS_DOCUMENT_VERSION: "Document version removed",
+    SJP_PUBLIC_MINIMISE: "Forename and postcode reduced to initial and outward district letters",
+    MAGS_PUBLIC_ADULT_SESSIONS: "Sessions, blocks and cases grouped the way AI CaTH expects",
+    VENUE_PLATFORM: "venue/platform renamed to venuePlatform",
+    SSCS_RESPONDENT: "fta/respondent renamed to respondent",
+    COA_CIVIL_DAILY_HEARINGS: "hearingList renamed to dailyHearings",
+    LONDON_ADMIN_MAIN_HEARINGS: "londonAdministrativeCourt renamed to mainHearings",
+    TIME_WHITESPACE: "Spaces removed from the start of hearing times",
+    DATE_WHITESPACE: "Spaces removed from around dates"
+  },
   csvHeadings: {
     artefactId: "OG CaTH artefact ID",
     recordType: "Record type",
     fileName: "File name",
     reason: "Reason",
+    change: "Change",
     detail: "Detail"
   },
   sourceTimedOut: "OG CaTH took too long to answer. It may be busy counting a large number of publications. Try again in a few minutes.",

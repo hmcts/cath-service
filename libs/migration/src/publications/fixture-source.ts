@@ -135,7 +135,7 @@ const FIXTURES: FixturePublication[] = [
   { publication: artefact(7, { provenance: "CP_CATH", locationId: "999999999", lastReceivedDate: DAY_2 }), files: [json(7)] },
   { publication: artefact(8, { provenance: "PDDA", listType: "E2E_UNKNOWN_LIST", lastReceivedDate: DAY_3 }), files: [json(8)] },
   { publication: artefact(9, { provenance: "PDDA", sensitivity: "INTERNAL", lastReceivedDate: DAY_3 }), files: [json(9)] },
-  { publication: artefact(10, { provenance: "E2E_OTHER_SYSTEM", type: "JUDGEMENTS_AND_OUTCOMES", lastReceivedDate: DAY_3 }), files: [json(10)] },
+  { publication: artefact(10, { provenance: "E2E_OTHER_SYSTEM", type: "E2E_UNKNOWN_TYPE", lastReceivedDate: DAY_3 }), files: [json(10)] },
   { publication: artefact(11, { lastReceivedDate: DAY_3 }), files: [{ ...json(11), content: Buffer.from("{ not json") }] },
   { publication: artefact(12, { provenance: "COMMON_PLATFORM", lastReceivedDate: DAY_3 }), files: [{ ...json(12), status: FILE_STATUS.NOT_FOUND }] },
   {
@@ -147,7 +147,7 @@ const FIXTURES: FixturePublication[] = [
   { publication: artefact(15, { provenance: "SNL", lastReceivedDate: DAY_3 }), files: [{ ...json(15), isCorrupt: true }] },
   // OG CaTH's E2E test court: left out on purpose, before any other check
   { publication: artefact(16, { locationId: "999", listType: "E2E_UNKNOWN_LIST", lastReceivedDate: DAY_3 }), files: [json(16)] },
-  // OG CaTH's general publications are lists in AI CaTH
+  // A general publication keeps its type
   {
     publication: artefact(17, { type: "GENERAL_PUBLICATION", contentDate: "2031-01-17T00:00:00Z", lastReceivedDate: DAY_3 }),
     files: [json(17)]

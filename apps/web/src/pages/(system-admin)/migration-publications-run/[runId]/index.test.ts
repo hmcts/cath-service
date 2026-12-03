@@ -53,12 +53,29 @@ function buildSection(overrides = {}) {
   };
 }
 
+function buildNoteSection(overrides = {}) {
+  return {
+    reason: "NO_MATCH_LOCATION",
+    label: "OG CaTH could not match the publication to a court",
+    total: 1,
+    page: 1,
+    totalPages: 1,
+    isExpanded: false,
+    rows: [{ artefactId: "a-6", reason: "OG CaTH could not match the publication to a court", detail: "location NoMatch999" }],
+    ...overrides
+  };
+}
+
 function givenReport(overrides = {}) {
   vi.mocked(getPublicationMigrationRun).mockResolvedValue({
     run: buildRun(),
     sourceSummary: { artefacts: 15, flatFiles: 2, payloadKb: 1, byProvenance: {}, files: 4, bytes: 3072, bytesCopied: 2048, checksumOnlyFiles: 1 },
     totalFailures: 1,
     failureSections: [buildSection()],
+    totalNotMigrated: 0,
+    notMigratedSections: [],
+    totalTransformed: 0,
+    transformedSections: [],
     ...overrides
   } as never);
 }
@@ -184,7 +201,119 @@ describe("migration-publications-run page", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(getPublicationMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: undefined, page: 1 }, 50, expect.any(Object));
+    expect(getPublicationMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: undefined, page: 1, note: undefined }, 50, expect.any(Object));
+  });
+
+  it("should render the not migrated and changed sections, with Detail only for publications not migrated", async () => {
+    // Arrange
+    givenReport({
+      totalNotMigrated: 2,
+      notMigratedSections: [buildNoteSection({ total: 2 })],
+      totalTransformed: 1,
+      transformedSections: [
+        buildNoteSection({
+          reason: "VENUE_PLATFORM",
+          label: "venue/platform renamed to venuePlatform",
+          rows: [{ artefactId: "a-19", reason: "venue/platform renamed to venuePlatform", detail: "" }]
+        })
+      ]
+    });
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    const view = rendered();
+    expect(view.notMigratedGroup).toEqual({
+      total: 2,
+      countText: "2 publications not migrated",
+      csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=NOT_MIGRATED`,
+      sections: [
+        expect.objectContaining({
+          id: "not-migrated-no-match-location",
+          summary: "2 records",
+          caption: "Not migrated: OG CaTH could not match the publication to a court",
+          csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=NOT_MIGRATED&reason=NO_MATCH_LOCATION`,
+          csvHiddenText: ": OG CaTH could not match the publication to a court",
+          hasDetail: true,
+          pagination: undefined
+        })
+      ]
+    });
+    expect(view.transformedGroup).toEqual({
+      total: 1,
+      countText: "1 change",
+      csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED`,
+      sections: [
+        expect.objectContaining({
+          id: "transformed-venue-platform",
+          caption: "Changed during migration: venue/platform renamed to venuePlatform",
+          csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&reason=VENUE_PLATFORM`,
+          hasDetail: false
+        })
+      ]
+    });
+    expect(view.notMigrated.heading).toBe(en.notMigrated.heading);
+  });
+
+  it("should request a note section's page with its own parameters, and link pages back to that section", async () => {
+    // Arrange
+    req.query = { reason: "FILE_MISSING", page: "2", noteKind: "NOT_MIGRATED", noteReason: "TEST_LOCATION", notePage: "3" };
+    givenReport({
+      totalNotMigrated: 120,
+      notMigratedSections: [buildNoteSection({ reason: "TEST_LOCATION", label: "Test court in OG CaTH", total: 120, page: 3, totalPages: 3, isExpanded: true })]
+    });
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(getPublicationMigrationRun).toHaveBeenCalledWith(
+      RUN_ID,
+      { reason: "FILE_MISSING", page: 2, note: { kind: "NOT_MIGRATED", reason: "TEST_LOCATION", page: 3 } },
+      50,
+      expect.any(Object)
+    );
+    const [section] = rendered().notMigratedGroup.sections;
+    expect(section.isExpanded).toBe(true);
+    expect(section.pagination.landmarkLabel).toBe("Pages of publications not migrated: Test court in OG CaTH");
+    expect(section.pagination.previous.href).toBe(
+      `/migration-publications-run/${RUN_ID}?noteKind=NOT_MIGRATED&noteReason=TEST_LOCATION&notePage=2#not-migrated-test-location`
+    );
+    expect(section.pagination.next).toBeUndefined();
+  });
+
+  it.each([
+    ["no note reason", { noteKind: "NOT_MIGRATED", notePage: "2" }],
+    ["no note kind", { noteReason: "TEST_LOCATION" }],
+    ["a repeated note reason", { noteKind: "NOT_MIGRATED", noteReason: ["A", "B"] }]
+  ])("should request no note page for %s", async (_name, query) => {
+    // Arrange
+    req.query = query as Request["query"];
+    givenReport();
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(getPublicationMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: undefined, page: 1, note: undefined }, 50, expect.any(Object));
+  });
+
+  it("should treat a note page that is not a positive number as page 1", async () => {
+    // Arrange
+    req.query = { noteKind: "TRANSFORMED", noteReason: "VENUE_PLATFORM", notePage: "abc" };
+    givenReport();
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(getPublicationMigrationRun).toHaveBeenCalledWith(
+      RUN_ID,
+      expect.objectContaining({ note: { kind: "TRANSFORMED", reason: "VENUE_PLATFORM", page: 1 } }),
+      50,
+      expect.any(Object)
+    );
   });
 
   it("should return a 404 page for a run that is not a publications run", async () => {
@@ -212,5 +341,26 @@ describe("migration-publications-run page", () => {
     expect(view).toMatchObject({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" });
     expect(view.csvHref).toBe(`/migration-publications-run/${RUN_ID}/failures?lng=cy`);
     expect(view.failureSections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/failures?reason=INVALID_PAYLOAD&lng=cy`);
+  });
+
+  it("should render the note sections in Welsh and keep the language on their links", async () => {
+    // Arrange
+    res.locals = { locale: "cy" };
+    givenReport({
+      totalTransformed: 2,
+      transformedSections: [buildNoteSection({ reason: "VENUE_PLATFORM", label: "x", total: 2, totalPages: 2, page: 1 })]
+    });
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    const { transformedGroup } = rendered();
+    expect(transformedGroup.countText).toBe(cy.transformed.count(2));
+    expect(transformedGroup.csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&lng=cy`);
+    expect(transformedGroup.sections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&reason=VENUE_PLATFORM&lng=cy`);
+    expect(transformedGroup.sections[0].pagination.next.href).toBe(
+      `/migration-publications-run/${RUN_ID}?noteKind=TRANSFORMED&noteReason=VENUE_PLATFORM&notePage=2&lng=cy#transformed-venue-platform`
+    );
   });
 });

@@ -46,6 +46,27 @@ export const cy = {
   downloadSectionCsv: "[WELSH TRANSLATION REQUIRED: 'Download these failures as CSV']",
   downloadSectionCsvHidden: (reason: string) => `: ${reason}`,
   sectionPaginationLabel: (reason: string) => `[WELSH TRANSLATION REQUIRED: 'Pages of failed records']: ${reason}`,
+  notMigrated: {
+    heading: "[WELSH TRANSLATION REQUIRED: 'Not migrated']",
+    intro:
+      "[WELSH TRANSLATION REQUIRED: 'These publications are left out on purpose, for example because they are OG CaTH test data. They do not count as failures.']",
+    count: (count: number) =>
+      count === 1 ? "[WELSH TRANSLATION REQUIRED: '1 publication not migrated']" : `[WELSH TRANSLATION REQUIRED: '${count} publications not migrated']`,
+    downloadAllCsv: "[WELSH TRANSLATION REQUIRED: 'Download all publications not migrated as CSV']",
+    downloadSectionCsv: "[WELSH TRANSLATION REQUIRED: 'Download these publications as CSV']",
+    sectionCaption: (reason: string) => `[WELSH TRANSLATION REQUIRED: 'Not migrated']: ${reason}`,
+    sectionPaginationLabel: (reason: string) => `[WELSH TRANSLATION REQUIRED: 'Pages of publications not migrated']: ${reason}`
+  },
+  transformed: {
+    heading: "[WELSH TRANSLATION REQUIRED: 'Changed during migration']",
+    intro:
+      "[WELSH TRANSLATION REQUIRED: 'These publications are changed so that AI CaTH accepts them. Each change is listed with the publications it is made to.']",
+    count: (count: number) => (count === 1 ? "[WELSH TRANSLATION REQUIRED: '1 change']" : `[WELSH TRANSLATION REQUIRED: '${count} changes']`),
+    downloadAllCsv: "[WELSH TRANSLATION REQUIRED: 'Download all changes as CSV']",
+    downloadSectionCsv: "[WELSH TRANSLATION REQUIRED: 'Download these changes as CSV']",
+    sectionCaption: (change: string) => `[WELSH TRANSLATION REQUIRED: 'Changed during migration']: ${change}`,
+    sectionPaginationLabel: (change: string) => `[WELSH TRANSLATION REQUIRED: 'Pages of publications changed']: ${change}`
+  },
   accordion: {
     showAllSections: "[WELSH TRANSLATION REQUIRED: 'Show all sections']",
     hideAllSections: "[WELSH TRANSLATION REQUIRED: 'Hide all sections']",
