@@ -32,7 +32,7 @@ export function renderLondonAdminCourt(data: LondonAdminCourtData, options: Rend
       lastUpdatedDate,
       lastUpdatedTime
     },
-    mainHearings: normaliseHearings(data.mainHearings),
+    mainHearings: normaliseHearings(data.londonAdministrativeCourt),
     planningCourt: normaliseHearings(data.planningCourt)
   };
 }

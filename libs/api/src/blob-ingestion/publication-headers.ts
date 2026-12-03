@@ -98,11 +98,17 @@ export function parsePublicationHeaders(headers: IncomingHttpHeaders): ParsedPub
       language: language as string,
       type: rawType as ArtefactType,
       sensitivity: sensitivity ?? Sensitivity.PUBLIC,
-      displayFrom: displayFrom ?? null,
+      displayFrom: displayFrom ?? defaultDisplayFrom(rawType as ArtefactType),
       displayTo: displayTo ?? null,
       sourceArtefactId: sourceArtefactId ?? null
     }
   };
+}
+
+// As the incumbent (ValidationService#handleDateValidation): a general publication needs no display dates, and one
+// sent without a display from date is displayed from when it is received
+function defaultDisplayFrom(type: ArtefactType): string | null {
+  return type === ArtefactType.GENERAL_PUBLICATION ? new Date().toISOString() : null;
 }
 
 function readHeader(headers: IncomingHttpHeaders, name: string): string | undefined {
