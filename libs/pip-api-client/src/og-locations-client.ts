@@ -1,4 +1,4 @@
-import { discardBody, readTextBody, requestAccessToken, sendOutboundRequest } from "@hmcts/third-party-user";
+import { discardBody, readTextBody, requestAccessToken, sendOutboundRequest } from "@hmcts/outbound-http";
 import { readClientCredentials, toClientCredentialsScope } from "./client-credentials.js";
 import { getPipApiScope } from "./pip-apis.js";
 

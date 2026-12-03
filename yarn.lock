@@ -2195,6 +2195,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@hmcts/outbound-http@workspace:*, @hmcts/outbound-http@workspace:libs/outbound-http":
+  version: 0.0.0-use.local
+  resolution: "@hmcts/outbound-http@workspace:libs/outbound-http"
+  languageName: unknown
+  linkType: soft
+
 "@hmcts/pdda-html-upload@workspace:*, @hmcts/pdda-html-upload@workspace:libs/pdda-html-upload":
   version: 0.0.0-use.local
   resolution: "@hmcts/pdda-html-upload@workspace:libs/pdda-html-upload"
@@ -2244,7 +2250,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@hmcts/pip-api-client@workspace:libs/pip-api-client"
   dependencies:
-    "@hmcts/third-party-user": "workspace:*"
+    "@hmcts/outbound-http": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -2558,6 +2564,7 @@ __metadata:
     "@azure/identity": "npm:^4.2.1"
     "@azure/keyvault-secrets": "npm:^4.7.0"
     "@hmcts/list-types-common": "workspace:*"
+    "@hmcts/outbound-http": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
   peerDependencies:
     express: ^5.2.0

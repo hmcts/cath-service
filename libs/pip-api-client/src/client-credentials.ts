@@ -1,4 +1,4 @@
-import type { TokenRequestConfig } from "@hmcts/third-party-user";
+import type { TokenRequestConfig } from "@hmcts/outbound-http";
 
 const DEFAULT_SCOPE_SUFFIX = "/.default";
 

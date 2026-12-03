@@ -1,9 +1,9 @@
-import { requestAccessToken, sendOutboundRequest } from "@hmcts/third-party-user";
+import { requestAccessToken, sendOutboundRequest } from "@hmcts/outbound-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchOgLocationsCsv, isOgLocationsFetchConfigured } from "./og-locations-client.js";
 
-vi.mock("@hmcts/third-party-user", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@hmcts/third-party-user")>();
+vi.mock("@hmcts/outbound-http", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@hmcts/outbound-http")>();
   return {
     discardBody: actual.discardBody,
     readTextBody: actual.readTextBody,
