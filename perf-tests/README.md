@@ -1,0 +1,188 @@
+# perf-tests
+
+Gatling performance tests for CaTH, written with the Gatling JS SDK in TypeScript (`@gatling.io/*` 3.16).
+
+| Simulation | Target | Equivalent in `hmcts/pip-performance` |
+|---|---|---|
+| `publication-ingestion` | `POST /v1/publication` | `CreatePublication*` |
+
+Planning and decisions: [CaTH AI Performance Test Suite Plan](https://hmcts.atlassian.net/wiki/spaces/CATHAI/pages/393413603/CaTH+AI+Performance+Test+Suite+Plan), #1599, #1809.
+
+## Prerequisites
+
+- Node from the repo's `.nvmrc`, and `yarn install` at the repo root
+- Java 11 or later on the `PATH`. The first `gatling run` downloads Gatling's JVM bundle (about 400 MB) into `~/.gatling`
+- The publisher API client credentials, as environment variables. Never commit them:
+
+  ```bash
+  export AZURE_TENANT_ID=$(az keyvault secret show --vault-name cath-bootstrap-aat --name app-tenant --query value -o tsv)
+  export CATH_SERVICE_API_CLIENT_ID=$(az keyvault secret show --vault-name cath-bootstrap-aat --name cath-service-api-client-id --query value -o tsv)
+  export CATH_SERVICE_API_CLIENT_SECRET=$(az keyvault secret show --vault-name cath-bootstrap-aat --name cath-service-api-client-secret --query value -o tsv)
+  ```
+
+  These are the same secrets `e2e-tests/run-with-credentials.js` loads. The client must hold the `api.publisher.user` app role.
+
+## A run, step by step
+
+Every run follows the same three steps. Seed a fresh set of courts for each run. The simulation gives every request its
+own (court, content date) pair, so a new seed guarantees every request creates an artefact instead of superseding one
+left by an earlier run.
+
+```bash
+# 1. Generate payloads and seed courts and subscribers for this run
+yarn workspace perf-tests prepare-run
+
+# 2. Run the simulation
+yarn workspace perf-tests perf users=2 rampSeconds=60 durationSeconds=600
+
+# 3. Remove what the run seeded
+yarn workspace perf-tests cleanup
+```
+
+### Locally, against `yarn dev`
+
+Start CaTH with `yarn dev` (the API listens on `http://localhost:3001`, the default for every step), then run the three
+steps above with a small load, for example `users=1 rampSeconds=0 durationSeconds=30`. Locally the API needs the same
+`CATH_SERVICE_API_*` variables to verify the token.
+
+### Against perftest
+
+perftest runs two API releases on the same database:
+
+| Release | Host | Use it for |
+|---|---|---|
+| Flux `cath-api` | `https://cath-api.perftest.platform.hmcts.net` | **The load.** It runs with the production HPA (3 to 6 pods) |
+| Pipeline `cath-service-perftest` | `https://cath-cath-service-perftest-api.perftest.platform.hmcts.net` | **Seeding and cleanup only.** It has `/test-support` on but is pinned to one pod, so it is not representative under load |
+
+```bash
+export TEST_SUPPORT_API_URL=https://cath-cath-service-perftest-api.perftest.platform.hmcts.net
+yarn workspace perf-tests prepare-run
+yarn workspace perf-tests perf baseUrl=https://cath-api.perftest.platform.hmcts.net profile=nightly
+yarn workspace perf-tests cleanup
+```
+
+perftest hosts resolve only on the HMCTS network (VPN, or a runner in the `azure-nonprod` group).
+
+The simulation calls `cath-api` directly, not through APIM, so the results measure CaTH and not the gateway. `baseUrl`
+accepts the APIM host (`https://cft-api-mgmt.perftest.platform.hmcts.net/cath`) if gateway numbers are ever needed.
+
+## Parameters
+
+Pass simulation parameters as `key=value` after `perf`.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `baseUrl` | `http://localhost:3001` | API the load is sent to |
+| `profile` | `custom` | `custom` uses the three values below. `nightly` is a fixed profile (ramp to 2/s over 5 min, hold for 20 min) so nightly runs stay comparable |
+| `users` | `1` | Peak arrival rate: new publications per second. Open model, so each virtual user sends one publication |
+| `rampSeconds` | `10` | Ramp from 0 to `users` per second over this long. `0` starts at full rate |
+| `durationSeconds` | `30` | How long to hold the peak rate |
+| `shapes` | all | Comma-separated payload shapes to send, for example `shapes=civil-and-family-10mb,civil-and-family-50mb`. Their weights are rescaled to 100% |
+| `maxP99Ms` | `60000` | Assertion: p99 response time per request, in ms. Tighten after the baseline |
+| `maxFailedPercent` | `1` | Assertion: failed requests as a percentage of all requests |
+
+`prepare-run` options: `--locations` (default 50) and `--subscribers-per-location` (default 2).
+
+### Payload shapes
+
+Shapes are defined in `src/payload-shapes.ts`. Payloads are generated into `resources/generated/` (git-ignored), and the
+unit tests check each generated payload against its list type's real JSON schema.
+
+| Shape | List type | Provenance | Weight |
+|---|---|---|---|
+| `civil-and-family-2-cases` | `CIVIL_AND_FAMILY_DAILY_CAUSE_LIST` | SNL | 20% |
+| `civil-and-family-50-cases` | `CIVIL_AND_FAMILY_DAILY_CAUSE_LIST` | SNL | 20% |
+| `civil-and-family-100-cases` | `CIVIL_AND_FAMILY_DAILY_CAUSE_LIST` | SNL | 15% |
+| `civil-and-family-200-cases` | `CIVIL_AND_FAMILY_DAILY_CAUSE_LIST` | SNL | 10% |
+| `civil-and-family-10mb` | `CIVIL_AND_FAMILY_DAILY_CAUSE_LIST` | SNL | 4% |
+| `civil-and-family-50mb` | `CIVIL_AND_FAMILY_DAILY_CAUSE_LIST` | SNL | 1% |
+| `flat-file-pdf` (2 MB, multipart) | `CIVIL_AND_FAMILY_DAILY_CAUSE_LIST` | SNL | 10% |
+| `crown-firm-pdda` (50 cases) | `CROWN_FIRM_PDDA_LIST` | PDDA | 10% |
+| `magistrates-public` (50 cases) | `MAGISTRATES_PUBLIC_LIST` | COMMON_PLATFORM | 10% |
+
+The old suite's largest payloads were 1 to 4 MB. The 10 MB and 50 MB shapes test the current 100 MB body limit,
+which multer and `express.json` hold in memory.
+
+## How it works
+
+- **Token**: one virtual user fetches the Entra client-credentials token and stores it in Gatling's `GlobalStore`. It
+  refreshes the token 5 minutes before it expires. Publication users read it from there, so one token serves the whole
+  run. The report shows its request as `Entra token`.
+- **Headers** follow `docs/api/openapi.yaml`: `x-provenance`, `x-court-id`, `x-list-type`, `x-type: LIST`,
+  `x-language`, `x-sensitivity`, `x-content-date`, `x-display-from`, `x-display-to`, `x-source-artefact-id`.
+- **Courts** are seeded per run through `/test-support` (`PERF_<timestamp>_Court n`), with a location reference for each
+  provenance. They are never hardcoded IDs. `x-court-id` therefore resolves, and PDF generation and notifications run as
+  they would for a real court.
+- **Dates** in the simulation are formatted without `Date#toISOString`. Under Gatling's GraalJS, `Date` formatting
+  called from concurrent virtual users returned corrupted values, and CaTH rejected them with 400s.
+
+## Courtel stub
+
+The third-party push to Courtel must not reach Courtel during a run. `courtel-stub/server.ts` drains the body, waits
+`STUB_DELAY_MS` (default 100 ms, close to Courtel's response time), and returns 200.
+
+```bash
+PORT=8090 STUB_DELAY_MS=100 yarn workspace perf-tests courtel-stub
+```
+
+To use it on perftest:
+
+1. Run the stub somewhere the perftest `api` pods can reach, for example a pod in the perftest namespace.
+2. Set the Key Vault secret `auto-pip-perftest-courtel-api` to the stub's URL. This secret is what `COURTEL_API_URL`
+   reads (see `apps/api/helm/values.yaml`). Restart the `api` pods so they read the new value.
+3. Restore the real value after the run.
+
+Pushes only happen for list types that have a legacy third-party subscription. Without one, CaTH logs
+`Third-party push skipped: no subscribers` and the stub receives nothing. `COURTEL_CERTIFICATE` must still be set,
+or the push is skipped before it is sent.
+
+## GOV.UK Notify
+
+Use a Notify **test** key (`GOVUK_NOTIFY_API_KEY`, from the perftest Key Vault secret `govuk-notify-api-key`). Notify
+accepts test-key requests without sending them, so no email reaches anyone. A team key is not suitable: it rejects any
+recipient outside the team's list, which would make the run measure failures. Check the key type in the Notify admin
+console before a run.
+
+Each publication emails every subscriber of its court. CaTH rate-limits each address to 200 subscription emails per
+30 minutes, so each address receives roughly `users × 1800 / locations` emails per 30 minutes. Keep that under 200, or the
+rate limiter skips sends and the run looks faster than it is. At the nightly 2/s, that means at least 18 locations. The
+default of 50 leaves headroom. Each seeded subscriber has its own `PERF_..@example.com` address.
+
+## Reading the results
+
+Gatling writes an HTML report to `target/gatling/<simulation>-<timestamp>/index.html` and prints its path at the end.
+
+- **Statistics table**: one row per payload shape (`POST /v1/publication <shape>`), with count, failures and the p50,
+  p90, p95 and p99 response times (set in `resources/gatling.conf`).
+- **Errors**: any failed checks. Every request expects a `201`, so a 4xx or 5xx shows up here with its status.
+- **Assertions** print at the end of the console output. The command exits non-zero if any fails.
+
+### Checking the api pod
+
+Gatling cannot see pod health. Before and after a run:
+
+```bash
+# RESTARTS column; run before and after
+kubectl -n cath get pods | grep cath-api
+# Why the last restart happened (look for OOMKilled)
+kubectl -n cath get pods -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.containerStatuses[0].restartCount}{" "}{.status.containerStatuses[0].lastState.terminated.reason}{"\n"}{end}' | grep cath-api
+```
+
+A rising restart count, or `OOMKilled`, during the run is a failure even if every assertion passes.
+
+## Baseline
+
+Record the first perftest run in `baselines/publication-ingestion.md`, then set `maxP99Ms` (and per-shape limits if
+needed) a margin above it.
+
+## Development
+
+```bash
+yarn workspace perf-tests test      # unit tests: payloads against real schemas, slots and headers, load profile, stub
+yarn workspace perf-tests type-check  # tsc type check, which CI runs (turbo type-check in job.lint.yml)
+yarn workspace perf-tests bundle    # gatling build: bundles the simulation; downloads the JVM bundle on first use
+yarn workspace perf-tests lint
+```
+
+Simulation code (`src/`) runs in GraalJS inside the JVM, not in Node, so it cannot import Node modules. The parts with
+logic (`payload-shapes.ts`, `publication-request.ts`, `load-profile.ts`) have no Gatling imports and are unit tested.
