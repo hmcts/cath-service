@@ -5,7 +5,8 @@ const VALID_DATA = {
   document: { publicationDate: "2025-01-01T10:00:00.000Z" },
   venue: {
     venueName: "Test Court",
-    venueAddress: { line: ["Line 1"], postCode: "AB1 2CD" }
+    venueAddress: { line: ["Line 1"], postCode: "AB1 2CD" },
+    venueContact: { venueTelephone: "01234 567890", venueEmail: "court@example.com" }
   },
   courtLists: [
     {
@@ -16,12 +17,15 @@ const VALID_DATA = {
             courtRoomName: "Room 1",
             session: [
               {
+                sessionChannel: ["VIDEO HEARING"],
                 sittings: [
                   {
                     sittingStart: "2025-01-01T09:00:00.000Z",
+                    sittingEnd: "2025-01-01T10:00:00.000Z",
                     hearing: [
                       {
-                        case: [{ caseName: "Test v Test", caseNumber: "12345" }]
+                        case: [{ caseName: "Test v Test", caseNumber: "12345" }],
+                        hearingType: "Directions"
                       }
                     ]
                   }
@@ -189,6 +193,38 @@ describe("validateCivilDailyCauseList", () => {
   it("should return invalid when case[0].caseNumber is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
     delete data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].case[0].caseNumber;
+    const result = validateCivilDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when venue.venueContact is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.venue.venueContact;
+    const result = validateCivilDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when sittings[0].sittingEnd is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].sittingEnd;
+    const result = validateCivilDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when hearing[0].hearingType is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].hearingType;
+    const result = validateCivilDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when session[0].sessionChannel is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.courtLists[0].courtHouse.courtRoom[0].session[0].sessionChannel;
     const result = validateCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);

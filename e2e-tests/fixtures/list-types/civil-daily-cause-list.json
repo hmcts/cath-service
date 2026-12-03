@@ -7,6 +7,10 @@
     "venueAddress": {
       "line": ["Line 1"],
       "postCode": "AB1 2CD"
+    },
+    "venueContact": {
+      "venueTelephone": "01234 567890",
+      "venueEmail": "court@example.com"
     }
   },
   "courtLists": [
@@ -28,11 +32,14 @@
                             "caseName": "PLACEHOLDER_CASE_NAME",
                             "caseNumber": "PLACEHOLDER_CASE_NUMBER"
                           }
-                        ]
+                        ],
+                        "hearingType": "Directions"
                       }
-                    ]
+                    ],
+                    "sittingEnd": "2025-01-01T09:00:00.000Z"
                   }
-                ]
+                ],
+                "sessionChannel": ["VIDEO HEARING"]
               }
             ]
           }

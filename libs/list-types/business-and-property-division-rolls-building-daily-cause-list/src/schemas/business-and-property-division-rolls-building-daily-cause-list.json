@@ -1,7 +1,61 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Business and Property Division Rolls Building Daily Cause List",
-  "description": "Schema for the 16-section Business and Property Division Rolls Building Daily Cause List",
+  "$defs": {
+    "hearingList": {
+      "type": "array",
+      "items": {
+        "title": "Hearing list",
+        "type": "object",
+        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
+        "properties": {
+          "judge": {
+            "title": "Judge name",
+            "type": "string",
+            "default": "",
+            "examples": ["Judge name"]
+          },
+          "time": {
+            "title": "Time of hearing",
+            "type": "string",
+            "default": "",
+            "examples": ["10:30am"],
+            "pattern": "^\\s*\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
+          },
+          "venue": {
+            "title": "Venue name",
+            "type": "string",
+            "default": "",
+            "examples": ["This is venue name"]
+          },
+          "type": {
+            "title": "Type of hearing",
+            "type": "string",
+            "default": "",
+            "examples": ["This is hearing type"]
+          },
+          "caseNumber": {
+            "title": "Case reference number",
+            "type": "string",
+            "default": "",
+            "examples": ["1234"]
+          },
+          "caseName": {
+            "title": "Case name",
+            "type": "string",
+            "default": "",
+            "examples": ["This is case name"]
+          },
+          "additionalInformation": {
+            "title": "Additional information",
+            "type": "string",
+            "default": "",
+            "examples": ["This is additional information"]
+          }
+        }
+      }
+    }
+  },
+  "title": "Root",
   "type": "object",
   "required": [
     "appealList",
@@ -23,596 +77,52 @@
   ],
   "properties": {
     "appealList": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "businessList": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "commercialCourt": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "financialList": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "insolvency&CompaniesCourt": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "ip&EnterpriseCourt": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "intellectualPropertyList": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "londonCircuitCommercialCourt": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "patentsCourt": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "property,Trusts&ProbateList": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "technology&ConstructionCourt": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "admiraltyCourt": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "companiesWindingUp": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "competitionList": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "pensionsList": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     },
     "revenueList": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"],
-        "properties": {
-          "judge": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "time": {
-            "type": "string",
-            "pattern": "^\\d{1,2}([:.]\\d{2})?[aApP][mM]\\s*$"
-          },
-          "venue": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "type": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseNumber": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "caseName": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          },
-          "additionalInformation": {
-            "type": "string",
-            "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
-          }
-        }
-      }
+      "$ref": "#/$defs/hearingList"
     }
   }
 }

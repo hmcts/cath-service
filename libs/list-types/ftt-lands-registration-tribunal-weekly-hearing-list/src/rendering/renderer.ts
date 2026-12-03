@@ -1,5 +1,5 @@
 import { formatDdMmYyyyDate, formatDisplayDate, formatLastUpdatedDateTime } from "@hmcts/list-types-common";
-import type { FttLrtHearing, FttLrtHearingList } from "../models/types.js";
+import type { FttLrtHearingList, RenderedFttLrtHearing } from "../models/types.js";
 
 export interface RenderOptions {
   locale: string;
@@ -16,7 +16,7 @@ export interface RenderedData {
     lastUpdatedDate: string;
     lastUpdatedTime: string;
   };
-  hearings: FttLrtHearing[];
+  hearings: RenderedFttLrtHearing[];
 }
 
 export function renderFttLrtData(hearingList: FttLrtHearingList, options: RenderOptions): RenderedData {
@@ -29,7 +29,7 @@ export function renderFttLrtData(hearingList: FttLrtHearingList, options: Render
     caseName: hearing.caseName,
     caseReferenceNumber: hearing.caseReferenceNumber,
     judge: hearing.judge,
-    venuePlatform: hearing.venuePlatform
+    venuePlatform: hearing["venue/platform"]
   }));
 
   return {
