@@ -1,3 +1,5 @@
+import { registerGracefulShutdown } from "@hmcts/web-core";
+
 const { createApp } = await import("./app.js");
 
 const PORT = process.env.API_PORT || 3001;
@@ -37,18 +39,4 @@ process.on("unhandledRejection", (reason, promise) => {
   process.exit(1);
 });
 
-process.on("SIGTERM", () => {
-  console.log("SIGTERM signal received: closing HTTP server");
-  server.close(() => {
-    console.log("HTTP server closed");
-    process.exit(0);
-  });
-});
-
-process.on("SIGINT", () => {
-  console.log("SIGINT signal received: closing HTTP server");
-  server.close(() => {
-    console.log("HTTP server closed");
-    process.exit(0);
-  });
-});
+registerGracefulShutdown(server);
