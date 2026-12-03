@@ -1,6 +1,50 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Magistrates Adult Court List",
+  "$defs": {
+    "address": {
+      "title": "Address Details",
+      "type": "object",
+      "properties": {
+        "line1": {
+          "title": "Address line 1",
+          "type": "string",
+          "maxLength": 35,
+          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+        },
+        "line2": {
+          "title": "Address line 2",
+          "type": "string",
+          "maxLength": 35,
+          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+        },
+        "line3": {
+          "title": "Address line 3",
+          "type": "string",
+          "maxLength": 35,
+          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+        },
+        "line4": {
+          "title": "Address line 4",
+          "type": "string",
+          "maxLength": 35,
+          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+        },
+        "line5": {
+          "title": "Address line 5",
+          "type": "string",
+          "maxLength": 35,
+          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+        },
+        "pcode": {
+          "title": "Address postcode",
+          "type": "string",
+          "maxLength": 8,
+          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+        }
+      }
+    }
+  },
+  "title": "Root",
   "type": "object",
   "required": ["document"],
   "properties": {
@@ -27,7 +71,7 @@
             "job": {
               "title": "Job details",
               "type": "object",
-              "required": ["printdate", "sessions"],
+              "required": ["printdate"],
               "properties": {
                 "printdate": {
                   "title": "Date in the format DD/MM/YYYY",
@@ -109,6 +153,66 @@
                                                 "title": "Defendant date of birth in the format dd/mm/yyyy",
                                                 "type": "string",
                                                 "pattern": "^\\d{2}/\\d{2}/\\d{4}$"
+                                              },
+                                              "def_age": {
+                                                "title": "Defendant age",
+                                                "type": "integer"
+                                              },
+                                              "def_addr": {
+                                                "title": "Defendant address",
+                                                "$ref": "#/$defs/address",
+                                                "required": ["line1"]
+                                              },
+                                              "inf": {
+                                                "title": "Internal code for the cases' informant",
+                                                "type": "string",
+                                                "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+                                              },
+                                              "offences": {
+                                                "title": "Criminal offence parent",
+                                                "type": "object",
+                                                "properties": {
+                                                  "offence": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "title": "Criminal offence",
+                                                      "type": "object",
+                                                      "required": ["code", "title", "sum"],
+                                                      "properties": {
+                                                        "code": {
+                                                          "title": "CJS offence code",
+                                                          "type": "string",
+                                                          "maxLength": 10,
+                                                          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+                                                        },
+                                                        "title": {
+                                                          "title": "Offence title",
+                                                          "type": "string",
+                                                          "maxLength": 120,
+                                                          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+                                                        },
+                                                        "cy_title": {
+                                                          "title": "Welsh offence title",
+                                                          "type": "string",
+                                                          "maxLength": 120,
+                                                          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+                                                        },
+                                                        "sum": {
+                                                          "title": "Offence wording",
+                                                          "type": "string",
+                                                          "maxLength": 4000,
+                                                          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+                                                        },
+                                                        "cy_sum": {
+                                                          "title": "Welsh offence wording",
+                                                          "type": "string",
+                                                          "maxLength": 4000,
+                                                          "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
                                               }
                                             }
                                           }

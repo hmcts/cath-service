@@ -12,7 +12,7 @@ describe("renderFttLrtData", () => {
         caseName: "A Vs B",
         caseReferenceNumber: "LRT/00001/2025",
         judge: "Judge Smith",
-        venuePlatform: "London"
+        "venue/platform": "London"
       }
     ];
 
@@ -51,7 +51,7 @@ describe("renderFttLrtData", () => {
         caseName: "A Vs B",
         caseReferenceNumber: "LRT/00001/2025",
         judge: "Judge Smith",
-        venuePlatform: "London"
+        "venue/platform": "London"
       },
       {
         date: "03/01/2025",
@@ -59,7 +59,7 @@ describe("renderFttLrtData", () => {
         caseName: "C Vs D",
         caseReferenceNumber: "LRT/00002/2025",
         judge: "Judge Brown",
-        venuePlatform: "Manchester"
+        "venue/platform": "Manchester"
       }
     ];
 
@@ -109,7 +109,7 @@ describe("renderFttLrtData", () => {
         caseName: "A Vs B",
         caseReferenceNumber: "LRT/00001/2025",
         judge: "Judge Smith",
-        venuePlatform: "London"
+        "venue/platform": "London"
       }
     ];
 
