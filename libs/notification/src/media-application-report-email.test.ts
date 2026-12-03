@@ -12,6 +12,10 @@ vi.mock("notifications-node-client", () => ({
   NotifyClient: MockNotifyClient
 }));
 
+vi.mock("@hmcts/email-rate-limit", () => ({
+  validateEmailRateLimit: vi.fn()
+}));
+
 const { sendMediaApplicationReportEmail } = await import("./media-application-report-email.js");
 const { GOVUK_NOTIFY_TEMPLATE_ID_MEDIA_APPLICATION_REPORT } = await import("@hmcts/govuk-notify");
 
