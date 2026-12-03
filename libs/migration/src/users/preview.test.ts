@@ -39,7 +39,7 @@ describe("previewUserMigration", () => {
         provenance: "PI_AAD",
         lastSignedInDate: "2026-01-15T09:00:00Z",
         subscriptions: [
-          { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "1", description: "Oxford Combined Court Centre" },
+          { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "9001", description: "Test Court Alpha" },
           { channel: "EMAIL", searchType: "CASE_NUMBER", searchValue: "E2E-MIG-001", description: "E2E Migration v Fixture" }
         ]
       }

@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { executePush } from "./http-client.js";
+import { executePush, jsonBody } from "./http-client.js";
 
 const mockHttpsRequest = vi.hoisted(() => vi.fn());
 const MockHttpsAgent = vi.hoisted(() => vi.fn());
-const mockReadFile = vi.hoisted(() => vi.fn());
-const mockRandomBytes = vi.hoisted(() => vi.fn(() => Buffer.from("deadbeef", "hex")));
 
 vi.mock("node:https", () => ({
   default: {
@@ -13,20 +11,12 @@ vi.mock("node:https", () => ({
   }
 }));
 
-vi.mock("node:fs/promises", () => ({
-  default: { readFile: mockReadFile }
-}));
-
-vi.mock("node:crypto", () => ({
-  default: { randomBytes: mockRandomBytes }
-}));
-
 const TEST_URL = "https://api.example.gov.uk/publications";
 const TEST_CERT = "-----BEGIN CERTIFICATE-----\nMIItest\n-----END CERTIFICATE-----";
 const TEST_HEADERS = { "x-provenance": "SNL", "x-type": "99" };
-const TEST_BODY = JSON.stringify({ data: "publication content" });
-const TEST_PDF_PATH = "/tmp/publication.pdf";
-const TEST_PDF_BYTES = Buffer.from("%PDF-1.4 fake pdf content");
+const TEST_JSON = JSON.stringify({ data: "publication content" });
+const TEST_BODY = jsonBody(TEST_JSON);
+const TEST_MULTIPART = { buffer: Buffer.from("--b\r\nfile part\r\n--b--\r\n"), contentType: "multipart/form-data; boundary=b" };
 
 function makeRequestMock() {
   return {
@@ -57,7 +47,6 @@ function setupResponseMock(statusCode: number) {
 describe("executePush", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockReadFile.mockResolvedValue(TEST_PDF_BYTES);
   });
 
   it("returns statusCode 200 and success true for a successful POST", async () => {
@@ -189,127 +178,54 @@ describe("executePush", () => {
     expect(reqMock.destroy).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("timed out") }));
   });
 
-  describe("multipart/form-data with pdfPath", () => {
-    it("sets Content-Type to multipart/form-data when pdfPath is provided", async () => {
-      setupResponseMock(200);
+  it("sends the body's content type and writes its bytes with a matching Content-Length", async () => {
+    // Arrange
+    const reqMock = setupResponseMock(200);
 
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, TEST_PDF_PATH);
+    // Act
+    await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_MULTIPART);
 
-      const options = mockHttpsRequest.mock.calls[0][0] as { headers: Record<string, string | number> };
-      expect(options.headers["Content-Type"]).toMatch(/^multipart\/form-data; boundary=/);
-    });
-
-    it("reads the PDF file from the given path", async () => {
-      setupResponseMock(200);
-
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, TEST_PDF_PATH);
-
-      expect(mockReadFile).toHaveBeenCalledWith(TEST_PDF_PATH);
-    });
-
-    it("includes the JSON part and PDF part in the multipart body", async () => {
-      const reqMock = setupResponseMock(200);
-
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, TEST_PDF_PATH);
-
-      expect(reqMock.write).toHaveBeenCalledOnce();
-      const writtenBuffer: Buffer = reqMock.write.mock.calls[0][0];
-      const bodyStr = writtenBuffer.toString("binary");
-
-      expect(bodyStr).toContain('name="json"');
-      expect(bodyStr).toContain("application/json");
-      expect(bodyStr).toContain(TEST_BODY);
-      expect(bodyStr).toContain('name="pdf"');
-      expect(bodyStr).toContain("application/pdf");
-    });
-
-    it("includes only the PDF part when body is null", async () => {
-      const reqMock = setupResponseMock(200);
-
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, null, TEST_PDF_PATH);
-
-      expect(reqMock.write).toHaveBeenCalledOnce();
-      const writtenBuffer: Buffer = reqMock.write.mock.calls[0][0];
-      const bodyStr = writtenBuffer.toString("binary");
-
-      expect(bodyStr).not.toContain('name="json"');
-      expect(bodyStr).toContain('name="pdf"');
-      expect(bodyStr).toContain("application/pdf");
-    });
-
-    it("does not set Content-Type application/json when pdfPath is provided", async () => {
-      setupResponseMock(200);
-
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, TEST_PDF_PATH);
-
-      const options = mockHttpsRequest.mock.calls[0][0] as { headers: Record<string, string | number> };
-      expect(options.headers["Content-Type"]).not.toBe("application/json");
-    });
+    // Assert
+    const options = mockHttpsRequest.mock.calls[0][0] as { headers: Record<string, string | number> };
+    expect(options.headers["Content-Type"]).toBe("multipart/form-data; boundary=b");
+    expect(options.headers["Content-Length"]).toBe(TEST_MULTIPART.buffer.byteLength);
+    expect(reqMock.write).toHaveBeenCalledWith(TEST_MULTIPART.buffer);
   });
 
-  describe("multipart/form-data with flatFilePath", () => {
-    const TEST_FLAT_FILE_PATH = "/tmp/artefact-1.xlsx";
-    const TEST_FLAT_FILE_BYTES = Buffer.from("fake excel content");
+  it("keeps the caller's headers alongside the body headers", async () => {
+    // Arrange
+    setupResponseMock(200);
 
-    beforeEach(() => {
-      mockReadFile.mockResolvedValue(TEST_FLAT_FILE_BYTES);
-    });
+    // Act
+    await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY);
 
-    it("sets Content-Type to multipart/form-data when flatFilePath is provided", async () => {
-      setupResponseMock(200);
+    // Assert
+    const options = mockHttpsRequest.mock.calls[0][0] as { headers: Record<string, string | number> };
+    expect(options.headers).toEqual({ ...TEST_HEADERS, "Content-Type": "application/json", "Content-Length": Buffer.byteLength(TEST_JSON) });
+  });
 
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, null, undefined, TEST_FLAT_FILE_PATH);
+  it("sends Content-Length 0 and no Content-Type when body is null", async () => {
+    // Arrange
+    setupResponseMock(204);
 
-      const options = mockHttpsRequest.mock.calls[0][0] as { headers: Record<string, string | number> };
-      expect(options.headers["Content-Type"]).toMatch(/^multipart\/form-data; boundary=/);
-    });
+    // Act
+    await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, null);
 
-    it("reads the flat file from the given path", async () => {
-      setupResponseMock(200);
+    // Assert
+    const options = mockHttpsRequest.mock.calls[0][0] as { headers: Record<string, string | number> };
+    expect(options.headers).toEqual({ ...TEST_HEADERS, "Content-Length": 0 });
+  });
+});
 
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, null, undefined, TEST_FLAT_FILE_PATH);
+describe("jsonBody", () => {
+  it("returns the JSON as a UTF-8 buffer with an application/json content type", () => {
+    // Arrange
+    const json = JSON.stringify({ name: "Llys Ynadon Caerdydd" });
 
-      expect(mockReadFile).toHaveBeenCalledWith(TEST_FLAT_FILE_PATH);
-    });
+    // Act
+    const body = jsonBody(json);
 
-    it("includes only the file part with correct content type for xlsx", async () => {
-      const reqMock = setupResponseMock(200);
-
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, null, undefined, TEST_FLAT_FILE_PATH);
-
-      expect(reqMock.write).toHaveBeenCalledOnce();
-      const writtenBuffer: Buffer = reqMock.write.mock.calls[0][0];
-      const bodyStr = writtenBuffer.toString("binary");
-
-      expect(bodyStr).toContain('name="file"');
-      expect(bodyStr).toContain('filename="artefact-1.xlsx"');
-      expect(bodyStr).toContain("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-      expect(bodyStr).not.toContain('name="json"');
-      expect(bodyStr).not.toContain('name="pdf"');
-    });
-
-    it("uses application/octet-stream for unknown file extensions", async () => {
-      const reqMock = setupResponseMock(200);
-
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, null, undefined, "/tmp/artefact-1.dat");
-
-      const writtenBuffer: Buffer = reqMock.write.mock.calls[0][0];
-      const bodyStr = writtenBuffer.toString("binary");
-
-      expect(bodyStr).toContain("application/octet-stream");
-    });
-
-    it("takes priority over pdfPath when both are provided", async () => {
-      const reqMock = setupResponseMock(200);
-
-      await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, TEST_PDF_PATH, TEST_FLAT_FILE_PATH);
-
-      const writtenBuffer: Buffer = reqMock.write.mock.calls[0][0];
-      const bodyStr = writtenBuffer.toString("binary");
-
-      expect(bodyStr).toContain('name="file"');
-      expect(bodyStr).not.toContain('name="pdf"');
-      expect(bodyStr).not.toContain('name="json"');
-    });
+    // Assert
+    expect(body).toEqual({ buffer: Buffer.from(json, "utf-8"), contentType: "application/json" });
   });
 });

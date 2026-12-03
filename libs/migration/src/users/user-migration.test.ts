@@ -34,7 +34,7 @@ vi.mock("./target-queries.js", () => ({
 }));
 
 const RUN_ID = "7f1d6c1e-6b1d-4c1a-9a4b-1f2e3d4c5b6a";
-const REFERENCE = { locationIds: new Set([1, 2]), listTypeIdByName: new Map([["CIVIL_DAILY_CAUSE_LIST", 11]]) };
+const REFERENCE = { locationIds: new Set([9001, 9002]), listTypeIdByName: new Map([["CIVIL_DAILY_CAUSE_LIST", 11]]) };
 const ACTOR = { userId: "admin-id", email: "admin@example.com", role: "SYSTEM_ADMIN", provenance: "SSO" };
 
 function buildRun(mode: string, options: unknown = { scope: "ALL" }) {
@@ -229,6 +229,8 @@ describe("runUserMigration", () => {
     // Assert
     expect(setSourceTotals).toHaveBeenCalledWith(RUN_ID, { USER: 1, SUBSCRIPTION: 2 });
     expect(writeMigratedUser).toHaveBeenCalledTimes(1);
+    expect(totals().USER).toEqual({ migrated: 1, skipped: 0, failed: 0 });
+    expect(totals().SUBSCRIPTION).toEqual({ migrated: 2, skipped: 0, failed: 0 });
     expect(recordedSkips()).toEqual({ USER: {}, SUBSCRIPTION: {} });
     expect(finishedWith()).toEqual({ status: "COMPLETED" });
   });
@@ -332,8 +334,8 @@ describe("runUserMigration", () => {
         email: "person@example.com",
         roles: "VERIFIED",
         subscriptions: [
-          { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "1" },
-          { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "1" }
+          { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "9001" },
+          { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "9001" }
         ]
       }
     ]);
