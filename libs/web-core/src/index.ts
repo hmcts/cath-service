@@ -33,6 +33,8 @@ export type { ExpressSessionRedisOptions } from "./middleware/session-stores/red
 export { expressSessionRedis } from "./middleware/session-stores/redis-store.js";
 export { getParam, getParamAsNumber } from "./params-helper.js";
 export { ALLOWED_HTML_TAGS, findDisallowedHtmlTags, sanitiseHtml } from "./sanitisation/html-sanitisation.js";
+export { trackBackgroundTask } from "./shutdown/background-tasks.js";
+export { registerGracefulShutdown } from "./shutdown/graceful-shutdown.js";
 export type { DateInput } from "./utils/date-utils.js";
 export { formatDate, formatDateAndLocale, formatDateRange, parseDate } from "./utils/date-utils.js";
 export { saveSession } from "./utils/session-utils.js";
