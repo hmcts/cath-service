@@ -3,6 +3,15 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 // Mock process.exit to prevent test runner from exiting
 const mockExit = vi.fn() as any;
 
+const mockServer = vi.hoisted(() => ({
+  close: vi.fn((cb: () => void) => cb()),
+  on: vi.fn()
+}));
+
+vi.mock("@hmcts/web-core", () => ({
+  registerGracefulShutdown: vi.fn()
+}));
+
 beforeAll(() => {
   process.exit = mockExit;
 });
@@ -33,10 +42,7 @@ vi.mock("./app.js", () => ({
     mockApp.listen = vi.fn((_port: number, callback: () => void) => {
       // Simulate successful server start
       setTimeout(callback, 0);
-      return {
-        close: vi.fn((cb: () => void) => cb()),
-        on: vi.fn()
-      };
+      return mockServer;
     });
 
     return mockApp;
@@ -59,19 +65,15 @@ describe("Web Server", () => {
     expect(mockExit).not.toHaveBeenCalled();
   });
 
-  it("should register SIGTERM handler", async () => {
-    // Import the server module to ensure signal handlers are registered
+  it("should register graceful shutdown for the created server", async () => {
+    // Arrange
+    vi.resetModules();
+
+    // Act
     await import("./server.js");
 
-    const listeners = process.listeners("SIGTERM");
-    expect(listeners.length).toBeGreaterThan(0);
-  });
-
-  it("should register SIGINT handler", async () => {
-    // Import the server module to ensure signal handlers are registered
-    await import("./server.js");
-
-    const listeners = process.listeners("SIGINT");
-    expect(listeners.length).toBeGreaterThan(0);
+    // Assert
+    const { registerGracefulShutdown } = await import("@hmcts/web-core");
+    expect(registerGracefulShutdown).toHaveBeenCalledWith(mockServer);
   });
 });

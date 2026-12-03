@@ -2,6 +2,7 @@ import * as locationModule from "@hmcts/location";
 import * as publicationModule from "@hmcts/publication";
 import * as listTypeConfigModule from "@hmcts/system-admin-pages";
 import { sendPublicationDeletionToThirdParties } from "@hmcts/third-party-subscription-fulfilment";
+import { trackBackgroundTask } from "@hmcts/web-core";
 import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
@@ -24,6 +25,10 @@ vi.mock("@hmcts/publication");
 vi.mock("@hmcts/system-admin-pages");
 vi.mock("@hmcts/third-party-subscription-fulfilment", () => ({
   sendPublicationDeletionToThirdParties: vi.fn().mockResolvedValue(undefined)
+}));
+vi.mock("@hmcts/web-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/web-core")>()),
+  trackBackgroundTask: vi.fn()
 }));
 
 const mockGetLocationById = vi.fn();
@@ -279,6 +284,7 @@ describe("remove-list-confirmation page", () => {
       const { POST } = await import("./index.js");
       const handler = POST[1] as (req: Request, res: Response) => Promise<void>;
       vi.mocked(sendPublicationDeletionToThirdParties).mockClear();
+      vi.mocked(trackBackgroundTask).mockClear();
       mockDeleteArtefacts.mockResolvedValue(undefined);
       mockGetArtefactsByIds.mockResolvedValue([
         {
@@ -318,6 +324,10 @@ describe("remove-list-confirmation page", () => {
       expect(sendPublicationDeletionToThirdParties).toHaveBeenCalledTimes(2);
       expect(sendPublicationDeletionToThirdParties).toHaveBeenCalledWith({ artefactId: "art1", listTypeId: 999, sensitivity: "PUBLIC" });
       expect(sendPublicationDeletionToThirdParties).toHaveBeenCalledWith({ artefactId: "art2", listTypeId: 999, sensitivity: "CLASSIFIED" });
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyDeletion artefactId=art1");
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthDeletion artefactId=art1");
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyDeletion artefactId=art2");
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthDeletion artefactId=art2");
     });
 
     it("should still redirect to success when the third-party OAuth deletion rejects", async () => {
