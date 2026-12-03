@@ -16,7 +16,7 @@ describe("renderSscsDailyHearingListData", () => {
       courtroom: "Room 1",
       hearingTime: "10:00am",
       tribunal: "SSCS",
-      respondent: "Secretary of State for Work and Pensions",
+      "fta/respondent": "Secretary of State for Work and Pensions",
       additionalInformation: "Video hearing"
     }
   ];
@@ -38,7 +38,7 @@ describe("renderSscsDailyHearingListData", () => {
     expect(result.header.lastUpdatedTime).toBe("10:00am");
   });
 
-  it("should return the hearings unchanged", () => {
+  it("should return the hearings with fta/respondent as respondent", () => {
     const result = renderSscsDailyHearingListData(sampleHearings, options);
 
     expect(result.hearings).toHaveLength(1);

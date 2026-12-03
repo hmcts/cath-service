@@ -1,6 +1,7 @@
 import { createOrUpdateUser } from "@hmcts/account/repository/query";
 import type { UserProfile } from "@hmcts/auth";
 import {
+  consumeReturnTo,
   exchangeCrimeCodeForToken as exchangeCodeForToken,
   extractCrimeUserInfoFromToken as extractUserInfoFromToken,
   getCrimeIdamConfig,
@@ -62,6 +63,8 @@ export const GET = async (req: Request, res: Response) => {
       idToken: tokenResponse.id_token ?? tokenResponse.access_token
     };
 
+    const returnTo = consumeReturnTo(req, `/account-home?lng=${lng}`);
+
     req.session.regenerate((err: Error | null) => {
       if (err) {
         console.error("Crime IDAM callback: Session regeneration failed");
@@ -80,9 +83,8 @@ export const GET = async (req: Request, res: Response) => {
             return res.redirect(`/sign-in?error=session_save_failed&lng=${lng}`);
           }
 
-          // Clean up language from session and redirect with language parameter
           delete req.session.lng;
-          res.redirect(`/account-home?lng=${lng}`);
+          res.redirect(returnTo);
         });
       });
     });

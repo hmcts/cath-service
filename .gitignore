@@ -112,3 +112,8 @@ infrastructure/.terraform/
 
 # Docker-free dev dependencies (scripts/dev-nodocker.sh)
 .nodocker/
+
+# Local scratch (raw OG reference data exports must never be committed)
+/temp/
+# Reference data CSVs are shared within the team, never committed
+libs/location/reference-data/*.csv
