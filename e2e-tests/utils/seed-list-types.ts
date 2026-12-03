@@ -29,7 +29,7 @@ const BASE_LIST_TYPES = [
     isNonStrategic: false
   },
   {
-    name: "CROWN_ADVANCED_PDDA_LIST",
+    name: "CROWN_ADVANCE_PDDA_LIST",
     friendlyName: "Crown Advance List",
     welshFriendlyName: "Rhestr Ymlaen Llaw Llys y Goron",
     url: "crown-advance-list",

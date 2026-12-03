@@ -1,47 +1,53 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Care Standards Tribunal Weekly Hearing List",
-  "description": "Schema for Care Standards Tribunal Weekly Hearing List from pip-data-management",
+  "title": "Root",
   "type": "array",
   "items": {
+    "title": "Hearing list",
     "type": "object",
     "required": ["date", "caseName", "hearingLength", "hearingType", "venue", "additionalInformation"],
     "properties": {
       "date": {
         "title": "Date",
         "type": "string",
-        "pattern": "^\\d{2}/\\d{2}/\\d{4}$",
-        "examples": ["02/01/2025"]
+        "default": "",
+        "examples": ["02/01/2025"],
+        "pattern": "^\\s*\\d{2}/\\d{2}/\\d{4}\\s*$"
       },
       "caseName": {
         "title": "Case name",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["A Vs B"]
+        "default": "",
+        "examples": ["A Vs B"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "hearingLength": {
         "title": "Length of hearing",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["1 hour"]
+        "default": "",
+        "examples": ["1 hour"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "hearingType": {
         "title": "Type of hearing being presented",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["mda"]
+        "default": "",
+        "examples": ["mda"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "venue": {
         "title": "Venue name of the hearing",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["This is the venue of the hearing"]
+        "default": "",
+        "examples": ["This is the venue of the hearing"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "additionalInformation": {
         "title": "Additional information",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["This is additional information"]
+        "default": "",
+        "examples": ["This is additional information"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       }
     }
   }
