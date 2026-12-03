@@ -128,7 +128,7 @@ async function sendRequest(
     console.error(`${logPrefix} Third-party ${requestName} request failed for artefactId ${artefactId} (status ${result.statusCode})`);
   }
 
-  writePushLog(artefactId, listTypeId, logType, result).catch((err) => {
+  await writePushLog(artefactId, listTypeId, logType, result).catch((err) => {
     console.warn(`${logPrefix} Failed to write push log:`, err instanceof Error ? err.message : String(err));
   });
 

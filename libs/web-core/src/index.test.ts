@@ -61,4 +61,9 @@ describe("Web Core Module Exports", () => {
     expect(typeof webCore.formatDateAndLocale).toBe("function");
     expect(typeof webCore.parseDate).toBe("function");
   });
+
+  it("should export background task tracking and graceful shutdown", () => {
+    expect(typeof webCore.trackBackgroundTask).toBe("function");
+    expect(typeof webCore.registerGracefulShutdown).toBe("function");
+  });
 });
