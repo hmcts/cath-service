@@ -120,6 +120,7 @@ import {
   generateUtiacStatutoryAppealDailyHearingListPdf,
   type UtiacStatutoryAppealHearingList
 } from "@hmcts/utiac-statutory-appeal-daily-hearing-list";
+import { trackBackgroundTask } from "@hmcts/web-core";
 import { generateWpafccWeeklyHearingListPdf, reformatWpafccWeeklyHearingListExcel, type WpafccWeeklyHearingList } from "@hmcts/wpafcc-weekly-hearing-list";
 import { extractAndStoreArtefactSearch } from "../artefact-search-extractor.js";
 import { getFileBuffer } from "../file-storage/file-retrieval.js";
@@ -928,7 +929,7 @@ export async function processPublication(params: ProcessPublicationParams): Prom
   }
 
   if (!skipThirdPartyPush && !isHidden && decision.pushThirdParty) {
-    pushPublicationToThirdParties({
+    const thirdPartyPush = pushPublicationToThirdParties({
       artefactId,
       locationId,
       listTypeId,
@@ -945,12 +946,14 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     }).catch((error) => {
       console.error(`${logPrefix} Third-party push failed:`, error);
     });
+    trackBackgroundTask(thirdPartyPush, `thirdPartyPush artefactId=${artefactId}`);
   }
 
   if (!skipThirdPartyPush && !isHidden) {
-    sendPublicationToThirdParties({ artefactId, isUpdate, jsonData, logPrefix }).catch((error) => {
+    const thirdPartyFulfilment = sendPublicationToThirdParties({ artefactId, isUpdate, jsonData, logPrefix }).catch((error) => {
       console.error(`${logPrefix} Third-party OAuth fulfilment failed:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
     });
+    trackBackgroundTask(thirdPartyFulfilment, `thirdPartyOAuthFulfilment artefactId=${artefactId}`);
   }
 
   return result;
