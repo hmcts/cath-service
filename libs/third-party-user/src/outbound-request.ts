@@ -24,6 +24,31 @@ export async function readJsonBody(response: Response): Promise<JsonBodyResult> 
   }
 }
 
+export async function readTextBody(response: Response, maxBytes: number): Promise<TextBodyResult> {
+  const declaredLength = Number(response.headers.get("content-length"));
+  if (!response.body || declaredLength > maxBytes) {
+    await discardBody(response);
+    return response.body ? { kind: "too-large" } : { kind: "text", body: "" };
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      totalBytes += chunk.value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { kind: "too-large" };
+      }
+      chunks.push(chunk.value);
+    }
+    return { kind: "text", body: new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)) };
+  } catch (error) {
+    return isTimeout(error) ? { kind: "timeout" } : { kind: "invalid-body" };
+  }
+}
+
 export async function discardBody(response: Response): Promise<void> {
   await response.body?.cancel().catch(() => undefined);
 }
@@ -60,3 +85,5 @@ export type RequestFailure = { kind: "timeout" } | { kind: "invalid-url" } | { k
 export type OutboundResult = { kind: "response"; status: number; response: Response } | RequestFailure;
 
 type JsonBodyResult = { kind: "json"; body: unknown } | { kind: "invalid-body" } | { kind: "timeout" };
+
+export type TextBodyResult = { kind: "text"; body: string } | { kind: "too-large" } | { kind: "invalid-body" } | { kind: "timeout" };

@@ -39,8 +39,7 @@ export function runEmail(token: string, email: string): string {
 export async function createRunLocations(api: CathApi, token: string, fixtureLocationIds: number[]): Promise<Record<string, number>> {
   const locations: Record<string, number> = {};
   for (const fixtureId of [...new Set(fixtureLocationIds)]) {
-    const court = locationData.locations.find((location) => location.locationId === fixtureId);
-    if (!court) throw new Error(`no location ${fixtureId} in location-data.ts to copy for the run`);
+    const court = fixtureCourt(fixtureId);
     const created = (await api("POST", "/test-support/locations", {
       name: `${token} ${court.name}`,
       welshName: `${token} ${court.welshName}`,
@@ -51,6 +50,23 @@ export async function createRunLocations(api: CathApi, token: string, fixtureLoc
   }
   console.log(`created ${Object.keys(locations).length} courts for run ${token}`);
   return locations;
+}
+
+// A local CaTH has no seeded courts (they come from OG CaTH's migration), so the fixture courts are
+// created, or reset, at their own ids with their own names, as the publications and pip expect
+export async function createFixtureLocations(api: CathApi, fixtureLocationIds: number[]): Promise<void> {
+  const ids = [...new Set(fixtureLocationIds)];
+  for (const fixtureId of ids) {
+    const court = fixtureCourt(fixtureId);
+    await api("POST", "/test-support/locations", {
+      locationId: court.locationId,
+      name: court.name,
+      welshName: court.welshName,
+      regionIds: court.regions,
+      subJurisdictionIds: court.subJurisdictions
+    });
+  }
+  console.log(`created ${ids.length} fixture courts`);
 }
 
 // Removes what runs seeded on their courts, then the courts: the run with this token, or every run
@@ -110,6 +126,12 @@ async function removePublicationFiles(api: CathApi, files: RunFiles, locationId:
   const artefacts = (await api("GET", `/test-support/artefacts?locationId=${encodeURIComponent(String(locationId))}`)) as { artefactId: string }[];
   for (const { artefactId } of artefacts)
     for (const container of [files.artefacts, files.publications]) for (const name of await container.list(artefactId)) await container.delete(name);
+}
+
+function fixtureCourt(fixtureId: number) {
+  const court = locationData.locations.find((location) => location.locationId === fixtureId);
+  if (!court) throw new Error(`no location ${fixtureId} in location-data.ts`);
+  return court;
 }
 
 // When the run with this token started, from the seconds it carries

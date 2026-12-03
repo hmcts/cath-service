@@ -1,8 +1,7 @@
-import { requestAccessToken, sendOutboundRequest, type TokenRequestConfig } from "@hmcts/third-party-user";
+import { requestAccessToken, sendOutboundRequest } from "@hmcts/third-party-user";
+import { readClientCredentials, toClientCredentialsScope } from "./client-credentials.js";
 import { getPipApiScope } from "./pip-apis.js";
 import { readMaskedPreview } from "./response-preview.js";
-
-const DEFAULT_SCOPE_SUFFIX = "/.default";
 
 export async function checkPipConnection(url: URL): Promise<PipConnectionResult> {
   const credentials = readClientCredentials();
@@ -40,28 +39,6 @@ export async function checkPipConnection(url: URL): Promise<PipConnectionResult>
 
 export function isPipConnectionCheckConfigured(): boolean {
   return readClientCredentials() !== undefined;
-}
-
-function readClientCredentials(): Omit<TokenRequestConfig, "scope"> | undefined {
-  const tenantId = process.env.AZURE_TENANT_ID?.trim();
-  const clientId = process.env.PIP_API_CLIENT_ID?.trim();
-  const clientSecret = process.env.PIP_API_CLIENT_SECRET?.trim();
-
-  if (!tenantId || !clientId || !clientSecret) {
-    return undefined;
-  }
-
-  return {
-    tokenUrl: `https://login.microsoftonline.com/${encodeURIComponent(tenantId)}/oauth2/v2.0/token`,
-    clientId,
-    clientSecret
-  };
-}
-
-// The client-credentials grant only accepts "<app ID URI>/.default"; Key Vault holds the bare app ID URI
-function toClientCredentialsScope(scope: string): string {
-  const appIdUri = scope.replace(/\/+$/, "");
-  return appIdUri.endsWith(DEFAULT_SCOPE_SUFFIX) ? appIdUri : `${appIdUri}${DEFAULT_SCOPE_SUFFIX}`;
 }
 
 function logFailure(url: URL, stage: "token" | "request", reason: string, code?: string): void {

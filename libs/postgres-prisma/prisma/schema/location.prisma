@@ -73,6 +73,7 @@ model Location {
   welshName   String    @unique @map("welsh_name")
   email       String?
   contactNo   String?   @map("contact_no")
+  locationType String?  @map("location_type") @db.VarChar(50)
 
   locationRegions          LocationRegion[]
   locationSubJurisdictions LocationSubJurisdiction[]
