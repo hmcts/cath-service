@@ -1,7 +1,7 @@
 import { getMigrationUsers } from "@hmcts/pip-api-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { createHttpUserSource } from "./http-source.js";
-import { SourceUnavailableError } from "./source.js";
 
 vi.mock("@hmcts/pip-api-client", () => ({
   getMigrationUsers: vi.fn()
@@ -41,7 +41,7 @@ describe("http user source", () => {
     { result: { kind: "unauthorised" as const, status: 403 }, reason: "not-authorised" },
     { result: { kind: "unexpected-response" as const, status: 400 }, reason: "unexpected-response" },
     { result: { kind: "unavailable" as const, reason: "timeout" as const }, reason: "unreachable" }
-  ])("should throw SourceUnavailableError($reason) for $result.kind", async ({ result, reason }) => {
+  ])("should throw PipUnavailableError($reason) for $result.kind", async ({ result, reason }) => {
     // Arrange
     vi.mocked(getMigrationUsers).mockResolvedValue(result);
 
@@ -51,7 +51,7 @@ describe("http user source", () => {
       .catch((thrown: unknown) => thrown);
 
     // Assert
-    expect(error).toBeInstanceOf(SourceUnavailableError);
-    expect((error as SourceUnavailableError).reason).toBe(reason);
+    expect(error).toBeInstanceOf(PipUnavailableError);
+    expect((error as PipUnavailableError).reason).toBe(reason);
   });
 });

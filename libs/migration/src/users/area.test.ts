@@ -3,7 +3,7 @@ import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
 import { findFailureSections } from "../run/failure-sections.js";
 import { findAllFailures, findRecentRuns, findRunById } from "../run/run-queries.js";
-import { buildUserMigrationFailureCsv, findRecentUserRuns, getUserMigrationRun, toUserRunView } from "./run-report.js";
+import { buildUserMigrationFailureCsv, findRecentUserRuns, getUserMigrationRun, toUserRunView } from "./area.js";
 
 vi.mock("../run/run-queries.js", () => ({
   findAllFailures: vi.fn(),

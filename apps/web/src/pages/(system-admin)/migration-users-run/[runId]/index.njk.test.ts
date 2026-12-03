@@ -17,7 +17,11 @@ const SKIP_COLUMN = { users: 0, subscriptions: 1 };
 let env: nunjucks.Environment;
 
 beforeEach(() => {
-  env = createTestEnvironment([path.join(__dirname, "../../../"), path.join(__dirname, "../../../../../../../libs/web-core/src/views")]);
+  env = createTestEnvironment([
+    path.join(__dirname, "../../../"),
+    path.join(__dirname, "../../../../../../../libs/web-core/src/views"),
+    path.join(__dirname, "../../../../../../../libs/migration/src/templates/views")
+  ]);
 });
 
 function buildRun(overrides = {}) {

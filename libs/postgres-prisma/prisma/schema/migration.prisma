@@ -1,5 +1,5 @@
-// Runs that move data from OG CaTH (PIP) to AI CaTH. Keyed by area (USERS, later PUBLICATIONS and
-// SYNC_STATUS) so later migrations reuse the same run, tally and failure tables.
+// Runs that move data between OG CaTH (PIP) and AI CaTH. Keyed by area (USERS from OG CaTH, REVERSE_USERS back to
+// OG CaTH, later PUBLICATIONS and SYNC_STATUS) so every migration reuses the same run, tally and failure tables.
 model MigrationRun {
   runId               String    @id @default(uuid()) @map("run_id") @db.Uuid
   area                String    @db.VarChar(30)
@@ -54,7 +54,8 @@ model MigrationRunSkip {
   @@map("migration_run_skip")
 }
 
-// Holds no migrated-user email or name: only the OG user ID, the subscription search type and value, and the reason
+// Holds no migrated-user email or name: only the source user ID (OG CaTH's, or AI CaTH's for REVERSE_USERS), the
+// subscription search type and value, and the reason
 model MigrationFailure {
   failureId      String   @id @default(uuid()) @map("failure_id") @db.Uuid
   runId          String   @map("run_id") @db.Uuid

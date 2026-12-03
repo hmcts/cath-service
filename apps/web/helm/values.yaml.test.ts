@@ -85,3 +85,32 @@ describe("pipeline values templates", () => {
     }
   );
 });
+
+describe("reverse users migration target (#1492)", () => {
+  // Writes to OG CaTH are on in non-prod only (plan Decision U8): PROD is enabled by an agreed change at cut-over
+  const NON_PROD_HTTP = "{{ if ne .Values.global.environment `prod` }}http{{ end }}";
+
+  it("should write over HTTP in every environment but prod", () => {
+    const values = parse(readFileSync(path.join(REPO_ROOT, "apps/web/helm/values.yaml"), "utf8"));
+
+    expect(values.nodejs.environment.MIGRATION_REVERSE_TARGET).toBe(NON_PROD_HTTP);
+  });
+
+  it("should use the in-memory fixture in preview, which deploys as aat and would otherwise write to OG CaTH staging", () => {
+    const preview = parse(readFileSync(path.join(REPO_ROOT, "helm/cath-service/values.preview.template.yaml"), "utf8"));
+
+    expect(preview["cath-web"].nodejs.environment.MIGRATION_REVERSE_TARGET).toBe("fixture");
+  });
+
+  it("should not set the target in the pipeline template, so aat takes the values.yaml condition", () => {
+    const template = parse(readFileSync(path.join(REPO_ROOT, "helm/cath-service/values.template.yaml"), "utf8"));
+
+    expect(template["cath-web"]?.nodejs?.environment?.MIGRATION_REVERSE_TARGET).toBeUndefined();
+  });
+
+  it("should default local development to the fixture", () => {
+    const example = readFileSync(path.join(REPO_ROOT, "apps/web/.env.example"), "utf8");
+
+    expect(example).toMatch(/^MIGRATION_REVERSE_TARGET=fixture$/m);
+  });
+});

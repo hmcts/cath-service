@@ -139,6 +139,46 @@ describe("subscriptions routes", () => {
       });
     });
 
+    it("should create a subscription with its date added and case details", async () => {
+      // Arrange
+      mockRequest.body = {
+        userId: "user1",
+        searchType: "CASE_NUMBER",
+        searchValue: "E2E-REV-001",
+        caseNumber: "E2E-REV-001",
+        caseName: "E2E Reverse v Fixture",
+        dateAdded: "2001-01-15T09:00:00Z"
+      };
+      vi.mocked(prisma.subscription.create).mockResolvedValue({ subscriptionId: "sub1" } as any);
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(prisma.subscription.create).toHaveBeenCalledWith({
+        data: {
+          userId: "user1",
+          searchType: "CASE_NUMBER",
+          searchValue: "E2E-REV-001",
+          dateAdded: new Date("2001-01-15T09:00:00Z"),
+          caseName: "E2E Reverse v Fixture",
+          caseNumber: "E2E-REV-001"
+        }
+      });
+    });
+
+    it("should reject a date added that is not a date", async () => {
+      // Arrange
+      mockRequest.body = { userId: "user1", searchType: "LOCATION_ID", searchValue: "1", dateAdded: "soon" };
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(prisma.subscription.create).not.toHaveBeenCalled();
+    });
+
     it("should return 400 when userId is missing", async () => {
       // Arrange
       mockRequest.body = { searchType: "LOCATION_ID", searchValue: "123" };

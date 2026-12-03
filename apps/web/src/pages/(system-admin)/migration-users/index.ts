@@ -10,10 +10,12 @@ import {
   RUN_MODE,
   recoverStaleRuns,
   startUserMigration,
+  toActiveRunView,
+  toHistoryRow,
+  toLatestRunBanner,
   toRunActor,
-  toUserRunView,
+  USERS_AREA,
   type UserMigrationSummary,
-  type UserRunView,
   validateUserMigrationOptions
 } from "@hmcts/migration";
 import { AuditLogAction } from "@hmcts/system-admin-pages";
@@ -22,7 +24,6 @@ import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const TEMPLATE = "migration-users/index";
-const ATTENTION_STATUSES = ["FAILED", "COMPLETED_WITH_ERRORS"];
 
 const getHandler = async (req: Request, res: Response) => {
   await recoverStaleRuns();
@@ -84,7 +85,6 @@ export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), p
 async function renderPage(res: Response, state: PageState) {
   const { t, m, lngParam } = getLocale(res);
   const [summary, runs] = await Promise.all([getUserMigrationSummary(), findRecentUserRuns()]);
-  const activeRun = summary.activeRun;
 
   res.render(TEMPLATE, {
     ...t,
@@ -93,20 +93,11 @@ async function renderPage(res: Response, state: PageState) {
     lngParam,
     isConfigured: isUserSourceConfigured(),
     notConfiguredText: m.notConfigured,
-    activeRun: activeRun
-      ? {
-          text: m.alreadyRunning(
-            m.areas[activeRun.area as keyof MigrationLocale["areas"]] ?? activeRun.area,
-            activeRun.startedByEmail,
-            m.formatDateTime(activeRun.startedAt)
-          ),
-          href: activeRun.area === "USERS" ? `/migration-users-run/${activeRun.runId}${lngParam}` : undefined
-        }
-      : undefined,
+    activeRun: toActiveRunView(summary.activeRun, m, lngParam),
     summaryRows: toSummaryRows(summary, t, m),
-    latestRunBanner: toLatestRunBanner(summary, t, m, lngParam),
+    latestRunBanner: toLatestRunBanner(USERS_AREA, summary.latestRun, m, lngParam),
     scopeLabels: m.scopes,
-    history: runs.map((run) => toHistoryRow(toUserRunView(run, m), t, lngParam)),
+    history: runs.map((run) => toHistoryRow(USERS_AREA, run, m, lngParam)),
     errors: state.errors,
     fieldErrors: state.fieldErrors ?? {},
     data: state.data ?? {}
@@ -144,34 +135,6 @@ function toSummaryRows(summary: UserMigrationSummary, t: Content, m: MigrationLo
         : t.summary.noMigrationsYet
     }
   ].map(({ key, value }) => ({ key: { text: key }, value: { text: value } }));
-}
-
-// Decision 3: the page alerts on the latest run when it failed or completed with errors
-function toLatestRunBanner(summary: UserMigrationSummary, t: Content, m: MigrationLocale, lngParam: string) {
-  const run = summary.latestRun;
-  if (!run || !ATTENTION_STATUSES.includes(run.status)) return undefined;
-  const view = toUserRunView(run, m);
-  return {
-    title: t.latestRunProblem,
-    text: [t.latestRunFailed(view.startedAt, view.statusTag.text), view.reasonText].filter(Boolean).join(" "),
-    href: `/migration-users-run/${run.runId}${lngParam}`
-  };
-}
-
-function toHistoryRow(view: UserRunView, t: Content, lngParam: string) {
-  const [users, subscriptions] = view.tallies;
-  return {
-    ...view,
-    usersCounts: toCountLines(users, view.isDryRun, t),
-    subscriptionsCounts: toCountLines(subscriptions, view.isDryRun, t),
-    href: `/migration-users-run/${view.runId}${lngParam}`,
-    linkLabel: t.historyLabels.viewRunLabel(view.startedAt)
-  };
-}
-
-function toCountLines(tally: { migrated: number; skipped: number; failed: number }, isDryRun: boolean, t: Content): string[] {
-  const labels = isDryRun ? t.dryRunCounts : t.counts;
-  return [labels.migrated(tally.migrated), labels.skipped(tally.skipped), labels.failed(tally.failed)];
 }
 
 type Content = typeof en | typeof cy;

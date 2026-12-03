@@ -22,6 +22,8 @@ nodejs:
     # System admin > Migration > Users (#1483). Documents the AAT value: locally, set both in .env (apps/web/.env.example)
     PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.staging.platform.hmcts.net'
     MIGRATION_USER_SOURCE: 'http'
+    # Reverse users (#1492) writes to OG CaTH; locally it uses the in-memory fixture, never staging (apps/web/.env.example)
+    MIGRATION_REVERSE_TARGET: 'fixture'
   keyVaults:
     cath:
       secrets:

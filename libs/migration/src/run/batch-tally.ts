@@ -1,5 +1,11 @@
-import type { NewFailure, SkipCounts, TallyCounts } from "../run/run-queries.js";
-import { RECORD_TYPE, type SkipReason } from "./mapping.js";
+import type { NewFailure, SkipCounts, TallyCounts } from "./run-queries.js";
+
+// Both areas tally users and subscriptions; the other record types only label failure rows
+export const RECORD_TYPE = {
+  USER: "USER",
+  SUBSCRIPTION: "SUBSCRIPTION",
+  LIST_TYPE: "LIST_TYPE"
+} as const;
 
 export const USER_RECORD_TYPES = [RECORD_TYPE.USER, RECORD_TYPE.SUBSCRIPTION];
 
@@ -60,7 +66,7 @@ export interface UserCounts {
   skips: UserSkips;
 }
 
-export type UserOutcome = { kind: "migrated" } | { kind: "failed" } | { kind: "skipped"; reason: SkipReason };
+export type UserOutcome = { kind: "migrated" } | { kind: "failed" } | { kind: "skipped"; reason: string };
 
 export interface SubscriptionOutcome {
   migrated?: number;

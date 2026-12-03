@@ -1,0 +1,33 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "migration/run-detail.njk" import migrationRunFailures, migrationRunSkipReasons, migrationRunStatus, migrationRunTallies with context %}
+
+{% block backLink %}
+  <a href="/migration-reverse-users{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    {{ migrationRunStatus(run) }}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    {{ govukSummaryList({ rows: detailRows, attributes: { id: "run-details" } }) }}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    {{ migrationRunTallies(run) }}
+
+    {{ migrationRunSkipReasons(run) }}
+
+    {{ migrationRunFailures() }}
+  </div>
+</div>
+{% endblock %}

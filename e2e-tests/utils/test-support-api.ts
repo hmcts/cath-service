@@ -1,3 +1,4 @@
+import { type APIRequestContext, expect, type Page, request } from "@playwright/test";
 import { getApiAuthToken } from "./api-auth-helpers.js";
 
 export const API_BASE_URL = process.env.CATH_SERVICE_API_URL || process.env.API_URL || "http://localhost:3001";
@@ -33,6 +34,10 @@ interface CreateUserInput {
   userProvenance?: string;
   userProvenanceId?: string;
   role?: string;
+  createdDate?: string;
+  lastSignedInDate?: string;
+  listTypeNames?: string[];
+  listLanguage?: string[];
 }
 
 interface CreateUserResponse {
@@ -46,6 +51,9 @@ interface CreateSubscriptionInput {
   userId: string;
   searchType: string;
   searchValue: string;
+  dateAdded?: string;
+  caseName?: string;
+  caseNumber?: string;
 }
 
 interface CreateSubscriptionResponse {
@@ -636,10 +644,101 @@ export async function findTestThirdPartyUserByName(name: string): Promise<ThirdP
   return (users.find((u) => u.name === name) as ThirdPartyUserRecord) || null;
 }
 
-// Migration (#1483): the users a fixture migration created, and the runs the given admin started since startedAfter
-export async function deleteMigrationTestData(startedByEmail: string, startedAfter: Date): Promise<{ deletedUsers: number; deletedRuns: number }> {
+// Migration (#1483, #1492): the users a fixture migration created or a reverse spec seeded, and the runs the given admin
+// started since startedAfter. With an area, only that area's runs and users go, so the forward and reverse specs never
+// delete each other's run in progress.
+export async function deleteMigrationTestData(
+  startedByEmail: string,
+  startedAfter: Date,
+  area?: MigrationArea
+): Promise<{ deletedUsers: number; deletedRuns: number }> {
   return callTestSupportApi<{ deletedUsers: number; deletedRuns: number }>("DELETE", "/test-support/migration-runs", {
     startedByEmail,
-    startedAfter: startedAfter.toISOString()
+    startedAfter: startedAfter.toISOString(),
+    ...(area ? { area } : {})
   });
+}
+
+// Reverse migration (#1492): an AI CaTH user with its dates, list types and subscriptions, all in one call
+export async function seedReverseMigrationUser(user: ReverseSeedUser): Promise<string> {
+  const { subscriptions, ...input } = user;
+  const created = await createTestUser(input);
+  for (const subscription of subscriptions) {
+    await createTestSubscription({ ...subscription, userId: created.userId });
+  }
+  return created.userId;
+}
+
+// The fixture OG CaTH target lives in the web process, so these call the web app, not the API. The route is a 404
+// unless the target is the fixture, so getMigrationFixtureTarget throws before a spec could write to real OG CaTH.
+export async function getMigrationFixtureTarget(request: APIRequestContext): Promise<FixtureTargetState> {
+  const response = await request.get("/test-support/migration-fixture-target");
+  const body = response.ok() ? ((await response.json()) as FixtureTargetState) : undefined;
+  if (body?.target !== "fixture") {
+    throw new Error(`The reverse migration target is not the fixture (HTTP ${response.status()}); refusing to write to OG CaTH`);
+  }
+  return body;
+}
+
+// Gives the signed-in admin an OG CaTH account in the fixture, as an SSO SYSTEM_ADMIN, as signing in to OG CaTH would.
+// A reverse run needs it as the requester of PI_AAD creates. Call it with a signed-in page's request, which carries
+// the session the route reads the admin from.
+export async function seedMigrationFixtureAdmin(request: APIRequestContext): Promise<string> {
+  const response = await request.post("/test-support/migration-fixture-target");
+  if (response.status() !== 201) {
+    throw new Error(`Could not seed the admin into the fixture OG CaTH target (HTTP ${response.status()})`);
+  }
+  return ((await response.json()) as { userId: string }).userId;
+}
+
+export async function resetMigrationFixtureTarget(request: APIRequestContext): Promise<void> {
+  const response = await request.delete("/test-support/migration-fixture-target");
+  if (!response.ok()) {
+    throw new Error(`Could not reset the fixture OG CaTH target (HTTP ${response.status()})`);
+  }
+}
+
+// Outside a test (global teardown): reset the fixture if this web app has one, and do nothing if it does not
+export async function resetMigrationFixtureTargetIfActive(baseURL: string): Promise<boolean> {
+  const context = await request.newContext({ baseURL, ignoreHTTPSErrors: true });
+  try {
+    const response = await context.delete("/test-support/migration-fixture-target");
+    return response.ok();
+  } finally {
+    await context.dispose();
+  }
+}
+
+// Both migration specs share the admin and the global migration lock, so each waits for any run to finish first
+export async function waitForNoActiveMigration(page: Page, path = "/migration-users", timeout = 120_000): Promise<void> {
+  await expect(async () => {
+    await page.goto(path);
+    await expect(page.locator("#active-run")).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout });
+}
+
+export type MigrationArea = "USERS" | "REVERSE_USERS";
+
+export interface ReverseSeedUser extends CreateUserInput {
+  subscriptions: Omit<CreateSubscriptionInput, "userId">[];
+}
+
+export interface FixtureTargetUser {
+  userId: string;
+  userProvenance: string;
+  provenanceUserId: string;
+  email: string;
+  roles: string;
+  forenames?: string;
+  surname?: string;
+  createdDate: string;
+  lastVerifiedDate: string;
+  lastSignedInDate: string;
+  subscriptions: { id: string; channel: string; searchType: string; searchValue: string; caseNumber?: string; caseName?: string; locationName?: string }[];
+  subscriptionListType?: { listType: string[]; listLanguage: string[] };
+}
+
+export interface FixtureTargetState {
+  target: "fixture";
+  users: FixtureTargetUser[];
 }

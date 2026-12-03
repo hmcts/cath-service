@@ -2,7 +2,8 @@ import { AuditLogAction, logAction } from "@hmcts/system-admin-pages";
 import type { MigrationRunRecord, TallyCounts } from "./run-queries.js";
 
 const COMPLETION_ACTION_BY_AREA: Record<string, AuditLogAction> = {
-  USERS: AuditLogAction.MIGRATE_USERS_RUN_FINISHED
+  USERS: AuditLogAction.MIGRATE_USERS_RUN_FINISHED,
+  REVERSE_USERS: AuditLogAction.MIGRATE_REVERSE_USERS_RUN_FINISHED
 };
 
 export function describeRunStartForAudit(runId: string, mode: string, options: Record<string, unknown>): string {
