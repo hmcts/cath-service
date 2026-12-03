@@ -41,15 +41,32 @@ export const cy = {
   skipReasons: {
     ALREADY_IN_AI_CATH: "[WELSH TRANSLATION REQUIRED: 'Already in AI CaTH']",
     SAME_PUBLICATION_IN_AI_CATH: "[WELSH TRANSLATION REQUIRED: 'AI CaTH already has this publication under another ID']",
+    TEST_LOCATION: "[WELSH TRANSLATION REQUIRED: 'Test court in OG CaTH']",
+    NO_MATCH_LOCATION: "[WELSH TRANSLATION REQUIRED: 'OG CaTH could not match the publication to a court']",
+    OG_LOCATION_NOT_IN_REFERENCE_DATA: "[WELSH TRANSLATION REQUIRED: 'Court has no reference data in OG CaTH']",
+    TEST_PROVENANCE: "[WELSH TRANSLATION REQUIRED: 'Test source system in OG CaTH']",
+    DEPRECATED_LIST_TYPE: "[WELSH TRANSLATION REQUIRED: 'List type is no longer used']",
+    LIST_TYPE_NOT_VIEWABLE: "[WELSH TRANSLATION REQUIRED: 'AI CaTH has no page for this list type']",
     ADDITIONAL_PDF_NOT_SUPPORTED:
       "[WELSH TRANSLATION REQUIRED: 'Welsh PDF (_cy.pdf) not migrated: AI CaTH has nowhere to keep a second PDF for a publication']",
+    NOT_IN_OG_CATH: "[WELSH TRANSLATION REQUIRED: 'OG CaTH has no copy of this file; AI CaTH can generate it']",
     ARTEFACT_NOT_MIGRATED: "[WELSH TRANSLATION REQUIRED: 'Publication was not migrated']"
+  },
+  transformReasons: {
+    COP_COURT_ROOM_NAME: "[WELSH TRANSLATION REQUIRED: 'Missing court room name added (blank)']",
+    IAC_SESSION_CHANNEL: "[WELSH TRANSLATION REQUIRED: 'Missing session channel added (empty)']",
+    CASE_URN: "[WELSH TRANSLATION REQUIRED: 'Missing case URN added (blank)']",
+    MAGS_STANDARD_DATE_OF_BIRTH: "[WELSH TRANSLATION REQUIRED: 'Date of birth changed from DD/MM/YYYY to YYYY-MM-DD']",
+    SJP_PRESS_DOCUMENT_VERSION: "[WELSH TRANSLATION REQUIRED: 'Document version removed']",
+    SJP_PUBLIC_MINIMISE: "[WELSH TRANSLATION REQUIRED: 'Forename and postcode reduced to initial and outward district letters']",
+    MAGS_PUBLIC_ADULT_SESSIONS: "[WELSH TRANSLATION REQUIRED: 'Sessions, blocks and cases grouped the way AI CaTH expects']"
   },
   csvHeadings: {
     artefactId: "[WELSH TRANSLATION REQUIRED: 'OG CaTH artefact ID']",
     recordType: "[WELSH TRANSLATION REQUIRED: 'Record type']",
     fileName: "[WELSH TRANSLATION REQUIRED: 'File name']",
     reason: "[WELSH TRANSLATION REQUIRED: 'Reason']",
+    change: "[WELSH TRANSLATION REQUIRED: 'Change']",
     detail: "[WELSH TRANSLATION REQUIRED: 'Detail']"
   },
   sourceTimedOut:

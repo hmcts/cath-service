@@ -19,13 +19,14 @@ import {
   type RunActor,
   recordFailures,
   recordHeartbeat,
+  recordNotes,
   setSourceTotals
 } from "../run/run-queries.js";
 import { type ArtefactContext, processArtefact } from "./artefact-processing.js";
 import { errorName } from "./error-name.js";
 import { type MappingResult, mapPublication, PUBLICATION_FAILURE_REASON, PUBLICATION_RECORD_TYPE, PUBLICATION_RECORD_TYPES, supersedeKey } from "./mapping.js";
 import { type PublicationMigrationOptions, parsePublicationMigrationOptions } from "./options-validation.js";
-import { addOutcome, addResults, artefactNotMigrated, emptyPublicationResult, type PublicationResult } from "./publication-tally.js";
+import { addOutcome, addResults, artefactExcluded, artefactNotMigrated, emptyPublicationResult, type PublicationResult } from "./publication-tally.js";
 import { loadPublicationReferenceData, type PublicationReferenceData } from "./reference-data.js";
 import { type RunSourceSummary, saveRunSourceSummary } from "./run-summary-queries.js";
 import { filterPublications, groupByLastReceivedDay, neighbouringDays, summariseSource } from "./selection.js";
@@ -169,12 +170,12 @@ async function migrateDay(
   totals: PublicationResult
 ): Promise<DayOutcome> {
   if (!day) {
-    return { totals: await failAll(run.runId, publications, totals, PUBLICATION_FAILURE_REASON.FILE_MISSING, "no last received date"), isDayFailed: false };
+    return { totals: await failAll(run, publications, totals, PUBLICATION_FAILURE_REASON.FILE_MISSING, "no last received date"), isDayFailed: false };
   }
 
   const first = await migrateRange(source, { from: day, to: day }, publications, run, totals, { isLastTry: false });
   if (first.kind === "bundle-failed") {
-    const failed = await failAll(run.runId, publications, totals, first.error.reason, first.error.detail);
+    const failed = await failAll(run, publications, totals, first.error.reason, first.error.detail);
     // A day over a size limit says nothing about whether OG CaTH can be reached, so only unreadable days count
     const isDayFailed = first.error.reason === PUBLICATION_FAILURE_REASON.FILE_ERROR;
     return { totals: failed, isDayFailed, stopReason: first.error.isFatal ? STOP_REASON.UNEXPECTED_ERROR : undefined };
@@ -188,7 +189,7 @@ async function migrateDay(
   const retry = await migrateRange(source, range, first.notInManifest, run, first.totals, { isLastTry: true });
   if (retry.kind === "bundle-failed") {
     const detail = `not in the manifest for ${day}, and the files for ${range.from} to ${range.to} could not be used: ${retry.error.detail}`;
-    const failed = await failAll(run.runId, first.notInManifest, first.totals, PUBLICATION_FAILURE_REASON.FILE_MISSING, detail);
+    const failed = await failAll(run, first.notInManifest, first.totals, PUBLICATION_FAILURE_REASON.FILE_MISSING, detail);
     return { totals: failed, isDayFailed: false, stopReason: retry.error.isFatal ? STOP_REASON.UNEXPECTED_ERROR : undefined };
   }
   return { totals: retry.totals, isDayFailed: false, stopReason: retry.stopReason };
@@ -277,29 +278,34 @@ async function migrateChunk(
   return result;
 }
 
+// Every artefact fails for the day's reason, except those left out on purpose, which never needed the files
 async function failAll(
-  runId: string,
+  run: RunContext,
   publications: SourcePublication[],
   totals: PublicationResult,
   reason: string,
   detail: string
 ): Promise<PublicationResult> {
-  const result = publications.reduce(
-    (sum, publication) => addOutcome(sum, artefactNotMigrated(publication.artefactId, 0, { reason, detail }, "")),
-    emptyPublicationResult()
-  );
-  await record(runId, result);
+  const result = publications.reduce((sum, publication) => {
+    const plan = mapPublication(publication, run.reference);
+    const outcome =
+      plan.kind === "excluded" ? artefactExcluded(publication.artefactId, 0, plan) : artefactNotMigrated(publication.artefactId, 0, { reason, detail }, "");
+    return addOutcome(sum, outcome);
+  }, emptyPublicationResult());
+  await record(run.runId, result);
   return addResults(totals, withoutFailures(result));
 }
 
-// Failures are written as each chunk finishes; the run's totals keep only their count, so memory stays flat
+// Failures and notes are written as each chunk finishes; the run's totals keep only the failure count, so memory
+// stays flat
 function withoutFailures(result: PublicationResult): PublicationResult {
-  return { ...result, failures: [] };
+  return { ...result, failures: [], notes: [] };
 }
 
 async function record(runId: string, result: PublicationResult): Promise<void> {
   await incrementTallies(runId, result.tallies, result.skips);
   await recordFailures(runId, result.failures);
+  await recordNotes(runId, result.notes);
 }
 
 async function finish(

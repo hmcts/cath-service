@@ -2,11 +2,14 @@ import { prisma } from "@hmcts/postgres-prisma";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   countFailuresByReason,
+  countNotesByReason,
   createRun,
   findActiveRun,
   findAllFailures,
+  findAllNotes,
   findFailuresPageByReason,
   findLatestRun,
+  findNotesPageByReason,
   findRecentRuns,
   findRunById,
   findStaleRuns,
@@ -15,6 +18,7 @@ import {
   markRunInterrupted,
   recordFailures,
   recordHeartbeat,
+  recordNotes,
   setSourceTotals
 } from "./run-queries.js";
 
@@ -24,7 +28,8 @@ vi.mock("@hmcts/postgres-prisma", () => ({
     migrationRun: { create: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn() },
     migrationRunTally: { update: vi.fn() },
     migrationRunSkip: { upsert: vi.fn() },
-    migrationFailure: { createMany: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() }
+    migrationFailure: { createMany: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() },
+    migrationRecordNote: { createMany: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() }
   }
 }));
 
@@ -294,5 +299,77 @@ describe("run-queries", () => {
       expect.objectContaining({ where: { runId: RUN_ID, reason: "UNMAPPED_ROLE" }, orderBy: order })
     );
     expect(prisma.migrationFailure.findMany).not.toHaveBeenCalledWith(expect.objectContaining({ skip: expect.anything() }));
+  });
+  describe("record notes", () => {
+    it("should write each note with the run ID", async () => {
+      // Arrange
+      const notes = [
+        { recordType: "ARTEFACT", sourceId: "a1", kind: "NOT_MIGRATED", reason: "TEST_LOCATION", detail: "location 999" },
+        { recordType: "ARTEFACT", sourceId: "a2", kind: "TRANSFORMED", reason: "CASE_URN" }
+      ];
+
+      // Act
+      await recordNotes(RUN_ID, notes);
+
+      // Assert
+      expect(prisma.migrationRecordNote.createMany).toHaveBeenCalledWith({ data: notes.map((note) => ({ ...note, runId: RUN_ID })) });
+    });
+
+    it("should write nothing when there are no notes", async () => {
+      // Act
+      await recordNotes(RUN_ID, []);
+
+      // Assert
+      expect(prisma.migrationRecordNote.createMany).not.toHaveBeenCalled();
+    });
+
+    it("should count a kind of note by reason", async () => {
+      // Arrange
+      vi.mocked(prisma.migrationRecordNote.groupBy).mockResolvedValue([{ reason: "TEST_LOCATION", _count: { _all: 3 } }] as never);
+
+      // Act
+      const counts = await countNotesByReason(RUN_ID, "NOT_MIGRATED");
+
+      // Assert
+      expect(counts).toEqual([{ reason: "TEST_LOCATION", total: 3 }]);
+      expect(prisma.migrationRecordNote.groupBy).toHaveBeenCalledWith({
+        by: ["reason"],
+        where: { runId: RUN_ID, kind: "NOT_MIGRATED" },
+        _count: { _all: true }
+      });
+    });
+
+    it("should page a reason's notes in created order", async () => {
+      // Arrange
+      vi.mocked(prisma.migrationRecordNote.findMany).mockResolvedValue([]);
+
+      // Act
+      await findNotesPageByReason(RUN_ID, "TRANSFORMED", "CASE_URN", 3, 25);
+
+      // Assert
+      expect(prisma.migrationRecordNote.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { runId: RUN_ID, kind: "TRANSFORMED", reason: "CASE_URN" },
+          orderBy: [{ createdAt: "asc" }, { noteId: "asc" }],
+          skip: 50,
+          take: 25
+        })
+      );
+    });
+
+    it("should find every note of a kind, optionally for one reason", async () => {
+      // Arrange
+      vi.mocked(prisma.migrationRecordNote.findMany).mockResolvedValue([]);
+
+      // Act
+      await findAllNotes(RUN_ID, "NOT_MIGRATED");
+      await findAllNotes(RUN_ID, "NOT_MIGRATED", "TEST_LOCATION");
+
+      // Assert
+      expect(vi.mocked(prisma.migrationRecordNote.findMany).mock.calls.map(([args]) => args?.where)).toEqual([
+        { runId: RUN_ID, kind: "NOT_MIGRATED" },
+        { runId: RUN_ID, kind: "NOT_MIGRATED", reason: "TEST_LOCATION" }
+      ]);
+    });
   });
 });

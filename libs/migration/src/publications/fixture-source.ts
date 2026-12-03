@@ -45,6 +45,53 @@ const CIVIL_AND_FAMILY_PAYLOAD = Buffer.from(
     ]
   })
 );
+const INTERIM_APPLICATIONS_PAYLOAD = Buffer.from(
+  JSON.stringify({
+    hearingList: [
+      {
+        judge: "E2E Judge",
+        time: "10am",
+        venue: "E2E Venue",
+        type: "Interim",
+        caseNumber: "E2E-PUB-018",
+        caseName: "E2E Migration v Fixture",
+        additionalInformation: ""
+      }
+    ],
+    openJusticeStatementDetails: [{ nameToBeDisplayed: "E2E Judge", email: "judge@example.com" }]
+  })
+);
+// An IAC daily list from before OG CaTH required a session channel: the migration adds an empty one
+const IAC_OG_PAYLOAD = Buffer.from(
+  JSON.stringify({
+    document: { publicationDate: "2031-01-19T09:00:00Z" },
+    venue: { venueName: "E2E Venue" },
+    courtLists: [
+      {
+        courtListName: "E2E List",
+        courtHouse: {
+          courtHouseName: "E2E Court House",
+          courtRoom: [
+            {
+              courtRoomName: "Room 1",
+              session: [
+                {
+                  sittings: [
+                    {
+                      sittingStart: "2031-01-19T10:00:00Z",
+                      sittingEnd: "2031-01-19T11:00:00Z",
+                      hearing: [{ case: [{ caseNumber: "E2E-PUB-019" }] }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  })
+);
 const PDF = Buffer.from("%PDF-1.4\n% E2E publication migration fixture\n%%EOF\n");
 const EXCEL = Buffer.from("PK E2E publication migration fixture workbook");
 
@@ -104,7 +151,7 @@ const FIXTURES: FixturePublication[] = [
   { publication: artefact(7, { provenance: "CP_CATH", locationId: "999999999", lastReceivedDate: DAY_2 }), files: [json(7)] },
   { publication: artefact(8, { provenance: "PDDA", listType: "E2E_UNKNOWN_LIST", lastReceivedDate: DAY_3 }), files: [json(8)] },
   { publication: artefact(9, { provenance: "PDDA", sensitivity: "INTERNAL", lastReceivedDate: DAY_3 }), files: [json(9)] },
-  { publication: artefact(10, { provenance: "E2E_OTHER_SYSTEM", type: "GENERAL_PUBLICATION", lastReceivedDate: DAY_3 }), files: [json(10)] },
+  { publication: artefact(10, { provenance: "E2E_OTHER_SYSTEM", type: "E2E_UNKNOWN_TYPE", lastReceivedDate: DAY_3 }), files: [json(10)] },
   { publication: artefact(11, { lastReceivedDate: DAY_3 }), files: [{ ...json(11), content: Buffer.from("{ not json") }] },
   { publication: artefact(12, { provenance: "COMMON_PLATFORM", lastReceivedDate: DAY_3 }), files: [{ ...json(12), status: FILE_STATUS.NOT_FOUND }] },
   {
@@ -113,7 +160,24 @@ const FIXTURES: FixturePublication[] = [
     files: [json(13), { ...pdf(13), status: FILE_STATUS.NOT_FOUND }]
   },
   { publication: artefact(14, { provenance: "SNL", lastReceivedDate: DAY_3 }), files: [{ ...json(14), manifestSize: CIVIL_AND_FAMILY_PAYLOAD.length + 1 }] },
-  { publication: artefact(15, { provenance: "SNL", lastReceivedDate: DAY_3 }), files: [{ ...json(15), isCorrupt: true }] }
+  { publication: artefact(15, { provenance: "SNL", lastReceivedDate: DAY_3 }), files: [{ ...json(15), isCorrupt: true }] },
+  // OG CaTH's E2E test court: left out on purpose, before any other check
+  { publication: artefact(16, { locationId: "999", listType: "E2E_UNKNOWN_LIST", lastReceivedDate: DAY_3 }), files: [json(16)] },
+  // A general publication keeps its type
+  {
+    publication: artefact(17, { type: "GENERAL_PUBLICATION", contentDate: "2031-01-17T00:00:00Z", lastReceivedDate: DAY_3 }),
+    files: [json(17)]
+  },
+  // An interim applications list
+  {
+    publication: artefact(18, { listType: "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", lastReceivedDate: DAY_3 }),
+    files: [{ ...json(18), content: INTERIM_APPLICATIONS_PAYLOAD }]
+  },
+  // A payload transformed so AI CaTH's schema accepts it
+  {
+    publication: artefact(19, { listType: "IAC_DAILY_LIST", contentDate: "2031-01-19T00:00:00Z", lastReceivedDate: DAY_3 }),
+    files: [{ ...json(19), content: IAC_OG_PAYLOAD }]
+  }
 ];
 
 export function createFixturePublicationSource(): PublicationSource {

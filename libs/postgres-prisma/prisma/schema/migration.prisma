@@ -23,6 +23,7 @@ model MigrationRun {
   tallies  MigrationRunTally[]
   skips    MigrationRunSkip[]
   failures MigrationFailure[]
+  notes    MigrationRecordNote[]
 
   @@index([area, startedAt])
   @@map("migration_run")
@@ -73,4 +74,24 @@ model MigrationFailure {
   // The run page counts failures by reason and pages each reason in created order
   @@index([runId, reason, createdAt])
   @@map("migration_failure")
+}
+
+// PUBLICATIONS only: what happened to a record that is neither a failure nor a plain migration. NOT_MIGRATED says
+// why OG CaTH data was left out on purpose; TRANSFORMED names a change made to a payload so AI CaTH accepts it.
+// Holds metadata only (IDs, reason codes, transform IDs), never payload values.
+model MigrationRecordNote {
+  noteId     String   @id @default(uuid()) @map("note_id") @db.Uuid
+  runId      String   @map("run_id") @db.Uuid
+  recordType String   @map("record_type") @db.VarChar(30)
+  sourceId   String   @map("source_id") @db.VarChar(255)
+  kind       String   @db.VarChar(20)
+  reason     String   @db.VarChar(50)
+  detail     String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  // The run page counts notes by kind and reason and pages each reason in created order
+  @@index([runId, kind, reason, createdAt])
+  @@map("migration_record_note")
 }

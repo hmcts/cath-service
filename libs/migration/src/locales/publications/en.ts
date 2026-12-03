@@ -42,14 +42,31 @@ export const en = {
   skipReasons: {
     ALREADY_IN_AI_CATH: "Already in AI CaTH",
     SAME_PUBLICATION_IN_AI_CATH: "AI CaTH already has this publication under another ID",
+    TEST_LOCATION: "Test court in OG CaTH",
+    NO_MATCH_LOCATION: "OG CaTH could not match the publication to a court",
+    OG_LOCATION_NOT_IN_REFERENCE_DATA: "Court has no reference data in OG CaTH",
+    TEST_PROVENANCE: "Test source system in OG CaTH",
+    DEPRECATED_LIST_TYPE: "List type is no longer used",
+    LIST_TYPE_NOT_VIEWABLE: "AI CaTH has no page for this list type",
     ADDITIONAL_PDF_NOT_SUPPORTED: "Welsh PDF (_cy.pdf) not migrated: AI CaTH has nowhere to keep a second PDF for a publication",
+    NOT_IN_OG_CATH: "OG CaTH has no copy of this file; AI CaTH can generate it",
     ARTEFACT_NOT_MIGRATED: "Publication was not migrated"
+  },
+  transformReasons: {
+    COP_COURT_ROOM_NAME: "Missing court room name added (blank)",
+    IAC_SESSION_CHANNEL: "Missing session channel added (empty)",
+    CASE_URN: "Missing case URN added (blank)",
+    MAGS_STANDARD_DATE_OF_BIRTH: "Date of birth changed from DD/MM/YYYY to YYYY-MM-DD",
+    SJP_PRESS_DOCUMENT_VERSION: "Document version removed",
+    SJP_PUBLIC_MINIMISE: "Forename and postcode reduced to initial and outward district letters",
+    MAGS_PUBLIC_ADULT_SESSIONS: "Sessions, blocks and cases grouped the way AI CaTH expects"
   },
   csvHeadings: {
     artefactId: "OG CaTH artefact ID",
     recordType: "Record type",
     fileName: "File name",
     reason: "Reason",
+    change: "Change",
     detail: "Detail"
   },
   sourceTimedOut: "OG CaTH took too long to answer. It may be busy counting a large number of publications. Try again in a few minutes.",

@@ -7,13 +7,19 @@ import { getTestRunStartedAt } from "../../utils/test-prefix.js";
 import { deletePublicationMigrationTestData } from "../../utils/test-support-api.js";
 
 // Needs the web app started with MIGRATION_PUBLICATION_SOURCE=fixture (playwright.config.ts, and preview's helm
-// values). The fixture (libs/migration/src/publications/fixture-source.ts) has 15 artefacts over three days: 5 map
-// and copy (a JSON list, two flat files, a bilingual list, and one whose PDF is missing), one is expired, and 9 fail
-// (mapping, an invalid payload, a missing payload, a size mismatch and a checksum failure).
+// values). The fixture (libs/migration/src/publications/fixture-source.ts) has 19 artefacts over three days: 8 map
+// and copy (a JSON list, two flat files, a bilingual list, one whose PDF OG CaTH does not have, a general publication,
+// an interim applications list and a payload changed so AI CaTH's schema accepts it), one is expired, 2 are left out on purpose
+// (a NoMatch court and OG CaTH's test court) and 8 fail (mapping, an invalid payload, a missing payload, a size
+// mismatch and a checksum failure).
 const FIXTURE_PREFIX = "e2e1484a-0000-4000-8000-0000000000";
 const JSON_LIST_ID = `${FIXTURE_PREFIX}01`;
 const FLAT_FILE_ID = `${FIXTURE_PREFIX}02`;
 const EXPIRED_ID = `${FIXTURE_PREFIX}05`;
+const NO_MATCH_ID = `${FIXTURE_PREFIX}06`;
+const PDF_NOT_IN_OG_ID = `${FIXTURE_PREFIX}13`;
+const TEST_COURT_ID = `${FIXTURE_PREFIX}16`;
+const TRANSFORMED_ID = `${FIXTURE_PREFIX}19`;
 const UNKNOWN_ID = "1b2c3d4e-0000-4000-8000-000000000099";
 const RUN_ID_URL = /\/migration-publications-run\/[0-9a-f-]{36}$/;
 const RUN_TIMEOUT_MS = 60_000;
@@ -79,10 +85,10 @@ test.describe("Migration > Publications", () => {
     await page.getByLabel("All publications").check();
     await page.getByRole("button", { name: "Check for new data" }).click();
     await page.waitForURL("**/migration-publications");
-    expect(await summaryValue(page, "New data available")).toContain("9 not yet in AI CaTH and 0 newer in OG CaTH");
+    expect(await summaryValue(page, "New data available")).toContain("12 not yet in AI CaTH and 0 newer in OG CaTH");
     await expect(page.locator("#run-history tbody tr")).toHaveCount(historyRowsBefore);
 
-    // Dry run of all publications: counts, the failure sections and the CSVs, with nothing written
+    // Dry run of all publications: counts, the failure, not migrated and changed sections and their CSVs, with nothing written
     const aiArtefactsBefore = await countCell(page, "Artefacts", "AI CaTH");
     await page.getByLabel("All publications").check();
     await page.getByRole("button", { name: "Dry run" }).click();
@@ -90,10 +96,13 @@ test.describe("Migration > Publications", () => {
     await waitForRunToFinish(page);
     await expect(page.locator("#run-status")).toContainText("Dry run");
     await expect(page.locator("#run-status")).toContainText("Completed with errors");
-    await expectTallies(page, { artefact: ["14", "5", "0", "9"], file: ["19", "8", "10", "1"] });
+    await expectTallies(page, { artefact: ["18", "8", "2", "8"], file: ["23", "11", "12", "0"] });
     await expectSkipReasons(page, [
+      ["Test court in OG CaTH", "1", "0"],
+      ["OG CaTH could not match the publication to a court", "1", "0"],
       ["Welsh PDF (_cy.pdf) not migrated: AI CaTH has nowhere to keep a second PDF for a publication", "0", "1"],
-      ["Publication was not migrated", "0", "9"]
+      ["OG CaTH has no copy of this file; AI CaTH can generate it", "0", "1"],
+      ["Publication was not migrated", "0", "10"]
     ]);
     const failures = page.locator("#run-failures");
     await expect(failures.locator(".govuk-accordion__section-heading-text")).toHaveText([
@@ -107,12 +116,66 @@ test.describe("Migration > Publications", () => {
       "File failed its checksum"
     ]);
     await expect(failures).not.toContainText("E2E Migration v Fixture");
+    for (const notFailed of [NO_MATCH_ID, PDF_NOT_IN_OG_ID, TEST_COURT_ID, TRANSFORMED_ID]) {
+      await expect(failures).not.toContainText(notFailed);
+    }
     await failures.getByRole("button", { name: /File is missing in OG CaTH/ }).click();
     const missingTable = page.locator("#failures-file-missing-table");
     await expect(missingTable.locator("thead th")).toHaveText(["OG CaTH artefact ID", "Record type", "File name", "Detail"]);
-    await expect(missingTable.locator("tbody tr")).toHaveCount(2);
-    await expect(missingTable).toContainText(`${FIXTURE_PREFIX}13.pdf`);
+    await expect(missingTable.locator("tbody tr")).toHaveCount(1);
+    await expect(missingTable).toContainText(`${FIXTURE_PREFIX}12`);
+
+    // Left out on purpose, so not migrated rather than failed
+    await expect(page.locator("#not-migrated-heading")).toHaveText("Not migrated");
+    await expect(page.locator("#not-migrated-count")).toHaveText("2 publications not migrated");
+    const notMigrated = page.locator("#run-not-migrated");
+    await expect(notMigrated.locator(".govuk-accordion__section-heading-text")).toHaveText([
+      "Test court in OG CaTH",
+      "OG CaTH could not match the publication to a court"
+    ]);
+    await notMigrated.getByRole("button", { name: /OG CaTH could not match the publication to a court/ }).click();
+    const noMatchTable = page.locator("#not-migrated-no-match-location-table");
+    await expect(noMatchTable.locator("thead th")).toHaveText(["OG CaTH artefact ID", "Detail"]);
+    await expect(noMatchTable.locator("tbody tr td")).toHaveText([NO_MATCH_ID, "location NoMatch999"]);
+    await notMigrated.getByRole("button", { name: /Test court in OG CaTH/ }).click();
+    await expect(page.locator("#not-migrated-test-location-table tbody tr td")).toHaveText([TEST_COURT_ID, "location 999"]);
+
+    // Changed so AI CaTH's schema accepts it, and still migrated
+    await expect(page.locator("#transformed-heading")).toHaveText("Changed during migration");
+    await expect(page.locator("#transformed-count")).toHaveText("1 change");
+    const transformed = page.locator("#run-transformed");
+    await expect(transformed.locator(".govuk-accordion__section-heading-text")).toHaveText(["Missing session channel added (empty)"]);
+    await transformed.getByRole("button", { name: /Missing session channel added \(empty\)/ }).click();
+    await expect(page.locator("#transformed-iac-session-channel-table tbody tr td")).toHaveText([TRANSFORMED_ID]);
     await expectNoAccessibilityViolations(page);
+
+    const notMigratedDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download all publications not migrated as CSV" }).click();
+    const notMigratedDownload = await notMigratedDownloadPromise;
+    expect(notMigratedDownload.suggestedFilename()).toMatch(/^migration-publications-[0-9a-f-]{36}-not_migrated\.csv$/);
+    const notMigratedCsv = (await fs.readFile(await notMigratedDownload.path(), "utf8")).split(/\r?\n/).filter(Boolean);
+    expect(notMigratedCsv[0]).toBe("OG CaTH artefact ID,Reason,Detail");
+    expect(notMigratedCsv.slice(1).sort()).toEqual([
+      `${NO_MATCH_ID},OG CaTH could not match the publication to a court,location NoMatch999`,
+      `${TEST_COURT_ID},Test court in OG CaTH,location 999`
+    ]);
+
+    const changeDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download these changes as CSV: Missing session channel added (empty)" }).click();
+    const changeDownload = await changeDownloadPromise;
+    expect(changeDownload.suggestedFilename()).toMatch(/^migration-publications-[0-9a-f-]{36}-transformed-iac_session_channel\.csv$/);
+    expect((await fs.readFile(await changeDownload.path(), "utf8")).split(/\r?\n/).filter(Boolean)).toEqual([
+      "OG CaTH artefact ID,Change,Detail",
+      `${TRANSFORMED_ID},Missing session channel added (empty),`
+    ]);
+
+    // Welsh on the run page, keeping the language on the CSV links
+    const runUrl = page.url();
+    await page.goto(`${runUrl}?lng=cy`);
+    await expect(page.locator("#not-migrated-heading")).toContainText("WELSH TRANSLATION REQUIRED");
+    await expect(page.locator("#download-transformed-csv")).toHaveAttribute("href", /\/notes\?kind=TRANSFORMED&lng=cy$/);
+    await expectNoAccessibilityViolations(page);
+    await page.goto(`${runUrl}?lng=en`);
 
     const sectionDownloadPromise = page.waitForEvent("download");
     await page.getByRole("link", { name: "Download these failures as CSV: Location does not exist in AI CaTH" }).click();
@@ -120,21 +183,18 @@ test.describe("Migration > Publications", () => {
     expect(sectionDownload.suggestedFilename()).toMatch(/^migration-publications-[0-9a-f-]{36}-location_not_found\.csv$/);
     const sectionCsv = (await fs.readFile(await sectionDownload.path(), "utf8")).split(/\r?\n/).filter(Boolean);
     expect(sectionCsv[0]).toBe("OG CaTH artefact ID,Record type,File name,Reason,Detail");
-    expect(sectionCsv.slice(1).sort()).toEqual([
-      `${FIXTURE_PREFIX}06,Artefact,,Location does not exist in AI CaTH,location NoMatch999`,
-      `${FIXTURE_PREFIX}07,Artefact,,Location does not exist in AI CaTH,location 999999999`
-    ]);
+    expect(sectionCsv.slice(1)).toEqual([`${FIXTURE_PREFIX}07,Artefact,,Location does not exist in AI CaTH,location 999999999`]);
 
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("link", { name: "Download all failures as CSV" }).click();
     const csv = await fs.readFile(await (await downloadPromise).path(), "utf8");
-    expect(csv.split(/\r?\n/).filter(Boolean)).toHaveLength(11);
+    expect(csv.split(/\r?\n/).filter(Boolean)).toHaveLength(9);
     expect(csv).toContain("sensitivity INTERNAL");
     expect(csv).not.toContain("E2E Migration v Fixture");
 
     await page.goto("/migration-publications");
     expect(await countCell(page, "Artefacts", "AI CaTH")).toBe(aiArtefactsBefore);
-    expect(await countCell(page, "Artefacts", "OG CaTH")).toBe("15");
+    expect(await countCell(page, "Artefacts", "OG CaTH")).toBe("19");
     await expect(page.locator("#run-history tbody tr").first().locator(".govuk-tag--grey")).toHaveText("Dry run");
 
     // Migrate one source system through the confirmation page
@@ -143,17 +203,17 @@ test.describe("Migration > Publications", () => {
     await page.getByRole("button", { name: "Start migration" }).click();
     await page.waitForURL("**/migration-publications-confirm");
     await expect(page.locator("#selection")).toContainText("All publications; source systems: Manual upload");
-    await expect(selectionValue(page, "Artefacts in OG CaTH")).toHaveText("3");
+    await expect(selectionValue(page, "Artefacts in OG CaTH")).toHaveText("7");
     await expectNoAccessibilityViolations(page);
     await page.getByRole("button", { name: "Confirm and start migration" }).click();
     await page.waitForURL(RUN_ID_URL);
     await waitForRunToFinish(page);
     await expect(page.locator("#run-status .govuk-tag--orange")).toHaveText("Completed with errors");
-    await expectTallies(page, { artefact: ["3", "2", "0", "1"], file: ["5", "4", "1", "0"] });
+    await expectTallies(page, { artefact: ["7", "5", "1", "1"], file: ["9", "7", "2", "0"] });
 
-    // Migrate all publications: the two already migrated are skipped
+    // Migrate all publications: the five already migrated, and the two left out on purpose, are skipped
     await startAllMigration(page);
-    await expectTallies(page, { artefact: ["14", "3", "2", "9"], file: ["19", "4", "14", "1"] });
+    await expectTallies(page, { artefact: ["18", "3", "7", "8"], file: ["23", "4", "19", "0"] });
 
     // The migrated JSON list and flat file are served from AI CaTH's public pages
     await page.goto(`/civil-and-family-daily-cause-list?artefactId=${JSON_LIST_ID}`);
@@ -165,10 +225,12 @@ test.describe("Migration > Publications", () => {
     // Running it again creates no duplicates: every artefact already there is skipped
     await page.goto("/migration-publications");
     await startAllMigration(page);
-    await expectTallies(page, { artefact: ["14", "0", "5", "9"], file: ["19", "0", "19", "0"] });
+    await expectTallies(page, { artefact: ["18", "0", "10", "8"], file: ["23", "0", "23", "0"] });
     await expectSkipReasons(page, [
-      ["Already in AI CaTH", "5", "10"],
-      ["Publication was not migrated", "0", "9"]
+      ["Already in AI CaTH", "8", "13"],
+      ["Test court in OG CaTH", "1", "0"],
+      ["OG CaTH could not match the publication to a court", "1", "0"],
+      ["Publication was not migrated", "0", "10"]
     ]);
 
     // Run history and the audit log record the runs
@@ -244,7 +306,7 @@ async function startAllMigration(page: Page) {
   await page.getByLabel("All publications").check();
   await page.getByRole("button", { name: "Start migration" }).click();
   await page.waitForURL("**/migration-publications-confirm");
-  await expect(selectionValue(page, "Artefacts in OG CaTH")).toHaveText("14");
+  await expect(selectionValue(page, "Artefacts in OG CaTH")).toHaveText("18");
   await page.getByRole("button", { name: "Confirm and start migration" }).click();
   await page.waitForURL(RUN_ID_URL);
   await waitForRunToFinish(page);

@@ -2136,7 +2136,9 @@ __metadata:
   resolution: "@hmcts/migration@workspace:libs/migration"
   dependencies:
     "@hmcts/azure-blob": "workspace:*"
+    "@hmcts/cop-daily-cause-list": "workspace:*"
     "@hmcts/list-types-common": "workspace:*"
+    "@hmcts/magistrates-public-adult-court-list": "workspace:*"
     "@hmcts/pip-api-client": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/system-admin-pages": "workspace:*"

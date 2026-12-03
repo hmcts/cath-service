@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { validateListTypeJson } from "@hmcts/list-types-common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isReadBackMatch, readVerifiedFile, validatePayload } from "./file-verification.js";
+import { isReadBackMatch, md5, parsePayload, readVerifiedFile, toVerified, validatePayload } from "./file-verification.js";
 import { EntryChecksumError, type FileBundle, FileBundleError, type ManifestFile } from "./source.js";
 
 vi.mock("@hmcts/list-types-common", () => ({ validateListTypeJson: vi.fn() }));
 
 const CONTENT = Buffer.from('{"courtLists":[]}');
+const CONTENT_JSON = { courtLists: [] };
 const REFERENCE = {
   locationIds: new Set<number>(),
   listTypeIdByName: new Map(),
@@ -96,20 +97,11 @@ describe("validatePayload", () => {
     vi.mocked(validateListTypeJson).mockResolvedValue({ isValid: true, errors: [], schemaVersion: "1" });
 
     // Act
-    const result = await validatePayload(CONTENT, 999, REFERENCE);
+    const result = await validatePayload(CONTENT_JSON, 999, REFERENCE);
 
     // Assert
     expect(result).toEqual({ kind: "valid" });
     expect(validateListTypeJson).toHaveBeenCalledWith("999", { courtLists: [] }, REFERENCE.listTypes);
-  });
-
-  it("should fail a payload that is not JSON without validating it", async () => {
-    // Act
-    const result = await validatePayload(Buffer.from("{ nope"), 999, REFERENCE);
-
-    // Assert
-    expect(result).toEqual({ kind: "invalid", detail: "not valid JSON" });
-    expect(validateListTypeJson).not.toHaveBeenCalled();
   });
 
   it("should name the first failing path and rule", async () => {
@@ -121,7 +113,7 @@ describe("validatePayload", () => {
     });
 
     // Act & Assert
-    await expect(validatePayload(CONTENT, 999, REFERENCE)).resolves.toEqual({
+    await expect(validatePayload(CONTENT_JSON, 999, REFERENCE)).resolves.toEqual({
       kind: "invalid",
       detail: "schema: /courtLists/0 must have required property 'courtHouse'"
     });
@@ -129,17 +121,17 @@ describe("validatePayload", () => {
 
   it("should name the root when the failing path is empty", async () => {
     vi.mocked(validateListTypeJson).mockResolvedValue({ isValid: false, errors: [{ instancePath: "", message: "must be array" }], schemaVersion: "1" });
-    await expect(validatePayload(CONTENT, 999, REFERENCE)).resolves.toEqual({ kind: "invalid", detail: "schema: / must be array" });
+    await expect(validatePayload(CONTENT_JSON, 999, REFERENCE)).resolves.toEqual({ kind: "invalid", detail: "schema: / must be array" });
   });
 
   it("should fall back to a general detail when the error has no path", async () => {
     vi.mocked(validateListTypeJson).mockResolvedValue({ isValid: false, errors: [{ message: "Validation error: boom" }], schemaVersion: "unknown" });
-    await expect(validatePayload(CONTENT, 999, REFERENCE)).resolves.toEqual({ kind: "invalid", detail: "schema validation failed" });
+    await expect(validatePayload(CONTENT_JSON, 999, REFERENCE)).resolves.toEqual({ kind: "invalid", detail: "schema validation failed" });
   });
 
   it("should not read a detail from errors that are not schema errors", async () => {
     vi.mocked(validateListTypeJson).mockResolvedValue({ isValid: false, errors: ["boom", { instancePath: 7 }], schemaVersion: "1" });
-    await expect(validatePayload(CONTENT, 999, REFERENCE)).resolves.toEqual({ kind: "invalid", detail: "schema validation failed" });
+    await expect(validatePayload(CONTENT_JSON, 999, REFERENCE)).resolves.toEqual({ kind: "invalid", detail: "schema validation failed" });
   });
 
   it("should accept a payload whose list type has no schema", async () => {
@@ -148,7 +140,55 @@ describe("validatePayload", () => {
       errors: [{ message: "No JSON schema available for Civil. This list type does not support JSON uploads." }],
       schemaVersion: "unknown"
     });
-    await expect(validatePayload(CONTENT, 999, REFERENCE)).resolves.toEqual({ kind: "valid" });
+    await expect(validatePayload(CONTENT_JSON, 999, REFERENCE)).resolves.toEqual({ kind: "valid" });
+  });
+
+  it.each([
+    [
+      "an IAC",
+      "courtLists.0.courtHouse.courtRoom.0.session.0: must have required property 'sessionChannel'",
+      "/courtLists/0/courtHouse/courtRoom/0/session/0 must have required property 'sessionChannel'"
+    ],
+    ["an FTT tax", "0: must have required property 'venuePlatform'", "/0 must have required property 'venuePlatform'"],
+    ["a root", "root: must be array", "/ must be array"]
+  ])("should name the path and rule of %s string error", async (_, error, detail) => {
+    // Arrange
+    vi.mocked(validateListTypeJson).mockResolvedValue({ isValid: false, errors: [error], schemaVersion: "1" });
+
+    // Act
+    const result = await validatePayload(CONTENT_JSON, 999, REFERENCE);
+
+    // Assert
+    expect(result).toEqual({ kind: "invalid", detail: `schema: ${detail}` });
+  });
+
+  it("should accept a payload whose list type has no schema when the validator reports it as a string", async () => {
+    vi.mocked(validateListTypeJson).mockResolvedValue({
+      isValid: false,
+      errors: ["No JSON schema available for Business and Property. This list type does not support JSON uploads."],
+      schemaVersion: "unknown"
+    });
+    await expect(validatePayload(CONTENT_JSON, 999, REFERENCE)).resolves.toEqual({ kind: "valid" });
+  });
+});
+
+describe("parsePayload", () => {
+  it("should parse a JSON payload", () => {
+    expect(parsePayload(CONTENT)).toEqual({ json: CONTENT_JSON });
+  });
+
+  it("should return nothing for a payload that is not JSON", () => {
+    expect(parsePayload(Buffer.from("{ nope"))).toBeUndefined();
+  });
+});
+
+describe("toVerified", () => {
+  it("should hash the bytes it is given and keep whether the size was checked", () => {
+    // Act
+    const verified = toVerified(CONTENT, false);
+
+    // Assert
+    expect(verified).toEqual({ kind: "verified", buffer: CONTENT, md5: md5(CONTENT), sha256: expect.stringMatching(/^[0-9a-f]{64}$/), isSizeChecked: false });
   });
 });
 
