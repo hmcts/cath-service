@@ -454,11 +454,36 @@ describe("sendThirdPartyPublications", () => {
 
     // Act
     const outcome = await sendThirdPartyPublications({ ...BASE_PARAMS, jsonData: JSON_DATA });
-    await new Promise((resolve) => setTimeout(resolve, 10));
 
     // Assert
     expect(outcome).toBe("sent");
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("Failed to write push log:"), "DB write failed");
+  });
+
+  it("should not settle until the push log write has settled", async () => {
+    // Arrange
+    let finishLogWrite: () => void = () => {};
+    mockPushLogCreate.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishLogWrite = resolve;
+      })
+    );
+    let isSettled = false;
+
+    // Act
+    const push = sendThirdPartyPublications({ ...BASE_PARAMS, jsonData: JSON_DATA }).then((outcome) => {
+      isSettled = true;
+      return outcome;
+    });
+    await vi.waitFor(() => expect(mockPushLogCreate).toHaveBeenCalled());
+    // setImmediate runs only after every queued microtask, so the push has gone as far as it can without the log write
+    await new Promise((resolve) => setImmediate(resolve));
+    const isSettledBeforeLogWrite = isSettled;
+    finishLogWrite();
+
+    // Assert
+    expect(isSettledBeforeLogWrite).toBe(false);
+    await expect(push).resolves.toBe("sent");
   });
 });
 
@@ -513,7 +538,6 @@ describe("sendThirdPartyDeletion (TS8)", () => {
 
     // Act
     await sendThirdPartyDeletion(DELETION_PARAMS);
-    await new Promise((resolve) => setTimeout(resolve, 10));
 
     // Assert
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("Failed to write push log:"), "DB write failed");
