@@ -29,7 +29,7 @@ export function renderCourtOfAppealCivil(data: CourtOfAppealCivilData, options: 
       lastUpdatedDate,
       lastUpdatedTime
     },
-    dailyHearings: normaliseHearings(data.dailyHearings),
+    dailyHearings: normaliseHearings(data.hearingList),
     futureJudgments: data.futureJudgments.map((judgment) => formatFutureJudgment(judgment, options.locale))
   };
 }

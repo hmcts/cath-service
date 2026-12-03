@@ -69,14 +69,14 @@ function buildNoteSection(overrides = {}) {
 
 function buildTransformSection(overrides = {}) {
   return buildNoteSection({
-    id: "transformed-venue-platform",
-    reason: "VENUE_PLATFORM",
-    label: "venue/platform renamed to venuePlatform",
-    caption: "Changed during migration: venue/platform renamed to venuePlatform",
+    id: "transformed-iac-session-channel",
+    reason: "IAC_SESSION_CHANNEL",
+    label: "Missing session channel added (empty)",
+    caption: "Changed during migration: Missing session channel added (empty)",
     hasDetail: false,
-    rows: [{ artefactId: "a-19", reason: "venue/platform renamed to venuePlatform", detail: "" }],
-    csvHref: `${RUN_HREF}/notes?kind=TRANSFORMED&reason=VENUE_PLATFORM`,
-    csvHiddenText: ": venue/platform renamed to venuePlatform",
+    rows: [{ artefactId: "a-19", reason: "Missing session channel added (empty)", detail: "" }],
+    csvHref: `${RUN_HREF}/notes?kind=TRANSFORMED&reason=IAC_SESSION_CHANNEL`,
+    csvHiddenText: ": Missing session channel added (empty)",
     ...overrides
   });
 }
@@ -255,10 +255,10 @@ describe("migration-publications-run template", () => {
     expect($("#transformed-heading").text().trim()).toBe(en.transformed.heading);
     expect($("#transformed-count").text().trim()).toBe("1 change");
     expect($("#download-transformed-csv").attr("href")).toBe(`${RUN_HREF}/notes?kind=TRANSFORMED`);
-    expect($("#run-transformed #transformed-venue-platform").text().trim()).toBe("venue/platform renamed to venuePlatform");
-    expect($("#transformed-venue-platform-table thead th")).toHaveLength(1);
-    expect($("#transformed-venue-platform-table tbody td").eq(NOTE_COLUMN.artefactId).text().trim()).toBe("a-19");
-    expect($("#transformed-venue-platform-csv").text().trim()).toBe(`${en.transformed.downloadSectionCsv}: venue/platform renamed to venuePlatform`);
+    expect($("#run-transformed #transformed-iac-session-channel").text().trim()).toBe("Missing session channel added (empty)");
+    expect($("#transformed-iac-session-channel-table thead th")).toHaveLength(1);
+    expect($("#transformed-iac-session-channel-table tbody td").eq(NOTE_COLUMN.artefactId).text().trim()).toBe("a-19");
+    expect($("#transformed-iac-session-channel-csv").text().trim()).toBe(`${en.transformed.downloadSectionCsv}: Missing session channel added (empty)`);
     expect($("#run-not-migrated")).toHaveLength(0);
   });
 

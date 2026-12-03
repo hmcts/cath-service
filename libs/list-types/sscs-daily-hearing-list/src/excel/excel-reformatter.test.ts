@@ -44,7 +44,8 @@ function rowValues(worksheet: ExcelJS.Worksheet, rowNumber: number): unknown[] {
 }
 
 function headings(t: typeof en | typeof cy): string[] {
-  return SSCS_EXCEL_CONFIG.fields.map((field) => t.tableHeaders[field.fieldName as keyof typeof t.tableHeaders]);
+  const headers: Record<string, string> = { ...t.tableHeaders, "fta/respondent": t.tableHeaders.respondent };
+  return SSCS_EXCEL_CONFIG.fields.map((field) => headers[field.fieldName]);
 }
 
 describe("reformatSscsDailyHearingListExcel", () => {

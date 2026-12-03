@@ -144,9 +144,9 @@ test.describe("Migration > Publications", () => {
     await expect(page.locator("#transformed-heading")).toHaveText("Changed during migration");
     await expect(page.locator("#transformed-count")).toHaveText("1 change");
     const transformed = page.locator("#run-transformed");
-    await expect(transformed.locator(".govuk-accordion__section-heading-text")).toHaveText(["venue/platform renamed to venuePlatform"]);
-    await transformed.getByRole("button", { name: /venue\/platform renamed to venuePlatform/ }).click();
-    await expect(page.locator("#transformed-venue-platform-table tbody tr td")).toHaveText([TRANSFORMED_ID]);
+    await expect(transformed.locator(".govuk-accordion__section-heading-text")).toHaveText(["Missing session channel added (empty)"]);
+    await transformed.getByRole("button", { name: /Missing session channel added \(empty\)/ }).click();
+    await expect(page.locator("#transformed-iac-session-channel-table tbody tr td")).toHaveText([TRANSFORMED_ID]);
     await expectNoAccessibilityViolations(page);
 
     const notMigratedDownloadPromise = page.waitForEvent("download");
@@ -161,12 +161,12 @@ test.describe("Migration > Publications", () => {
     ]);
 
     const changeDownloadPromise = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download these changes as CSV: venue/platform renamed to venuePlatform" }).click();
+    await page.getByRole("link", { name: "Download these changes as CSV: Missing session channel added (empty)" }).click();
     const changeDownload = await changeDownloadPromise;
-    expect(changeDownload.suggestedFilename()).toMatch(/^migration-publications-[0-9a-f-]{36}-transformed-venue_platform\.csv$/);
+    expect(changeDownload.suggestedFilename()).toMatch(/^migration-publications-[0-9a-f-]{36}-transformed-iac_session_channel\.csv$/);
     expect((await fs.readFile(await changeDownload.path(), "utf8")).split(/\r?\n/).filter(Boolean)).toEqual([
       "OG CaTH artefact ID,Change,Detail",
-      `${TRANSFORMED_ID},venue/platform renamed to venuePlatform,`
+      `${TRANSFORMED_ID},Missing session channel added (empty),`
     ]);
 
     // Welsh on the run page, keeping the language on the CSV links

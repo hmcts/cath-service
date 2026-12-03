@@ -47,7 +47,7 @@ describe("migration-publications-run notes CSV", () => {
 
   it("should narrow the CSV to one reason, in Welsh, naming the file after the kind and reason", async () => {
     // Arrange
-    req.query = { kind: "TRANSFORMED", reason: "VENUE_PLATFORM" };
+    req.query = { kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL" };
     res.locals = { locale: "cy" };
     vi.mocked(buildPublicationMigrationNoteCsv).mockResolvedValue("csv");
 
@@ -55,8 +55,11 @@ describe("migration-publications-run notes CSV", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(buildPublicationMigrationNoteCsv).toHaveBeenCalledWith(RUN_ID, "TRANSFORMED", publicationMigrationCy, "VENUE_PLATFORM");
-    expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-publications-${RUN_ID}-transformed-venue_platform.csv"`);
+    expect(buildPublicationMigrationNoteCsv).toHaveBeenCalledWith(RUN_ID, "TRANSFORMED", publicationMigrationCy, "IAC_SESSION_CHANNEL");
+    expect(res.setHeader).toHaveBeenCalledWith(
+      "Content-Disposition",
+      `attachment; filename="migration-publications-${RUN_ID}-transformed-iac_session_channel.csv"`
+    );
   });
 
   it("should return a 404 page for a run, kind or reason not found", async () => {

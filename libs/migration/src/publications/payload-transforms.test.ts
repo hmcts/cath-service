@@ -178,35 +178,16 @@ describe("applyPayloadTransforms", () => {
     });
   });
 
-  describe("MAGS_STANDARD_ORGANISATION_NAME", () => {
-    it("should collapse a multi-line organisationName to one trimmed line", async () => {
-      // Arrange
-      const payload = magistratesPayload({ organisationName: "  Acme Trading\r\n  Limited \n" });
-
-      // Act
-      const result = applyPayloadTransforms("MAGISTRATES_STANDARD_LIST", payload);
-
-      // Assert
-      expect(await isValid("MAGISTRATES_STANDARD_LIST", payload)).toBe(false);
-      expect(await isValid("MAGISTRATES_STANDARD_LIST", result.payload)).toBe(true);
-      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.MAGS_STANDARD_ORGANISATION_NAME]);
-      expect(valueAt(result.payload, HEARING).case[0].party[1].organisationDetails.organisationName).toBe("Acme Trading Limited");
-      expect(valueAt(result.payload, HEARING).application[0].party[1].organisationDetails.organisationName).toBe("Acme Trading Limited");
-    });
-
+  describe("transform order", () => {
     it("should list every transform that applied, in registry order", () => {
       // Arrange
-      const payload = withoutKey(magistratesPayload({ dateOfBirth: "05/03/1990", organisationName: "Acme\nLimited" }), CASE, "caseUrn");
+      const payload = withoutKey(magistratesPayload({ dateOfBirth: "05/03/1990" }), CASE, "caseUrn");
 
       // Act
       const result = applyPayloadTransforms("MAGISTRATES_STANDARD_LIST", payload);
 
       // Assert
-      expect(result.applied).toEqual([
-        PAYLOAD_TRANSFORM.CASE_URN,
-        PAYLOAD_TRANSFORM.MAGS_STANDARD_DATE_OF_BIRTH,
-        PAYLOAD_TRANSFORM.MAGS_STANDARD_ORGANISATION_NAME
-      ]);
+      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.CASE_URN, PAYLOAD_TRANSFORM.MAGS_STANDARD_DATE_OF_BIRTH]);
     });
   });
 
@@ -278,87 +259,29 @@ describe("applyPayloadTransforms", () => {
     );
   });
 
-  describe("VENUE_PLATFORM", () => {
+  // OG CaTH shapes that once needed a transform. AI CaTH's schemas now match OG CaTH's, so they migrate as they are.
+  describe("OG CaTH payloads AI CaTH accepts unchanged", () => {
     it.each([
-      { listTypeName: "FTT_TAX_WEEKLY_HEARING_LIST", row: fttTaxRow() },
-      { listTypeName: "FTT_LR_WEEKLY_HEARING_LIST", row: fttLandRegistrationRow() }
-    ])("should rename venue/platform to venuePlatform on $listTypeName", async ({ listTypeName, row }) => {
+      { listTypeName: "FTT_TAX_WEEKLY_HEARING_LIST", build: () => [fttTaxRow()] },
+      { listTypeName: "FTT_LR_WEEKLY_HEARING_LIST", build: () => [fttLandRegistrationRow()] },
+      ...SSCS_LIST_TYPES.map((listTypeName) => ({ listTypeName, build: () => [sscsRow()] })),
+      { listTypeName: "COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST", build: () => courtOfAppealCivilPayload() },
+      { listTypeName: "LONDON_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST", build: () => londonAdministrativePayload() },
+      { listTypeName: "MAGISTRATES_STANDARD_LIST", build: () => magistratesPayload({ organisationName: "  Acme Trading\r\n  Limited \n" }) }
+    ])("should accept OG CaTH's $listTypeName field names and values as they are", async ({ listTypeName, build }) => {
       // Arrange
-      const payload = [renameField(row, "venuePlatform", "venue/platform")];
+      const payload = build();
 
       // Act
       const result = applyPayloadTransforms(listTypeName, payload);
 
       // Assert
-      expect(await isValid(listTypeName, payload)).toBe(false);
-      expect(await isValid(listTypeName, result.payload)).toBe(true);
-      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.VENUE_PLATFORM]);
-      expect(result.payload).toEqual([row]);
-    });
-  });
-
-  describe("SSCS_RESPONDENT", () => {
-    it.each(SSCS_LIST_TYPES)("should rename fta/respondent to respondent on %s", async (listTypeName) => {
-      // Arrange
-      const payload = [renameField(sscsRow(), "respondent", "fta/respondent")];
-
-      // Act
-      const result = applyPayloadTransforms(listTypeName, payload);
-
-      // Assert
-      expect(await isValid(listTypeName, payload)).toBe(false);
-      expect(await isValid(listTypeName, result.payload)).toBe(true);
-      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.SSCS_RESPONDENT]);
-      expect(result.payload).toEqual([sscsRow()]);
-    });
-  });
-
-  describe("COA_CIVIL_DAILY_HEARINGS", () => {
-    it("should rename the root hearingList to dailyHearings", async () => {
-      // Arrange
-      const payload = renameField(courtOfAppealCivilPayload(), "dailyHearings", "hearingList");
-
-      // Act
-      const result = applyPayloadTransforms("COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST", payload);
-
-      // Assert
-      expect(await isValid("COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST", payload)).toBe(false);
-      expect(await isValid("COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST", result.payload)).toBe(true);
-      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.COA_CIVIL_DAILY_HEARINGS]);
-      expect(result.payload).toEqual(courtOfAppealCivilPayload());
-    });
-  });
-
-  describe("LONDON_ADMIN_MAIN_HEARINGS", () => {
-    it("should rename the root londonAdministrativeCourt to mainHearings", async () => {
-      // Arrange
-      const payload = renameField(londonAdministrativePayload(), "mainHearings", "londonAdministrativeCourt");
-
-      // Act
-      const result = applyPayloadTransforms("LONDON_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST", payload);
-
-      // Assert
-      expect(await isValid("LONDON_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST", payload)).toBe(false);
-      expect(await isValid("LONDON_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST", result.payload)).toBe(true);
-      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.LONDON_ADMIN_MAIN_HEARINGS]);
-      expect(result.payload).toEqual(londonAdministrativePayload());
+      expect(await isValid(listTypeName, payload)).toBe(true);
+      expect(result.payload).toBe(payload);
+      expect(result.applied).toEqual([]);
     });
 
-    it("should rename and then trim the time on the renamed list", () => {
-      // Arrange
-      const payload = renameField(londonAdministrativePayload({ mainTime: ` ${TIME}` }), "mainHearings", "londonAdministrativeCourt");
-
-      // Act
-      const result = applyPayloadTransforms("LONDON_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST", payload);
-
-      // Assert
-      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.LONDON_ADMIN_MAIN_HEARINGS, PAYLOAD_TRANSFORM.TIME_WHITESPACE]);
-      expect(result.payload).toEqual(londonAdministrativePayload());
-    });
-  });
-
-  describe("TIME_WHITESPACE", () => {
-    it.each(TIME_WHITESPACE_CASES)("should strip leading whitespace from a $listTypeName time", async ({ listTypeName, build }) => {
+    it.each(TIME_WHITESPACE_CASES)("should accept whitespace around a $listTypeName time", async ({ listTypeName, build }) => {
       // Arrange
       const payload = build(` \t${TIME} `);
 
@@ -366,15 +289,11 @@ describe("applyPayloadTransforms", () => {
       const result = applyPayloadTransforms(listTypeName, payload);
 
       // Assert
-      expect(await isValid(listTypeName, payload)).toBe(false);
-      expect(await isValid(listTypeName, result.payload)).toBe(true);
-      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.TIME_WHITESPACE]);
-      expect(result.payload).toEqual(build(`${TIME} `));
+      expect(await isValid(listTypeName, payload)).toBe(true);
+      expect(result.applied).toEqual([]);
     });
-  });
 
-  describe("DATE_WHITESPACE", () => {
-    it.each(DATE_WHITESPACE_CASES)("should strip leading and trailing whitespace from a $listTypeName date", async ({ listTypeName, build }) => {
+    it.each(DATE_WHITESPACE_CASES)("should accept whitespace around a $listTypeName date", async ({ listTypeName, build }) => {
       // Arrange
       const payload = build(` ${DATE}\n`);
 
@@ -382,17 +301,15 @@ describe("applyPayloadTransforms", () => {
       const result = applyPayloadTransforms(listTypeName, payload);
 
       // Assert
-      expect(await isValid(listTypeName, payload)).toBe(false);
-      expect(await isValid(listTypeName, result.payload)).toBe(true);
-      expect(result.applied).toEqual([PAYLOAD_TRANSFORM.DATE_WHITESPACE]);
-      expect(result.payload).toEqual(build(DATE));
+      expect(await isValid(listTypeName, payload)).toBe(true);
+      expect(result.applied).toEqual([]);
     });
   });
 
   describe("purity and no-ops", () => {
     it("should not mutate the input payload", () => {
       // Arrange
-      const payload = withoutKey(magistratesPayload({ dateOfBirth: "05/03/1990", organisationName: "Acme\nLimited" }), CASE, "caseUrn");
+      const payload = withoutKey(magistratesPayload({ dateOfBirth: "05/03/1990" }), CASE, "caseUrn");
       const original = structuredClone(payload);
 
       // Act
@@ -435,24 +352,10 @@ describe("applyPayloadTransforms", () => {
       { listTypeName: "COP_DAILY_CAUSE_LIST", payload: { courtLists: { courtHouse: "not an array" } } },
       { listTypeName: "IAC_DAILY_LIST", payload: "not json object" },
       { listTypeName: "MAGISTRATES_STANDARD_LIST", payload: null },
-      { listTypeName: "SSCS_LONDON_DAILY_HEARING_LIST", payload: [null, 7, ["fta/respondent"]] },
-      { listTypeName: "MAGISTRATES_PUBLIC_ADULT_COURT_LIST_DAILY", payload: { document: { data: { job: { sessions: "none" } } } } },
-      { listTypeName: "AST_DAILY_HEARING_LIST", payload: [{ hearingTime: 1000 }] }
+      { listTypeName: "MAGISTRATES_PUBLIC_ADULT_COURT_LIST_DAILY", payload: { document: { data: { job: { sessions: "none" } } } } }
     ])("should leave a $listTypeName payload of an unexpected shape unchanged", ({ listTypeName, payload }) => {
       // Act
       const result = applyPayloadTransforms(listTypeName, payload);
-
-      // Assert
-      expect(result.payload).toBe(payload);
-      expect(result.applied).toEqual([]);
-    });
-
-    it("should not overwrite a field that already exists under the new name", () => {
-      // Arrange
-      const payload = [{ ...sscsRow(), "fta/respondent": "Other" }];
-
-      // Act
-      const result = applyPayloadTransforms("SSCS_LONDON_DAILY_HEARING_LIST", payload);
 
       // Assert
       expect(result.payload).toBe(payload);
@@ -539,7 +442,7 @@ function sjpPressPayload({ version }: { version?: string } = {}) {
     courtLists: courtLists({
       hearing: {
         case: [{ caseUrn: "01AB2345678" }],
-        party: [{ partyRole: "ACCUSED" }],
+        party: [{ partyRole: "ACCUSED", individualDetails: { individualSurname: "Smith" } }],
         offence: [{ offenceTitle: "Offence", reportingRestriction: false }]
       }
     })
@@ -691,18 +594,18 @@ function utIacJrRow(overrides = {}) {
 }
 
 function standardHearingRow(overrides = {}) {
-  return { venue: "V", judge: "J", time: TIME, caseNumber: "C1", caseDetails: "D", hearingType: "H", ...overrides };
+  return { venue: "V", judge: "J", time: TIME, caseNumber: "C1", caseDetails: "D", hearingType: "H", additionalInformation: "", ...overrides };
 }
 
 function courtOfAppealCivilPayload({ dailyTime = TIME, futureTime = TIME, futureDate = DATE } = {}) {
   return {
-    dailyHearings: [standardHearingRow({ time: dailyTime })],
+    hearingList: [standardHearingRow({ time: dailyTime })],
     futureJudgments: [{ date: futureDate, ...standardHearingRow({ time: futureTime }) }]
   };
 }
 
 function londonAdministrativePayload({ mainTime = TIME, planningTime = TIME } = {}) {
-  return { mainHearings: [standardHearingRow({ time: mainTime })], planningCourt: [standardHearingRow({ time: planningTime })] };
+  return { londonAdministrativeCourt: [standardHearingRow({ time: mainTime })], planningCourt: [standardHearingRow({ time: planningTime })] };
 }
 
 function rollsBuildingPayload(sectionWithHearing: string, time: string) {
@@ -728,11 +631,11 @@ function siacRow(overrides = {}) {
 }
 
 function fttLandRegistrationRow(overrides = {}) {
-  return { date: DATE, hearingTime: TIME, caseName: "N", caseReferenceNumber: "R1", judge: "J", venuePlatform: "V", ...overrides };
+  return { date: DATE, hearingTime: TIME, caseName: "N", caseReferenceNumber: "R1", judge: "J", "venue/platform": "V", ...overrides };
 }
 
 function fttTaxRow(overrides = {}) {
-  return { date: DATE, hearingTime: TIME, caseName: "N", caseReferenceNumber: "R1", judges: "J", members: "M", venuePlatform: "V", ...overrides };
+  return { date: DATE, hearingTime: TIME, caseName: "N", caseReferenceNumber: "R1", judges: "J", members: "M", "venue/platform": "V", ...overrides };
 }
 
 function rptRow(overrides = {}) {
@@ -759,13 +662,9 @@ function sscsRow() {
     courtroom: "1",
     hearingTime: TIME,
     tribunal: "T",
-    respondent: "DWP",
+    "fta/respondent": "DWP",
     additionalInformation: ""
   };
-}
-
-function renameField(value: Record<string, unknown>, from: string, to: string): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key === from ? to : key, entry]));
 }
 
 function withoutKey(payload: unknown, path: PayloadPath, key: string): unknown {

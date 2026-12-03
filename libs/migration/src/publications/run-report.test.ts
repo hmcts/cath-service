@@ -26,7 +26,7 @@ const ARTEFACT_FAILURE = { recordType: "ARTEFACT", sourceId: "a-1", parentSource
 const FILE_FAILURE = { recordType: "FILE", sourceId: "a-2.pdf", parentSourceId: "a-2", reason: "FILE_MISSING", detail: null };
 const FORMULA_FAILURE = { recordType: "ARTEFACT", sourceId: "a-3", parentSourceId: null, reason: "INVALID_PAYLOAD", detail: "=HYPERLINK(1)" };
 const EXCLUSION_NOTE = { recordType: "ARTEFACT", sourceId: "a-6", kind: "NOT_MIGRATED", reason: "NO_MATCH_LOCATION", detail: "location NoMatch999" };
-const TRANSFORM_NOTE = { recordType: "ARTEFACT", sourceId: "a-19", kind: "TRANSFORMED", reason: "VENUE_PLATFORM", detail: null };
+const TRANSFORM_NOTE = { recordType: "ARTEFACT", sourceId: "a-19", kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", detail: null };
 const FORMULA_NOTE = { recordType: "ARTEFACT", sourceId: "a-7", kind: "NOT_MIGRATED", reason: "E2E_NEW_REASON", detail: "=HYPERLINK(1)" };
 
 function buildRun(overrides = {}) {
@@ -134,7 +134,7 @@ describe("run-report", () => {
       vi.mocked(findFailureSections).mockResolvedValue([]);
       givenNoteSections({
         NOT_MIGRATED: [buildNoteSection("NO_MATCH_LOCATION", { total: 2, notes: [EXCLUSION_NOTE] }), buildNoteSection("E2E_NEW_REASON")],
-        TRANSFORMED: [buildNoteSection("VENUE_PLATFORM", { notes: [TRANSFORM_NOTE] })]
+        TRANSFORMED: [buildNoteSection("IAC_SESSION_CHANNEL", { notes: [TRANSFORM_NOTE] })]
       });
 
       // Act
@@ -166,13 +166,13 @@ describe("run-report", () => {
       ]);
       expect(report?.transformedSections).toEqual([
         {
-          reason: "VENUE_PLATFORM",
+          reason: "IAC_SESSION_CHANNEL",
           total: 1,
           page: 1,
           totalPages: 1,
           isExpanded: false,
-          label: "venue/platform renamed to venuePlatform",
-          rows: [{ artefactId: "a-19", reason: "venue/platform renamed to venuePlatform", detail: "" }]
+          label: "Missing session channel added (empty)",
+          rows: [{ artefactId: "a-19", reason: "Missing session channel added (empty)", detail: "" }]
         }
       ]);
     });
@@ -183,11 +183,16 @@ describe("run-report", () => {
       vi.mocked(findFailureSections).mockResolvedValue([]);
 
       // Act
-      await getPublicationMigrationRun(RUN_ID, { reason: "FILE_MISSING", page: 3, note: { kind: "TRANSFORMED", reason: "VENUE_PLATFORM", page: 2 } }, 50, cy);
+      await getPublicationMigrationRun(
+        RUN_ID,
+        { reason: "FILE_MISSING", page: 3, note: { kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", page: 2 } },
+        50,
+        cy
+      );
 
       // Assert
       expect(findFailureSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ reason: "FILE_MISSING", page: 3 }));
-      expect(findNoteSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ kind: "TRANSFORMED", reason: "VENUE_PLATFORM", page: 2 }));
+      expect(findNoteSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", page: 2 }));
       expect(findNoteSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ kind: "NOT_MIGRATED", page: 1 }));
       expect(vi.mocked(findNoteSections).mock.calls.find(([, options]) => options.kind === "NOT_MIGRATED")?.[1].reason).toBeUndefined();
     });
@@ -196,14 +201,14 @@ describe("run-report", () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
       vi.mocked(findFailureSections).mockResolvedValue([]);
-      givenNoteSections({ NOT_MIGRATED: [buildNoteSection("TEST_LOCATION")], TRANSFORMED: [buildNoteSection("VENUE_PLATFORM")] });
+      givenNoteSections({ NOT_MIGRATED: [buildNoteSection("TEST_LOCATION")], TRANSFORMED: [buildNoteSection("IAC_SESSION_CHANNEL")] });
 
       // Act
       const report = await getPublicationMigrationRun(RUN_ID, { page: 1 }, 50, cy);
 
       // Assert
       expect(report?.notMigratedSections[0].label).toBe(cy.skipReasons.TEST_LOCATION);
-      expect(report?.transformedSections[0].label).toBe(cy.transformReasons.VENUE_PLATFORM);
+      expect(report?.transformedSections[0].label).toBe(cy.transformReasons.IAC_SESSION_CHANNEL);
     });
 
     it.each([
@@ -296,14 +301,14 @@ describe("run-report", () => {
       vi.mocked(findAllNotes).mockResolvedValue([TRANSFORM_NOTE]);
 
       // Act
-      const csv = await buildPublicationMigrationNoteCsv(RUN_ID, "TRANSFORMED", en, "VENUE_PLATFORM");
+      const csv = await buildPublicationMigrationNoteCsv(RUN_ID, "TRANSFORMED", en, "IAC_SESSION_CHANNEL");
 
       // Assert
       expect(Papa.parse(csv as string).data).toEqual([
         ["OG CaTH artefact ID", "Change", "Detail"],
-        ["a-19", "venue/platform renamed to venuePlatform", ""]
+        ["a-19", "Missing session channel added (empty)", ""]
       ]);
-      expect(findAllNotes).toHaveBeenCalledWith(RUN_ID, "TRANSFORMED", "VENUE_PLATFORM");
+      expect(findAllNotes).toHaveBeenCalledWith(RUN_ID, "TRANSFORMED", "IAC_SESSION_CHANNEL");
     });
 
     it("should use Welsh headings and labels", async () => {
@@ -316,7 +321,7 @@ describe("run-report", () => {
 
       // Assert
       expect(csv?.split("\r\n")[0]).toContain(cy.csvHeadings.change);
-      expect(csv).toContain(cy.transformReasons.VENUE_PLATFORM);
+      expect(csv).toContain(cy.transformReasons.IAC_SESSION_CHANNEL);
     });
 
     it.each(["FAILED", "not_migrated", ""])("should not find the unknown kind %j without looking up the run", async (kind) => {

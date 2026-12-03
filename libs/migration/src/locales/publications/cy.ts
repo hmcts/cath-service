@@ -57,16 +57,9 @@ export const cy = {
     IAC_SESSION_CHANNEL: "[WELSH TRANSLATION REQUIRED: 'Missing session channel added (empty)']",
     CASE_URN: "[WELSH TRANSLATION REQUIRED: 'Missing case URN added (blank)']",
     MAGS_STANDARD_DATE_OF_BIRTH: "[WELSH TRANSLATION REQUIRED: 'Date of birth changed from DD/MM/YYYY to YYYY-MM-DD']",
-    MAGS_STANDARD_ORGANISATION_NAME: "[WELSH TRANSLATION REQUIRED: 'Line breaks removed from organisation name']",
     SJP_PRESS_DOCUMENT_VERSION: "[WELSH TRANSLATION REQUIRED: 'Document version removed']",
     SJP_PUBLIC_MINIMISE: "[WELSH TRANSLATION REQUIRED: 'Forename and postcode reduced to initial and outward district letters']",
-    MAGS_PUBLIC_ADULT_SESSIONS: "[WELSH TRANSLATION REQUIRED: 'Sessions, blocks and cases grouped the way AI CaTH expects']",
-    VENUE_PLATFORM: "[WELSH TRANSLATION REQUIRED: 'venue/platform renamed to venuePlatform']",
-    SSCS_RESPONDENT: "[WELSH TRANSLATION REQUIRED: 'fta/respondent renamed to respondent']",
-    COA_CIVIL_DAILY_HEARINGS: "[WELSH TRANSLATION REQUIRED: 'hearingList renamed to dailyHearings']",
-    LONDON_ADMIN_MAIN_HEARINGS: "[WELSH TRANSLATION REQUIRED: 'londonAdministrativeCourt renamed to mainHearings']",
-    TIME_WHITESPACE: "[WELSH TRANSLATION REQUIRED: 'Spaces removed from the start of hearing times']",
-    DATE_WHITESPACE: "[WELSH TRANSLATION REQUIRED: 'Spaces removed from around dates']"
+    MAGS_PUBLIC_ADULT_SESSIONS: "[WELSH TRANSLATION REQUIRED: 'Sessions, blocks and cases grouped the way AI CaTH expects']"
   },
   csvHeadings: {
     artefactId: "[WELSH TRANSLATION REQUIRED: 'OG CaTH artefact ID']",

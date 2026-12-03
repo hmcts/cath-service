@@ -1,5 +1,4 @@
 import { renderCauseListData } from "@hmcts/cop-daily-cause-list";
-import { renderFttTaxChamberData } from "@hmcts/ftt-tax-chamber-weekly-hearing-list";
 import { extractPublicCases } from "@hmcts/list-types-common";
 import { renderMagistratesPublicAdultCourtListData } from "@hmcts/magistrates-public-adult-court-list";
 import { describe, expect, it, vi } from "vitest";
@@ -14,26 +13,6 @@ const SITTING_START = "2026-12-01T10:00:00Z";
 const SITTING_END = "2026-12-01T11:00:00Z";
 
 describe("transformed OG CaTH payloads, rendered by AI CaTH", () => {
-  it("should show the FTT tax list's venue/platform in AI CaTH's venue column", () => {
-    // Arrange
-    const ogPayload = [
-      { date: "01/12/2026", hearingTime: "10am", caseName: "N", caseReferenceNumber: "R1", judges: "J", members: "M", "venue/platform": "Taylor House" }
-    ];
-
-    // Act
-    const { payload } = applyPayloadTransforms("FTT_TAX_WEEKLY_HEARING_LIST", ogPayload);
-    const rendered = renderFttTaxChamberData(payload as never, {
-      locale: "en",
-      courtName: "Tax Chamber",
-      contentDate: new Date("2026-12-01T00:00:00Z"),
-      lastReceivedDate: PUBLICATION_DATE,
-      listTitle: "FTT tax"
-    });
-
-    // Assert
-    expect(JSON.stringify(rendered)).toContain('"venuePlatform":"Taylor House"');
-  });
-
   it("should render the magistrates public adult list's cases, not an empty list", async () => {
     // Arrange
     const session = {

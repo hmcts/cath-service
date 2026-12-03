@@ -212,9 +212,9 @@ describe("migration-publications-run page", () => {
       totalTransformed: 1,
       transformedSections: [
         buildNoteSection({
-          reason: "VENUE_PLATFORM",
-          label: "venue/platform renamed to venuePlatform",
-          rows: [{ artefactId: "a-19", reason: "venue/platform renamed to venuePlatform", detail: "" }]
+          reason: "IAC_SESSION_CHANNEL",
+          label: "Missing session channel added (empty)",
+          rows: [{ artefactId: "a-19", reason: "Missing session channel added (empty)", detail: "" }]
         })
       ]
     });
@@ -246,9 +246,9 @@ describe("migration-publications-run page", () => {
       csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED`,
       sections: [
         expect.objectContaining({
-          id: "transformed-venue-platform",
-          caption: "Changed during migration: venue/platform renamed to venuePlatform",
-          csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&reason=VENUE_PLATFORM`,
+          id: "transformed-iac-session-channel",
+          caption: "Changed during migration: Missing session channel added (empty)",
+          csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&reason=IAC_SESSION_CHANNEL`,
           hasDetail: false
         })
       ]
@@ -301,7 +301,7 @@ describe("migration-publications-run page", () => {
 
   it("should treat a note page that is not a positive number as page 1", async () => {
     // Arrange
-    req.query = { noteKind: "TRANSFORMED", noteReason: "VENUE_PLATFORM", notePage: "abc" };
+    req.query = { noteKind: "TRANSFORMED", noteReason: "IAC_SESSION_CHANNEL", notePage: "abc" };
     givenReport();
 
     // Act
@@ -310,7 +310,7 @@ describe("migration-publications-run page", () => {
     // Assert
     expect(getPublicationMigrationRun).toHaveBeenCalledWith(
       RUN_ID,
-      expect.objectContaining({ note: { kind: "TRANSFORMED", reason: "VENUE_PLATFORM", page: 1 } }),
+      expect.objectContaining({ note: { kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", page: 1 } }),
       50,
       expect.any(Object)
     );
@@ -348,7 +348,7 @@ describe("migration-publications-run page", () => {
     res.locals = { locale: "cy" };
     givenReport({
       totalTransformed: 2,
-      transformedSections: [buildNoteSection({ reason: "VENUE_PLATFORM", label: "x", total: 2, totalPages: 2, page: 1 })]
+      transformedSections: [buildNoteSection({ reason: "IAC_SESSION_CHANNEL", label: "x", total: 2, totalPages: 2, page: 1 })]
     });
 
     // Act
@@ -358,9 +358,9 @@ describe("migration-publications-run page", () => {
     const { transformedGroup } = rendered();
     expect(transformedGroup.countText).toBe(cy.transformed.count(2));
     expect(transformedGroup.csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&lng=cy`);
-    expect(transformedGroup.sections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&reason=VENUE_PLATFORM&lng=cy`);
+    expect(transformedGroup.sections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&reason=IAC_SESSION_CHANNEL&lng=cy`);
     expect(transformedGroup.sections[0].pagination.next.href).toBe(
-      `/migration-publications-run/${RUN_ID}?noteKind=TRANSFORMED&noteReason=VENUE_PLATFORM&notePage=2&lng=cy#transformed-venue-platform`
+      `/migration-publications-run/${RUN_ID}?noteKind=TRANSFORMED&noteReason=IAC_SESSION_CHANNEL&notePage=2&lng=cy#transformed-iac-session-channel`
     );
   });
 });

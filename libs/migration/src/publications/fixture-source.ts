@@ -62,19 +62,36 @@ const INTERIM_APPLICATIONS_PAYLOAD = Buffer.from(
     openJusticeStatementDetails: [{ nameToBeDisplayed: "E2E Judge", email: "judge@example.com" }]
   })
 );
-// OG CaTH's FTT tax list names a field venue/platform; AI CaTH's schema calls it venuePlatform, so it is transformed
-const FTT_TAX_OG_PAYLOAD = Buffer.from(
-  JSON.stringify([
-    {
-      date: "01/12/2031",
-      hearingTime: "10am",
-      caseName: "E2E Migration v Fixture",
-      caseReferenceNumber: "E2E-PUB-019",
-      judges: "J",
-      members: "M",
-      "venue/platform": "E2E Venue"
-    }
-  ])
+// An IAC daily list from before OG CaTH required a session channel: the migration adds an empty one
+const IAC_OG_PAYLOAD = Buffer.from(
+  JSON.stringify({
+    document: { publicationDate: "2031-01-19T09:00:00Z" },
+    venue: { venueName: "E2E Venue" },
+    courtLists: [
+      {
+        courtListName: "E2E List",
+        courtHouse: {
+          courtHouseName: "E2E Court House",
+          courtRoom: [
+            {
+              courtRoomName: "Room 1",
+              session: [
+                {
+                  sittings: [
+                    {
+                      sittingStart: "2031-01-19T10:00:00Z",
+                      sittingEnd: "2031-01-19T11:00:00Z",
+                      hearing: [{ case: [{ caseNumber: "E2E-PUB-019" }] }]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  })
 );
 const PDF = Buffer.from("%PDF-1.4\n% E2E publication migration fixture\n%%EOF\n");
 const EXCEL = Buffer.from("PK E2E publication migration fixture workbook");
@@ -159,8 +176,8 @@ const FIXTURES: FixturePublication[] = [
   },
   // A payload transformed so AI CaTH's schema accepts it
   {
-    publication: artefact(19, { listType: "FTT_TAX_WEEKLY_HEARING_LIST", lastReceivedDate: DAY_3 }),
-    files: [{ ...json(19), content: FTT_TAX_OG_PAYLOAD }]
+    publication: artefact(19, { listType: "IAC_DAILY_LIST", contentDate: "2031-01-19T00:00:00Z", lastReceivedDate: DAY_3 }),
+    files: [{ ...json(19), content: IAC_OG_PAYLOAD }]
   }
 ];
 
