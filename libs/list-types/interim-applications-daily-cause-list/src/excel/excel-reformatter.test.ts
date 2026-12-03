@@ -7,7 +7,7 @@ import { en } from "../locales/en.js";
 import type { InterimApplicationsData } from "../models/types.js";
 import { reformatInterimApplicationsDailyCauseListExcel } from "./excel-reformatter.js";
 
-const LIST_TYPE_NAME = "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST";
+const LIST_TYPE_NAME = "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST";
 const FIELD_ORDER = ["judge", "time", "venue", "type", "caseNumber", "caseName", "additionalInformation"] as const;
 const UPLOADED_HEADER = ["Judge", "Time", "Venue", "Type", "Case Number", "Case Name", "Additional Information", "Internal notes"];
 const HEARING_ROWS = [

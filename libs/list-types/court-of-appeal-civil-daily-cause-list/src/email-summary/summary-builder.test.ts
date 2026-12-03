@@ -12,7 +12,7 @@ describe("SPECIAL_CATEGORY_DATA_WARNING", () => {
 describe("extractCaseSummary", () => {
   it("should extract case summaries from hearing list", () => {
     const hearingList: CourtOfAppealCivilData = {
-      dailyHearings: [
+      hearingList: [
         {
           venue: "Royal Courts of Justice",
           judge: "Judge Smith",
@@ -54,7 +54,7 @@ describe("extractCaseSummary", () => {
 
   it("should handle empty hearing list", () => {
     const hearingList: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: []
     };
     const result = extractCaseSummary(hearingList);
