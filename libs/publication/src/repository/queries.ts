@@ -2,6 +2,7 @@ import path from "node:path";
 import { CONTAINER, deleteBlob } from "@hmcts/azure-blob";
 import { getLocationById } from "@hmcts/location";
 import { prisma } from "@hmcts/postgres-prisma";
+import { trackBackgroundTask } from "@hmcts/web-core";
 import { PROVENANCE_LABELS } from "../provenance.js";
 import type { Artefact, ArtefactWithListType } from "./model.js";
 
@@ -184,9 +185,10 @@ export async function deleteArtefacts(artefactIds: string[]): Promise<void> {
   });
 
   for (const artefact of artefacts) {
-    void deleteArtefactBlobs(artefact.artefactId, artefact.sourceArtefactId).catch((error) => {
+    const blobDeletion = deleteArtefactBlobs(artefact.artefactId, artefact.sourceArtefactId).catch((error) => {
       console.error(describeError(error));
     });
+    trackBackgroundTask(blobDeletion, `deleteArtefactBlobs artefactId=${artefact.artefactId}`);
   }
 
   await prisma.artefact.deleteMany({
