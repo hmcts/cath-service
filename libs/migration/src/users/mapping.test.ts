@@ -19,6 +19,8 @@ function buildUser(overrides: Partial<SourceUser> = {}): SourceUser {
     roles: "VERIFIED",
     forenames: "Pat",
     surname: "Person",
+    createdDate: "2024-03-01T08:30:00Z",
+    lastVerifiedDate: "2025-11-20T10:00:00Z",
     lastSignedInDate: "2026-01-15T09:00:00Z",
     subscriptions: [],
     ...overrides
@@ -72,7 +74,7 @@ describe("mapUser", () => {
     expect(mapUser(buildUser(overrides))).toEqual({ kind: "fail", reason: "USER_INVALID", detail });
   });
 
-  it("should map the fields AI CaTH holds and leave created date to the column default", () => {
+  it("should map the fields AI CaTH holds, including OG CaTH's created and last verified dates", () => {
     // Act
     const result = mapUser(buildUser());
 
@@ -87,9 +89,22 @@ describe("mapUser", () => {
         userProvenance: "PI_AAD",
         userProvenanceId: "b2c-object-id",
         role: "VERIFIED",
-        lastSignedInDate: new Date("2026-01-15T09:00:00Z")
+        lastSignedInDate: new Date("2026-01-15T09:00:00Z"),
+        createdDate: new Date("2024-03-01T08:30:00Z"),
+        lastVerifiedDate: new Date("2025-11-20T10:00:00Z")
       }
     });
+  });
+
+  it("should leave out the created and last verified dates when OG CaTH has no valid value, so the column defaults apply", () => {
+    // Act
+    const result = mapUser(buildUser({ createdDate: undefined, lastVerifiedDate: "not a date" }));
+
+    // Assert
+    expect(result.kind).toBe("map");
+    const user = result.kind === "map" ? result.user : undefined;
+    expect(user).not.toHaveProperty("createdDate");
+    expect(user).not.toHaveProperty("lastVerifiedDate");
   });
 
   it("should store no name and no last signed in date when OG CaTH has none", () => {

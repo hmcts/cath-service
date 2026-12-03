@@ -168,6 +168,10 @@ export function mapUser(source: SourceUser): UserMapping {
     return { kind: "fail", reason: FAILURE_REASON.USER_INVALID, detail: invalidField };
   }
 
+  // Left out when OG CaTH has no valid date, so the column's now() default applies
+  const createdDate = toDate(source.createdDate);
+  const lastVerifiedDate = toDate(source.lastVerifiedDate);
+
   return {
     kind: "map",
     user: {
@@ -178,7 +182,9 @@ export function mapUser(source: SourceUser): UserMapping {
       userProvenance: provenance,
       userProvenanceId: source.provenanceUserId,
       role: mappedRole,
-      lastSignedInDate: toDate(source.lastSignedInDate)
+      lastSignedInDate: toDate(source.lastSignedInDate),
+      ...(createdDate && { createdDate }),
+      ...(lastVerifiedDate && { lastVerifiedDate })
     }
   };
 }
@@ -267,6 +273,8 @@ export interface TargetUser {
   userProvenanceId: string;
   role: string;
   lastSignedInDate: Date | null;
+  createdDate?: Date;
+  lastVerifiedDate?: Date;
 }
 
 export interface TargetSubscription {

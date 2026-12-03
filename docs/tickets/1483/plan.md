@@ -14,10 +14,11 @@ Taken from the pip-account-management OpenAPI spec (`/v3/api-docs`, checked loca
 
 - **Query:** `lastSignedInDateFrom`, `lastSignedInDateTo` (both optional, `format: date`, inclusive). A user with no `lastSignedInDate` is filtered on their OG created date. It returns 400 when a date is invalid or From is after To, and 401/403 on auth failures. The call uses a bearer token.
 - **Response:** one unpaged array of `UserWithSubscriptions`:
-  - `userId` (uuid), `userProvenance` (`CFT_IDAM | CRIME_IDAM | PI_AAD | THIRD_PARTY | SSO`), `provenanceUserId` (required), `email`, `roles`, `forenames`, `surname`, `lastVerifiedDate`, `lastSignedInDate`
+  - `userId` (uuid), `userProvenance` (`CFT_IDAM | CRIME_IDAM | PI_AAD | THIRD_PARTY | SSO`), `provenanceUserId` (required), `email`, `roles`, `forenames`, `surname`, `createdDate`, `lastVerifiedDate`, `lastSignedInDate`
   - `subscriptions[]`: `channel` (`EMAIL | API_COURTEL`), `searchType` (`LOCATION_ID | CASE_NUMBER | CASE_NAME | LIST_TYPE`), `searchValue`, `caseNumber`, `caseName`, `locationName`, `lastUpdatedDate`
   - `subscriptionListType`: `listType[]` (names), `listLanguage[]`. **This is per user, the same shape as AI CaTH's `subscription_list_type`.**
-- **What it doesn't have:** pagination, a count endpoint, search by email or user ID, a "since" filter, or `createdDate` in the response. Every count, dry run and individual lookup fetches the full (optionally date-filtered) set and works on it in CaTH.
+- **What it doesn't have:** pagination, a count endpoint, search by email or user ID, or a "since" filter. Every count, dry run and individual lookup fetches the full (optionally date-filtered) set and works on it in CaTH.
+- **`createdDate` is returned, though the OpenAPI spec doesn't list it.** PIP hides it from the spec with `@Schema(hidden = true)` on `PiUser`, but Jackson still serialises it.
 
 ### Architecture decisions
 
@@ -284,8 +285,7 @@ model MigrationFailure {
 | SSO admin users (provenance `SSO`) | **Migrated** with their OG role, so their subscriptions carry over (Decision 7c). AI CaTH overwrites the role from SSO groups at their next sign-in, which is expected | |
 | `provenanceUserId`, `email`, `forenames`/`surname`, `lastSignedInDate` | `user_provenance_id`, `email`, `first_name`/`surname`, `last_signed_in_date` | Missing email: fail `USER_INVALID` (`provenanceUserId` is required by the contract) |
 | `userId` | `user_id` for new users | Already used by a different AI CaTH user: fail `USER_ID_CONFLICT` |
-| (not in the contract) | `created_date` = migration time (the column's `now()` default) (Decision 9) | |
-| `lastVerifiedDate` | Not migrated, because AI CaTH has no column for it | |
+| `createdDate`, `lastVerifiedDate` | `created_date`, `last_verified_date` (Decision 9). `last_verified_date` drives the inactive-accounts job's media re-verification emails and deletions, so it must carry OG CaTH's date, not the migration time | Missing or invalid: left out, so the column's `now()` default applies |
 | Search type `LOCATION_ID` | `LOCATION_ID`, if `searchValue` exists in `location.location_id` (the IDs are the same in both systems, Decision 12) | Fail `LOCATION_NOT_FOUND`. Never remapped |
 | Search type `CASE_NUMBER` / `CASE_NAME` | Same search type, `searchValue`, `case_number` / `case_name` carried over | |
 | Search type `LIST_TYPE` | | Fail `UNMAPPED_SEARCH_TYPE`. AI CaTH has no list-type-wide subscription. The user and their other subscriptions still migrate (Decision 8a) |
@@ -448,7 +448,7 @@ There is one scenario per user journey. Each has a matching task in `tasks.md` (
    - a. OG CaTH has no `CASE_ID`/`CASE_URN`. `LOCATION_ID`, `CASE_NUMBER` and `CASE_NAME` map directly. `LIST_TYPE` fails and is reported (`UNMAPPED_SEARCH_TYPE`).
    - b. `API_COURTEL` is skipped and counted.
    - c. Hidden list types are migrated.
-9. **Date range:** filters on OG CaTH `lastSignedInDate` (or the created date when the user has never signed in), inclusive, through the contract's query params. The radio is labelled "Users who last signed in between dates". Migrated users get `created_date` = migration time, because the contract doesn't return `createdDate`.
+9. **Date range:** filters on OG CaTH `lastSignedInDate` (or the created date when the user has never signed in), inclusive, through the contract's query params. The radio is labelled "Users who last signed in between dates". Migrated users keep OG CaTH's `createdDate` and `lastVerifiedDate` (corrected 2026-12-03 after review: the contract does return `createdDate`, and AI CaTH does have `last_verified_date`).
 10. **New data available (Check for new data removed; New data available comes from the latest all-users dry run, decided 2026-11-30).** There is no `CHECK` mode or Check for new data button. It duplicated a dry run, which also fetches and maps every OG CaTH user, and its count included records that can never migrate (failing `LIST_TYPE` or missing-location subscriptions), so it never reached 0. The summary's "New data available" row shows the USER and SUBSCRIPTION `migrated` tallies of the latest all-users dry run that finished (`COMPLETED` or `COMPLETED_WITH_ERRORS`): "{users} users and {subscriptions} subscriptions would be migrated, from the dry run of all users at {time} by {admin}". A dry run in progress, a failed one (it stopped part way) and a date-range or individual one don't count. Once a migration of any scope has started after that dry run, or when there is no such dry run, it shows "Run a dry run of all users to see what would be migrated", because the figure would be out of date. Only one run holds the lock at a time, so a migration started after the dry run has finished after it or is still running.
 11. **Individual-user preview:** on the confirmation page, not inline. The lookup filters the full fetch by email (case-insensitive) or user ID.
 12. **Location IDs:** the same in both systems. A missing ID fails with `LOCATION_NOT_FOUND` and is never remapped.
