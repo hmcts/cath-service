@@ -39,6 +39,10 @@ vi.mock("@hmcts/subscriptions", () => ({
   findSubscribersByLocationId: vi.fn()
 }));
 
+vi.mock("@hmcts/web-core", () => ({
+  trackBackgroundTask: vi.fn()
+}));
+
 const { getLocationWithDetails, hasActiveSubscriptions, hasActiveArtefacts, deleteLocation, deleteLocationMetadataRecord, findLocationMetadataByLocationId } =
   await import("@hmcts/location");
 const { findSystemAdminEmails } = await import("@hmcts/account/repository/query");
@@ -46,6 +50,7 @@ const { sendSystemAdminNotification, sendSubscriptionDeletedNotification } = awa
 const { deleteArtefactsByLocationId, getArtefactsByLocation } = await import("@hmcts/publication");
 const { sendPublicationDeletionToThirdParties } = await import("@hmcts/third-party-subscription-fulfilment");
 const { deleteSubscriptionsByLocationId, findSubscribersByLocationId } = await import("@hmcts/subscriptions");
+const { trackBackgroundTask } = await import("@hmcts/web-core");
 
 const mockLocation = {
   locationId: 1,
@@ -161,6 +166,7 @@ describe("performLocationPublicationsDeletion", () => {
   beforeEach(() => {
     vi.mocked(getArtefactsByLocation).mockResolvedValue([]);
     vi.mocked(sendPublicationDeletionToThirdParties).mockResolvedValue(undefined);
+    vi.mocked(trackBackgroundTask).mockClear();
   });
 
   it("should delete artefacts for the location and notify admins", async () => {
@@ -196,6 +202,9 @@ describe("performLocationPublicationsDeletion", () => {
     expect(vi.mocked(deleteArtefactsByLocationId).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(sendPublicationDeletionToThirdParties).mock.invocationCallOrder[0]
     );
+    expect(trackBackgroundTask).toHaveBeenCalledTimes(2);
+    expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthDeletion artefactId=art-1");
+    expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthDeletion artefactId=art-2");
   });
 
   it("should delete an expired artefact without sending it a third-party deletion", async () => {
