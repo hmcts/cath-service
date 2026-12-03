@@ -18,6 +18,6 @@ export default async function noMatchArtefacts() {
     console.error(`${LOG_PREFIX} Failed: ${error instanceof Error ? error.message : String(error)}`);
     throw error;
   } finally {
-    await closeConnections();
+    await closeConnections(LOG_PREFIX);
   }
 }

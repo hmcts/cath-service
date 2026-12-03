@@ -31,7 +31,7 @@ describe("no-match-artefacts cron", () => {
 
     // Assert
     expect(consoleInfoSpy).toHaveBeenCalledWith("[NoMatchArtefacts] Found 3 NoMatch artefact(s); unidentified blob email sent");
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[NoMatchArtefacts]");
   });
 
   it("should log that no NoMatch artefacts were found when the count is zero", async () => {
@@ -43,7 +43,7 @@ describe("no-match-artefacts cron", () => {
 
     // Assert
     expect(consoleInfoSpy).toHaveBeenCalledWith("[NoMatchArtefacts] No NoMatch artefacts found");
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[NoMatchArtefacts]");
   });
 
   it("should log that the email was not sent when the send failed", async () => {
@@ -65,7 +65,7 @@ describe("no-match-artefacts cron", () => {
     // Act & Assert
     await expect(noMatchArtefacts()).rejects.toBe(error);
     expect(consoleErrorSpy).toHaveBeenCalledWith("[NoMatchArtefacts] Failed: Connection refused");
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[NoMatchArtefacts]");
   });
 
   it("should log a non-Error rejection as a string", async () => {

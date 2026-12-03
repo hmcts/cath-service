@@ -20,6 +20,6 @@ export default async function refreshViews() {
       throw new Error(`${failedCount} view(s) failed to refresh`);
     }
   } finally {
-    await closeConnections();
+    await closeConnections(LOG_PREFIX);
   }
 }

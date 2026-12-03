@@ -33,7 +33,7 @@ describe("refresh-views cron", () => {
     expect(consoleInfoSpy).toHaveBeenCalledWith("[RefreshViews] Refreshed sdp_mat_view_artefact");
     expect(consoleInfoSpy).toHaveBeenCalledWith("[RefreshViews] Refreshed sdp_mat_view_location");
     expect(consoleErrorSpy).not.toHaveBeenCalled();
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[RefreshViews]");
   });
 
   it("should log each failure with the view name, throw a summary error and still close connections", async () => {
@@ -50,7 +50,7 @@ describe("refresh-views cron", () => {
     expect(consoleErrorSpy).toHaveBeenCalledWith('[RefreshViews] Failed to refresh sdp_mat_view_artefact: relation "sdp_mat_view_artefact" does not exist');
     expect(consoleErrorSpy).toHaveBeenCalledWith('[RefreshViews] Failed to refresh sdp_mat_view_pi_user: relation "sdp_mat_view_pi_user" does not exist');
     expect(consoleInfoSpy).toHaveBeenCalledWith("[RefreshViews] Refreshed sdp_mat_view_location");
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[RefreshViews]");
   });
 
   it("should close connections when the refresh itself rejects", async () => {
@@ -59,6 +59,6 @@ describe("refresh-views cron", () => {
 
     // Act & Assert
     await expect(refreshViews()).rejects.toThrow("Connection refused");
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[RefreshViews]");
   });
 });
