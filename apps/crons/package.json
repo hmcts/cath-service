@@ -15,14 +15,17 @@
   },
   "dependencies": {
     "@hmcts-cft/cloud-native-platform": "2.3.0",
+    "@hmcts/account": "workspace:*",
+    "@hmcts/inactive-accounts": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/publication": "workspace:*",
     "@hmcts/redis": "workspace:*",
+    "@hmcts/system-admin-pages": "workspace:*",
     "config": "4.4.2",
     "redis": "5.12.1"
   },
   "devDependencies": {
     "@types/config": "4.4.0",
-    "@types/node": "24.10.4"
+    "@types/node": "24.19.2"
   }
 }

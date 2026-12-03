@@ -28,7 +28,8 @@ test.describe("System Admin Dashboard", () => {
       { title: "Audit Log Viewer", href: "/audit-log-list" },
       { title: "Manage List Types", href: "/manage-list-types" },
       { title: "Manage Jurisdiction Data", href: "/jurisdiction-data" },
-      { title: "Download MI Report", href: "/mi-report" }
+      { title: "Download MI Report", href: "/mi-report" },
+      { title: "Migration", href: "/migration" }
     ];
 
     const tiles = page.locator("a.admin-tile");
@@ -67,7 +68,7 @@ test.describe("System Admin Dashboard", () => {
   test("dashboard is keyboard accessible @nightly", async ({ page }) => {
     // Verify tiles are focusable
     const tileLinks = page.locator("a.admin-tile");
-    await expect(tileLinks).toHaveCount(11);
+    await expect(tileLinks).toHaveCount(12);
 
     // Verify first tile is visible and focusable
     const firstTile = tileLinks.first();
