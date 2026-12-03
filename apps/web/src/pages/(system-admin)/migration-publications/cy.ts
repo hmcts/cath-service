@@ -51,6 +51,10 @@ export const cy = {
   dateParts: { day: "Diwrnod", month: "Mis", year: "Blwyddyn" },
   artefactIdLabel: "[WELSH TRANSLATION REQUIRED: 'OG CaTH artefact ID']",
   artefactIdHint: "Er enghraifft, 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d",
+  courtLabel: "[WELSH TRANSLATION REQUIRED: 'Court or tribunal (optional)']",
+  courtHint:
+    "[WELSH TRANSLATION REQUIRED: 'Start typing the court name and select it from the list. Leave blank to include every court. Not used for an individual publication.']",
+  courtNoResults: "[WELSH TRANSLATION REQUIRED: 'No court or tribunal found']",
   sourceSystemsLegend: "[WELSH TRANSLATION REQUIRED: 'Source systems (optional)']",
   sourceSystemsHint: "[WELSH TRANSLATION REQUIRED: 'Leave all unticked to include every source system. Not used for an individual publication.']",
   includeExpiredLabel: "[WELSH TRANSLATION REQUIRED: 'Include expired publications']",
@@ -65,6 +69,13 @@ export const cy = {
   latestRunProblem: "[WELSH TRANSLATION REQUIRED: 'The latest run needs attention']",
   latestRunFailed: (time: string, status: string) => `[WELSH TRANSLATION REQUIRED: 'The run started at ${time} finished as ${status}.']`,
   viewRun: "[WELSH TRANSLATION REQUIRED: 'View run details and failures']",
+  ogTestUpload: {
+    heading: "[WELSH TRANSLATION REQUIRED: 'Test data (temporary)']",
+    text: "[WELSH TRANSLATION REQUIRED: 'Publish OG CaTH's own test data for each list type to OG CaTH, for Aldershot Justice Centre (P&I ID 138), as a manual upload. Then run a dry run for that court to check that AI CaTH accepts each publication without changing it.']",
+    warning: "[WELSH TRANSLATION REQUIRED: 'This publishes to OG CaTH, which sends its usual notifications to anyone subscribed to the court.']",
+    warningLabel: "Rhybudd",
+    button: "[WELSH TRANSLATION REQUIRED: 'Upload test publications to OG CaTH']"
+  },
   historyHeading: "[WELSH TRANSLATION REQUIRED: 'Run history']",
   noRuns: "[WELSH TRANSLATION REQUIRED: 'No migrations or dry runs have been run yet.']",
   historyLabels: {
@@ -97,6 +108,7 @@ export const cy = {
     dateTo: dateMessages("to"),
     fromAfterTo: "[WELSH TRANSLATION REQUIRED: 'The from date must be the same as or before the to date']",
     artefactIdRequired: "[WELSH TRANSLATION REQUIRED: 'Enter an artefact ID']",
-    artefactIdFormat: "[WELSH TRANSLATION REQUIRED: 'Enter an artefact ID in the correct format, like 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d']"
+    artefactIdFormat: "[WELSH TRANSLATION REQUIRED: 'Enter an artefact ID in the correct format, like 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d']",
+    courtNotSelected: "[WELSH TRANSLATION REQUIRED: 'Select a court or tribunal from the list']"
   }
 };

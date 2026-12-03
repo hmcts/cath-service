@@ -11,7 +11,7 @@ export const cy = {
   sourceSystems: {
     SNL: "SNL",
     COMMON_PLATFORM: "Common Platform",
-    CP_CATH: "CP-CaTH",
+    CP_CATH: "Crime Portal",
     PDDA: "PDDA",
     MANUAL_UPLOAD: "[WELSH TRANSLATION REQUIRED: 'Manual upload']",
     OTHER: "[WELSH TRANSLATION REQUIRED: 'Other source systems']"
@@ -52,27 +52,38 @@ export const cy = {
     NOT_IN_OG_CATH: "[WELSH TRANSLATION REQUIRED: 'OG CaTH has no copy of this file; AI CaTH can generate it']",
     ARTEFACT_NOT_MIGRATED: "[WELSH TRANSLATION REQUIRED: 'Publication was not migrated']"
   },
-  transformReasons: {
-    COP_COURT_ROOM_NAME: "[WELSH TRANSLATION REQUIRED: 'Missing court room name added (blank)']",
-    IAC_SESSION_CHANNEL: "[WELSH TRANSLATION REQUIRED: 'Missing session channel added (empty)']",
-    CASE_URN: "[WELSH TRANSLATION REQUIRED: 'Missing case URN added (blank)']",
-    MAGS_STANDARD_DATE_OF_BIRTH: "[WELSH TRANSLATION REQUIRED: 'Date of birth changed from DD/MM/YYYY to YYYY-MM-DD']",
-    SJP_PRESS_DOCUMENT_VERSION: "[WELSH TRANSLATION REQUIRED: 'Document version removed']",
-    SJP_PUBLIC_MINIMISE: "[WELSH TRANSLATION REQUIRED: 'Forename and postcode reduced to initial and outward district letters']",
-    MAGS_PUBLIC_ADULT_SESSIONS: "[WELSH TRANSLATION REQUIRED: 'Sessions, blocks and cases grouped the way AI CaTH expects']"
-  },
   csvHeadings: {
     artefactId: "[WELSH TRANSLATION REQUIRED: 'OG CaTH artefact ID']",
     recordType: "[WELSH TRANSLATION REQUIRED: 'Record type']",
     fileName: "[WELSH TRANSLATION REQUIRED: 'File name']",
     reason: "[WELSH TRANSLATION REQUIRED: 'Reason']",
-    change: "[WELSH TRANSLATION REQUIRED: 'Change']",
     detail: "[WELSH TRANSLATION REQUIRED: 'Detail']"
+  },
+  workbookHeadings: {
+    sheetPublications: "Cyhoeddiadau",
+    sheetLocations: "Lleoliadau",
+    locationId: "[WELSH TRANSLATION REQUIRED: 'Location ID']",
+    locationName: "[WELSH TRANSLATION REQUIRED: 'Location name']",
+    listType: "[WELSH TRANSLATION REQUIRED: 'List type']",
+    listTypeName: "[WELSH TRANSLATION REQUIRED: 'List type name']",
+    provenance: "[WELSH TRANSLATION REQUIRED: 'Source system']",
+    type: "[WELSH TRANSLATION REQUIRED: 'Publication type']",
+    sensitivity: "[WELSH TRANSLATION REQUIRED: 'Sensitivity']",
+    language: "[WELSH TRANSLATION REQUIRED: 'Language']",
+    flatFile: "[WELSH TRANSLATION REQUIRED: 'Flat file']",
+    contentDate: "[WELSH TRANSLATION REQUIRED: 'Content date']",
+    displayFrom: "[WELSH TRANSLATION REQUIRED: 'Display from']",
+    displayTo: "[WELSH TRANSLATION REQUIRED: 'Display to']",
+    publications: "[WELSH TRANSLATION REQUIRED: 'Publications']",
+    listTypes: "[WELSH TRANSLATION REQUIRED: 'List types']",
+    yes: "[WELSH TRANSLATION REQUIRED: 'Yes']",
+    no: "[WELSH TRANSLATION REQUIRED: 'No']"
   },
   sourceTimedOut:
     "[WELSH TRANSLATION REQUIRED: 'OG CaTH took too long to answer. It may be busy counting a large number of publications. Try again in a few minutes.']",
   allSourceSystems: "[WELSH TRANSLATION REQUIRED: 'all source systems']",
   includingExpired: "[WELSH TRANSLATION REQUIRED: 'including expired']",
   sourceSystemsText: (systems: string) => `[WELSH TRANSLATION REQUIRED: 'source systems']: ${systems}`,
+  courtText: (court: { locationName: string; locationWelshName: string }) => `[WELSH TRANSLATION REQUIRED: 'court']: ${court.locationWelshName}`,
   formatSize: (bytes: number) => formatSize(bytes, ["beit", "KB", "MB", "GB", "TB"])
 };

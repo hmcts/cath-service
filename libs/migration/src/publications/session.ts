@@ -1,4 +1,5 @@
 import "express-session";
+import type { OgTestUploadResult } from "./og-test-upload.js";
 import type { PublicationMigrationOptions } from "./options-validation.js";
 import type { NewDataCounts, PreviewCounts, PreviewPublication } from "./preview.js";
 
@@ -14,4 +15,6 @@ export interface MigrationPublicationsSession {
   pendingConfirmation?: { options: PublicationMigrationOptions; countedAt: string; counts: PreviewCounts; publication?: PreviewPublication };
   // The latest Check for new data, shown in the summary until the admin checks again
   newDataCheck?: { checkedAt: string; options: PublicationMigrationOptions; counts: NewDataCounts };
+  // TEMPORARY: the latest upload of OG CaTH's test data to OG CaTH, shown on /migration-publications-og-test-upload
+  ogTestUpload?: { uploadedAt: string; results: OgTestUploadResult[] };
 }

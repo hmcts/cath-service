@@ -9,7 +9,7 @@ import { deletePublicationMigrationTestData } from "../../utils/test-support-api
 // Needs the web app started with MIGRATION_PUBLICATION_SOURCE=fixture (playwright.config.ts, and preview's helm
 // values). The fixture (libs/migration/src/publications/fixture-source.ts) has 19 artefacts over three days: 8 map
 // and copy (a JSON list, two flat files, a bilingual list, one whose PDF OG CaTH does not have, a general publication,
-// an interim applications list and a payload changed so AI CaTH's schema accepts it), one is expired, 2 are left out on purpose
+// an interim applications list and an IAC daily list, migrated unchanged), one is expired, 2 are left out on purpose
 // (a NoMatch court and OG CaTH's test court) and 8 fail (mapping, an invalid payload, a missing payload, a size
 // mismatch and a checksum failure).
 const FIXTURE_PREFIX = "e2e1484a-0000-4000-8000-0000000000";
@@ -19,7 +19,7 @@ const EXPIRED_ID = `${FIXTURE_PREFIX}05`;
 const NO_MATCH_ID = `${FIXTURE_PREFIX}06`;
 const PDF_NOT_IN_OG_ID = `${FIXTURE_PREFIX}13`;
 const TEST_COURT_ID = `${FIXTURE_PREFIX}16`;
-const TRANSFORMED_ID = `${FIXTURE_PREFIX}19`;
+const IAC_LIST_ID = `${FIXTURE_PREFIX}19`;
 const UNKNOWN_ID = "1b2c3d4e-0000-4000-8000-000000000099";
 const RUN_ID_URL = /\/migration-publications-run\/[0-9a-f-]{36}$/;
 const RUN_TIMEOUT_MS = 60_000;
@@ -88,7 +88,7 @@ test.describe("Migration > Publications", () => {
     expect(await summaryValue(page, "New data available")).toContain("12 not yet in AI CaTH and 0 newer in OG CaTH");
     await expect(page.locator("#run-history tbody tr")).toHaveCount(historyRowsBefore);
 
-    // Dry run of all publications: counts, the failure, not migrated and changed sections and their CSVs, with nothing written
+    // Dry run of all publications: counts, the failure and not migrated sections and their CSVs, with nothing written
     const aiArtefactsBefore = await countCell(page, "Artefacts", "AI CaTH");
     await page.getByLabel("All publications").check();
     await page.getByRole("button", { name: "Dry run" }).click();
@@ -116,7 +116,7 @@ test.describe("Migration > Publications", () => {
       "File failed its checksum"
     ]);
     await expect(failures).not.toContainText("E2E Migration v Fixture");
-    for (const notFailed of [NO_MATCH_ID, PDF_NOT_IN_OG_ID, TEST_COURT_ID, TRANSFORMED_ID]) {
+    for (const notFailed of [NO_MATCH_ID, PDF_NOT_IN_OG_ID, TEST_COURT_ID, IAC_LIST_ID]) {
       await expect(failures).not.toContainText(notFailed);
     }
     await failures.getByRole("button", { name: /File is missing in OG CaTH/ }).click();
@@ -140,13 +140,6 @@ test.describe("Migration > Publications", () => {
     await notMigrated.getByRole("button", { name: /Test court in OG CaTH/ }).click();
     await expect(page.locator("#not-migrated-test-location-table tbody tr td")).toHaveText([TEST_COURT_ID, "location 999"]);
 
-    // Changed so AI CaTH's schema accepts it, and still migrated
-    await expect(page.locator("#transformed-heading")).toHaveText("Changed during migration");
-    await expect(page.locator("#transformed-count")).toHaveText("1 change");
-    const transformed = page.locator("#run-transformed");
-    await expect(transformed.locator(".govuk-accordion__section-heading-text")).toHaveText(["Missing session channel added (empty)"]);
-    await transformed.getByRole("button", { name: /Missing session channel added \(empty\)/ }).click();
-    await expect(page.locator("#transformed-iac-session-channel-table tbody tr td")).toHaveText([TRANSFORMED_ID]);
     await expectNoAccessibilityViolations(page);
 
     const notMigratedDownloadPromise = page.waitForEvent("download");
@@ -160,20 +153,11 @@ test.describe("Migration > Publications", () => {
       `${TEST_COURT_ID},Test court in OG CaTH,location 999`
     ]);
 
-    const changeDownloadPromise = page.waitForEvent("download");
-    await page.getByRole("link", { name: "Download these changes as CSV: Missing session channel added (empty)" }).click();
-    const changeDownload = await changeDownloadPromise;
-    expect(changeDownload.suggestedFilename()).toMatch(/^migration-publications-[0-9a-f-]{36}-transformed-iac_session_channel\.csv$/);
-    expect((await fs.readFile(await changeDownload.path(), "utf8")).split(/\r?\n/).filter(Boolean)).toEqual([
-      "OG CaTH artefact ID,Change,Detail",
-      `${TRANSFORMED_ID},Missing session channel added (empty),`
-    ]);
-
     // Welsh on the run page, keeping the language on the CSV links
     const runUrl = page.url();
     await page.goto(`${runUrl}?lng=cy`);
     await expect(page.locator("#not-migrated-heading")).toContainText("WELSH TRANSLATION REQUIRED");
-    await expect(page.locator("#download-transformed-csv")).toHaveAttribute("href", /\/notes\?kind=TRANSFORMED&lng=cy$/);
+    await expect(page.locator("#download-not-migrated-csv")).toHaveAttribute("href", /\/notes\?kind=NOT_MIGRATED&lng=cy$/);
     await expectNoAccessibilityViolations(page);
     await page.goto(`${runUrl}?lng=en`);
 

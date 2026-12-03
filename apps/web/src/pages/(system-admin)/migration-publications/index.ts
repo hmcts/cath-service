@@ -5,6 +5,7 @@ import {
   describeRunStartForAudit,
   findRecentPublicationRuns,
   getPublicationMigrationSummary,
+  isOgTestUploadEnabled,
   isPublicationSourceConfigured,
   type PublicationMigrationLocale,
   type PublicationMigrationSummary,
@@ -18,7 +19,7 @@ import {
   startPublicationMigration,
   toPublicationRunView,
   toRunActor,
-  validatePublicationMigrationOptions
+  validatePublicationMigrationRequest
 } from "@hmcts/migration";
 import { AuditLogAction } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
@@ -44,7 +45,7 @@ const postHandler = async (req: Request, res: Response) => {
   }
 
   req.auditMetadata = { action: AUDIT_ACTION_BY_FORM_ACTION[action] };
-  const validation = validatePublicationMigrationOptions(req.body, t.validation);
+  const validation = await validatePublicationMigrationRequest(req.body, t.validation);
   if (validation.kind === "invalid") {
     return renderPage(req, res, { errors: validation.errors, fieldErrors: validation.fieldErrors, data: req.body });
   }
@@ -137,6 +138,7 @@ async function renderPage(req: Request, res: Response, state: PageState) {
     cy,
     lngParam,
     isConfigured: isPublicationSourceConfigured(),
+    isOgTestUploadEnabled: isOgTestUploadEnabled(),
     notConfiguredText: p.notConfigured,
     activeRun: activeRun
       ? {
@@ -169,10 +171,18 @@ function unavailableText(reason: "timeout" | "unreachable", p: PublicationMigrat
   return reason === "timeout" ? p.sourceTimedOut : p.sourceUnreachable;
 }
 
-// A ticked checkbox posts a string, several post an array; the template wants a list either way
+// A ticked checkbox posts a string, several post an array; the template wants a list either way. The court search
+// is filled again with what was typed, and keeps the chosen court's ID
 function toFormData(data: Record<string, unknown>) {
   const systems = data.sourceSystems;
-  return { ...data, sourceSystems: Array.isArray(systems) ? systems : typeof systems === "string" ? [systems] : [] };
+  const locationId = typeof data.locationId === "string" ? data.locationId.trim() : "";
+  const isChosen = /^\d+$/.test(locationId);
+  return {
+    ...data,
+    sourceSystems: Array.isArray(systems) ? systems : typeof systems === "string" ? [systems] : [],
+    courtLocationId: isChosen ? locationId : "",
+    courtText: typeof data["court-display"] === "string" ? data["court-display"] : isChosen ? "" : locationId
+  };
 }
 
 function toSummaryView(summary: PublicationMigrationSummary, check: NewDataCheck | undefined, t: Content, p: PublicationMigrationLocale) {

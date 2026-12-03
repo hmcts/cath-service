@@ -57,13 +57,22 @@ export function parsePublicationMigrationOptions(value: unknown): PublicationMig
 
   const filters = {
     sourceSystems: Array.isArray(options.sourceSystems) ? readSourceSystems(options.sourceSystems) : [],
-    includeExpired: options.includeExpired === true
+    includeExpired: options.includeExpired === true,
+    ...readCourt(options)
   };
   if (options.scope === "ALL") return { scope: "ALL", ...filters };
   if (options.scope === "DATE_RANGE" && typeof options.dateFrom === "string" && typeof options.dateTo === "string") {
     return { scope: "DATE_RANGE", dateFrom: options.dateFrom, dateTo: options.dateTo, ...filters };
   }
   return undefined;
+}
+
+// A run started before courts could be chosen has none
+function readCourt(options: Record<string, unknown>): Partial<PublicationCourt> {
+  const { locationId, locationName, locationWelshName } = options;
+  return Number.isInteger(locationId) && typeof locationName === "string" && typeof locationWelshName === "string"
+    ? { locationId: locationId as number, locationName, locationWelshName }
+    : {};
 }
 
 function readString(value: unknown): string {
@@ -112,6 +121,13 @@ export type SourceSystem = (typeof SOURCE_SYSTEMS)[number];
 type SelectionFilters = {
   sourceSystems: SourceSystem[];
   includeExpired: boolean;
+} & Partial<PublicationCourt>;
+
+// AI CaTH's location, whose ID OG CaTH publications carry; its names are kept so a run describes itself in either language
+export type PublicationCourt = {
+  locationId: number;
+  locationName: string;
+  locationWelshName: string;
 };
 
 export type PublicationMigrationOptions =
@@ -134,6 +150,7 @@ export interface PublicationOptionsMessages {
   fromAfterTo: string;
   artefactIdRequired: string;
   artefactIdFormat: string;
+  courtNotSelected: string;
 }
 
 export type PublicationOptionsValidationResult =

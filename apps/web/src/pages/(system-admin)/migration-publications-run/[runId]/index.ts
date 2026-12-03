@@ -1,9 +1,10 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import {
+  findMigratableDryRunOptions,
   getPublicationMigrationRun,
   PUBLICATION_NOTE_KIND,
-  type PublicationNoteKind,
   type PublicationNoteSectionReport,
+  previewPublicationMigration,
   publicationMigrationCy,
   publicationMigrationEn,
   toPublicationRunView
@@ -16,12 +17,40 @@ import { en } from "./en.js";
 const TEMPLATE = "migration-publications-run/[runId]/index";
 const PAGE_SIZE = 50;
 
-const getHandler = async (req: Request, res: Response) => {
-  const isWelsh = res.locals.locale === "cy";
-  const t = isWelsh ? cy : en;
-  const p = isWelsh ? publicationMigrationCy : publicationMigrationEn;
-  const lngParam = isWelsh ? "?lng=cy" : "";
-  const lngSuffix = isWelsh ? "&lng=cy" : "";
+const getHandler = async (req: Request, res: Response) => renderRun(req, res);
+
+// Migrate publications, from a dry run that finished without a failure, takes the admin to the same confirmation
+// page as Start migration: OG CaTH is counted again for the dry run's options, so the admin sees what it has now
+const postHandler = async (req: Request, res: Response) => {
+  const { t, p, lngParam } = getLocale(res);
+  const runId = getParam(req.params, "runId") ?? "";
+  req.auditMetadata = { shouldLog: false };
+
+  const options = await findMigratableDryRunOptions(runId);
+  if (!options) return res.redirect(`/migration-publications${lngParam}`);
+
+  const preview = await previewPublicationMigration(options);
+  // The Migration > Publications page says when OG CaTH is not configured
+  if (preview.kind === "not-configured") return res.redirect(`/migration-publications${lngParam}`);
+  if (preview.kind === "not-found") return renderRun(req, res, [{ text: t.lookupNotFound }]);
+  if (preview.kind === "unavailable") {
+    console.error(`Migrate publications could not count OG CaTH publications: reason=${preview.reason}`);
+    return renderRun(req, res, [{ text: preview.reason === "timeout" ? p.sourceTimedOut : p.sourceUnreachable }]);
+  }
+
+  req.session.migrationPublications = {
+    ...req.session.migrationPublications,
+    pendingConfirmation: { options, countedAt: new Date().toISOString(), counts: preview.counts, publication: preview.publication }
+  };
+  res.redirect(`/migration-publications-confirm${lngParam}`);
+};
+
+export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
+export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
+
+async function renderRun(req: Request, res: Response, errors?: { text: string }[]) {
+  const { t, p, lngParam } = getLocale(res);
+  const lngSuffix = lngParam ? "&lng=cy" : "";
   const runId = getParam(req.params, "runId") ?? "";
   const reason = stringParam(req.query.reason);
   const noteKind = stringParam(req.query.noteKind);
@@ -43,6 +72,7 @@ const getHandler = async (req: Request, res: Response) => {
     en,
     cy,
     lngParam,
+    errors,
     run,
     detailRows: toRows([
       [t.details.type, run.modeText],
@@ -69,13 +99,19 @@ const getHandler = async (req: Request, res: Response) => {
     failureHeadings: p.csvHeadings,
     totalFailures: report.totalFailures,
     csvHref: `${runHref}/failures${lngParam}`,
-    notMigratedGroup: toNoteGroupView(PUBLICATION_NOTE_KIND.NOT_MIGRATED, report.notMigratedSections, report.totalNotMigrated, links),
-    transformedGroup: toNoteGroupView(PUBLICATION_NOTE_KIND.TRANSFORMED, report.transformedSections, report.totalTransformed, links),
+    notMigratedGroup: toNotMigratedGroupView(report.notMigratedSections, report.totalNotMigrated, links),
+    publicationsCountText: t.publicationsCount(report.totalPublications, run.isDryRun),
+    totalPublications: report.totalPublications,
+    publicationsHref: `${runHref}/publications${lngParam}`,
+    migrateAction: `${runHref}${lngParam}`,
     refreshHref: `${runHref}${lngParam}`
   });
-};
+}
 
-export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
+function getLocale(res: Response) {
+  const isWelsh = res.locals.locale === "cy";
+  return { t: isWelsh ? cy : en, p: isWelsh ? publicationMigrationCy : publicationMigrationEn, lngParam: isWelsh ? "?lng=cy" : "" };
+}
 
 // A repeated parameter is ignored
 function stringParam(value: unknown): string | undefined {
@@ -91,9 +127,10 @@ function toRows(rows: [string, string][]) {
   return rows.map(([key, value]) => ({ key: { text: key }, value: { text: value } }));
 }
 
-// Not migrated publications always say why (a location, provenance or list type); a change has nothing to add
-function toNoteGroupView(kind: PublicationNoteKind, sections: PublicationNoteSectionReport[], total: number, links: SectionLinks) {
-  const content = kind === PUBLICATION_NOTE_KIND.TRANSFORMED ? links.t.transformed : links.t.notMigrated;
+// Not migrated publications always say why (a location, provenance or list type)
+function toNotMigratedGroupView(sections: PublicationNoteSectionReport[], total: number, links: SectionLinks) {
+  const kind = PUBLICATION_NOTE_KIND.NOT_MIGRATED;
+  const content = links.t.notMigrated;
   const kindQuery = `kind=${kind}`;
 
   return {
@@ -102,13 +139,13 @@ function toNoteGroupView(kind: PublicationNoteKind, sections: PublicationNoteSec
     csvHref: `${links.runHref}/notes?${kindQuery}${links.lngSuffix}`,
     sections: sections.map((section) => ({
       ...toSectionView(section, links, {
-        idPrefix: kind === PUBLICATION_NOTE_KIND.TRANSFORMED ? "transformed" : "not-migrated",
+        idPrefix: "not-migrated",
         pageQuery: (target) => `noteKind=${kind}&noteReason=${encodeURIComponent(section.reason)}&notePage=${target}`,
         csvQuery: `notes?${kindQuery}&reason=${encodeURIComponent(section.reason)}`,
         caption: content.sectionCaption,
         paginationLabel: content.sectionPaginationLabel
       }),
-      hasDetail: kind === PUBLICATION_NOTE_KIND.NOT_MIGRATED
+      hasDetail: true
     }))
   };
 }

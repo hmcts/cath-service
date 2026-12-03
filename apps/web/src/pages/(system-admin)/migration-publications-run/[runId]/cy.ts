@@ -37,6 +37,18 @@ export const cy = {
     wouldCopy: "[WELSH TRANSLATION REQUIRED: 'Would be copied to AI CaTH']",
     notCountedYet: "[WELSH TRANSLATION REQUIRED: 'Not counted yet']"
   },
+  publicationsHeading: "[WELSH TRANSLATION REQUIRED: 'Publications']",
+  publicationsCount: (count: number, isDryRun: boolean) =>
+    isDryRun ? `${count} [WELSH TRANSLATION REQUIRED: 'publications would be migrated']` : `${count} [WELSH TRANSLATION REQUIRED: 'publications migrated']`,
+  noPublications: "[WELSH TRANSLATION REQUIRED: 'No publications to list for this run.']",
+  downloadPublicationsExcel: "[WELSH TRANSLATION REQUIRED: 'Download publications as Excel (with a count per location)']",
+  migrateHeading: "[WELSH TRANSLATION REQUIRED: 'Migrate these publications']",
+  migrateHint:
+    "[WELSH TRANSLATION REQUIRED: 'This dry run finished without any failures. You can now migrate the same selection. You will see how many publications OG CaTH has for it before the migration starts.']",
+  migrateButton: "[WELSH TRANSLATION REQUIRED: 'Migrate publications']",
+  errorSummaryTitle: "Mae yna broblem",
+  errorTitlePrefix: "Gwall:",
+  lookupNotFound: "[WELSH TRANSLATION REQUIRED: 'The publication is no longer in OG CaTH']",
   failuresHeading: "[WELSH TRANSLATION REQUIRED: 'Failed records']",
   noFailures: "[WELSH TRANSLATION REQUIRED: 'No records failed.']",
   downloadAllCsv: "[WELSH TRANSLATION REQUIRED: 'Download all failures as CSV']",
@@ -56,16 +68,6 @@ export const cy = {
     downloadSectionCsv: "[WELSH TRANSLATION REQUIRED: 'Download these publications as CSV']",
     sectionCaption: (reason: string) => `[WELSH TRANSLATION REQUIRED: 'Not migrated']: ${reason}`,
     sectionPaginationLabel: (reason: string) => `[WELSH TRANSLATION REQUIRED: 'Pages of publications not migrated']: ${reason}`
-  },
-  transformed: {
-    heading: "[WELSH TRANSLATION REQUIRED: 'Changed during migration']",
-    intro:
-      "[WELSH TRANSLATION REQUIRED: 'These publications are changed so that AI CaTH accepts them. Each change is listed with the publications it is made to.']",
-    count: (count: number) => (count === 1 ? "[WELSH TRANSLATION REQUIRED: '1 change']" : `[WELSH TRANSLATION REQUIRED: '${count} changes']`),
-    downloadAllCsv: "[WELSH TRANSLATION REQUIRED: 'Download all changes as CSV']",
-    downloadSectionCsv: "[WELSH TRANSLATION REQUIRED: 'Download these changes as CSV']",
-    sectionCaption: (change: string) => `[WELSH TRANSLATION REQUIRED: 'Changed during migration']: ${change}`,
-    sectionPaginationLabel: (change: string) => `[WELSH TRANSLATION REQUIRED: 'Pages of publications changed']: ${change}`
   },
   accordion: {
     showAllSections: "[WELSH TRANSLATION REQUIRED: 'Show all sections']",

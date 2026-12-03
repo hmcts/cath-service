@@ -13,7 +13,8 @@ const MESSAGES: PublicationOptionsMessages = {
   dateTo: dateMessages("to"),
   fromAfterTo: "The from date must be the same as or before the to date",
   artefactIdRequired: "Enter an artefact ID",
-  artefactIdFormat: "Enter an artefact ID in the correct format"
+  artefactIdFormat: "Enter an artefact ID in the correct format",
+  courtNotSelected: "Select a court or tribunal from the list"
 };
 
 const ARTEFACT_ID = "1B2C3D4E-0000-4000-8000-000000000001";
@@ -170,6 +171,21 @@ describe("parsePublicationMigrationOptions", () => {
     [
       { scope: "INDIVIDUAL", artefactId: ARTEFACT_ID },
       { scope: "INDIVIDUAL", artefactId: ARTEFACT_ID }
+    ],
+    [
+      { scope: "ALL", locationId: 240, locationName: "Oxford Combined Court Centre", locationWelshName: "Llys Rhydychen" },
+      {
+        scope: "ALL",
+        sourceSystems: [],
+        includeExpired: false,
+        locationId: 240,
+        locationName: "Oxford Combined Court Centre",
+        locationWelshName: "Llys Rhydychen"
+      }
+    ],
+    [
+      { scope: "ALL", locationId: "240", locationName: "Oxford Combined Court Centre" },
+      { scope: "ALL", sourceSystems: [], includeExpired: false }
     ]
   ])("should read stored options %j", (value, expected) => {
     expect(parsePublicationMigrationOptions(value)).toEqual(expected);

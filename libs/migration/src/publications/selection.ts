@@ -17,6 +17,7 @@ export function filterPublications(publications: SourcePublication[], options: P
     (publication) =>
       matchesSourceSystems(publication, options.sourceSystems) &&
       (options.includeExpired || !isExpired(publication, now)) &&
+      (options.locationId === undefined || publication.locationId === String(options.locationId)) &&
       (options.scope === "ALL" || isInDateRange(publication, options.dateFrom, options.dateTo))
   );
 }

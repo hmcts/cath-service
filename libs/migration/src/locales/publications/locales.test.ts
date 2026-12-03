@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PUBLICATION_FAILURE_REASON, PUBLICATION_RECORD_TYPES, PUBLICATION_SKIP_REASON } from "../../publications/mapping.js";
 import { SOURCE_SYSTEMS } from "../../publications/options-validation.js";
-import { PAYLOAD_TRANSFORM } from "../../publications/payload-transforms.js";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
 
@@ -16,10 +15,9 @@ describe("publication migration locales", () => {
     expect(keyPaths(cy)).toEqual(keyPaths(en));
   });
 
-  it("should label every failure reason, skip reason, payload transform, record type and source system", () => {
+  it("should label every failure reason, skip reason, record type and source system", () => {
     expect(Object.keys(en.failureReasons)).toEqual(Object.values(PUBLICATION_FAILURE_REASON));
     expect(Object.keys(en.skipReasons)).toEqual(Object.values(PUBLICATION_SKIP_REASON));
-    expect(Object.keys(en.transformReasons)).toEqual(Object.values(PAYLOAD_TRANSFORM));
     expect(Object.keys(en.recordTypes)).toEqual(PUBLICATION_RECORD_TYPES);
     expect(Object.keys(en.sourceSystems)).toEqual([...SOURCE_SYSTEMS]);
   });

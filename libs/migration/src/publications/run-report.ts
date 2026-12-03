@@ -20,17 +20,16 @@ import {
   PUBLICATION_RECORD_TYPES,
   PUBLICATION_SKIP_REASON
 } from "./mapping.js";
-import { parsePublicationMigrationOptions, UUID_PATTERN } from "./options-validation.js";
-import { PAYLOAD_TRANSFORM } from "./payload-transforms.js";
+import { type PublicationMigrationOptions, parsePublicationMigrationOptions, UUID_PATTERN } from "./options-validation.js";
 import { PUBLICATION_MIGRATION_AREA } from "./publication-migration.js";
+import { countRunPublications } from "./run-publication-queries.js";
 import { findRunSourceSummary, type RunSourceSummary } from "./run-summary-queries.js";
 
 const HISTORY_SIZE = 20;
 const SKIP_REASON_ORDER: string[] = Object.values(PUBLICATION_SKIP_REASON);
 const FAILURE_REASON_ORDER: string[] = Object.values(PUBLICATION_FAILURE_REASON);
 const NOTE_REASON_ORDER: Record<PublicationNoteKind, string[]> = {
-  NOT_MIGRATED: Object.values(PUBLICATION_EXCLUSION_REASON),
-  TRANSFORMED: Object.values(PAYLOAD_TRANSFORM)
+  NOT_MIGRATED: Object.values(PUBLICATION_EXCLUSION_REASON)
 };
 
 const STATUS_TAG_CLASSES: Record<string, string> = {
@@ -60,16 +59,17 @@ export async function getPublicationMigrationRun(
       ...(requested.note?.kind === kind ? { reason: requested.note.reason, page: requested.note.page } : { page: 1 }),
       pageSize
     });
-  const [sections, notMigrated, transformed, sourceSummary] = await Promise.all([
+  const [sections, notMigrated, sourceSummary, totalPublications] = await Promise.all([
     findFailureSections(runId, { reasonOrder: FAILURE_REASON_ORDER, reason: requested.reason, page: requested.page, pageSize }),
     noteSectionsOf(PUBLICATION_NOTE_KIND.NOT_MIGRATED),
-    noteSectionsOf(PUBLICATION_NOTE_KIND.TRANSFORMED),
-    findRunSourceSummary(runId)
+    findRunSourceSummary(runId),
+    countRunPublications(runId)
   ]);
 
   return {
     run,
     sourceSummary,
+    totalPublications,
     totalFailures: totalOf(sections),
     failureSections: sections.map(({ failures, ...section }) => ({
       ...section,
@@ -77,9 +77,7 @@ export async function getPublicationMigrationRun(
       rows: failures.map((failure) => toPublicationFailureRow(failure, t))
     })),
     totalNotMigrated: totalOf(notMigrated),
-    notMigratedSections: toNoteSectionReports(notMigrated, noteLabelsOf(PUBLICATION_NOTE_KIND.NOT_MIGRATED, t)),
-    totalTransformed: totalOf(transformed),
-    transformedSections: toNoteSectionReports(transformed, noteLabelsOf(PUBLICATION_NOTE_KIND.TRANSFORMED, t))
+    notMigratedSections: toNoteSectionReports(notMigrated, t.skipReasons)
   };
 }
 
@@ -112,15 +110,18 @@ export async function buildPublicationMigrationNoteCsv(
   if (reason && notes.length === 0) return undefined;
 
   const headings = t.csvHeadings;
-  const labels = noteLabelsOf(kind, t);
+  const labels = t.skipReasons;
   const rows = notes.map((note) => {
     const row = toPublicationNoteRow(note, labels);
     return [row.artefactId, row.reason, row.detail];
   });
-  return Papa.unparse(
-    { fields: [headings.artefactId, kind === PUBLICATION_NOTE_KIND.TRANSFORMED ? headings.change : headings.reason, headings.detail], data: rows },
-    { escapeFormulae: true }
-  );
+  return Papa.unparse({ fields: [headings.artefactId, headings.reason, headings.detail], data: rows }, { escapeFormulae: true });
+}
+
+// A dry run that finished without a failure can be followed by a migration with the same options
+export async function findMigratableDryRunOptions(runId: string): Promise<PublicationMigrationOptions | undefined> {
+  const run = await findPublicationRun(runId);
+  return run && isMigratable(run) ? parsePublicationMigrationOptions(run.options) : undefined;
 }
 
 export function toPublicationRunView(run: MigrationRunRecord, t: PublicationMigrationLocale): PublicationRunView {
@@ -132,6 +133,7 @@ export function toPublicationRunView(run: MigrationRunRecord, t: PublicationMigr
     modeText: labelOf(t.modes, run.mode),
     isDryRun: run.mode === RUN_MODE.DRY_RUN,
     isInProgress: run.status === "IN_PROGRESS",
+    isMigratable: isMigratable(run),
     statusTag: { text: labelOf(t.statuses, run.status), classes: STATUS_TAG_CLASSES[run.status] ?? "govuk-tag--grey" },
     reasonText: run.failureReason ? labelOf(t.stopReasons, run.failureReason) : undefined,
     optionsText: describePublicationMigrationOptions(run.options, t),
@@ -157,13 +159,19 @@ export function describePublicationMigrationOptions(value: unknown, t: Publicati
   const scope =
     options.scope === "DATE_RANGE" ? `${t.scopes.DATE_RANGE}: ${t.dateRange(t.formatDate(options.dateFrom), t.formatDate(options.dateTo))}` : t.scopes.ALL;
   const systems = options.sourceSystems.length > 0 ? options.sourceSystems.map((system) => t.sourceSystems[system]).join(", ") : t.allSourceSystems;
-  return [scope, t.sourceSystemsText(systems), ...(options.includeExpired ? [t.includingExpired] : [])].join("; ");
+  const { locationName, locationWelshName } = options;
+  const court = locationName !== undefined && locationWelshName !== undefined ? [t.courtText({ locationName, locationWelshName })] : [];
+  return [scope, ...court, t.sourceSystemsText(systems), ...(options.includeExpired ? [t.includingExpired] : [])].join("; ");
 }
 
-async function findPublicationRun(runId: string): Promise<MigrationRunRecord | undefined> {
+export async function findPublicationRun(runId: string): Promise<MigrationRunRecord | undefined> {
   if (!UUID_PATTERN.test(runId)) return undefined;
   const run = await findRunById(runId);
   return run && run.area === PUBLICATION_MIGRATION_AREA ? run : undefined;
+}
+
+function isMigratable(run: MigrationRunRecord): boolean {
+  return run.mode === RUN_MODE.DRY_RUN && run.status === "COMPLETED";
 }
 
 // A file failure's source ID is the file name, under its artefact's ID
@@ -180,10 +188,6 @@ function toPublicationFailureRow(failure: FailureRecord, t: PublicationMigration
 
 function totalOf(sections: { total: number }[]): number {
   return sections.reduce((sum, section) => sum + section.total, 0);
-}
-
-function noteLabelsOf(kind: PublicationNoteKind, t: PublicationMigrationLocale): Record<string, string> {
-  return kind === PUBLICATION_NOTE_KIND.TRANSFORMED ? t.transformReasons : t.skipReasons;
 }
 
 function toNoteSectionReports(sections: NoteSection[], labels: Record<string, string>): PublicationNoteSectionReport[] {
@@ -233,12 +237,12 @@ export interface PublicationRunRequest {
 export interface PublicationMigrationRunReport {
   run: MigrationRunRecord;
   sourceSummary?: RunSourceSummary;
+  // Publications the run migrated, or would migrate, in its Excel report
+  totalPublications: number;
   totalFailures: number;
   failureSections: PublicationFailureSectionReport[];
   totalNotMigrated: number;
   notMigratedSections: PublicationNoteSectionReport[];
-  totalTransformed: number;
-  transformedSections: PublicationNoteSectionReport[];
 }
 
 export interface PublicationFailureSectionReport extends Omit<FailureSection, "failures"> {
@@ -273,6 +277,7 @@ export interface PublicationRunView {
   modeText: string;
   isDryRun: boolean;
   isInProgress: boolean;
+  isMigratable: boolean;
   statusTag: { text: string; classes: string };
   reasonText?: string;
   optionsText: string;

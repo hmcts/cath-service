@@ -12,7 +12,7 @@ export const en = {
   sourceSystems: {
     SNL: "SNL",
     COMMON_PLATFORM: "Common Platform",
-    CP_CATH: "CP-CaTH",
+    CP_CATH: "Crime Portal",
     PDDA: "PDDA",
     MANUAL_UPLOAD: "Manual upload",
     OTHER: "Other source systems"
@@ -52,26 +52,38 @@ export const en = {
     NOT_IN_OG_CATH: "OG CaTH has no copy of this file; AI CaTH can generate it",
     ARTEFACT_NOT_MIGRATED: "Publication was not migrated"
   },
-  transformReasons: {
-    COP_COURT_ROOM_NAME: "Missing court room name added (blank)",
-    IAC_SESSION_CHANNEL: "Missing session channel added (empty)",
-    CASE_URN: "Missing case URN added (blank)",
-    MAGS_STANDARD_DATE_OF_BIRTH: "Date of birth changed from DD/MM/YYYY to YYYY-MM-DD",
-    SJP_PRESS_DOCUMENT_VERSION: "Document version removed",
-    SJP_PUBLIC_MINIMISE: "Forename and postcode reduced to initial and outward district letters",
-    MAGS_PUBLIC_ADULT_SESSIONS: "Sessions, blocks and cases grouped the way AI CaTH expects"
-  },
   csvHeadings: {
     artefactId: "OG CaTH artefact ID",
     recordType: "Record type",
     fileName: "File name",
     reason: "Reason",
-    change: "Change",
     detail: "Detail"
+  },
+  workbookHeadings: {
+    sheetPublications: "Publications",
+    sheetLocations: "Locations",
+    locationId: "Location ID",
+    locationName: "Location name",
+    listType: "List type",
+    listTypeName: "List type name",
+    provenance: "Source system",
+    type: "Publication type",
+    sensitivity: "Sensitivity",
+    language: "Language",
+    flatFile: "Flat file",
+    contentDate: "Content date",
+    displayFrom: "Display from",
+    displayTo: "Display to",
+    publications: "Publications",
+    listTypes: "List types",
+    yes: "Yes",
+    no: "No"
   },
   sourceTimedOut: "OG CaTH took too long to answer. It may be busy counting a large number of publications. Try again in a few minutes.",
   allSourceSystems: "all source systems",
   includingExpired: "including expired",
   sourceSystemsText: (systems: string) => `source systems: ${systems}`,
+  // Each language shows the court's own name in that language
+  courtText: (court: { locationName: string; locationWelshName: string }) => `court: ${court.locationName}`,
   formatSize: (bytes: number) => formatSize(bytes, ["bytes", "KB", "MB", "GB", "TB"])
 };

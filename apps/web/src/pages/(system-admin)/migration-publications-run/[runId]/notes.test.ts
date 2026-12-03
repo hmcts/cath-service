@@ -47,7 +47,7 @@ describe("migration-publications-run notes CSV", () => {
 
   it("should narrow the CSV to one reason, in Welsh, naming the file after the kind and reason", async () => {
     // Arrange
-    req.query = { kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL" };
+    req.query = { kind: "NOT_MIGRATED", reason: "TEST_LOCATION" };
     res.locals = { locale: "cy" };
     vi.mocked(buildPublicationMigrationNoteCsv).mockResolvedValue("csv");
 
@@ -55,11 +55,8 @@ describe("migration-publications-run notes CSV", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(buildPublicationMigrationNoteCsv).toHaveBeenCalledWith(RUN_ID, "TRANSFORMED", publicationMigrationCy, "IAC_SESSION_CHANNEL");
-    expect(res.setHeader).toHaveBeenCalledWith(
-      "Content-Disposition",
-      `attachment; filename="migration-publications-${RUN_ID}-transformed-iac_session_channel.csv"`
-    );
+    expect(buildPublicationMigrationNoteCsv).toHaveBeenCalledWith(RUN_ID, "NOT_MIGRATED", publicationMigrationCy, "TEST_LOCATION");
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-publications-${RUN_ID}-not_migrated-test_location.csv"`);
   });
 
   it("should return a 404 page for a run, kind or reason not found", async () => {
@@ -76,7 +73,7 @@ describe("migration-publications-run notes CSV", () => {
 
   it.each([
     ["no kind", {}],
-    ["a repeated kind", { kind: ["NOT_MIGRATED", "TRANSFORMED"] }],
+    ["a repeated kind", { kind: ["NOT_MIGRATED", "NOT_MIGRATED"] }],
     ["a repeated reason", { kind: "NOT_MIGRATED", reason: ["A", "B"] }]
   ])("should return a 404 page for %s without building a CSV", async (_name, query) => {
     // Arrange

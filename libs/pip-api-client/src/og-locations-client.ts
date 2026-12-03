@@ -1,13 +1,12 @@
 import { discardBody, readTextBody, sendOutboundRequest } from "@hmcts/outbound-http";
 import { toClientCredentialsScope } from "./client-credentials.js";
 import { buildPipApiUrl, type PipApiConfig, readPipApiConfig } from "./pip-api-config.js";
+import { readRequesterId } from "./requester-id.js";
 import { getCachedAccessToken } from "./token-cache.js";
 
-const REQUESTER_ID_VARIABLE = "PIP_REQUESTER_ID";
 const LOCATIONS_CSV_PATH = "/locations/download/csv";
 // OG has a few hundred locations, one row per reference: well under 1 MB
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function fetchOgLocationsCsv(): Promise<OgLocationsCsvFetchResult> {
   const config = readConfig();
@@ -58,13 +57,8 @@ export function isOgLocationsFetchConfigured(): boolean {
 
 function readConfig(): OgLocationsConfig | undefined {
   const config = readPipApiConfig("DATA_MANAGEMENT");
-  const requesterId = parseRequesterId(process.env[REQUESTER_ID_VARIABLE]);
+  const requesterId = readRequesterId();
   return config && requesterId ? { ...config, requesterId } : undefined;
-}
-
-function parseRequesterId(value: string | undefined): string | undefined {
-  const trimmed = value?.trim();
-  return trimmed && UUID.test(trimmed) ? trimmed : undefined;
 }
 
 function logFailure(baseUrl: URL, stage: "token" | "request" | "body", reason: string, code?: string): void {

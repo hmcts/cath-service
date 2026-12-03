@@ -24,6 +24,7 @@ export enum AuditLogAction {
   MIGRATE_PUBLICATIONS = "Migrate publications",
   MIGRATE_PUBLICATIONS_CHECK_NEW_DATA = "Migrate publications check for new data",
   MIGRATE_PUBLICATIONS_DRY_RUN = "Migrate publications dry run",
+  MIGRATE_PUBLICATIONS_OG_TEST_UPLOAD = "Migrate publications OG test upload",
   MIGRATE_PUBLICATIONS_RUN_FINISHED = "Migrate publications run finished",
   MIGRATE_USERS = "Migrate users",
   MIGRATE_USERS_DRY_RUN = "Migrate users dry run",

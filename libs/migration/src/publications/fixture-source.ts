@@ -61,7 +61,7 @@ const INTERIM_APPLICATIONS_PAYLOAD = Buffer.from(
     openJusticeStatementDetails: [{ nameToBeDisplayed: "E2E Judge", email: "judge@example.com" }]
   })
 );
-// An IAC daily list from before OG CaTH required a session channel: the migration adds an empty one
+// An IAC daily list, which migrates as OG CaTH holds it: the migration never changes a payload
 const IAC_OG_PAYLOAD = Buffer.from(
   JSON.stringify({
     document: { publicationDate: "2031-01-19T09:00:00Z" },
@@ -76,6 +76,7 @@ const IAC_OG_PAYLOAD = Buffer.from(
               courtRoomName: "Room 1",
               session: [
                 {
+                  sessionChannel: [],
                   sittings: [
                     {
                       sittingStart: "2031-01-19T10:00:00Z",
@@ -173,7 +174,7 @@ const FIXTURES: FixturePublication[] = [
     publication: artefact(18, { listType: "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", lastReceivedDate: DAY_3 }),
     files: [{ ...json(18), content: INTERIM_APPLICATIONS_PAYLOAD }]
   },
-  // A payload transformed so AI CaTH's schema accepts it
+  // An IAC daily list, migrated unchanged
   {
     publication: artefact(19, { listType: "IAC_DAILY_LIST", contentDate: "2031-01-19T00:00:00Z", lastReceivedDate: DAY_3 }),
     files: [{ ...json(19), content: IAC_OG_PAYLOAD }]

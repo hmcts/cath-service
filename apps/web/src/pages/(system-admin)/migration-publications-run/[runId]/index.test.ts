@@ -1,9 +1,9 @@
-import { getPublicationMigrationRun } from "@hmcts/migration";
+import { findMigratableDryRunOptions, getPublicationMigrationRun, previewPublicationMigration } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
-import { GET } from "./index.js";
+import { GET, POST } from "./index.js";
 
 vi.mock("@hmcts/auth", () => ({
   requireRole: vi.fn(() => "requireRole(SYSTEM_ADMIN)"),
@@ -12,7 +12,9 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@hmcts/migration")>()),
-  getPublicationMigrationRun: vi.fn()
+  getPublicationMigrationRun: vi.fn(),
+  findMigratableDryRunOptions: vi.fn(),
+  previewPublicationMigration: vi.fn()
 }));
 
 const TEMPLATE = "migration-publications-run/[runId]/index";
@@ -74,8 +76,7 @@ function givenReport(overrides = {}) {
     failureSections: [buildSection()],
     totalNotMigrated: 0,
     notMigratedSections: [],
-    totalTransformed: 0,
-    transformedSections: [],
+    totalPublications: 2,
     ...overrides
   } as never);
 }
@@ -141,6 +142,27 @@ describe("migration-publications-run page", () => {
     ]);
     expect(view.csvHref).toBe(`/migration-publications-run/${RUN_ID}/failures`);
     expect(view.refreshHref).toBe(`/migration-publications-run/${RUN_ID}`);
+    expect(view).toMatchObject({
+      totalPublications: 2,
+      publicationsCountText: "2 publications migrated",
+      publicationsHref: `/migration-publications-run/${RUN_ID}/publications`,
+      migrateAction: `/migration-publications-run/${RUN_ID}`,
+      errors: undefined
+    });
+    expect(view.run.isMigratable).toBe(false);
+  });
+
+  it("should let a dry run that completed without a failure be migrated", async () => {
+    // Arrange
+    givenReport({ run: buildRun({ mode: "DRY_RUN", status: "COMPLETED", finishedAt: STARTED_AT }) });
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    const view = rendered();
+    expect(view.run.isMigratable).toBe(true);
+    expect(view.publicationsCountText).toBe("2 publications would be migrated");
   });
 
   it("should label a dry run's data as would be copied, and say when it was not counted", async () => {
@@ -204,19 +226,11 @@ describe("migration-publications-run page", () => {
     expect(getPublicationMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: undefined, page: 1, note: undefined }, 50, expect.any(Object));
   });
 
-  it("should render the not migrated and changed sections, with Detail only for publications not migrated", async () => {
+  it("should render the not migrated sections with their detail", async () => {
     // Arrange
     givenReport({
       totalNotMigrated: 2,
-      notMigratedSections: [buildNoteSection({ total: 2 })],
-      totalTransformed: 1,
-      transformedSections: [
-        buildNoteSection({
-          reason: "IAC_SESSION_CHANNEL",
-          label: "Missing session channel added (empty)",
-          rows: [{ artefactId: "a-19", reason: "Missing session channel added (empty)", detail: "" }]
-        })
-      ]
+      notMigratedSections: [buildNoteSection({ total: 2 })]
     });
 
     // Act
@@ -237,19 +251,6 @@ describe("migration-publications-run page", () => {
           csvHiddenText: ": OG CaTH could not match the publication to a court",
           hasDetail: true,
           pagination: undefined
-        })
-      ]
-    });
-    expect(view.transformedGroup).toEqual({
-      total: 1,
-      countText: "1 change",
-      csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED`,
-      sections: [
-        expect.objectContaining({
-          id: "transformed-iac-session-channel",
-          caption: "Changed during migration: Missing session channel added (empty)",
-          csvHref: `/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&reason=IAC_SESSION_CHANNEL`,
-          hasDetail: false
         })
       ]
     });
@@ -301,7 +302,7 @@ describe("migration-publications-run page", () => {
 
   it("should treat a note page that is not a positive number as page 1", async () => {
     // Arrange
-    req.query = { noteKind: "TRANSFORMED", noteReason: "IAC_SESSION_CHANNEL", notePage: "abc" };
+    req.query = { noteKind: "NOT_MIGRATED", noteReason: "TEST_LOCATION", notePage: "abc" };
     givenReport();
 
     // Act
@@ -310,7 +311,7 @@ describe("migration-publications-run page", () => {
     // Assert
     expect(getPublicationMigrationRun).toHaveBeenCalledWith(
       RUN_ID,
-      expect.objectContaining({ note: { kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", page: 1 } }),
+      expect.objectContaining({ note: { kind: "NOT_MIGRATED", reason: "TEST_LOCATION", page: 1 } }),
       50,
       expect.any(Object)
     );
@@ -340,6 +341,8 @@ describe("migration-publications-run page", () => {
     const view = rendered();
     expect(view).toMatchObject({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" });
     expect(view.csvHref).toBe(`/migration-publications-run/${RUN_ID}/failures?lng=cy`);
+    expect(view.publicationsHref).toBe(`/migration-publications-run/${RUN_ID}/publications?lng=cy`);
+    expect(view.migrateAction).toBe(`/migration-publications-run/${RUN_ID}?lng=cy`);
     expect(view.failureSections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/failures?reason=INVALID_PAYLOAD&lng=cy`);
   });
 
@@ -347,20 +350,115 @@ describe("migration-publications-run page", () => {
     // Arrange
     res.locals = { locale: "cy" };
     givenReport({
-      totalTransformed: 2,
-      transformedSections: [buildNoteSection({ reason: "IAC_SESSION_CHANNEL", label: "x", total: 2, totalPages: 2, page: 1 })]
+      totalNotMigrated: 2,
+      notMigratedSections: [buildNoteSection({ reason: "TEST_LOCATION", label: "x", total: 2, totalPages: 2, page: 1 })]
     });
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    const { transformedGroup } = rendered();
-    expect(transformedGroup.countText).toBe(cy.transformed.count(2));
-    expect(transformedGroup.csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&lng=cy`);
-    expect(transformedGroup.sections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=TRANSFORMED&reason=IAC_SESSION_CHANNEL&lng=cy`);
-    expect(transformedGroup.sections[0].pagination.next.href).toBe(
-      `/migration-publications-run/${RUN_ID}?noteKind=TRANSFORMED&noteReason=IAC_SESSION_CHANNEL&notePage=2&lng=cy#transformed-iac-session-channel`
+    const { notMigratedGroup } = rendered();
+    expect(notMigratedGroup.countText).toBe(cy.notMigrated.count(2));
+    expect(notMigratedGroup.csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=NOT_MIGRATED&lng=cy`);
+    expect(notMigratedGroup.sections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=NOT_MIGRATED&reason=TEST_LOCATION&lng=cy`);
+    expect(notMigratedGroup.sections[0].pagination.next.href).toBe(
+      `/migration-publications-run/${RUN_ID}?noteKind=NOT_MIGRATED&noteReason=TEST_LOCATION&notePage=2&lng=cy#not-migrated-test-location`
     );
+  });
+
+  describe("POST", () => {
+    const postHandler = POST[POST.length - 1];
+    const OPTIONS = { scope: "ALL", sourceSystems: [], includeExpired: false };
+    const COUNTS = { artefacts: 8, jsonPayloads: 6, flatFiles: 2, payloadKb: 10 };
+
+    beforeEach(() => {
+      req = { params: { runId: RUN_ID }, query: {}, session: {} as never };
+      res = { render: vi.fn(), redirect: vi.fn(), status: vi.fn().mockReturnThis(), locals: { locale: "en" } };
+    });
+
+    it("should require the system admin role", () => {
+      expect(POST).toEqual(["requireRole(SYSTEM_ADMIN)", expect.any(Function)]);
+    });
+
+    it("should count OG CaTH for the dry run's options and go to the confirmation page", async () => {
+      // Arrange
+      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      vi.mocked(previewPublicationMigration).mockResolvedValue({ kind: "ready", counts: COUNTS });
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(findMigratableDryRunOptions).toHaveBeenCalledWith(RUN_ID);
+      expect(previewPublicationMigration).toHaveBeenCalledWith(OPTIONS);
+      expect(req.session?.migrationPublications?.pendingConfirmation).toEqual({
+        options: OPTIONS,
+        countedAt: expect.any(String),
+        counts: COUNTS,
+        publication: undefined
+      });
+      expect(req.auditMetadata).toEqual({ shouldLog: false });
+      expect(res.redirect).toHaveBeenCalledWith("/migration-publications-confirm");
+    });
+
+    it("should keep the Welsh language on the way to the confirmation page", async () => {
+      // Arrange
+      res.locals = { locale: "cy" };
+      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      vi.mocked(previewPublicationMigration).mockResolvedValue({ kind: "ready", counts: COUNTS });
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/migration-publications-confirm?lng=cy");
+    });
+
+    it("should go back to Migration > Publications when the run cannot be migrated", async () => {
+      // Arrange
+      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(undefined);
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(previewPublicationMigration).not.toHaveBeenCalled();
+      expect(req.session?.migrationPublications).toBeUndefined();
+      expect(res.redirect).toHaveBeenCalledWith("/migration-publications");
+    });
+
+    it("should go back to Migration > Publications when OG CaTH is not configured", async () => {
+      // Arrange
+      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      vi.mocked(previewPublicationMigration).mockResolvedValue({ kind: "not-configured" });
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/migration-publications");
+    });
+
+    it.each([
+      ["OG CaTH timed out", { kind: "unavailable", reason: "timeout" }, "OG CaTH took too long to answer"],
+      ["OG CaTH could not be reached", { kind: "unavailable", reason: "unreachable" }, "OG CaTH"],
+      ["the publication is no longer in OG CaTH", { kind: "not-found" }, en.lookupNotFound]
+    ])("should show the run again with an error when %s", async (_label, preview, message) => {
+      // Arrange
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      vi.mocked(previewPublicationMigration).mockResolvedValue(preview as never);
+      givenReport();
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(res.redirect).not.toHaveBeenCalled();
+      expect(req.session?.migrationPublications).toBeUndefined();
+      expect(rendered().errors).toEqual([{ text: expect.stringContaining(message) }]);
+      consoleErrorSpy.mockRestore();
+    });
   });
 });

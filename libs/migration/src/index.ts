@@ -2,8 +2,18 @@ export { cy as migrationCy } from "./locales/cy.js";
 export { en as migrationEn } from "./locales/en.js";
 export { cy as publicationMigrationCy } from "./locales/publications/cy.js";
 export { en as publicationMigrationEn } from "./locales/publications/en.js";
+export { validatePublicationMigrationRequest } from "./publications/court-selection.js";
 export { PUBLICATION_NOTE_KIND } from "./publications/mapping.js";
 export {
+  isOgTestUploadEnabled,
+  OG_TEST_PUBLICATIONS,
+  OG_TEST_UPLOAD_COURT_ID,
+  type OgTestUploadOutcome,
+  type OgTestUploadResult,
+  uploadOgTestPublications
+} from "./publications/og-test-upload.js";
+export {
+  type PublicationCourt,
   type PublicationDateMessages,
   type PublicationMigrationOptions,
   type PublicationOptionsMessages,
@@ -26,6 +36,7 @@ export {
   buildPublicationMigrationFailureCsv,
   buildPublicationMigrationNoteCsv,
   describePublicationMigrationOptions,
+  findMigratableDryRunOptions,
   findRecentPublicationRuns,
   getPublicationMigrationRun,
   type PublicationFailureSectionReport,
@@ -36,6 +47,7 @@ export {
   type PublicationRunView,
   toPublicationRunView
 } from "./publications/run-report.js";
+export { buildPublicationRunWorkbook } from "./publications/run-workbook.js";
 export { OG_PAYLOAD_SIZE_UNIT_BYTES, payloadSizeToBytes } from "./publications/selection.js";
 export type { MigrationPublicationsSession } from "./publications/session.js";
 export { isPublicationSourceConfigured } from "./publications/source-factory.js";

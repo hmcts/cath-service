@@ -6,7 +6,8 @@ import {
   previewPublicationMigration,
   publicationMigrationCy,
   recoverStaleRuns,
-  startPublicationMigration
+  startPublicationMigration,
+  validatePublicationMigrationRequest
 } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,16 +20,21 @@ vi.mock("@hmcts/auth", () => ({
   USER_ROLES: { SYSTEM_ADMIN: "SYSTEM_ADMIN" }
 }));
 
-vi.mock("@hmcts/migration", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@hmcts/migration")>()),
-  checkForNewPublications: vi.fn(),
-  findRecentPublicationRuns: vi.fn(),
-  getPublicationMigrationSummary: vi.fn(),
-  isPublicationSourceConfigured: vi.fn(),
-  previewPublicationMigration: vi.fn(),
-  recoverStaleRuns: vi.fn(),
-  startPublicationMigration: vi.fn()
-}));
+vi.mock("@hmcts/migration", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@hmcts/migration")>();
+  return {
+    ...actual,
+    validatePublicationMigrationRequest: vi.fn(actual.validatePublicationMigrationRequest),
+    checkForNewPublications: vi.fn(),
+    findRecentPublicationRuns: vi.fn(),
+    getPublicationMigrationSummary: vi.fn(),
+    isPublicationSourceConfigured: vi.fn(),
+    isOgTestUploadEnabled: vi.fn(() => false),
+    previewPublicationMigration: vi.fn(),
+    recoverStaleRuns: vi.fn(),
+    startPublicationMigration: vi.fn()
+  };
+});
 
 vi.mock("@hmcts/system-admin-pages", () => ({
   AuditLogAction: {
@@ -140,7 +146,7 @@ describe("migration-publications page", () => {
           href: `/migration-publications-run/${RUN_ID}`
         })
       ]);
-      expect(view.data).toEqual({ sourceSystems: [] });
+      expect(view.data).toEqual({ sourceSystems: [], courtLocationId: "", courtText: "" });
     });
 
     it("should show OG CaTH counts, the breakdown by source system, the last run and a banner when it needs attention", async () => {
@@ -351,6 +357,60 @@ describe("migration-publications page", () => {
         entityInfo: `Run ID: ${RUN_ID}; Mode: DRY_RUN; Scope: INDIVIDUAL; Artefact id: ${ARTEFACT_ID}`
       });
       expect(res.redirect).toHaveBeenCalledWith(`/migration-publications-run/${RUN_ID}`);
+    });
+
+    it("should dry run one court's publications, describing the court in the audit entry", async () => {
+      // Arrange
+      req.body = { scope: "ALL", locationId: "240", "court-display": "Oxford Combined Court Centre", action: "dryRun" };
+      const court = { locationId: 240, locationName: "Oxford Combined Court Centre", locationWelshName: "Canolfan Llys Cyfun Rhydychen" };
+      vi.mocked(validatePublicationMigrationRequest).mockResolvedValueOnce({ kind: "valid", options: { ...ALL, sourceSystems: [], ...court } });
+      vi.mocked(startPublicationMigration).mockResolvedValue({ kind: "acquired", runId: RUN_ID });
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(validatePublicationMigrationRequest).toHaveBeenCalledWith(req.body, en.validation);
+      expect(vi.mocked(startPublicationMigration).mock.calls[0][0].options).toEqual({ scope: "ALL", sourceSystems: [], includeExpired: false, ...court });
+      expect(req.auditMetadata?.entityInfo).toContain("Location id: 240; Location name: Oxford Combined Court Centre");
+      expect(res.redirect).toHaveBeenCalledWith(`/migration-publications-run/${RUN_ID}`);
+    });
+
+    it("should show a court error, and keep what was typed, when a court was typed but not chosen", async () => {
+      // Arrange
+      req.body = { scope: "ALL", locationId: "", "court-display": "Oxf", action: "dryRun" };
+      vi.mocked(validatePublicationMigrationRequest).mockResolvedValueOnce({
+        kind: "invalid",
+        errors: [{ text: en.validation.courtNotSelected, href: "#court" }],
+        fieldErrors: { court: { text: en.validation.courtNotSelected, highlight: [] } }
+      });
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(startPublicationMigration).not.toHaveBeenCalled();
+      expect(rendered()).toMatchObject({
+        errors: [{ text: en.validation.courtNotSelected, href: "#court" }],
+        fieldErrors: { court: { text: en.validation.courtNotSelected } },
+        data: { courtText: "Oxf", courtLocationId: "" }
+      });
+    });
+
+    it("should keep the chosen court's ID and name when the form is shown again", async () => {
+      // Arrange
+      req.body = { scope: "DATE_RANGE", locationId: "240", "court-display": "Oxford Combined Court Centre" };
+      vi.mocked(validatePublicationMigrationRequest).mockResolvedValueOnce({
+        kind: "invalid",
+        errors: [{ text: en.validation.dateFrom.required, href: "#dateFrom-day" }],
+        fieldErrors: {}
+      });
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(rendered().data).toMatchObject({ courtLocationId: "240", courtText: "Oxford Combined Court Centre" });
     });
 
     it("should dry run when the form is submitted without an action", async () => {

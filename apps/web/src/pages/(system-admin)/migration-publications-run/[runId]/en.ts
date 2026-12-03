@@ -37,6 +37,17 @@ export const en = {
     wouldCopy: "Would be copied to AI CaTH",
     notCountedYet: "Not counted yet"
   },
+  publicationsHeading: "Publications",
+  publicationsCount: (count: number, isDryRun: boolean) => (isDryRun ? `${count} publications would be migrated` : `${count} publications migrated`),
+  noPublications: "No publications to list for this run.",
+  downloadPublicationsExcel: "Download publications as Excel (with a count per location)",
+  migrateHeading: "Migrate these publications",
+  migrateHint:
+    "This dry run finished without any failures. You can now migrate the same selection. You will see how many publications OG CaTH has for it before the migration starts.",
+  migrateButton: "Migrate publications",
+  errorSummaryTitle: "There is a problem",
+  errorTitlePrefix: "Error:",
+  lookupNotFound: "The publication is no longer in OG CaTH",
   failuresHeading: "Failed records",
   noFailures: "No records failed.",
   downloadAllCsv: "Download all failures as CSV",
@@ -54,15 +65,6 @@ export const en = {
     downloadSectionCsv: "Download these publications as CSV",
     sectionCaption: (reason: string) => `Not migrated: ${reason}`,
     sectionPaginationLabel: (reason: string) => `Pages of publications not migrated: ${reason}`
-  },
-  transformed: {
-    heading: "Changed during migration",
-    intro: "These publications are changed so that AI CaTH accepts them. Each change is listed with the publications it is made to.",
-    count: (count: number) => (count === 1 ? "1 change" : `${count} changes`),
-    downloadAllCsv: "Download all changes as CSV",
-    downloadSectionCsv: "Download these changes as CSV",
-    sectionCaption: (change: string) => `Changed during migration: ${change}`,
-    sectionPaginationLabel: (change: string) => `Pages of publications changed: ${change}`
   },
   accordion: {
     showAllSections: "Show all sections",

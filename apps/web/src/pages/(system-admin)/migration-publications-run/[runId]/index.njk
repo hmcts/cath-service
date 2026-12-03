@@ -1,10 +1,14 @@
 {% extends "layouts/base-template.njk" %}
 {% from "govuk/components/accordion/macro.njk" import govukAccordion %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 {% from "govuk/components/table/macro.njk" import govukTable %}
 {% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{% block pageTitle %}{% if errors %}{{ errorTitlePrefix }} {% endif %}{% include "components/page-title.njk" %}{% endblock %}
 
 {% block backLink %}
   <a href="/migration-publications{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
@@ -72,6 +76,10 @@
 
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: errorSummaryTitle, errorList: errors }) }}
+    {% endif %}
+
     <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
 
     <p class="govuk-body" id="run-status">
@@ -152,6 +160,16 @@
       }) }}
     {% endif %}
 
+    {% if not run.isInProgress %}
+      <h2 class="govuk-heading-m" id="publications-heading">{{ publicationsHeading }}</h2>
+      {% if totalPublications > 0 %}
+        <p class="govuk-body" id="publications-count">{{ publicationsCountText }}</p>
+        <p class="govuk-body"><a class="govuk-link" href="{{ publicationsHref }}" id="download-publications-excel" download>{{ downloadPublicationsExcel }}</a></p>
+      {% else %}
+        <p class="govuk-body" id="no-publications">{{ noPublications }}</p>
+      {% endif %}
+    {% endif %}
+
     <h2 class="govuk-heading-m">{{ failuresHeading }}</h2>
     {% if totalFailures == 0 %}
       <p class="govuk-body" id="no-failures">{{ noFailures }}</p>
@@ -173,24 +191,31 @@
       }) }}
     {% endif %}
 
-    {% for group in [
-      { id: "not-migrated", view: notMigratedGroup, content: notMigrated },
-      { id: "transformed", view: transformedGroup, content: transformed }
-    ] %}
-      {% if group.view.total > 0 %}
-        <h2 class="govuk-heading-m" id="{{ group.id }}-heading">{{ group.content.heading }}</h2>
-        <p class="govuk-body">{{ group.content.intro }}</p>
-        <p class="govuk-body" id="{{ group.id }}-count">{{ group.view.countText }}</p>
-        <p class="govuk-body"><a class="govuk-link" href="{{ group.view.csvHref }}" id="download-{{ group.id }}-csv" download>{{ group.content.downloadAllCsv }}</a></p>
-        {{ reasonAccordion({
-          id: "run-" + group.id,
-          sections: group.view.sections,
-          columns: [{ heading: failureHeadings.artefactId, key: "artefactId" }],
-          detailColumn: { heading: failureHeadings.detail, key: "detail" },
-          downloadText: group.content.downloadSectionCsv
-        }) }}
-      {% endif %}
-    {% endfor %}
+    {% if notMigratedGroup.total > 0 %}
+      <h2 class="govuk-heading-m" id="not-migrated-heading">{{ notMigrated.heading }}</h2>
+      <p class="govuk-body">{{ notMigrated.intro }}</p>
+      <p class="govuk-body" id="not-migrated-count">{{ notMigratedGroup.countText }}</p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ notMigratedGroup.csvHref }}" id="download-not-migrated-csv" download>{{ notMigrated.downloadAllCsv }}</a></p>
+      {{ reasonAccordion({
+        id: "run-not-migrated",
+        sections: notMigratedGroup.sections,
+        columns: [{ heading: failureHeadings.artefactId, key: "artefactId" }],
+        detailColumn: { heading: failureHeadings.detail, key: "detail" },
+        downloadText: notMigrated.downloadSectionCsv
+      }) }}
+    {% endif %}
   </div>
 </div>
+
+{% if run.isMigratable %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h2 class="govuk-heading-m" id="migrate-heading">{{ migrateHeading }}</h2>
+      <p class="govuk-body">{{ migrateHint }}</p>
+      <form method="post" action="{{ migrateAction }}" novalidate id="migrate-form">
+        {{ govukButton({ text: migrateButton, classes: "govuk-button--warning", preventDoubleClick: true, attributes: { id: "migrate-button" } }) }}
+      </form>
+    </div>
+  </div>
+{% endif %}
 {% endblock %}

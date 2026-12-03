@@ -67,20 +67,6 @@ function buildNoteSection(overrides = {}) {
   };
 }
 
-function buildTransformSection(overrides = {}) {
-  return buildNoteSection({
-    id: "transformed-iac-session-channel",
-    reason: "IAC_SESSION_CHANNEL",
-    label: "Missing session channel added (empty)",
-    caption: "Changed during migration: Missing session channel added (empty)",
-    hasDetail: false,
-    rows: [{ artefactId: "a-19", reason: "Missing session channel added (empty)", detail: "" }],
-    csvHref: `${RUN_HREF}/notes?kind=TRANSFORMED&reason=IAC_SESSION_CHANNEL`,
-    csvHiddenText: ": Missing session channel added (empty)",
-    ...overrides
-  });
-}
-
 function buildNoteGroup(kind: string, sections: unknown[], countText: string) {
   return { total: sections.length, countText, csvHref: `${RUN_HREF}/notes?kind=${kind}`, sections };
 }
@@ -98,8 +84,11 @@ function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en |
     totalFailures: 0,
     csvHref: "/migration-publications-run/run-1/failures",
     notMigratedGroup: buildNoteGroup("NOT_MIGRATED", [], ""),
-    transformedGroup: buildNoteGroup("TRANSFORMED", [], ""),
     refreshHref: "/migration-publications-run/run-1",
+    totalPublications: 0,
+    publicationsCountText: "",
+    publicationsHref: `${RUN_HREF}/publications`,
+    migrateAction: RUN_HREF,
     ...overrides
   });
 }
@@ -213,15 +202,12 @@ describe("migration-publications-run template", () => {
     expect($('a.govuk-back-link[href="/migration-publications?lng=cy"]')).toHaveLength(1);
   });
 
-  it("should leave out the not migrated and changed sections when the run has no notes", () => {
+  it("should leave out the not migrated section when the run has no notes", () => {
     const { $ } = renderPage();
 
     expect($("#not-migrated-heading")).toHaveLength(0);
     expect($("#run-not-migrated")).toHaveLength(0);
     expect($("#download-not-migrated-csv")).toHaveLength(0);
-    expect($("#transformed-heading")).toHaveLength(0);
-    expect($("#run-transformed")).toHaveLength(0);
-    expect($("#download-transformed-csv")).toHaveLength(0);
   });
 
   it("should show the publications not migrated by reason, with their detail and CSV links, apart from the failures", () => {
@@ -247,19 +233,6 @@ describe("migration-publications-run template", () => {
     const sectionCsv = $("#not-migrated-no-match-location-csv");
     expect(sectionCsv.attr("href")).toBe(`${RUN_HREF}/notes?kind=NOT_MIGRATED&reason=NO_MATCH_LOCATION`);
     expect(sectionCsv.text().trim()).toBe(`${en.notMigrated.downloadSectionCsv}: OG CaTH could not match the publication to a court`);
-  });
-
-  it("should show the changes made by transform, listing only the artefact IDs", () => {
-    const { $ } = renderPage({ transformedGroup: buildNoteGroup("TRANSFORMED", [buildTransformSection()], "1 change") });
-
-    expect($("#transformed-heading").text().trim()).toBe(en.transformed.heading);
-    expect($("#transformed-count").text().trim()).toBe("1 change");
-    expect($("#download-transformed-csv").attr("href")).toBe(`${RUN_HREF}/notes?kind=TRANSFORMED`);
-    expect($("#run-transformed #transformed-iac-session-channel").text().trim()).toBe("Missing session channel added (empty)");
-    expect($("#transformed-iac-session-channel-table thead th")).toHaveLength(1);
-    expect($("#transformed-iac-session-channel-table tbody td").eq(NOTE_COLUMN.artefactId).text().trim()).toBe("a-19");
-    expect($("#transformed-iac-session-channel-csv").text().trim()).toBe(`${en.transformed.downloadSectionCsv}: Missing session channel added (empty)`);
-    expect($("#run-not-migrated")).toHaveLength(0);
   });
 
   it("should open a paged note section and link its pages to that section", () => {
@@ -295,17 +268,76 @@ describe("migration-publications-run template", () => {
   it("should render the note sections in Welsh", () => {
     const { $ } = renderPage(
       {
-        notMigratedGroup: buildNoteGroup("NOT_MIGRATED", [buildNoteSection()], cy.notMigrated.count(1)),
-        transformedGroup: buildNoteGroup("TRANSFORMED", [buildTransformSection()], cy.transformed.count(1))
+        notMigratedGroup: buildNoteGroup("NOT_MIGRATED", [buildNoteSection()], cy.notMigrated.count(1))
       },
       cy
     );
 
     expect($("#not-migrated-heading").text().trim()).toBe(cy.notMigrated.heading);
-    expect($("#transformed-heading").text().trim()).toBe(cy.transformed.heading);
-    expect($("#download-transformed-csv").text().trim()).toBe(cy.transformed.downloadAllCsv);
+    expect($("#download-not-migrated-csv").text().trim()).toBe(cy.notMigrated.downloadAllCsv);
     expect($("#not-migrated-no-match-location-table thead th").eq(NOTE_COLUMN.detail).text().trim()).toBe(publicationMigrationCy.csvHeadings.detail);
-    expect($("#run-transformed").attr("data-i18n.show-all-sections")).toBe(cy.accordion.showAllSections);
+    expect($("#run-not-migrated").attr("data-i18n.show-all-sections")).toBe(cy.accordion.showAllSections);
+  });
+
+  it("should link to the Excel of publications once the run has finished", () => {
+    const { $ } = renderPage({ totalPublications: 2, publicationsCountText: "2 publications would be migrated" });
+
+    expect($("#publications-heading").text().trim()).toBe(en.publicationsHeading);
+    expect($("#publications-count").text().trim()).toBe("2 publications would be migrated");
+    expect($("#download-publications-excel").attr("href")).toBe(`${RUN_HREF}/publications`);
+    expect($("#download-publications-excel").text().trim()).toBe(en.downloadPublicationsExcel);
+    expect($("#no-publications")).toHaveLength(0);
+  });
+
+  it("should say there are no publications to list, with no Excel link, when the run recorded none", () => {
+    const { $ } = renderPage();
+
+    expect($("#no-publications").text().trim()).toBe(en.noPublications);
+    expect($("#download-publications-excel")).toHaveLength(0);
+  });
+
+  it("should leave out the publications section while the run is in progress", () => {
+    const { $ } = renderPage({ run: buildRun({ isInProgress: true }), totalPublications: 2 });
+
+    expect($("#publications-heading")).toHaveLength(0);
+    expect($("#download-publications-excel")).toHaveLength(0);
+  });
+
+  it("should offer Migrate publications at the bottom of a dry run that can be migrated", () => {
+    const { $ } = renderPage({ run: buildRun({ isDryRun: true, isMigratable: true }) });
+
+    expect($("#migrate-heading").text().trim()).toBe(en.migrateHeading);
+    expect($("#migrate-form").attr("method")).toBe("post");
+    expect($("#migrate-form").attr("action")).toBe(RUN_HREF);
+    expect($("#migrate-button").text().trim()).toBe(en.migrateButton);
+    expect($("#migrate-button").hasClass("govuk-button--warning")).toBe(true);
+    const headings = $("main h2")
+      .map((_, heading) => $(heading).text().trim())
+      .get();
+    expect(headings.at(-1)).toBe(en.migrateHeading);
+  });
+
+  it("should not offer Migrate publications for a run that cannot be migrated", () => {
+    const { $ } = renderPage({ run: buildRun({ isMigratable: false }) });
+
+    expect($("#migrate-form")).toHaveLength(0);
+    expect($("#migrate-button")).toHaveLength(0);
+  });
+
+  it("should show an error summary, and prefix the title, when Migrate publications could not count OG CaTH", () => {
+    const { $ } = renderPage({ run: buildRun({ isDryRun: true, isMigratable: true }), errors: [{ text: "OG CaTH took too long" }] });
+
+    expect($(".govuk-error-summary").text()).toContain(en.errorSummaryTitle);
+    expect($(".govuk-error-summary__list li").text().trim()).toBe("OG CaTH took too long");
+    expect($("title").text()).toContain(en.errorTitlePrefix);
+  });
+
+  it("should render the publications section and Migrate publications in Welsh", () => {
+    const { $ } = renderPage({ run: buildRun({ isDryRun: true, isMigratable: true }), totalPublications: 1, publicationsCountText: "x" }, cy);
+
+    expect($("#publications-heading").text().trim()).toBe(cy.publicationsHeading);
+    expect($("#download-publications-excel").text().trim()).toBe(cy.downloadPublicationsExcel);
+    expect($("#migrate-button").text().trim()).toBe(cy.migrateButton);
   });
 
   it("should have the same content keys in English and Welsh", () => {

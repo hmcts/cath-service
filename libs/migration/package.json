@@ -20,10 +20,12 @@
   "dependencies": {
     "@hmcts/azure-blob": "workspace:*",
     "@hmcts/list-types-common": "workspace:*",
+    "@hmcts/outbound-http": "workspace:*",
     "@hmcts/pip-api-client": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/system-admin-pages": "workspace:*",
     "@hmcts/web-core": "workspace:*",
+    "exceljs": "4.4.0",
     "papaparse": "5.5.4",
     "yauzl": "3.4.0"
   },

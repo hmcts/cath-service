@@ -17,6 +17,7 @@ import { uploadVerified } from "./blob-copy.js";
 import { createFixturePublicationSource, FIXTURE_ARTEFACT_ID_PREFIX } from "./fixture-source.js";
 import { runPublicationMigration, startPublicationMigration } from "./publication-migration.js";
 import { loadPublicationReferenceData } from "./reference-data.js";
+import { recordRunPublications } from "./run-publication-queries.js";
 import { saveRunSourceSummary } from "./run-summary-queries.js";
 import {
   type DayRange,
@@ -47,6 +48,10 @@ vi.mock("../run/run-audit.js", () => ({ logRunFinished: vi.fn() }));
 vi.mock("./source-factory.js", () => ({ createPublicationSource: vi.fn() }));
 vi.mock("./reference-data.js", () => ({ loadPublicationReferenceData: vi.fn() }));
 vi.mock("./run-summary-queries.js", () => ({ saveRunSourceSummary: vi.fn() }));
+vi.mock("./run-publication-queries.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./run-publication-queries.js")>()),
+  recordRunPublications: vi.fn()
+}));
 vi.mock("./target-queries.js", () => ({
   findExistingArtefacts: vi.fn(),
   findSupersedeKeyHolders: vi.fn(),
@@ -128,6 +133,13 @@ function recordedNotes() {
     .sort();
 }
 
+function recordedPublicationIds() {
+  return vi
+    .mocked(recordRunPublications)
+    .mock.calls.flatMap(([, publications]) => publications)
+    .map((publication) => publication.artefactId.slice(-2));
+}
+
 function recordedFailureReasons() {
   return vi
     .mocked(recordFailures)
@@ -206,11 +218,12 @@ describe("runPublicationMigration", () => {
     expect(uploadVerified).not.toHaveBeenCalled();
     expect(writeMigratedArtefact).not.toHaveBeenCalled();
     expect(recordedTallies()).toEqual({ ARTEFACT: { migrated: 8, skipped: 2, failed: 8 }, FILE: { migrated: 11, skipped: 12, failed: 0 } });
+    expect(recordedPublicationIds()).toEqual(MIGRATED_BY_ALL);
     expect(recordedSkips()).toEqual({
       ARTEFACT: { NO_MATCH_LOCATION: 1, TEST_LOCATION: 1 },
       FILE: { ADDITIONAL_PDF_NOT_SUPPORTED: 1, NOT_IN_OG_CATH: 1, ARTEFACT_NOT_MIGRATED: 10 }
     });
-    expect(recordedNotes()).toEqual(["NOT_MIGRATED:06:NO_MATCH_LOCATION", "NOT_MIGRATED:16:TEST_LOCATION", "TRANSFORMED:19:IAC_SESSION_CHANNEL"]);
+    expect(recordedNotes()).toEqual(["NOT_MIGRATED:06:NO_MATCH_LOCATION", "NOT_MIGRATED:16:TEST_LOCATION"]);
     expect(recordedFailureReasons()).toEqual([
       "ARTEFACT:07:LOCATION_NOT_FOUND",
       "ARTEFACT:08:LIST_TYPE_NOT_FOUND",
@@ -256,6 +269,7 @@ describe("runPublicationMigration", () => {
 
     // Assert
     expect(writtenIds()).toEqual(MIGRATED_BY_ALL);
+    expect(recordedPublicationIds()).toEqual(MIGRATED_BY_ALL);
     expect(recordedTallies().ARTEFACT).toEqual({ migrated: 8, skipped: 2, failed: 8 });
     expect(uploadVerified).toHaveBeenCalledTimes(11);
     expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });

@@ -277,6 +277,57 @@ describe("migration-publications template", () => {
     expect($('label[for="scope"]').text().trim()).toBe(publicationMigrationCy.scopes.ALL);
   });
 
+  it("should offer an optional court search that posts the court's location ID", () => {
+    const { $ } = renderPage();
+
+    const input = $("input#court");
+    expect($('label[for="court"]').text().trim()).toBe(en.courtLabel);
+    expect($("#court-hint").text().trim()).toBe(en.courtHint);
+    expect(input.attr("name")).toBe("locationId");
+    expect(input.attr("data-autocomplete")).toBe("true");
+    expect(input.attr("data-locale")).toBe("en");
+    expect(input.attr("data-no-results-message")).toBe(en.courtNoResults);
+    expect(input.closest("form").attr("id")).toBe("migration-options");
+  });
+
+  it("should fill the court search again with the chosen court, and show its error", () => {
+    const { $ } = renderPage({
+      data: { sourceSystems: [], courtLocationId: "240", courtText: "Oxford Combined Court Centre" },
+      fieldErrors: { court: { text: en.validation.courtNotSelected, highlight: [] } }
+    });
+
+    expect($("input#court").val()).toBe("Oxford Combined Court Centre");
+    expect($("input#court").attr("data-location-id")).toBe("240");
+    expect($("#court-error").text()).toContain(en.validation.courtNotSelected);
+    expect($("input#court").hasClass("govuk-input--error")).toBe(true);
+  });
+
+  it("should render the court search in Welsh", () => {
+    const { $ } = renderPage({}, cy);
+
+    expect($('label[for="court"]').text().trim()).toBe(cy.courtLabel);
+    expect($("input#court").attr("data-locale")).toBe("cy");
+  });
+
+  it("should offer the temporary OG CaTH test upload only when it is enabled", () => {
+    const { $: enabled } = renderPage({ isOgTestUploadEnabled: true });
+    const { $: disabled } = renderPage({ isOgTestUploadEnabled: false });
+
+    expect(enabled("#og-test-upload-heading").text().trim()).toBe(en.ogTestUpload.heading);
+    expect(enabled("#og-test-upload-form").attr("action")).toBe("/migration-publications-og-test-upload");
+    expect(enabled("#og-test-upload-form").attr("method")).toBe("post");
+    expect(enabled("#og-test-upload-button").text().trim()).toBe(en.ogTestUpload.button);
+    expect(enabled(".govuk-warning-text").text()).toContain(en.ogTestUpload.warning);
+    expect(disabled("#og-test-upload-form")).toHaveLength(0);
+  });
+
+  it("should keep the Welsh language on the OG CaTH test upload", () => {
+    const { $ } = renderPage({ isOgTestUploadEnabled: true }, cy);
+
+    expect($("#og-test-upload-form").attr("action")).toBe("/migration-publications-og-test-upload?lng=cy");
+    expect($("#og-test-upload-button").text().trim()).toBe(cy.ogTestUpload.button);
+  });
+
   it("should have the same content keys in English and Welsh", () => {
     const keyPaths = (value: object, prefix = ""): string[] =>
       Object.entries(value)

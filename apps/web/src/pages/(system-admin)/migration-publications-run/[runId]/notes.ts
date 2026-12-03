@@ -3,7 +3,7 @@ import { buildPublicationMigrationNoteCsv, publicationMigrationCy, publicationMi
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 
-// The publications not migrated, or the changes made, as the failures CSV is for failures. The kind is required; a
+// The publications not migrated, as the failures CSV is for failures. The kind is required; a
 // reason narrows the CSV to that reason's notes. An unknown kind, a reason with no notes, or a repeated parameter is
 // not found
 const getHandler = async (req: Request, res: Response) => {

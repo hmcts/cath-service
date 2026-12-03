@@ -59,11 +59,6 @@ export async function validatePayload(json: unknown, listTypeId: number, referen
   };
 }
 
-// Bytes made in AI CaTH (a transformed payload), hashed as a file read from OG CaTH is
-export function toVerified(buffer: Buffer, isSizeChecked: boolean): Verified {
-  return { kind: "verified", buffer, md5: md5(buffer), sha256: sha256(buffer), isSizeChecked };
-}
-
 // The read-back must match the bytes uploaded: the same length, and the MD5 uploaded with them
 export function isReadBackMatch(checksum: BlobChecksum | null, verified: { buffer: Buffer; md5: Buffer }): boolean {
   return checksum !== null && checksum.size === verified.buffer.length && checksum.contentMd5 === verified.md5.toString("base64");
@@ -98,8 +93,6 @@ function sha256(buffer: Buffer): string {
 export type VerifiedFile =
   | { kind: "verified"; buffer: Buffer; md5: Buffer; sha256: string; isSizeChecked: boolean }
   | { kind: "failed"; reason: PublicationFailureReason; detail: string };
-
-type Verified = Extract<VerifiedFile, { kind: "verified" }>;
 
 type PayloadResult = { kind: "valid" } | { kind: "invalid"; detail: string };
 

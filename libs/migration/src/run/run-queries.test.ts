@@ -305,7 +305,7 @@ describe("run-queries", () => {
       // Arrange
       const notes = [
         { recordType: "ARTEFACT", sourceId: "a1", kind: "NOT_MIGRATED", reason: "TEST_LOCATION", detail: "location 999" },
-        { recordType: "ARTEFACT", sourceId: "a2", kind: "TRANSFORMED", reason: "CASE_URN" }
+        { recordType: "ARTEFACT", sourceId: "a2", kind: "NOT_MIGRATED", reason: "NO_MATCH_LOCATION" }
       ];
 
       // Act
@@ -344,12 +344,12 @@ describe("run-queries", () => {
       vi.mocked(prisma.migrationRecordNote.findMany).mockResolvedValue([]);
 
       // Act
-      await findNotesPageByReason(RUN_ID, "TRANSFORMED", "CASE_URN", 3, 25);
+      await findNotesPageByReason(RUN_ID, "NOT_MIGRATED", "TEST_LOCATION", 3, 25);
 
       // Assert
       expect(prisma.migrationRecordNote.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { runId: RUN_ID, kind: "TRANSFORMED", reason: "CASE_URN" },
+          where: { runId: RUN_ID, kind: "NOT_MIGRATED", reason: "TEST_LOCATION" },
           orderBy: [{ createdAt: "asc" }, { noteId: "asc" }],
           skip: 50,
           take: 25

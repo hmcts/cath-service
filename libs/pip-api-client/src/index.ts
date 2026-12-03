@@ -22,5 +22,11 @@ export {
   type MigrationPublicationsResult
 } from "./data-management.js";
 export { fetchOgLocationsCsv, isOgLocationsFetchConfigured, type OgLocationsCsvFetchResult } from "./og-locations-client.js";
+export {
+  isOgPublicationUploadConfigured,
+  type OgPublicationUpload,
+  type OgPublicationUploadResult,
+  uploadOgPublication
+} from "./og-publication-upload.js";
 export { getPipApiHostPatterns, isAllowedPipHost } from "./pip-apis.js";
 export { type UrlValidationError, type UrlValidationResult, validatePipUrl } from "./url-validation.js";

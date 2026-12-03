@@ -23,8 +23,9 @@ model MigrationRun {
 
   tallies  MigrationRunTally[]
   skips    MigrationRunSkip[]
-  failures MigrationFailure[]
-  notes    MigrationRecordNote[]
+  failures     MigrationFailure[]
+  notes        MigrationRecordNote[]
+  publications MigrationRunPublication[]
 
   @@index([area, startedAt])
   @@map("migration_run")
@@ -95,4 +96,28 @@ model MigrationRecordNote {
   // The run page counts notes by kind and reason and pages each reason in created order
   @@index([runId, kind, reason, createdAt])
   @@map("migration_record_note")
+}
+
+// PUBLICATIONS only: each artefact a run migrated, or a dry run would migrate, so the run page can download them as
+// Excel. Metadata only, never payload values; location and list type names are looked up when the report is built.
+model MigrationRunPublication {
+  runId        String    @map("run_id") @db.Uuid
+  artefactId   String    @map("artefact_id") @db.VarChar(255)
+  locationId   Int       @map("location_id")
+  listTypeName String    @map("list_type_name") @db.VarChar(1000)
+  provenance   String    @db.VarChar(50)
+  type         String    @db.VarChar(50)
+  sensitivity  String    @db.VarChar(50)
+  language     String    @db.VarChar(50)
+  isFlatFile   Boolean   @map("is_flat_file")
+  contentDate  DateTime  @map("content_date")
+  displayFrom  DateTime? @map("display_from")
+  displayTo    DateTime? @map("display_to")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@id([runId, artefactId])
+  @@index([runId, locationId])
+  @@map("migration_run_publication")
 }

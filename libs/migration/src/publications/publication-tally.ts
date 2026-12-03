@@ -1,5 +1,6 @@
 import type { NewFailure, NewNote, SkipCounts, TallyCounts } from "../run/run-queries.js";
 import { DATA_FAILURE_REASONS, PUBLICATION_NOTE_KIND, PUBLICATION_RECORD_TYPE, PUBLICATION_SKIP_REASON } from "./mapping.js";
+import type { NewRunPublication } from "./run-publication-queries.js";
 
 export function emptyPublicationResult(): PublicationResult {
   return {
@@ -7,6 +8,7 @@ export function emptyPublicationResult(): PublicationResult {
     skips: { ARTEFACT: {}, FILE: {} },
     failures: [],
     notes: [],
+    publications: [],
     failureCount: 0,
     thresholdFailures: 0,
     processed: 0,
@@ -34,6 +36,7 @@ export function addOutcome(result: PublicationResult, outcome: ArtefactOutcome):
     },
     failures: [...result.failures, ...outcome.failures],
     notes: [...result.notes, ...outcome.notes],
+    publications: result.publications,
     failureCount: result.failureCount + outcome.failures.length,
     thresholdFailures: result.thresholdFailures + (countsTowardsThreshold(outcome) ? 1 : 0),
     processed: result.processed + 1,
@@ -57,6 +60,7 @@ export function addResults(total: PublicationResult, added: PublicationResult): 
     skips: { ARTEFACT: sumSkips(total.skips.ARTEFACT, added.skips.ARTEFACT), FILE: sumSkips(total.skips.FILE, added.skips.FILE) },
     failures: [...total.failures, ...added.failures],
     notes: [...total.notes, ...added.notes],
+    publications: [...total.publications, ...added.publications],
     failureCount: total.failureCount + added.failureCount,
     thresholdFailures: total.thresholdFailures + added.thresholdFailures,
     processed: total.processed + added.processed,
@@ -128,7 +132,7 @@ export interface ArtefactOutcome {
   artefact: RecordOutcome;
   files: RecordOutcome[];
   failures: NewFailure[];
-  // Exclusions and transforms, noted against the artefact for the run page
+  // Exclusions, noted against the artefact for the run page
   notes: NewNote[];
   // Bytes of the artefact's files found in OG CaTH, and of those copied (would be copied, in a dry run)
   bytes: number;
@@ -142,6 +146,8 @@ export interface PublicationResult {
   skips: { ARTEFACT: SkipCounts; FILE: SkipCounts };
   failures: NewFailure[];
   notes: NewNote[];
+  // Artefacts migrated (would be migrated, in a dry run), for the run's Excel report
+  publications: NewRunPublication[];
   failureCount: number;
   // Failed artefacts the failure threshold counts
   thresholdFailures: number;

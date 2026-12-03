@@ -5,10 +5,12 @@ import { en } from "../locales/publications/en.js";
 import { findFailureSections } from "../run/failure-sections.js";
 import { findNoteSections } from "../run/note-sections.js";
 import { findAllFailures, findAllNotes, findRecentRuns, findRunById } from "../run/run-queries.js";
+import { countRunPublications } from "./run-publication-queries.js";
 import {
   buildPublicationMigrationFailureCsv,
   buildPublicationMigrationNoteCsv,
   describePublicationMigrationOptions,
+  findMigratableDryRunOptions,
   findRecentPublicationRuns,
   getPublicationMigrationRun,
   toPublicationRunView
@@ -19,6 +21,7 @@ vi.mock("../run/run-queries.js", () => ({ findAllFailures: vi.fn(), findAllNotes
 vi.mock("../run/failure-sections.js", () => ({ findFailureSections: vi.fn() }));
 vi.mock("../run/note-sections.js", () => ({ findNoteSections: vi.fn() }));
 vi.mock("./run-summary-queries.js", () => ({ findRunSourceSummary: vi.fn() }));
+vi.mock("./run-publication-queries.js", () => ({ countRunPublications: vi.fn() }));
 vi.mock("./publication-migration.js", () => ({ PUBLICATION_MIGRATION_AREA: "PUBLICATIONS" }));
 
 const RUN_ID = "7f1d6c1e-6b1d-4c1a-9a4b-1f2e3d4c5b6a";
@@ -26,7 +29,6 @@ const ARTEFACT_FAILURE = { recordType: "ARTEFACT", sourceId: "a-1", parentSource
 const FILE_FAILURE = { recordType: "FILE", sourceId: "a-2.pdf", parentSourceId: "a-2", reason: "FILE_MISSING", detail: null };
 const FORMULA_FAILURE = { recordType: "ARTEFACT", sourceId: "a-3", parentSourceId: null, reason: "INVALID_PAYLOAD", detail: "=HYPERLINK(1)" };
 const EXCLUSION_NOTE = { recordType: "ARTEFACT", sourceId: "a-6", kind: "NOT_MIGRATED", reason: "NO_MATCH_LOCATION", detail: "location NoMatch999" };
-const TRANSFORM_NOTE = { recordType: "ARTEFACT", sourceId: "a-19", kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", detail: null };
 const FORMULA_NOTE = { recordType: "ARTEFACT", sourceId: "a-7", kind: "NOT_MIGRATED", reason: "E2E_NEW_REASON", detail: "=HYPERLINK(1)" };
 
 function buildRun(overrides = {}) {
@@ -102,6 +104,7 @@ describe("run-report", () => {
         buildSection("LOCATION_NOT_FOUND", { total: 2, hasDetail: true, failures: [ARTEFACT_FAILURE] }),
         buildSection("FILE_MISSING", { failures: [FILE_FAILURE] })
       ]);
+      vi.mocked(countRunPublications).mockResolvedValue(5);
 
       // Act
       const report = await getPublicationMigrationRun(RUN_ID, { reason: "FILE_MISSING", page: 2 }, 50, en);
@@ -115,6 +118,8 @@ describe("run-report", () => {
       });
       expect(vi.mocked(findFailureSections).mock.calls[0][1].reasonOrder[0]).toBe("INVALID_ARTEFACT_ID");
       expect(report?.totalFailures).toBe(3);
+      expect(report?.totalPublications).toBe(5);
+      expect(countRunPublications).toHaveBeenCalledWith(RUN_ID);
       expect(report?.sourceSummary?.bytesCopied).toBe(2000);
       expect(report?.failureSections.map(({ label, rows }) => ({ label, rows }))).toEqual([
         {
@@ -128,13 +133,12 @@ describe("run-report", () => {
       ]);
     });
 
-    it("should return the not migrated and changed sections, labelled, in the exclusion and transform orders", async () => {
+    it("should return the not migrated sections, labelled, in the exclusion order", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
       vi.mocked(findFailureSections).mockResolvedValue([]);
       givenNoteSections({
-        NOT_MIGRATED: [buildNoteSection("NO_MATCH_LOCATION", { total: 2, notes: [EXCLUSION_NOTE] }), buildNoteSection("E2E_NEW_REASON")],
-        TRANSFORMED: [buildNoteSection("IAC_SESSION_CHANNEL", { notes: [TRANSFORM_NOTE] })]
+        NOT_MIGRATED: [buildNoteSection("NO_MATCH_LOCATION", { total: 2, notes: [EXCLUSION_NOTE] }), buildNoteSection("E2E_NEW_REASON")]
       });
 
       // Act
@@ -154,9 +158,8 @@ describe("run-report", () => {
         page: 1,
         pageSize: 50
       });
-      expect(findNoteSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ kind: "TRANSFORMED", page: 1, pageSize: 50 }));
-      expect(vi.mocked(findNoteSections).mock.calls[1][1].reasonOrder[0]).toBe("COP_COURT_ROOM_NAME");
-      expect(report).toMatchObject({ totalFailures: 0, totalNotMigrated: 3, totalTransformed: 1 });
+      expect(findNoteSections).toHaveBeenCalledTimes(1);
+      expect(report).toMatchObject({ totalFailures: 0, totalNotMigrated: 3 });
       expect(report?.notMigratedSections.map(({ label, rows }) => ({ label, rows }))).toEqual([
         {
           label: "OG CaTH could not match the publication to a court",
@@ -164,51 +167,45 @@ describe("run-report", () => {
         },
         { label: "E2E_NEW_REASON", rows: [] }
       ]);
-      expect(report?.transformedSections).toEqual([
-        {
-          reason: "IAC_SESSION_CHANNEL",
-          total: 1,
-          page: 1,
-          totalPages: 1,
-          isExpanded: false,
-          label: "Missing session channel added (empty)",
-          rows: [{ artefactId: "a-19", reason: "Missing session channel added (empty)", detail: "" }]
-        }
-      ]);
     });
 
-    it("should page only the note kind requested, leaving the failures at their own page", async () => {
+    it("should page the not migrated notes requested, leaving the failures at their own page", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
       vi.mocked(findFailureSections).mockResolvedValue([]);
 
       // Act
-      await getPublicationMigrationRun(
-        RUN_ID,
-        { reason: "FILE_MISSING", page: 3, note: { kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", page: 2 } },
-        50,
-        cy
-      );
+      await getPublicationMigrationRun(RUN_ID, { reason: "FILE_MISSING", page: 3, note: { kind: "NOT_MIGRATED", reason: "TEST_LOCATION", page: 2 } }, 50, cy);
 
       // Assert
       expect(findFailureSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ reason: "FILE_MISSING", page: 3 }));
-      expect(findNoteSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", page: 2 }));
+      expect(findNoteSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ kind: "NOT_MIGRATED", reason: "TEST_LOCATION", page: 2 }));
+    });
+
+    it("should leave the not migrated notes at the first page when another note kind is requested", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
+      vi.mocked(findFailureSections).mockResolvedValue([]);
+
+      // Act
+      await getPublicationMigrationRun(RUN_ID, { page: 1, note: { kind: "TRANSFORMED", reason: "IAC_SESSION_CHANNEL", page: 2 } }, 50, en);
+
+      // Assert
       expect(findNoteSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ kind: "NOT_MIGRATED", page: 1 }));
-      expect(vi.mocked(findNoteSections).mock.calls.find(([, options]) => options.kind === "NOT_MIGRATED")?.[1].reason).toBeUndefined();
+      expect(vi.mocked(findNoteSections).mock.calls[0][1].reason).toBeUndefined();
     });
 
     it("should label the note sections in Welsh", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
       vi.mocked(findFailureSections).mockResolvedValue([]);
-      givenNoteSections({ NOT_MIGRATED: [buildNoteSection("TEST_LOCATION")], TRANSFORMED: [buildNoteSection("IAC_SESSION_CHANNEL")] });
+      givenNoteSections({ NOT_MIGRATED: [buildNoteSection("TEST_LOCATION")] });
 
       // Act
       const report = await getPublicationMigrationRun(RUN_ID, { page: 1 }, 50, cy);
 
       // Assert
       expect(report?.notMigratedSections[0].label).toBe(cy.skipReasons.TEST_LOCATION);
-      expect(report?.transformedSections[0].label).toBe(cy.transformReasons.IAC_SESSION_CHANNEL);
     });
 
     it.each([
@@ -295,36 +292,20 @@ describe("run-report", () => {
       expect(findAllNotes).toHaveBeenCalledWith(RUN_ID, "NOT_MIGRATED", undefined);
     });
 
-    it("should head the changes column Change and label each transform, for one transform", async () => {
-      // Arrange
-      vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
-      vi.mocked(findAllNotes).mockResolvedValue([TRANSFORM_NOTE]);
-
-      // Act
-      const csv = await buildPublicationMigrationNoteCsv(RUN_ID, "TRANSFORMED", en, "IAC_SESSION_CHANNEL");
-
-      // Assert
-      expect(Papa.parse(csv as string).data).toEqual([
-        ["OG CaTH artefact ID", "Change", "Detail"],
-        ["a-19", "Missing session channel added (empty)", ""]
-      ]);
-      expect(findAllNotes).toHaveBeenCalledWith(RUN_ID, "TRANSFORMED", "IAC_SESSION_CHANNEL");
-    });
-
     it("should use Welsh headings and labels", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
-      vi.mocked(findAllNotes).mockResolvedValue([TRANSFORM_NOTE]);
+      vi.mocked(findAllNotes).mockResolvedValue([EXCLUSION_NOTE]);
 
       // Act
-      const csv = await buildPublicationMigrationNoteCsv(RUN_ID, "TRANSFORMED", cy);
+      const csv = await buildPublicationMigrationNoteCsv(RUN_ID, "NOT_MIGRATED", cy);
 
       // Assert
-      expect(csv?.split("\r\n")[0]).toContain(cy.csvHeadings.change);
-      expect(csv).toContain(cy.transformReasons.IAC_SESSION_CHANNEL);
+      expect(csv?.split("\r\n")[0]).toContain(cy.csvHeadings.reason);
+      expect(csv).toContain(cy.skipReasons.NO_MATCH_LOCATION);
     });
 
-    it.each(["FAILED", "not_migrated", ""])("should not find the unknown kind %j without looking up the run", async (kind) => {
+    it.each(["FAILED", "TRANSFORMED", "not_migrated", ""])("should not find the unknown kind %j without looking up the run", async (kind) => {
       await expect(buildPublicationMigrationNoteCsv(RUN_ID, kind, en)).resolves.toBeUndefined();
       expect(findRunById).not.toHaveBeenCalled();
       expect(findAllNotes).not.toHaveBeenCalled();
@@ -363,6 +344,7 @@ describe("run-report", () => {
         modeText: "Dry run",
         isDryRun: true,
         isInProgress: false,
+        isMigratable: false,
         statusTag: { text: "Completed with errors", classes: "govuk-tag--orange" },
         reasonText: undefined,
         optionsText: "All publications; source systems: SNL, PDDA; including expired",
@@ -387,6 +369,11 @@ describe("run-report", () => {
       expect(toPublicationRunView(buildRun({ status }) as never, en).statusTag.classes).toBe(classes);
     });
 
+    it("should let a dry run that completed without a failure be migrated, and nothing else", () => {
+      expect(toPublicationRunView(buildRun({ status: "COMPLETED" }) as never, en).isMigratable).toBe(true);
+      expect(toPublicationRunView(buildRun({ mode: "MIGRATE", status: "COMPLETED" }) as never, en).isMigratable).toBe(false);
+    });
+
     it("should explain why a run stopped and show a run not yet finished", () => {
       // Act
       const view = toPublicationRunView(
@@ -400,6 +387,45 @@ describe("run-report", () => {
     });
   });
 
+  describe("findMigratableDryRunOptions", () => {
+    it("should return the options of a dry run that completed without a failure", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun({ status: "COMPLETED" }) as never);
+
+      // Act
+      const options = await findMigratableDryRunOptions(RUN_ID);
+
+      // Assert
+      expect(options).toEqual({ scope: "ALL", sourceSystems: ["SNL", "PDDA"], includeExpired: true });
+    });
+
+    it.each([
+      ["a dry run that completed with errors", { status: "COMPLETED_WITH_ERRORS" }],
+      ["a dry run that failed", { status: "FAILED" }],
+      ["a dry run still in progress", { status: "IN_PROGRESS" }],
+      ["a migration", { mode: "MIGRATE", status: "COMPLETED" }],
+      ["a run of another area", { area: "USERS", status: "COMPLETED" }]
+    ])("should return nothing for %s", async (_label, overrides) => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun(overrides) as never);
+
+      // Act
+      const options = await findMigratableDryRunOptions(RUN_ID);
+
+      // Assert
+      expect(options).toBeUndefined();
+    });
+
+    it("should return nothing for a run ID that is not a UUID, without looking it up", async () => {
+      // Act
+      const options = await findMigratableDryRunOptions("not-a-uuid");
+
+      // Assert
+      expect(options).toBeUndefined();
+      expect(findRunById).not.toHaveBeenCalled();
+    });
+  });
+
   describe("describePublicationMigrationOptions", () => {
     it.each([
       [{ scope: "ALL" }, "All publications; source systems: all source systems"],
@@ -408,6 +434,10 @@ describe("run-report", () => {
         "Publications between dates: 1 January 2026 to 31 January 2026; source systems: Other source systems"
       ],
       [{ scope: "INDIVIDUAL", artefactId: RUN_ID }, `Individual publication: ${RUN_ID}`],
+      [
+        { scope: "ALL", locationId: 240, locationName: "Oxford Combined Court Centre", locationWelshName: "Llys Rhydychen" },
+        "All publications; court: Oxford Combined Court Centre; source systems: all source systems"
+      ],
       [{ scope: "UNKNOWN" }, ""]
     ])("should describe %j", (options, expected) => {
       expect(describePublicationMigrationOptions(options, en)).toBe(expected);
@@ -415,6 +445,13 @@ describe("run-report", () => {
 
     it("should describe the options in Welsh", () => {
       expect(describePublicationMigrationOptions({ scope: "ALL", includeExpired: true }, cy)).toContain(cy.includingExpired);
+    });
+
+    it("should name the court in Welsh with its Welsh name", () => {
+      const options = { scope: "ALL", locationId: 240, locationName: "Oxford Combined Court Centre", locationWelshName: "Llys Rhydychen" };
+
+      expect(describePublicationMigrationOptions(options, cy)).toContain(cy.courtText({ locationName: "x", locationWelshName: "Llys Rhydychen" }));
+      expect(describePublicationMigrationOptions(options, cy)).not.toContain("Oxford Combined Court Centre");
     });
   });
 });

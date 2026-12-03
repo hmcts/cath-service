@@ -28,6 +28,7 @@ import { type MappingResult, mapPublication, PUBLICATION_FAILURE_REASON, PUBLICA
 import { type PublicationMigrationOptions, parsePublicationMigrationOptions } from "./options-validation.js";
 import { addOutcome, addResults, artefactExcluded, artefactNotMigrated, emptyPublicationResult, type PublicationResult } from "./publication-tally.js";
 import { loadPublicationReferenceData, type PublicationReferenceData } from "./reference-data.js";
+import { recordRunPublications, toRunPublication } from "./run-publication-queries.js";
 import { type RunSourceSummary, saveRunSourceSummary } from "./run-summary-queries.js";
 import { filterPublications, groupByLastReceivedDay, neighbouringDays, summariseSource } from "./selection.js";
 import {
@@ -274,6 +275,9 @@ async function migrateChunk(
       keyHolders.set(supersedeKey(plan.artefact), plan.artefact.artefactId);
     }
     result = addOutcome(result, outcome);
+    if (plan.kind === "mapped" && outcome.artefact.kind === "migrated") {
+      result = { ...result, publications: [...result.publications, toRunPublication(plan.artefact)] };
+    }
   }
   return result;
 }
@@ -296,16 +300,17 @@ async function failAll(
   return addResults(totals, withoutFailures(result));
 }
 
-// Failures and notes are written as each chunk finishes; the run's totals keep only the failure count, so memory
+// Failures, notes and migrated publications are written as each chunk finishes; the run's totals keep only the failure count, so memory
 // stays flat
 function withoutFailures(result: PublicationResult): PublicationResult {
-  return { ...result, failures: [], notes: [] };
+  return { ...result, failures: [], notes: [], publications: [] };
 }
 
 async function record(runId: string, result: PublicationResult): Promise<void> {
   await incrementTallies(runId, result.tallies, result.skips);
   await recordFailures(runId, result.failures);
   await recordNotes(runId, result.notes);
+  await recordRunPublications(runId, result.publications);
 }
 
 async function finish(

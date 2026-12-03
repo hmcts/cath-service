@@ -64,8 +64,7 @@ export const PUBLICATION_SKIP_REASON = {
 } as const;
 
 export const PUBLICATION_NOTE_KIND = {
-  NOT_MIGRATED: "NOT_MIGRATED",
-  TRANSFORMED: "TRANSFORMED"
+  NOT_MIGRATED: "NOT_MIGRATED"
 } as const;
 
 // OG CaTH values with an AI CaTH equivalent. INTERNAL sensitivity has none, so it fails rather than being guessed at.

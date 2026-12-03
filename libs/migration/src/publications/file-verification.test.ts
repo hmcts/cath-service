@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { validateListTypeJson } from "@hmcts/list-types-common";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isReadBackMatch, md5, parsePayload, readVerifiedFile, toVerified, validatePayload } from "./file-verification.js";
+import { isReadBackMatch, parsePayload, readVerifiedFile, validatePayload } from "./file-verification.js";
 import { EntryChecksumError, type FileBundle, FileBundleError, type ManifestFile } from "./source.js";
 
 vi.mock("@hmcts/list-types-common", () => ({ validateListTypeJson: vi.fn() }));
@@ -179,16 +179,6 @@ describe("parsePayload", () => {
 
   it("should return nothing for a payload that is not JSON", () => {
     expect(parsePayload(Buffer.from("{ nope"))).toBeUndefined();
-  });
-});
-
-describe("toVerified", () => {
-  it("should hash the bytes it is given and keep whether the size was checked", () => {
-    // Act
-    const verified = toVerified(CONTENT, false);
-
-    // Assert
-    expect(verified).toEqual({ kind: "verified", buffer: CONTENT, md5: md5(CONTENT), sha256: expect.stringMatching(/^[0-9a-f]{64}$/), isSizeChecked: false });
   });
 });
 

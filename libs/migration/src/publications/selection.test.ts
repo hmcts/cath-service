@@ -64,6 +64,16 @@ describe("filterPublications", () => {
     expect(ids(filterPublications([snl, pdda, other], all({ sourceSystems: ["SNL", "OTHER"] }), NOW))).toEqual(["snl", "other"]);
   });
 
+  it("should select only the chosen court's publications, with the other filters", () => {
+    const oxford = publication("oxford", { locationId: "240" });
+    const oxfordPdda = publication("oxford-pdda", { locationId: "240", provenance: "PDDA" });
+    const reading = publication("reading", { locationId: "2" });
+    const court = { locationId: 240, locationName: "Oxford Combined Court Centre", locationWelshName: "Llys Rhydychen" };
+
+    expect(ids(filterPublications([oxford, oxfordPdda, reading], all(court), NOW))).toEqual(["oxford", "oxford-pdda"]);
+    expect(ids(filterPublications([oxford, oxfordPdda, reading], all({ ...court, sourceSystems: ["PDDA"] }), NOW))).toEqual(["oxford-pdda"]);
+  });
+
   it.each([
     ["content date inside the range", { contentDate: "2026-05-05T00:00:00Z", displayFrom: null, displayTo: null }, true],
     ["content date on the from boundary", { contentDate: "2026-05-01T00:00:00Z", displayFrom: null, displayTo: null }, true],

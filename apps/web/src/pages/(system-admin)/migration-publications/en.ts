@@ -50,6 +50,9 @@ export const en = {
   dateParts: { day: "Day", month: "Month", year: "Year" },
   artefactIdLabel: "OG CaTH artefact ID",
   artefactIdHint: "For example, 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d",
+  courtLabel: "Court or tribunal (optional)",
+  courtHint: "Start typing the court name and select it from the list. Leave blank to include every court. Not used for an individual publication.",
+  courtNoResults: "No court or tribunal found",
   sourceSystemsLegend: "Source systems (optional)",
   sourceSystemsHint: "Leave all unticked to include every source system. Not used for an individual publication.",
   includeExpiredLabel: "Include expired publications",
@@ -64,6 +67,13 @@ export const en = {
   latestRunProblem: "The latest run needs attention",
   latestRunFailed: (time: string, status: string) => `The run started at ${time} finished as ${status.toLowerCase()}.`,
   viewRun: "View run details and failures",
+  ogTestUpload: {
+    heading: "Test data (temporary)",
+    text: "Publish OG CaTH's own test data for each list type to OG CaTH, for Aldershot Justice Centre (P&I ID 138), as a manual upload. Then run a dry run for that court to check that AI CaTH accepts each publication without changing it.",
+    warning: "This publishes to OG CaTH, which sends its usual notifications to anyone subscribed to the court.",
+    warningLabel: "Warning",
+    button: "Upload test publications to OG CaTH"
+  },
   historyHeading: "Run history",
   noRuns: "No migrations or dry runs have been run yet.",
   historyLabels: {
@@ -96,6 +106,7 @@ export const en = {
     dateTo: dateMessages("to"),
     fromAfterTo: "The from date must be the same as or before the to date",
     artefactIdRequired: "Enter an artefact ID",
-    artefactIdFormat: "Enter an artefact ID in the correct format, like 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d"
+    artefactIdFormat: "Enter an artefact ID in the correct format, like 1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d",
+    courtNotSelected: "Select a court or tribunal from the list"
   }
 };
