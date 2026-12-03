@@ -146,7 +146,7 @@ describe("migration-locations-confirm page", () => {
       await postHandler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(runMigration).toHaveBeenCalledWith({ userId: "user-1", email: "admin@example.com" }, DRY_RUN_ID);
+      expect(runMigration).toHaveBeenCalledWith({ userId: "user-1", email: "admin@example.com", role: "SYSTEM_ADMIN", provenance: "SSO" }, DRY_RUN_ID);
       expect(req.auditMetadata).toEqual({ shouldLog: false });
       expect(logAction).toHaveBeenCalledWith({
         userId: "user-1",

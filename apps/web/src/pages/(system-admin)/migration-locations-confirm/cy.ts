@@ -24,7 +24,7 @@ export const cy = {
   cancel: "[WELSH TRANSLATION REQUIRED: 'Cancel']",
   returnLink: "[WELSH TRANSLATION REQUIRED: 'Return to Locations']",
   rejections: {
-    alreadyRunning: "[WELSH TRANSLATION REQUIRED: 'A location migration run is already in progress. Wait for it to finish.']",
+    alreadyRunning: "[WELSH TRANSLATION REQUIRED: 'Another migration run is already in progress. Wait for it to finish.']",
     staleDryRun: "[WELSH TRANSLATION REQUIRED: 'The dry run is out of date. Do a new dry run']"
   }
 };
