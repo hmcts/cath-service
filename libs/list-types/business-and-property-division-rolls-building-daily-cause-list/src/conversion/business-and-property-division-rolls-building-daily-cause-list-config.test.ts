@@ -223,10 +223,10 @@ describe("Business and Property Division Rolls Building located errors", () => {
 
     // Assert
     expect(error.issues.map(({ sheetName, rowNumber, columnHeader, reason }) => ({ sheetName, rowNumber, columnHeader, reason }))).toEqual([
-      { sheetName: "Appeal List", rowNumber: 2, columnHeader: "Time", reason: "Missing required value" },
+      { sheetName: "Appeal List", rowNumber: 3, columnHeader: "Time", reason: "Missing required value" },
       {
         sheetName: "Insolvency & Companies Court",
-        rowNumber: 1,
+        rowNumber: 2,
         columnHeader: "Time",
         reason: "Invalid time format 'half ten'. Expected format: h:mma (e.g., 9:30am) or ha (e.g., 2pm)"
       }
@@ -244,7 +244,7 @@ describe("Business and Property Division Rolls Building located errors", () => {
 
     // Assert
     expect(error.issues.map(({ sheetName, rowNumber, columnHeader, reason }) => ({ sheetName, rowNumber, columnHeader, reason }))).toEqual([
-      { sheetName: "Appeal List", rowNumber: 1, columnHeader: "Time", reason: "Missing required value" },
+      { sheetName: "Appeal List", rowNumber: 2, columnHeader: "Time", reason: "Missing required value" },
       { sheetName: "Patents Court", rowNumber: undefined, columnHeader: undefined, reason: "Sheet is missing from the file" },
       { sheetName: "Revenue List", rowNumber: undefined, columnHeader: undefined, reason: "Sheet is missing from the file" }
     ]);
