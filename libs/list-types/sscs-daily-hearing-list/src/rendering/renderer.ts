@@ -1,5 +1,5 @@
 import { formatDisplayDate, formatLastUpdatedDateTime } from "@hmcts/list-types-common";
-import type { SscsDailyHearing, SscsDailyHearingList } from "../models/types.js";
+import type { RenderedSscsDailyHearing, SscsDailyHearing, SscsDailyHearingList } from "../models/types.js";
 
 export interface RenderOptions {
   locale: string;
@@ -16,7 +16,7 @@ export interface RenderedData {
     lastUpdatedDate: string;
     lastUpdatedTime: string;
   };
-  hearings: SscsDailyHearing[];
+  hearings: RenderedSscsDailyHearing[];
 }
 
 export function renderSscsDailyHearingListData(hearingList: SscsDailyHearingList, options: RenderOptions): RenderedData {
@@ -30,6 +30,10 @@ export function renderSscsDailyHearingListData(hearingList: SscsDailyHearingList
       lastUpdatedDate,
       lastUpdatedTime
     },
-    hearings: hearingList
+    hearings: hearingList.map(toRenderedHearing)
   };
+}
+
+export function toRenderedHearing({ "fta/respondent": respondent, ...hearing }: SscsDailyHearing): RenderedSscsDailyHearing {
+  return { ...hearing, respondent };
 }

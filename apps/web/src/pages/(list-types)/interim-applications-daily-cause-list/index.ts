@@ -9,7 +9,7 @@ import { createSimpleListTypeHandler, resolveDataSource } from "../list-type-han
 
 const validate = validateInterimApplicationsDailyCauseList;
 
-const SUPPORTED_LIST_TYPE = "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST";
+const SUPPORTED_LIST_TYPE = "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST";
 
 export const GET = createSimpleListTypeHandler<InterimApplicationsData>({
   en,
