@@ -1,65 +1,84 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "SSCS Daily Hearing List",
-  "description": "Schema for Social Security and Child Support Tribunal Daily Hearing List",
+  "title": "Root",
   "type": "array",
   "items": {
+    "title": "Hearing list",
     "type": "object",
-    "required": ["venue", "appealReferenceNumber", "hearingType", "appellant", "courtroom", "hearingTime", "tribunal", "respondent", "additionalInformation"],
+    "required": [
+      "venue",
+      "appealReferenceNumber",
+      "hearingType",
+      "appellant",
+      "courtroom",
+      "hearingTime",
+      "tribunal",
+      "fta/respondent",
+      "additionalInformation"
+    ],
     "properties": {
       "venue": {
         "title": "Venue",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Manchester Tribunal Centre"]
+        "default": "",
+        "examples": ["venue"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "appealReferenceNumber": {
-        "title": "Appeal Reference Number",
+        "title": "Appeal reference number",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["SC/123/2025"]
+        "default": "",
+        "examples": ["45684548"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "hearingType": {
-        "title": "Hearing Type",
+        "title": "Type of hearing being presented",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Oral Hearing"]
+        "default": "",
+        "examples": ["Hearing type 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "appellant": {
-        "title": "Appellant",
+        "title": "Name of appellant",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Smith, John"]
+        "default": "",
+        "examples": ["Forename Surname"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "courtroom": {
-        "title": "Courtroom",
+        "title": "Court room",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Room 1"]
+        "default": "",
+        "examples": ["Court room 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "hearingTime": {
-        "title": "Hearing Time",
+        "title": "Hearing time",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["10:00am"]
+        "default": "",
+        "examples": ["10:30am"],
+        "pattern": "^\\s*\\d{1,2}([:.]\\d{2})?[ap]m\\s*$"
       },
       "tribunal": {
-        "title": "Tribunal",
+        "title": "Tribunal members",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["SSCS"]
+        "default": "",
+        "examples": ["Member 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
-      "respondent": {
-        "title": "FTA/Respondent",
+      "fta/respondent": {
+        "title": "FTA or Respondent",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Secretary of State for Work and Pensions"]
+        "default": "",
+        "examples": ["Respondent 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "additionalInformation": {
-        "title": "Additional Information",
+        "title": "Additional information",
         "type": "string",
-        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$",
-        "examples": ["Video hearing"]
+        "default": "",
+        "examples": ["This is additional information"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       }
     }
   }

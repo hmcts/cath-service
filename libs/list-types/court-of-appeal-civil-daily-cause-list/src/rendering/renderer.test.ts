@@ -11,7 +11,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should render header with English title", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: []
     };
 
@@ -25,7 +25,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should render header with Welsh title when locale is cy", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: []
     };
 
@@ -36,7 +36,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should render daily hearings correctly", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [
+      hearingList: [
         {
           venue: "Court 71",
           judge: "Lord Justice Smith",
@@ -64,7 +64,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should normalize time format by replacing dots with colons", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [
+      hearingList: [
         {
           venue: "Court 71",
           judge: "Lord Justice Smith",
@@ -85,7 +85,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should handle time without minutes", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [
+      hearingList: [
         {
           venue: "Court 71",
           judge: "Lord Justice Smith",
@@ -106,7 +106,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should handle empty additionalInformation", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [
+      hearingList: [
         {
           venue: "Court 71",
           judge: "Lord Justice Smith",
@@ -127,7 +127,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should render multiple daily hearings", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [
+      hearingList: [
         {
           venue: "Court 71",
           judge: "Lord Justice Smith",
@@ -159,7 +159,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should render future judgments with formatted date", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: [
         {
           date: "20/01/2025",
@@ -186,7 +186,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should format future judgment date in Welsh when locale is cy", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: [
         {
           date: "01/02/2025",
@@ -208,7 +208,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should render multiple future judgments", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: [
         {
           date: "20/01/2025",
@@ -242,7 +242,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should format lastUpdated with time correctly", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: []
     };
 
@@ -256,7 +256,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should format PM times correctly in lastUpdated", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: []
     };
 
@@ -270,7 +270,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should format times on the hour without minutes in lastUpdated", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: []
     };
 
@@ -284,7 +284,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should handle both daily hearings and future judgments together", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [
+      hearingList: [
         {
           venue: "Court 71",
           judge: "Lord Justice Smith",
@@ -319,7 +319,7 @@ describe("renderCourtOfAppealCivil", () => {
 
   it("should handle empty data", () => {
     const data: CourtOfAppealCivilData = {
-      dailyHearings: [],
+      hearingList: [],
       futureJudgments: []
     };
 
