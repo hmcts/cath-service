@@ -20,17 +20,19 @@ function renderPage(locale: typeof en | typeof cy = en, lngParam = "") {
 }
 
 describe("migration template", () => {
-  it("should render the heading and three tiles, for the connection check, users and publications", () => {
+  it("should render the heading and tiles linking to the connection check, locations, users and publications", () => {
     const { $ } = renderPage();
 
     expect($("h1").text()).toContain(en.title);
-    expect($("a.admin-tile")).toHaveLength(3);
+    expect($("a.admin-tile")).toHaveLength(4);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__heading').text()).toBe(en.tiles[0].title);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__description').text()).toBe(en.tiles[0].description);
+    expect($('a.admin-tile[href="/migration-locations"] .admin-tile__heading').text()).toBe("Locations");
+    expect($('a.admin-tile[href="/migration-locations"] .admin-tile__description').text()).toBe(en.tiles[1].description);
     expect($('a.admin-tile[href="/migration-users"] .admin-tile__heading').text()).toBe("Users (including subscriptions)");
-    expect($('a.admin-tile[href="/migration-users"] .admin-tile__description').text()).toBe(en.tiles[1].description);
+    expect($('a.admin-tile[href="/migration-users"] .admin-tile__description').text()).toBe(en.tiles[2].description);
     expect($('a.admin-tile[href="/migration-publications"] .admin-tile__heading').text()).toBe("Publications");
-    expect($('a.admin-tile[href="/migration-publications"] .admin-tile__description').text()).toBe(en.tiles[2].description);
+    expect($('a.admin-tile[href="/migration-publications"] .admin-tile__description').text()).toBe(en.tiles[3].description);
   });
 
   it("should render a back link to the dashboard", () => {
@@ -44,17 +46,18 @@ describe("migration template", () => {
 
     expect($("h1").text()).toContain(cy.title);
     expect($('a.admin-tile[href="/migration-connection-check?lng=cy"]')).toHaveLength(1);
-    expect($('a.admin-tile[href="/migration-users?lng=cy"] .admin-tile__heading').text()).toBe(cy.tiles[1].title);
-    expect($('a.admin-tile[href="/migration-publications?lng=cy"] .admin-tile__heading').text()).toBe(cy.tiles[2].title);
+    expect($('a.admin-tile[href="/migration-locations?lng=cy"] .admin-tile__heading').text()).toBe(cy.tiles[1].title);
+    expect($('a.admin-tile[href="/migration-users?lng=cy"] .admin-tile__heading').text()).toBe(cy.tiles[2].title);
+    expect($('a.admin-tile[href="/migration-publications?lng=cy"] .admin-tile__heading').text()).toBe(cy.tiles[3].title);
     expect($('a.govuk-back-link[href="/system-admin-dashboard?lng=cy"]').text()).toBe(cy.back);
   });
 
   it("should have the same content keys in English and Welsh", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
     expect(en.tiles).toHaveLength(cy.tiles.length);
-    en.tiles.forEach((tile, index) => {
+    for (const [index, tile] of en.tiles.entries()) {
       expect(Object.keys(tile).sort()).toEqual(Object.keys(cy.tiles[index]).sort());
-      expect(tile.href).toBe(cy.tiles[index].href);
-    });
+      expect(cy.tiles[index].href).toBe(tile.href);
+    }
   });
 });

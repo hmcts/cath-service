@@ -43,7 +43,18 @@ export { getPublicationMigrationSummary, type PublicationMigrationSummary } from
 export { buildFailureCsv, type FailureRow, type MigrationLocale, toFailureRow } from "./run/failure-csv.js";
 export { isThresholdExceeded } from "./run/failure-threshold.js";
 export { describeRunStartForAudit } from "./run/run-audit.js";
-export { RUN_MODE, RUN_STATUS, type RunMode, recoverStaleRuns, STOP_REASON, stopActiveMigrationRuns, toRunActor } from "./run/run-lifecycle.js";
+export {
+  type LockedResult,
+  type LockedWork,
+  RUN_MODE,
+  RUN_STATUS,
+  type RunMode,
+  recoverStaleRuns,
+  STOP_REASON,
+  stopActiveMigrationRuns,
+  toRunActor,
+  withMigrationLock
+} from "./run/run-lifecycle.js";
 export type { ActiveRun, MigrationRunRecord, RunActor } from "./run/run-queries.js";
 export {
   type DatePart,

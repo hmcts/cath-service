@@ -154,9 +154,9 @@ export async function getBlobChecksum(blobName: string, containerName: Container
   }
 }
 
+type AuthMode = "connection-string" | "shared-key" | "managed-identity";
+
 export interface BlobChecksum {
   size: number;
   contentMd5?: string;
 }
-
-type AuthMode = "connection-string" | "shared-key" | "managed-identity";

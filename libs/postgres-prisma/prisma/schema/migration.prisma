@@ -1,5 +1,6 @@
-// Runs that move data from OG CaTH (PIP) to AI CaTH. Keyed by area (USERS, later PUBLICATIONS and
-// SYNC_STATUS) so later migrations reuse the same run, tally and failure tables.
+// Runs that move data from OG CaTH (PIP) to AI CaTH. Keyed by area (USERS, PUBLICATIONS, later SYNC_STATUS) so
+// later migrations reuse the same run, tally and failure tables. A LOCATIONS row only holds active_lock while a
+// location migration runs; its plan and history are in location_migration_run.
 model MigrationRun {
   runId               String    @id @default(uuid()) @map("run_id") @db.Uuid
   area                String    @db.VarChar(30)

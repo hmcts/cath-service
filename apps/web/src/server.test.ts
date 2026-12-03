@@ -3,6 +3,15 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 // Mock process.exit to prevent test runner from exiting
 const mockExit = vi.fn() as any;
 
+const mockServer = vi.hoisted(() => ({
+  close: vi.fn((cb: () => void) => cb()),
+  on: vi.fn()
+}));
+
+vi.mock("@hmcts/web-core", () => ({
+  registerGracefulShutdown: vi.fn()
+}));
+
 beforeAll(() => {
   process.exit = mockExit;
 });
@@ -21,12 +30,8 @@ vi.mock("node:fs", async () => {
   };
 });
 
-const callOrder: string[] = [];
-
 vi.mock("@hmcts/migration", () => ({
-  stopActiveMigrationRuns: vi.fn(async () => {
-    callOrder.push("stopMigrations");
-  })
+  stopActiveMigrationRuns: vi.fn(async () => undefined)
 }));
 
 // Mock the app creation to avoid actually starting a server
@@ -41,10 +46,7 @@ vi.mock("./app.js", () => ({
     mockApp.listen = vi.fn((_port: number, callback: () => void) => {
       // Simulate successful server start
       setTimeout(callback, 0);
-      return {
-        close: vi.fn((cb: () => void) => cb()),
-        on: vi.fn()
-      };
+      return mockServer;
     });
 
     return mockApp;
@@ -67,38 +69,37 @@ describe("Web Server", () => {
     expect(mockExit).not.toHaveBeenCalled();
   });
 
-  it("should register SIGTERM handler", async () => {
-    // Import the server module to ensure signal handlers are registered
-    await import("./server.js");
-
-    const listeners = process.listeners("SIGTERM");
-    expect(listeners.length).toBeGreaterThan(0);
-  });
-
-  it("should register SIGINT handler", async () => {
-    // Import the server module to ensure signal handlers are registered
-    await import("./server.js");
-
-    const listeners = process.listeners("SIGINT");
-    expect(listeners.length).toBeGreaterThan(0);
-  });
-
-  it.each(["SIGTERM", "SIGINT"] as const)("should stop active migration runs before the server closes and exits on %s", async (signal) => {
+  it("should register graceful shutdown for the created server, stopping active migration runs on a signal", async () => {
     // Arrange
-    await import("./server.js");
-    const { stopActiveMigrationRuns } = await import("@hmcts/migration");
-    callOrder.length = 0;
-    mockExit.mockImplementation(() => callOrder.push("exit"));
-    vi.mocked(stopActiveMigrationRuns).mockClear();
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    const handlers = process.listeners(signal);
+    vi.resetModules();
 
     // Act
-    handlers[handlers.length - 1](signal);
-    await vi.waitFor(() => expect(mockExit).toHaveBeenCalledWith(0));
+    await import("./server.js");
 
     // Assert
+    const { registerGracefulShutdown } = await import("@hmcts/web-core");
+    const { stopActiveMigrationRuns } = await import("@hmcts/migration");
+    expect(registerGracefulShutdown).toHaveBeenCalledWith(mockServer, { onSignal: expect.any(Function) });
+    const [, options] = vi.mocked(registerGracefulShutdown).mock.calls.at(-1) ?? [];
+    await options?.onSignal?.();
     expect(stopActiveMigrationRuns).toHaveBeenCalledTimes(1);
-    expect(callOrder).toEqual(["stopMigrations", "exit"]);
+  });
+
+  it("should log and resolve when stopping migration runs fails", async () => {
+    // Arrange
+    vi.resetModules();
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await import("./server.js");
+    const { registerGracefulShutdown } = await import("@hmcts/web-core");
+    const { stopActiveMigrationRuns } = await import("@hmcts/migration");
+    vi.mocked(stopActiveMigrationRuns).mockRejectedValueOnce(new Error("db down"));
+    const [, options] = vi.mocked(registerGracefulShutdown).mock.calls.at(-1) ?? [];
+
+    // Act
+    await options?.onSignal?.();
+
+    // Assert
+    expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to stop migration runs:", expect.any(Error));
+    consoleErrorSpy.mockRestore();
   });
 });

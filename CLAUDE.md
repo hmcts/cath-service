@@ -794,7 +794,7 @@ describe("validateMyListType", () => {
 
 **7. `list-type-data.ts` and `location-data.ts` are the single sources of truth — adding an entry is all you need. Do NOT hand-write `.sql` files.**
 
-`libs/list-types/common/src/list-type-data.ts` (list types) and `libs/location/src/location-data.ts` (regions, jurisdictions, sub-jurisdictions, locations) are the single sources of truth for reference data. Adding (or updating) an entry there is sufficient — it is reflected on every environment automatically. Do **not** hand-write static `.sql` seed files; the deploy SQL is *generated* from these TypeScript files (see below).
+`libs/list-types/common/src/list-type-data.ts` (list types) and `libs/location/src/location-data.ts` (regions, jurisdictions, sub-jurisdictions) are the single sources of truth for reference data. Adding (or updating) an entry there is sufficient — it is reflected on every environment automatically. Do **not** hand-write static `.sql` seed files; the deploy SQL is *generated* from these TypeScript files (see below).
 
 **How seeding works:** On deploy, `apps/postgres/start.sh` runs `prisma migrate deploy`, then `prisma generate`, then generates and applies the seed SQL:
 
@@ -803,11 +803,13 @@ describe("validateMyListType", () => {
 ../../node_modules/.bin/prisma db execute --file /tmp/seed.sql --config=./prisma.config.ts
 ```
 
-`apps/postgres/prisma/generate-seed-sql.ts` reads `locationData` and `listTypeData` and emits idempotent `INSERT ... ON CONFLICT` SQL wrapped in a single transaction. **Why generated SQL, not `prisma upsert`:** Prisma's `upsert` is non-atomic (a `SELECT` then `INSERT` in application code), so concurrent seeders across multiple pods race and crash with `UniqueConstraintViolation` (P2002). `INSERT ... ON CONFLICT` is resolved atomically inside Postgres, so any number of pods converge without racing. This replaced the earlier `tsx prisma/seed-deploy.ts` upsert path.
+`apps/postgres/prisma/generate-seed-sql.ts` reads the taxonomy in `locationData` and `listTypeData` and emits idempotent `INSERT ... ON CONFLICT` SQL wrapped in a single transaction. **Why generated SQL, not `prisma upsert`:** Prisma's `upsert` is non-atomic (a `SELECT` then `INSERT` in application code), so concurrent seeders across multiple pods race and crash with `UniqueConstraintViolation` (P2002). `INSERT ... ON CONFLICT` is resolved atomically inside Postgres, so any number of pods converge without racing. This replaced the earlier `tsx prisma/seed-deploy.ts` upsert path.
 
 **The web app does NOT seed.** `apps/web` autoscales (HPA), so a startup seed there meant several pods seeding concurrently — the original source of the crash loop. Seeding happens exclusively in the single-replica postgres deploy pod (`autoscaling.enabled: false` in `apps/postgres/helm/values.yaml`).
 
-**Locally, seeding still uses the TypeScript path.** `yarn db:seed` runs `apps/postgres/prisma/seed.ts`, which delegates to `seedLocationData()` (`libs/location/src/seed-data.ts`) → `seedListTypes()` (`libs/location/src/seed-list-types.ts`). This is single-process, so there is no race and the Prisma upsert path is fine. Keep `location-data.ts` / `list-type-data.ts` as the source of truth for both paths — the generator and the local seed read the same data.
+**Locally, seeding still uses the TypeScript path.** `yarn db:seed` runs `apps/postgres/prisma/seed.ts`, which delegates to `seedReferenceData()` (`libs/location/src/seed-data.ts`) → `seedListTypes()` (`libs/location/src/seed-list-types.ts`). This is single-process, so there is no race and the Prisma upsert path is fine. Keep `location-data.ts` / `list-type-data.ts` as the source of truth for both paths — the generator and the local seed read the same data.
+
+**Locations are not seeded.** Neither the deploy seed nor the local seed writes `location`, `location_reference`, `location_region`, `location_sub_jurisdiction` or `location_metadata`, so a deploy never overwrites location data. Locations come from OG CaTH through System Admin > Migration > Locations, or from a reference data upload. `locationData.locations` is kept only as fixture data for `apps/ui-baseline`. E2E tests create their own courts.
 
 **Removals are reconciled by soft-delete:** deleting an entry from `listTypeData` causes the generated SQL to `UPDATE list_types SET deleted_at = NOW()` on any active row whose name is no longer present (this replaced the old CRIME_DAILY_LIST soft-delete script). Re-adding an entry clears `deleted_at` again. List types whose names start with `TEST_` or `E2E_` are exempt from reconciliation so E2E fixtures are never soft-deleted.
 

@@ -1,8 +1,8 @@
-import { requestAccessToken } from "@hmcts/third-party-user";
+import { requestAccessToken } from "@hmcts/outbound-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCachedAccessToken } from "./token-cache.js";
 
-vi.mock("@hmcts/third-party-user", () => ({
+vi.mock("@hmcts/outbound-http", () => ({
   requestAccessToken: vi.fn()
 }));
 

@@ -5,10 +5,12 @@ import {
   findActiveRun,
   findRunById,
   findStaleRuns,
+  finishRun,
   markRunInterrupted,
   type NewRun,
   type RunActor,
-  type RunOutcome
+  type RunOutcome,
+  recordHeartbeat
 } from "./run-queries.js";
 import { isUniqueViolation } from "./unique-violation.js";
 
@@ -46,6 +48,28 @@ export async function acquireRun(run: NewRun): Promise<AcquireResult> {
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     return { kind: "already-running", activeRun: await findActiveRun() };
+  }
+}
+
+// For a migration that finishes inside one request (Locations). It holds the same lock as the background runs, so
+// no two migrations of any area overlap, and beats while the work runs so another pod does not recover it as stale.
+// A failed release is only logged: the heartbeat has stopped, so stale-run recovery releases the lock later.
+export async function withMigrationLock<T>(run: NewRun, work: () => Promise<LockedWork<T>>): Promise<LockedResult<T>> {
+  const acquired = await acquireRun(run);
+  if (acquired.kind === "already-running") return acquired;
+
+  const { runId } = acquired;
+  const heartbeat = setInterval(() => recordHeartbeat(runId).catch(() => undefined), HEARTBEAT_INTERVAL_MS);
+  heartbeat.unref();
+  let outcome: RunOutcome = { status: RUN_STATUS.FAILED, failureReason: STOP_REASON.UNEXPECTED_ERROR };
+
+  try {
+    const result = await work();
+    outcome = result.outcome;
+    return { kind: "acquired", runId, value: result.value };
+  } finally {
+    clearInterval(heartbeat);
+    await finishRun(runId, outcome).catch(() => console.error(`Migration lock could not be released: runId=${runId}`));
   }
 }
 
@@ -121,6 +145,13 @@ export type RunMode = (typeof RUN_MODE)[keyof typeof RUN_MODE];
 export type StopReason = (typeof STOP_REASON)[keyof typeof STOP_REASON];
 
 export type AcquireResult = { kind: "acquired"; runId: string } | { kind: "already-running"; activeRun: ActiveRun | null };
+
+export interface LockedWork<T> {
+  value: T;
+  outcome: RunOutcome;
+}
+
+export type LockedResult<T> = { kind: "acquired"; runId: string; value: T } | { kind: "already-running"; activeRun: ActiveRun | null };
 
 export interface RunHandle {
   isStopRequested: () => boolean;

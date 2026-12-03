@@ -1,0 +1,55 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block pageTitle %}
+  {% if errors %}{{ errorPrefix }} {% endif %}{{ pageTitle }} - {{ serviceName }} - {{ govUk }}
+{% endblock %}
+
+{% block backLink %}
+  <a href="{{ cancelHref }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    {% if dryRunId %}
+      <h2 class="govuk-heading-m">{{ locationsHeading }}</h2>
+      {{ govukSummaryList({ rows: countRows, attributes: { id: "location-counts" } }) }}
+
+      <h2 class="govuk-heading-m">{{ movedHeading }}</h2>
+      {{ govukSummaryList({ rows: movedRows, attributes: { id: "moved-records" } }) }}
+
+      {{ govukWarningText({ text: warning, attributes: { id: "migration-warning" } }) }}
+
+      <form method="post" novalidate>
+        <input type="hidden" name="dryRunId" value="{{ dryRunId }}">
+        <div class="govuk-button-group">
+          {{ govukButton({
+            text: startMigrationButton,
+            classes: "govuk-button--warning",
+            preventDoubleClick: true,
+            attributes: { id: "start-migration" }
+          }) }}
+          <a class="govuk-link" href="{{ cancelHref }}" id="cancel">{{ cancel }}</a>
+        </div>
+      </form>
+    {% else %}
+      <p class="govuk-body"><a class="govuk-link" href="{{ cancelHref }}" id="return-link">{{ returnLink }}</a></p>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{
+  "name": "@hmcts/location-migration",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "production": "./dist/index.js",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "format": "biome format --write .",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@hmcts/location": "workspace:*",
+    "@hmcts/migration": "workspace:*",
+    "@hmcts/pip-api-client": "workspace:*",
+    "@hmcts/postgres-prisma": "workspace:*",
+    "exceljs": "4.4.0",
+    "papaparse": "5.5.4"
+  },
+  "peerDependencies": {
+    "@prisma/client": "*"
+  },
+  "devDependencies": {
+    "@types/papaparse": "5.5.2"
+  }
+}

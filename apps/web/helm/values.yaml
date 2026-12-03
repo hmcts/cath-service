@@ -19,6 +19,27 @@ nodejs:
   additionalIngressHosts:
     - cath.{{ .Values.global.environment }}.platform.hmcts.net
   image: 'hmctsprod.azurecr.io/cath/cath-web:latest'
+  # Pods wait up to 100s on SIGTERM for in-flight publication work (10s delay + 90s drain in
+  # libs/web-core/src/shutdown/graceful-shutdown.ts); this must cover that, with headroom before SIGKILL
+  terminationGracePeriodSeconds: 120
+  # Chromium renders PDFs inside this pod (admin uploads). The chart default 25m request made the
+  # HPA's CPU target meaningless (80% of 25m is 20m) and starved PDF renders into timeouts
+  cpuRequests: 250m
+  cpuLimits: 1000m
+  memoryRequests: 512Mi
+  memoryLimits: 1Gi
+  # Every environment gets these replica counts: the chart reads them as-is, so they can't vary by environment here.
+  # replicas must equal minReplicas: the chart renders replicas on the Deployment even with the HPA on, so any
+  # other value makes each helm upgrade either reset the HPA's count or fail on a Helm 4 .spec.replicas conflict
+  replicas: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 4
+    cpu:
+      averageUtilization: 70
+    # Chromium memory spikes would scale the app without real load, as pip-frontend found
+    memory:
+      enabled: false
   environment:
     NODE_ENV: 'production'
     ENVIRONMENT: '{{ .Values.global.environment }}'
@@ -49,13 +70,17 @@ nodejs:
     # chart quotes the value before tpl, which would escape double quotes.
     B2C_CUSTOM_DOMAIN: 'sign-in.pip-frontend.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
     B2C_CUSTOM_DOMAIN_PATH: 'pip-frontend.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+    # OG CaTH system admin user sent as x-requester-id to GET /locations/download/csv (#1839). It differs per environment
+    # and is not known yet; until it is set the Locations migration reports "not configured". Not a Key Vault entry yet:
+    # listing a secret that does not exist in the vault fails the secrets mount and stops the pod starting.
+    # PIP_REQUESTER_ID: '<UUID of an OG system admin user in this environment>'
     # OG CaTH's account management API, the source for System admin > Migration > Users (#1483). Same PIP
     # environment-name mapping as B2C_CUSTOM_DOMAIN. PROD has no environment segment:
     # https://pip-account-management.platform.hmcts.net
     PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
     MIGRATION_USER_SOURCE: 'http'
-    # OG CaTH's data management API, the source for System admin > Migration > Publications (#1484). The same
-    # mapping; the PROD host is assumed to have no environment segment too (to be confirmed with SDS)
+    # OG CaTH's data management API, the source for System admin > Migration > Locations (#1839) and Publications
+    # (#1484). The same mapping; the PROD host is assumed to have no environment segment too (to be confirmed with SDS)
     PIP_DATA_MANAGEMENT_URL: 'https://pip-data-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
     MIGRATION_PUBLICATION_SOURCE: 'http'
     # Source-payload size gates for publication output generation (KB). Keep in sync with apps/api/helm/values.yaml
