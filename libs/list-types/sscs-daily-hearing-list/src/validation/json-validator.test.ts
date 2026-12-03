@@ -10,7 +10,7 @@ const VALID_DATA = [
     courtroom: "Room 1",
     hearingTime: "10:00am",
     tribunal: "SSCS",
-    respondent: "Secretary of State for Work and Pensions",
+    "fta/respondent": "Secretary of State for Work and Pensions",
     additionalInformation: "Video hearing"
   }
 ];
@@ -78,9 +78,9 @@ describe("validateSscsDailyHearingList", () => {
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when respondent is missing", () => {
+  it("should return invalid when fta/respondent is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data[0].respondent;
+    delete data[0]["fta/respondent"];
     const result = validateSscsDailyHearingList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
