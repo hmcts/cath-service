@@ -2330,6 +2330,7 @@ __metadata:
     "@hmcts/magistrates-public-adult-court-list": "workspace:*"
     "@hmcts/magistrates-public-list": "workspace:*"
     "@hmcts/magistrates-standard-list": "workspace:*"
+    "@hmcts/notification": "workspace:*"
     "@hmcts/notifications": "workspace:*"
     "@hmcts/pht-weekly-hearing-list": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockSendEmail = vi.fn();
 const mockPrepareUpload = vi.fn();
+const mockValidateEmailRateLimit = vi.fn();
 
 class MockNotifyClient {
   sendEmail = mockSendEmail;
@@ -10,6 +11,10 @@ class MockNotifyClient {
 
 vi.mock("notifications-node-client", () => ({
   NotifyClient: MockNotifyClient
+}));
+
+vi.mock("@hmcts/email-rate-limit", () => ({
+  validateEmailRateLimit: mockValidateEmailRateLimit
 }));
 
 const { sendMediaApplicationReportEmail } = await import("./media-application-report-email.js");
@@ -23,7 +28,7 @@ const PREPARED_UPLOAD = {
   confirm_email_before_download: false,
   retention_period: "78 weeks"
 };
-const ENV_KEYS = ["GOVUK_NOTIFY_API_KEY", "MEDIA_APPLICATION_REPORT_RECIPIENT_EMAIL", "ENV_NAME"];
+const ENV_KEYS = ["GOVUK_NOTIFY_API_KEY", "PI_TEAM_EMAIL", "ENV_NAME"];
 
 function buildData(csvBuffer = Buffer.from("csv", "utf8")) {
   return { csvBuffer, reportDate: REPORT_DATE, applicationCount: 3 };
@@ -36,8 +41,9 @@ describe("sendMediaApplicationReportEmail", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "log").mockImplementation(() => {});
     process.env.GOVUK_NOTIFY_API_KEY = "test-api-key";
-    process.env.MEDIA_APPLICATION_REPORT_RECIPIENT_EMAIL = RECIPIENT;
+    process.env.PI_TEAM_EMAIL = RECIPIENT;
     process.env.ENV_NAME = "aat";
+    mockValidateEmailRateLimit.mockResolvedValue(undefined);
     mockPrepareUpload.mockReturnValue(PREPARED_UPLOAD);
     mockSendEmail.mockResolvedValue({ data: { id: "notification-id" } });
   });
@@ -110,7 +116,7 @@ describe("sendMediaApplicationReportEmail", () => {
     expect(mockSendEmail.mock.calls[0][2].personalisation.env_name).toBe("Local");
   });
 
-  it.each(["GOVUK_NOTIFY_API_KEY", "MEDIA_APPLICATION_REPORT_RECIPIENT_EMAIL"])("should throw when %s is not set", async (key) => {
+  it.each(["GOVUK_NOTIFY_API_KEY", "PI_TEAM_EMAIL"])("should throw when %s is not set", async (key) => {
     // Arrange
     delete process.env[key];
 
@@ -121,10 +127,10 @@ describe("sendMediaApplicationReportEmail", () => {
 
   it("should throw when the recipient is not a valid email address", async () => {
     // Arrange
-    process.env.MEDIA_APPLICATION_REPORT_RECIPIENT_EMAIL = "not-an-email";
+    process.env.PI_TEAM_EMAIL = "not-an-email";
 
     // Act & Assert
-    await expect(sendMediaApplicationReportEmail(buildData())).rejects.toThrow("MEDIA_APPLICATION_REPORT_RECIPIENT_EMAIL is not a valid email address");
+    await expect(sendMediaApplicationReportEmail(buildData())).rejects.toThrow("PI_TEAM_EMAIL is not a valid email address");
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
