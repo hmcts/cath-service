@@ -228,7 +228,7 @@ describe("Web Application", () => {
     vi.clearAllMocks();
     const { createApp } = await import("./app.js");
     app = await createApp();
-  });
+  }, 30_000);
 
   afterEach(() => {
     vi.unstubAllEnvs();

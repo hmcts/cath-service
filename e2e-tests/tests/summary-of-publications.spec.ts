@@ -6,7 +6,7 @@ import { axeCheck } from "../utils/axe-helper.js";
 import { createUniqueTestLocation } from "../utils/dynamic-test-data.js";
 import { uploadTestPublication } from "../utils/publication-upload.js";
 import { loginWithSSO } from "../utils/sso-helpers.js";
-import { createOrGetListType, deleteTestArtefacts, uploadTestFlatFileToWeb } from "../utils/test-support-api.js";
+import { createOrGetListType, deleteTestArtefacts, getListTypeOptionLabel, uploadTestFlatFileToWeb } from "../utils/test-support-api.js";
 
 const { Workbook } = ExcelJSPkg;
 
@@ -483,7 +483,7 @@ test.describe("Non-Strategic Publication (CST Excel Upload)", () => {
 
     // Verify form data is shown
     const summaryValues = page.locator(".govuk-summary-list__value");
-    await expect(summaryValues.filter({ hasText: "Care Standards Tribunal Weekly Hearing List" })).toBeVisible();
+    await expect(summaryValues.filter({ hasText: await getListTypeOptionLabel(cstListType.name) })).toBeVisible();
 
     // Step 5: Confirm the upload
     await page.getByRole("button", { name: "Confirm" }).click();
