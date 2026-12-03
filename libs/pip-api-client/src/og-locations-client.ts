@@ -1,6 +1,7 @@
 import { discardBody, readTextBody, requestAccessToken, sendOutboundRequest } from "@hmcts/outbound-http";
 import { readClientCredentials, toClientCredentialsScope } from "./client-credentials.js";
 import { getPipApiScope } from "./pip-apis.js";
+import { stripTrailingSlashes } from "./trailing-slashes.js";
 
 const BASE_URL_VARIABLE = "PIP_DATA_MANAGEMENT_URL";
 const REQUESTER_ID_VARIABLE = "PIP_REQUESTER_ID";
@@ -85,7 +86,7 @@ function parseRequesterId(value: string | undefined): string | undefined {
 }
 
 function buildLocationsCsvUrl(baseUrl: URL): string {
-  return `${baseUrl.origin}${baseUrl.pathname.replace(/\/+$/, "")}${LOCATIONS_CSV_PATH}`;
+  return `${baseUrl.origin}${stripTrailingSlashes(baseUrl.pathname)}${LOCATIONS_CSV_PATH}`;
 }
 
 function logFailure(baseUrl: URL, stage: "token" | "request" | "body", reason: string, code?: string): void {

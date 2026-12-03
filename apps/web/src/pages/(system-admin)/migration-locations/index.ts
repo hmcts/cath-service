@@ -92,7 +92,7 @@ async function renderPage(res: Response, errors?: { text: string; href: string }
       }
     ],
     outcome: latestRun ? toOutcomeView(latestRun, t, lngParam) : null,
-    startMigrationHref: usableDryRun ? `/migration-locations-confirm?dryRunId=${usableDryRun.id}${lngParam ? "&lng=cy" : ""}` : null,
+    startMigrationHref: usableDryRun ? `/migration-locations-confirm?dryRunId=${usableDryRun.id}${additionalLngParam(lngParam)}` : null,
     runs: runs.map((run) => toRunView(run, t, lngParam)),
     notRemoved: (latestCompleted?.notRemoved ?? []).map((location) => ({
       locationId: String(location.locationId),
@@ -138,7 +138,11 @@ function isUsableDryRun(run: RunSummary): boolean {
 }
 
 function downloadHref(run: RunSummary, lngParam: string): string | null {
-  return run.hasExcel ? `/migration-locations-download?runId=${run.id}${lngParam ? "&lng=cy" : ""}` : null;
+  return run.hasExcel ? `/migration-locations-download?runId=${run.id}${additionalLngParam(lngParam)}` : null;
+}
+
+function additionalLngParam(lngParam: string): string {
+  return lngParam ? "&lng=cy" : "";
 }
 
 function reasonText(reason: FailureReason | null, t: Locale): string {

@@ -60,37 +60,51 @@ const FIELD_COLUMN: Record<ChangedField, number> = {
 
 export async function buildComparisonWorkbook(plan: MigrationPlan, taxonomy: Taxonomy): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  const issues = [...plan.blockingIssues, ...plan.warnings];
-  const regionNames = new Map(taxonomy.regions.map((region) => [region.id, region.name]));
-  const subJurisdictionNames = new Map(taxonomy.subJurisdictions.map((subJurisdiction) => [subJurisdiction.id, subJurisdiction.name]));
+  addLocationsSheet(workbook, plan, taxonomy);
+  addDependentsSheet(workbook, plan);
+  addProblemsSheet(workbook, plan);
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+}
 
+function addLocationsSheet(workbook: ExcelJS.Workbook, plan: MigrationPlan, taxonomy: Taxonomy): void {
+  const issues = [...plan.blockingIssues, ...plan.warnings];
+  const names: TaxonomyNames = {
+    regions: new Map(taxonomy.regions.map((region) => [region.id, region.name])),
+    subJurisdictions: new Map(taxonomy.subJurisdictions.map((subJurisdiction) => [subJurisdiction.id, subJurisdiction.name]))
+  };
   const locations = addSheet(workbook, "Locations", LOCATION_HEADERS);
   for (const entry of plan.entries) {
-    const row = locations.addRow([
-      STATUS_TEXT[entry.status],
-      entry.og?.locationId ?? "",
-      entry.ai?.locationId ?? "",
-      entry.og?.name ?? "",
-      entry.ai?.name ?? "",
-      entry.og?.welshName ?? "",
-      entry.ai?.welshName ?? "",
-      entry.og?.locationType ?? "",
-      entry.ai?.locationType ?? "",
-      entry.og?.email ?? "",
-      entry.ai?.email ?? "",
-      entry.og?.contactNo ?? "",
-      entry.ai?.contactNo ?? "",
-      entry.og ? entry.og.regionNames.join("; ") : "",
-      entry.ai ? namesOf(entry.ai.regionIds, regionNames) : "",
-      entry.og ? entry.og.subJurisdictionNames.join("; ") : "",
-      entry.ai ? namesOf(entry.ai.subJurisdictionIds, subJurisdictionNames) : "",
-      entry.og ? describeReferences(entry.og) : "",
-      entry.ai ? describeReferences(entry.ai) : "",
-      notesFor(entry, issues)
-    ]);
-    colourRow(row, entry);
+    colourRow(locations.addRow(toLocationRow(entry, issues, names)), entry);
   }
+}
 
+function toLocationRow(entry: PlanEntry, issues: PlanIssue[], names: TaxonomyNames): (string | number)[] {
+  const { og, ai } = entry;
+  return [
+    STATUS_TEXT[entry.status],
+    og?.locationId ?? "",
+    ai?.locationId ?? "",
+    og?.name ?? "",
+    ai?.name ?? "",
+    og?.welshName ?? "",
+    ai?.welshName ?? "",
+    og?.locationType ?? "",
+    ai?.locationType ?? "",
+    og?.email ?? "",
+    ai?.email ?? "",
+    og?.contactNo ?? "",
+    ai?.contactNo ?? "",
+    og ? og.regionNames.join("; ") : "",
+    ai ? namesOf(ai.regionIds, names.regions) : "",
+    og ? og.subJurisdictionNames.join("; ") : "",
+    ai ? namesOf(ai.subJurisdictionIds, names.subJurisdictions) : "",
+    og ? describeReferences(og) : "",
+    ai ? describeReferences(ai) : "",
+    notesFor(entry, issues)
+  ];
+}
+
+function addDependentsSheet(workbook: ExcelJS.Workbook, plan: MigrationPlan): void {
   const dependents = addSheet(workbook, "Dependent records", [
     "Old location ID",
     "New location ID",
@@ -113,18 +127,14 @@ export async function buildComparisonWorkbook(plan: MigrationPlan, taxonomy: Tax
       ACTION_TEXT[row.action]
     ]);
   }
+}
 
+function addProblemsSheet(workbook: ExcelJS.Workbook, plan: MigrationPlan): void {
   const problems = addSheet(workbook, "Problems", ["Severity", "Code", "Description", "OG location ID", "AI location ID", "Count"]);
-  for (const [severity, list] of [
-    ["Blocking", plan.blockingIssues],
-    ["Warning", plan.warnings]
-  ] as const) {
-    for (const issue of list) {
-      problems.addRow([severity, issue.code, describeIssue(issue.code), issue.ogLocationId ?? "", issue.aiLocationId ?? "", issue.count ?? ""]);
-    }
+  const bySeverity = [...plan.blockingIssues.map((issue) => ["Blocking", issue] as const), ...plan.warnings.map((issue) => ["Warning", issue] as const)];
+  for (const [severity, issue] of bySeverity) {
+    problems.addRow([severity, issue.code, describeIssue(issue.code), issue.ogLocationId ?? "", issue.aiLocationId ?? "", issue.count ?? ""]);
   }
-
-  return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
 function addSheet(workbook: ExcelJS.Workbook, name: string, headers: string[]): ExcelJS.Worksheet {
@@ -176,4 +186,9 @@ function notesFor(entry: PlanEntry, issues: PlanIssue[]): string {
   const notMatched = (entry.og === null || entry.ai === null) && relevant.some((issue) => issue.code === "ambiguous-match");
   const notes = [...new Set(relevant.map((issue) => describeIssue(issue.code)))];
   return [...(notMatched ? ["Not matched"] : []), ...notes].join("; ");
+}
+
+interface TaxonomyNames {
+  regions: Map<number, string>;
+  subJurisdictions: Map<number, string>;
 }

@@ -31,13 +31,10 @@ export async function applyMigrationPlan(tx: Prisma.TransactionClient, { ogLocat
     await tx.location.deleteMany({ where: { locationId: { in: plan.removals } } });
   }
 
-  for (const locationId of plan.entries.filter(needsNameParked).map((entry) => entry.ai?.locationId as number)) {
-    await tx.location.update({
-      where: { locationId },
-      data: { name: `${PARKED_NAME_PREFIX}${locationId}`, welshName: `${PARKED_WELSH_NAME_PREFIX}${locationId}` }
-    });
-  }
-
+  await parkNames(
+    tx,
+    plan.entries.filter(needsNameParked).map((entry) => entry.ai?.locationId as number)
+  );
   await moveLocationIds(tx, plan.idChanges);
   await moveDependentRecords(tx, plan.idChanges);
 
@@ -47,8 +44,9 @@ export async function applyMigrationPlan(tx: Prisma.TransactionClient, { ogLocat
   if (targetIds.length > 0) {
     await tx.locationReference.deleteMany({ where: { locationId: { in: targetIds } } });
   }
+  // Each write is several dependent statements on the transaction's single connection, so locations are written one at a time
   for (const write of plan.writes) {
-    await writeLocation(tx, write);
+    await writeLocation(tx, write); // NOSONAR
   }
 
   return { kind: "applied", plan, taxonomy };
@@ -62,37 +60,65 @@ function needsNameParked(entry: PlanEntry): boolean {
   );
 }
 
+async function parkNames(tx: Prisma.TransactionClient, locationIds: number[]): Promise<void> {
+  if (locationIds.length === 0) {
+    return;
+  }
+  await tx.$executeRaw`
+    UPDATE location
+    SET name = ${PARKED_NAME_PREFIX}::text || location_id::text, welsh_name = ${PARKED_WELSH_NAME_PREFIX}::text || location_id::text
+    WHERE location_id = ANY(${locationIds}::int[])`;
+}
+
 // Postgres checks unique constraints row by row, so a chain (1→300, 300→5) or a swap (1↔2) only works through
 // temporary IDs. AI CaTH's IDs are positive, so each location is first parked at its negative. ON UPDATE CASCADE
 // moves its regions, sub-jurisdictions, references and metadata with it.
 async function moveLocationIds(tx: Prisma.TransactionClient, idChanges: IdChange[]): Promise<void> {
-  for (const { fromId } of idChanges) {
-    await tx.location.update({ where: { locationId: fromId }, data: { locationId: -fromId } });
+  if (idChanges.length === 0) {
+    return;
   }
-  for (const { fromId, toId } of idChanges) {
-    await tx.location.update({ where: { locationId: -fromId }, data: { locationId: toId } });
-  }
+  const fromIds = idChanges.map(({ fromId }) => fromId);
+  const toIds = idChanges.map(({ toId }) => toId);
+  await tx.$executeRaw`
+    UPDATE location
+    SET location_id = -location_id
+    WHERE location_id = ANY(${fromIds}::int[])`;
+  await tx.$executeRaw`
+    UPDATE location
+    SET location_id = change.to_id
+    FROM unnest(${fromIds}::int[], ${toIds}::int[]) AS change(from_id, to_id)
+    WHERE location.location_id = -change.from_id`;
 }
 
 // These columns hold the location ID as text with no foreign key. Every mapping moves to its own temporary value
 // before any moves to its final one, so a record moved by one mapping is never moved again by another.
 async function moveDependentRecords(tx: Prisma.TransactionClient, idChanges: IdChange[]): Promise<void> {
-  const temporary = ({ fromId }: IdChange) => `${PARKED_NAME_PREFIX}${fromId}`;
-  const phases: [(change: IdChange) => string, (change: IdChange) => string][] = [
-    [({ fromId }) => String(fromId), temporary],
-    [temporary, ({ toId }) => String(toId)]
-  ];
-
-  for (const [from, to] of phases) {
-    for (const change of idChanges) {
-      await tx.artefact.updateMany({ where: { locationId: from(change) }, data: { locationId: to(change) } });
-      await tx.artefactArchive.updateMany({ where: { locationId: from(change) }, data: { locationId: to(change) } });
-      await tx.subscription.updateMany({
-        where: { searchType: LOCATION_SUBSCRIPTION, searchValue: from(change) },
-        data: { searchValue: to(change) }
-      });
-    }
+  if (idChanges.length === 0) {
+    return;
   }
+  const fromValues = idChanges.map(({ fromId }) => String(fromId));
+  const temporaryValues = idChanges.map(({ fromId }) => `${PARKED_NAME_PREFIX}${fromId}`);
+  const toValues = idChanges.map(({ toId }) => String(toId));
+  await remapDependentRecords(tx, fromValues, temporaryValues);
+  await remapDependentRecords(tx, temporaryValues, toValues);
+}
+
+async function remapDependentRecords(tx: Prisma.TransactionClient, fromValues: string[], toValues: string[]): Promise<void> {
+  await tx.$executeRaw`
+    UPDATE artefact
+    SET location_id = change.to_value
+    FROM unnest(${fromValues}::text[], ${toValues}::text[]) AS change(from_value, to_value)
+    WHERE artefact.location_id = change.from_value`;
+  await tx.$executeRaw`
+    UPDATE artefact_archive
+    SET location_id = change.to_value
+    FROM unnest(${fromValues}::text[], ${toValues}::text[]) AS change(from_value, to_value)
+    WHERE artefact_archive.location_id = change.from_value`;
+  await tx.$executeRaw`
+    UPDATE subscription
+    SET search_value = change.to_value
+    FROM unnest(${fromValues}::text[], ${toValues}::text[]) AS change(from_value, to_value)
+    WHERE subscription.search_type = ${LOCATION_SUBSCRIPTION} AND subscription.search_value = change.from_value`;
 }
 
 interface ApplyInput {
