@@ -3,6 +3,16 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 // Mock process.exit to prevent test runner from exiting
 const mockExit = vi.fn() as any;
 
+const mockServer = vi.hoisted(() => ({
+  close: vi.fn((cb: () => void) => cb()),
+  on: vi.fn()
+}));
+
+vi.mock("@hmcts/web-core", () => ({
+  registerGracefulShutdown: vi.fn(),
+  trackBackgroundTask: vi.fn()
+}));
+
 beforeAll(() => {
   process.exit = mockExit;
 });
@@ -21,12 +31,8 @@ vi.mock("node:fs", async () => {
   };
 });
 
-const callOrder: string[] = [];
-
 vi.mock("@hmcts/migration", () => ({
-  stopActiveMigrationRuns: vi.fn(async () => {
-    callOrder.push("stopMigrations");
-  })
+  stopActiveMigrationRuns: vi.fn(async () => {})
 }));
 
 // Mock the app creation to avoid actually starting a server
@@ -41,10 +47,7 @@ vi.mock("./app.js", () => ({
     mockApp.listen = vi.fn((_port: number, callback: () => void) => {
       // Simulate successful server start
       setTimeout(callback, 0);
-      return {
-        close: vi.fn((cb: () => void) => cb()),
-        on: vi.fn()
-      };
+      return mockServer;
     });
 
     return mockApp;
@@ -67,38 +70,40 @@ describe("Web Server", () => {
     expect(mockExit).not.toHaveBeenCalled();
   });
 
-  it("should register SIGTERM handler", async () => {
-    // Import the server module to ensure signal handlers are registered
-    await import("./server.js");
-
-    const listeners = process.listeners("SIGTERM");
-    expect(listeners.length).toBeGreaterThan(0);
-  });
-
-  it("should register SIGINT handler", async () => {
-    // Import the server module to ensure signal handlers are registered
-    await import("./server.js");
-
-    const listeners = process.listeners("SIGINT");
-    expect(listeners.length).toBeGreaterThan(0);
-  });
-
-  it.each(["SIGTERM", "SIGINT"] as const)("should stop active migration runs before the server closes and exits on %s", async (signal) => {
+  it("should register graceful shutdown for the created server", async () => {
     // Arrange
-    await import("./server.js");
-    const { stopActiveMigrationRuns } = await import("@hmcts/migration");
-    callOrder.length = 0;
-    mockExit.mockImplementation(() => callOrder.push("exit"));
-    vi.mocked(stopActiveMigrationRuns).mockClear();
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    const handlers = process.listeners(signal);
+    vi.resetModules();
 
     // Act
-    handlers[handlers.length - 1](signal);
-    await vi.waitFor(() => expect(mockExit).toHaveBeenCalledWith(0));
+    await import("./server.js");
 
     // Assert
-    expect(stopActiveMigrationRuns).toHaveBeenCalledTimes(1);
-    expect(callOrder).toEqual(["stopMigrations", "exit"]);
+    const { registerGracefulShutdown } = await import("@hmcts/web-core");
+    expect(registerGracefulShutdown).toHaveBeenCalledWith(mockServer);
   });
+
+  it.each(["SIGTERM", "SIGINT"] as const)(
+    "should track stopping active migration runs on %s, registered before graceful shutdown drains tasks",
+    async (signal) => {
+      // Arrange
+      vi.resetModules();
+      const onSpy = vi.spyOn(process, "on");
+      const existingListeners = process.listeners(signal).length;
+      await import("./server.js");
+      const { registerGracefulShutdown, trackBackgroundTask } = await import("@hmcts/web-core");
+      const { stopActiveMigrationRuns } = await import("@hmcts/migration");
+      const migrationListeners = process.listeners(signal).slice(existingListeners);
+
+      // Act
+      for (const listener of migrationListeners) listener(signal);
+
+      // Assert
+      expect(stopActiveMigrationRuns).toHaveBeenCalledTimes(1);
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "stop OG CaTH migration runs");
+      const registeredAt = onSpy.mock.calls.findIndex(([event]) => event === signal);
+      expect(onSpy.mock.invocationCallOrder[registeredAt]).toBeLessThan(vi.mocked(registerGracefulShutdown).mock.invocationCallOrder[0]);
+      onSpy.mockRestore();
+      for (const listener of migrationListeners) process.off(signal, listener);
+    }
+  );
 });

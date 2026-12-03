@@ -19,6 +19,27 @@ nodejs:
   additionalIngressHosts:
     - cath.{{ .Values.global.environment }}.platform.hmcts.net
   image: 'hmctsprod.azurecr.io/cath/cath-web:latest'
+  # Pods wait up to 100s on SIGTERM for in-flight publication work (10s delay + 90s drain in
+  # libs/web-core/src/shutdown/graceful-shutdown.ts); this must cover that, with headroom before SIGKILL
+  terminationGracePeriodSeconds: 120
+  # Chromium renders PDFs inside this pod (admin uploads). The chart default 25m request made the
+  # HPA's CPU target meaningless (80% of 25m is 20m) and starved PDF renders into timeouts
+  cpuRequests: 250m
+  cpuLimits: 1000m
+  memoryRequests: 512Mi
+  memoryLimits: 1Gi
+  # Every environment gets these replica counts: the chart reads them as-is, so they can't vary by environment here.
+  # replicas must equal minReplicas: the chart renders replicas on the Deployment even with the HPA on, so any
+  # other value makes each helm upgrade either reset the HPA's count or fail on a Helm 4 .spec.replicas conflict
+  replicas: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 4
+    cpu:
+      averageUtilization: 70
+    # Chromium memory spikes would scale the app without real load, as pip-frontend found
+    memory:
+      enabled: false
   environment:
     NODE_ENV: 'production'
     ENVIRONMENT: '{{ .Values.global.environment }}'
