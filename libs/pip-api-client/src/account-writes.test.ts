@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { configurePipListTypes, createPipSubscription, createPiUser, type PiUserCreate, updatePiUserLastSignedIn } from "./account-writes.js";
+import { configurePipListTypes, createPipSubscription, createPiUser, type PiUserCreate, updatePiUserDates } from "./account-writes.js";
 import { getCachedAccessToken } from "./token-cache.js";
 
 vi.mock("./token-cache.js", () => ({
@@ -251,21 +251,35 @@ describe("account writes", () => {
     });
   });
 
-  describe("updatePiUserLastSignedIn", () => {
-    it("should PUT only lastSignedInDate, as whole UTC seconds, to the encoded provenance path, with no requester", async () => {
+  describe("updatePiUserDates", () => {
+    it("should PUT both dates, as whole UTC seconds, to the encoded provenance path, with no requester", async () => {
       // Arrange
       vi.mocked(fetch).mockResolvedValue(textResponse("Account with provenance CFT_IDAM has been updated", 200));
 
       // Act
-      const result = await updatePiUserLastSignedIn("CFT_IDAM", "cft/1 2", new Date("2001-01-20T09:00:00.789Z"));
+      const result = await updatePiUserDates("CFT_IDAM", "cft/1 2", {
+        lastSignedInDate: new Date("2001-01-20T09:00:00.789Z"),
+        lastVerifiedDate: new Date("2001-01-02T08:00:00.123Z")
+      });
 
       // Assert
       expect(result).toEqual({ kind: "written" });
       const request = sent();
       expect(request.method).toBe("PUT");
       expect(request.url).toBe("https://pip-account-management.invalid/account/provenance/CFT_IDAM/cft%2F1%202");
-      expect(request.body).toEqual({ lastSignedInDate: "2001-01-20T09:00:00Z" });
+      expect(request.body).toEqual({ lastSignedInDate: "2001-01-20T09:00:00Z", lastVerifiedDate: "2001-01-02T08:00:00Z" });
       expect(request.headers).not.toHaveProperty("x-requester-id");
+    });
+
+    it("should send only the dates given", async () => {
+      // Arrange
+      vi.mocked(fetch).mockResolvedValue(textResponse("updated", 200));
+
+      // Act
+      await updatePiUserDates("PI_AAD", "aad-1", { lastVerifiedDate: new Date("2001-01-02T08:00:00Z") });
+
+      // Assert
+      expect(sent().body).toEqual({ lastVerifiedDate: "2001-01-02T08:00:00Z" });
     });
 
     it("should read a 404 as the OG CaTH user being gone", async () => {
@@ -273,7 +287,7 @@ describe("account writes", () => {
       vi.mocked(fetch).mockResolvedValue(textResponse("not found", 404));
 
       // Act & Assert
-      expect(await updatePiUserLastSignedIn("CFT_IDAM", "cft-1", new Date())).toEqual({ kind: "not-found" });
+      expect(await updatePiUserDates("CFT_IDAM", "cft-1", { lastSignedInDate: new Date() })).toEqual({ kind: "not-found" });
     });
 
     it("should log the path template, never the provenance ID", async () => {
@@ -281,7 +295,7 @@ describe("account writes", () => {
       vi.mocked(fetch).mockResolvedValue(textResponse("bad", 400));
 
       // Act
-      const result = await updatePiUserLastSignedIn("CFT_IDAM", "cft-secret-id", new Date());
+      const result = await updatePiUserDates("CFT_IDAM", "cft-secret-id", { lastSignedInDate: new Date() });
 
       // Assert
       expect(result).toEqual({ kind: "unexpected-response", status: 400 });
@@ -296,7 +310,7 @@ describe("account writes", () => {
       vi.mocked(fetch).mockImplementation(async () => jsonResponse({}, 502));
 
       // Act
-      const pending = updatePiUserLastSignedIn("CFT_IDAM", "cft-1", new Date());
+      const pending = updatePiUserDates("CFT_IDAM", "cft-1", { lastSignedInDate: new Date() });
       await vi.runAllTimersAsync();
 
       // Assert

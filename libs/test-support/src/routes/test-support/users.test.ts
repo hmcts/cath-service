@@ -141,7 +141,7 @@ describe("users routes", () => {
       });
     });
 
-    it("should create a user with its created and last signed in dates and list types by name", async () => {
+    it("should create a user with its created, last signed in and last verified dates and list types by name", async () => {
       // Arrange
       mockRequest.body = {
         email: "e2e-reverse@test.hmcts.net",
@@ -151,6 +151,7 @@ describe("users routes", () => {
         userProvenanceId: "E2E_REVERSE_changed",
         createdDate: "2001-01-02T09:00:00Z",
         lastSignedInDate: "2001-01-20T09:00:00Z",
+        lastVerifiedDate: "2001-01-03T09:00:00Z",
         listTypeNames: ["CIVIL_DAILY_CAUSE_LIST", "FAMILY_DAILY_CAUSE_LIST"],
         listLanguage: ["ENGLISH"]
       };
@@ -172,6 +173,7 @@ describe("users routes", () => {
         data: expect.objectContaining({
           createdDate: new Date("2001-01-02T09:00:00Z"),
           lastSignedInDate: new Date("2001-01-20T09:00:00Z"),
+          lastVerifiedDate: new Date("2001-01-03T09:00:00Z"),
           subscriptionListTypes: { create: { listTypeIds: [11, 12], listLanguage: ["ENGLISH"] } }
         })
       });
@@ -180,6 +182,7 @@ describe("users routes", () => {
 
     it.each([
       { name: "a created date that is not a date", body: { createdDate: "not a date" } },
+      { name: "a last verified date that is not a date", body: { lastVerifiedDate: "not a date" } },
       { name: "an unknown list type name", body: { listTypeNames: ["NOT_A_LIST"] } }
     ])("should reject $name", async ({ body }) => {
       // Arrange

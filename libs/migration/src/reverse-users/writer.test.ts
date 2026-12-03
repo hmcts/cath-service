@@ -9,7 +9,7 @@ import { createPacer, MIN_REQUEST_INTERVAL_MS, writeUser } from "./writer.js";
 const AI_USER_ID = "a1000000-0000-4000-8000-000000000001";
 const NEW_OG_ID = "0b4f6c3e-5d2a-4a8b-9c1d-2e3f4a5b6c7d";
 const ADMIN = { kind: "og-admin", ogUserId: "og-admin" } as const;
-const SIGNED_IN = new Date("2001-01-20T09:00:00Z");
+const DATES = { lastSignedInDate: new Date("2001-01-20T09:00:00Z"), lastVerifiedDate: new Date("2001-01-02T09:00:00Z") };
 const SUBSCRIPTIONS = [
   { channel: "EMAIL" as const, searchType: "LOCATION_ID", searchValue: "1", locationName: "Oxford Combined Court Centre" },
   { channel: "EMAIL" as const, searchType: "CASE_NUMBER", searchValue: "T1", caseNumber: "T1" }
@@ -27,7 +27,7 @@ function createPlan(overrides: Partial<WritePlan> = {}): WritePlan {
     userProvenance: "CFT_IDAM",
     provenanceUserId: "cft-1",
     create: { userProvenance: "CFT_IDAM", provenanceUserId: "cft-1", email: "person@example.com", roles: "VERIFIED" },
-    lastSignedInDate: SIGNED_IN,
+    dates: DATES,
     subscriptions: SUBSCRIPTIONS,
     listTypes: LIST_TYPES,
     subscriptionSkips: {},
@@ -51,8 +51,8 @@ function recordingTarget(overrides: Partial<OgCathTarget> = {}) {
       calls.push("create");
       return { kind: "created" as const, userId: NEW_OG_ID };
     }),
-    updateLastSignedIn: vi.fn(async () => {
-      calls.push("sign-in");
+    updateDates: vi.fn(async () => {
+      calls.push("dates");
       return { kind: "written" as const };
     }),
     createSubscription: vi.fn(async (subscription) => {
@@ -78,7 +78,7 @@ async function caught(promise: Promise<unknown>): Promise<unknown> {
 
 describe("writeUser", () => {
   describe("a user missing from OG CaTH", () => {
-    it("should create it, set its sign-in date, add each subscription, then its list types, each call paced", async () => {
+    it("should create it, set its dates, add each subscription, then its list types, each call paced", async () => {
       // Arrange
       const { target, calls } = recordingTarget();
       const writeContext = context(target);
@@ -87,10 +87,10 @@ describe("writeUser", () => {
       const counts = await writeUser(createPlan(), writeContext);
 
       // Assert
-      expect(calls).toEqual(["create", "sign-in", "subscription 1", "subscription T1", "list types"]);
+      expect(calls).toEqual(["create", "dates", "subscription 1", "subscription T1", "list types"]);
       expect(writeContext.pace).toHaveBeenCalledTimes(5);
       expect(target.createUser).toHaveBeenCalledWith(createPlan().create, undefined);
-      expect(target.updateLastSignedIn).toHaveBeenCalledWith("CFT_IDAM", "cft-1", SIGNED_IN);
+      expect(target.updateDates).toHaveBeenCalledWith("CFT_IDAM", "cft-1", DATES);
       expect(target.createSubscription).toHaveBeenCalledWith({ ...SUBSCRIPTIONS[0], userId: NEW_OG_ID });
       expect(target.configureListTypes).toHaveBeenCalledWith(NEW_OG_ID, LIST_TYPES);
       expect(counts).toEqual({
@@ -149,7 +149,7 @@ describe("writeUser", () => {
 
       // Assert
       expect((error as RunStoppedError).stopReason).toBe("REQUESTER_NOT_OG_ADMIN");
-      expect(target.updateLastSignedIn).not.toHaveBeenCalled();
+      expect(target.updateDates).not.toHaveBeenCalled();
     });
 
     it("should fail a user PIP rejects as REJECTED_BY_OG_CATH with its fixed messages, writing nothing more", async () => {
@@ -188,7 +188,7 @@ describe("writeUser", () => {
       const { target, calls } = recordingTarget();
 
       // Act
-      await writeUser(createPlan({ lastSignedInDate: undefined, listTypes: undefined, subscriptions: [] }), context(target));
+      await writeUser(createPlan({ dates: undefined, listTypes: undefined, subscriptions: [] }), context(target));
 
       // Assert
       expect(calls).toEqual(["create"]);
@@ -204,12 +204,12 @@ describe("writeUser", () => {
       // Assert
       expect((error as PipUnavailableError).reason).toBe("unreachable");
       expect(target.createUser).toHaveBeenCalledTimes(1);
-      expect(target.updateLastSignedIn).not.toHaveBeenCalled();
+      expect(target.updateDates).not.toHaveBeenCalled();
     });
   });
 
   describe("a user already in OG CaTH", () => {
-    it("should never create it: only the later sign-in date, the missing subscriptions and the list types, against its own ID", async () => {
+    it("should never create it: only the later dates, the missing subscriptions and the list types, against its own ID", async () => {
       // Arrange
       const { target, calls } = recordingTarget();
 
@@ -218,7 +218,7 @@ describe("writeUser", () => {
 
       // Assert
       expect(target.createUser).not.toHaveBeenCalled();
-      expect(calls).toEqual(["sign-in", "subscription T1", "list types"]);
+      expect(calls).toEqual(["dates", "subscription T1", "list types"]);
       expect(target.createSubscription).toHaveBeenCalledWith({ ...SUBSCRIPTIONS[1], userId: "og-1" });
       expect(target.configureListTypes).toHaveBeenCalledWith("og-1", LIST_TYPES);
       expect(counts.tallies).toEqual({ USER: { migrated: 1, skipped: 0, failed: 0 }, SUBSCRIPTION: { migrated: 1, skipped: 1, failed: 1 } });
@@ -236,7 +236,7 @@ describe("writeUser", () => {
       const counts = await writeUser(plan, context(target));
 
       // Assert
-      expect(calls).toEqual(["sign-in"]);
+      expect(calls).toEqual(["dates"]);
       expect(target.configureListTypes).not.toHaveBeenCalled();
       expect(counts).toEqual({
         tallies: { USER: { migrated: 0, skipped: 0, failed: 1 }, SUBSCRIPTION: { migrated: 1, skipped: 1, failed: 1 } },
@@ -246,7 +246,7 @@ describe("writeUser", () => {
     });
 
     it.each([
-      { step: "sign-in date", overrides: { updateLastSignedIn: vi.fn(async () => ({ kind: "not-found" as const })) }, migrated: 0 },
+      { step: "dates", overrides: { updateDates: vi.fn(async () => ({ kind: "not-found" as const })) }, migrated: 0 },
       { step: "list types", overrides: { configureListTypes: vi.fn(async () => ({ kind: "not-found" as const })) }, migrated: 1 }
     ])("should fail the user when OG CaTH no longer has it at the $step", async ({ overrides, migrated }) => {
       // Arrange

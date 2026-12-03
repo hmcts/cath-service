@@ -59,7 +59,7 @@ Everything unmarked can be built and tested now against the fixture target. Do P
   - `upsertMigrationUsers`, `migration-users-upsert.ts`, `MAX_MIGRATION_UPSERT_USERS` and their tests removed, with the outcome mapping, the batches of 100 and the `dryRun` POST
   - `OgCathTarget` is `readAll` plus `createUser`, `updateLastSignedIn`, `createSubscription` and `configureListTypes`; the http target passes per-user outcomes through and throws `PipUnavailableError` for the rest
   - `og-cath-index.ts` keeps every OG row per identity (`findOgUsers`)
-  - `planning.ts`: a missing user gets an `add/pi` body; a matched one is never created again, and gets only a later sign-in date, its missing subscriptions and the list-type union (only when something is new) against its OG ID. Email is checked for new users only. Two OG rows fail `OG_ACCOUNT_DUPLICATED` (plan P18); a match with no OG ID fails `WRITE_FAILED`
+  - `planning.ts`: a missing user gets an `add/pi` body; a matched one is never created again, and gets only later sign-in and verified dates, its missing subscriptions and the list-type union (only when something is new) against its OG ID. Email is checked for new users only. Two OG rows fail `OG_ACCOUNT_DUPLICATED` (plan P18); a match with no OG ID fails `WRITE_FAILED`
   - `writer.ts` `writeUser`: per user, `add/pi` → `PUT provenance` → `POST subscription` × n → `PUT configure-list-types`, each call paced (≤ 10 a second); `ERRORED_ACCOUNTS` → `REJECTED_BY_OG_CATH`; a 404 mid-user → `WRITE_FAILED` "OG CaTH account not found" (plan P19); the dry run makes no call
   - `reverse-migration.ts`: one user at a time, the stop signal and lock checked between users; a stop part-way tallies the users already written, not the one in flight (`toStopReason`, now exported, and the new `run/run-stopped-error.ts`)
   - **The requester check** (`requester.ts`, plan section 2): the run's admin from `migration_run.startedByUserId` → their AI CaTH SSO provenance ID (`findAdminIdentity`) → `(SSO, that ID)` in the OG index with role `SYSTEM_ADMIN`, `INTERNAL_ADMIN_CTSC` or `INTERNAL_SUPER_ADMIN_CTSC`. Only when the selection plans a `PI_AAD` create (`findMediaSelectionPage`); otherwise the run stops `REQUESTER_NOT_OG_ADMIN` before any write, a dry run included. New stop reason with en/cy text (Welsh placeholder). Tests: found (each role), not found, found with a non-admin role, gone from AI CaTH, no `PI_AAD` create (an existing media user included), a media user added after the check
@@ -102,10 +102,10 @@ Everything unmarked can be built and tested now against the fixture target. Do P
   - `CASE_ID` is unmapped
   - list types by name, filtered through `OG_CATH_LIST_TYPES`
   - languages
-- [x] `og-cath-index.ts`: index by provenance and provenance ID only (exact match), holding the OG `userId`, `roles`, `lastSignedInDate`, subscription keys `(searchType, searchValue)` and list types. Unit tests [S3, S5]
+- [x] `og-cath-index.ts`: index by provenance and provenance ID only (exact match), holding the OG `userId`, `roles`, `lastSignedInDate`, `lastVerifiedDate`, subscription keys `(searchType, searchValue)` and list types. Unit tests [S3, S5]
   - The post-write updates were removed in the U16 rework and stay removed: AI CaTH's provenance ID is unique, so no identity is written twice in a run. Since U17 the index keeps every OG row per identity.
 - [x] `planning.ts` `planReverseUser`: missing, differs or unchanged, with unit tests for each outcome [S3, S5, S13]:
-  - differs means only a later `lastSignedInDate` (one-minute tolerance) or list types or languages OG lacks
+  - differs means only a later `lastSignedInDate` or `lastVerifiedDate` (one-minute tolerance) or list types or languages OG lacks
   - names, email and role are never compared
   - ~~`OG_ACCOUNT_NOT_VERIFIED` for a non-VERIFIED OG match~~ (removed 2026-12-03; `OG_ACCOUNT_DUPLICATED` for two OG rows instead)
   - a same-email different-provenance-ID user is created
@@ -149,7 +149,7 @@ Everything unmarked can be built and tested now against the fixture target. Do P
 
 ### Phase 6: Test support and E2E
 - [x] `libs/test-support` changes, with unit tests [S14, S15]:
-  - optional `createdDate`/`lastSignedInDate` on `POST /test-support/users`
+  - optional `createdDate`/`lastSignedInDate`/`lastVerifiedDate` on `POST /test-support/users`
   - optional `dateAdded`/`caseName`/`caseNumber` on `POST /test-support/subscriptions`
   - an optional `area` on `DELETE /test-support/migration-runs`, which scopes the runs and the user prefix (`E2E_MIGRATION_` or `E2E_REVERSE_`)
   - Added beyond the plan: optional `listTypeNames`/`listLanguage` on `POST /test-support/users` (names looked up in `list_types`), because the journey's changed user needs a list type OG CaTH lacks. Without `area` the cleanup behaves exactly as #1483's.

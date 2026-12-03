@@ -29,6 +29,7 @@ function buildAiUser(overrides: Partial<AiUser> = {}): AiUser {
     role: "VERIFIED",
     createdDate: new Date("2001-01-02T09:00:00Z"),
     lastSignedInDate: new Date("2001-01-05T09:00:30Z"),
+    lastVerifiedDate: new Date("2001-01-02T09:00:00Z"),
     subscriptions: [subscription("LOCATION_ID", "1")],
     subscriptionListTypes: [{ listTypeIds: [11], listLanguage: ["ENGLISH"] }],
     ...overrides
@@ -48,6 +49,7 @@ function ogUser(overrides: Record<string, unknown> = {}) {
     roles: "VERIFIED",
     surname: "OgSurname",
     lastSignedInDate: "2001-01-05T09:00:00Z",
+    lastVerifiedDate: "2001-01-02T09:00:00Z",
     subscriptions: [{ channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "1" }],
     subscriptionListType: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH"] },
     ...overrides
@@ -65,7 +67,7 @@ function writeOf(result: ReversePlan): WritePlan {
 
 describe("planReverseUser", () => {
   describe("a user missing from OG CaTH", () => {
-    it("should create it with its names, then set AI CaTH's sign-in date and add its subscriptions and list types", () => {
+    it("should create it with its names, then set AI CaTH's sign-in and verified dates and add its subscriptions and list types", () => {
       // Act
       const result = plan(buildAiUser({ subscriptions: [subscription("LOCATION_ID", "1"), subscription("CASE_NUMBER", "T1")] }), []);
 
@@ -83,7 +85,7 @@ describe("planReverseUser", () => {
           forenames: "Pat",
           surname: "AiSurname"
         },
-        lastSignedInDate: new Date("2001-01-05T09:00:30Z"),
+        dates: { lastSignedInDate: new Date("2001-01-05T09:00:30Z"), lastVerifiedDate: new Date("2001-01-02T09:00:00Z") },
         subscriptions: [
           { channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "1", locationName: "Oxford Combined Court Centre" },
           { channel: "EMAIL", searchType: "CASE_NUMBER", searchValue: "T1", caseNumber: "T1" }
@@ -97,7 +99,7 @@ describe("planReverseUser", () => {
     });
 
     it("should set no sign-in date for a new user who has never signed in to AI CaTH, leaving PIP's now", () => {
-      expect(writeOf(plan(buildAiUser({ lastSignedInDate: null }), []))).not.toHaveProperty("lastSignedInDate");
+      expect(writeOf(plan(buildAiUser({ lastSignedInDate: null }), [])).dates).toEqual({ lastVerifiedDate: new Date("2001-01-02T09:00:00Z") });
     });
 
     it("should create a new user with nothing else to add, so OG CaTH gets the account", () => {
@@ -176,7 +178,7 @@ describe("planReverseUser", () => {
         userProvenance: "CFT_IDAM",
         provenanceUserId: "cft-1",
         ogUserId: "og-1",
-        lastSignedInDate: new Date("2001-01-05T09:01:01Z"),
+        dates: { lastSignedInDate: new Date("2001-01-05T09:01:01Z") },
         subscriptions: [],
         subscriptionSkips: { ALREADY_IN_OG_CATH: 1 },
         subscriptionFailures: [],
@@ -190,7 +192,21 @@ describe("planReverseUser", () => {
     });
 
     it("should set the sign-in date when OG CaTH has none", () => {
-      expect(writeOf(plan(buildAiUser(), [ogUser({ lastSignedInDate: undefined })])).lastSignedInDate).toEqual(new Date("2001-01-05T09:00:30Z"));
+      expect(writeOf(plan(buildAiUser(), [ogUser({ lastSignedInDate: undefined })])).dates).toEqual({ lastSignedInDate: new Date("2001-01-05T09:00:30Z") });
+    });
+
+    it("should send only a later verified date, so a media user re-verified in AI CaTH keeps that in OG CaTH", () => {
+      // Act
+      const result = plan(buildAiUser({ userProvenance: "PI_AAD", lastVerifiedDate: new Date("2001-03-01T10:00:00Z") }), [
+        ogUser({ userProvenance: "PI_AAD" })
+      ]);
+
+      // Assert
+      expect(writeOf(result).dates).toEqual({ lastVerifiedDate: new Date("2001-03-01T10:00:00Z") });
+    });
+
+    it("should never move OG CaTH's verified date back", () => {
+      expect(plan(buildAiUser({ lastVerifiedDate: new Date("2000-01-01T00:00:00Z") })).kind).toBe("unchanged");
     });
 
     it("should send the union of OG CaTH's list types and languages and the new ones, because configure replaces the set", () => {
@@ -267,7 +283,7 @@ describe("planReverseUser", () => {
       ]);
 
       // Assert
-      expect(writeOf(result)).toMatchObject({ userProvenance: "PI_AAD", ogUserId: "og-1", lastSignedInDate: new Date("2001-02-01T00:00:00Z") });
+      expect(writeOf(result)).toMatchObject({ userProvenance: "PI_AAD", ogUserId: "og-1", dates: { lastSignedInDate: new Date("2001-02-01T00:00:00Z") } });
     });
   });
 

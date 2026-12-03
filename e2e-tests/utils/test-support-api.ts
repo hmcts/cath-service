@@ -36,6 +36,7 @@ interface CreateUserInput {
   role?: string;
   createdDate?: string;
   lastSignedInDate?: string;
+  lastVerifiedDate?: string;
   listTypeNames?: string[];
   listLanguage?: string[];
 }

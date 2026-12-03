@@ -48,8 +48,9 @@ export const POST = async (req: Request, res: Response) => {
 
     const createdDate = toOptionalDate(input.createdDate);
     const lastSignedInDate = toOptionalDate(input.lastSignedInDate);
-    if (createdDate === null || lastSignedInDate === null) {
-      return res.status(400).json({ error: "createdDate and lastSignedInDate must be ISO dates" });
+    const lastVerifiedDate = toOptionalDate(input.lastVerifiedDate);
+    if (createdDate === null || lastSignedInDate === null || lastVerifiedDate === null) {
+      return res.status(400).json({ error: "createdDate, lastSignedInDate and lastVerifiedDate must be ISO dates" });
     }
 
     const listTypeIds = await findListTypeIds(input.listTypeNames);
@@ -68,6 +69,7 @@ export const POST = async (req: Request, res: Response) => {
         role: input.role || "VERIFIED",
         ...(createdDate ? { createdDate } : {}),
         ...(lastSignedInDate ? { lastSignedInDate } : {}),
+        ...(lastVerifiedDate ? { lastVerifiedDate } : {}),
         ...(hasListTypes ? { subscriptionListTypes: { create: { listTypeIds, listLanguage: input.listLanguage ?? [] } } } : {})
       }
     });

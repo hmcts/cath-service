@@ -12,6 +12,7 @@ const AI_USER_SELECT = {
   role: true,
   createdDate: true,
   lastSignedInDate: true,
+  lastVerifiedDate: true,
   subscriptions: {
     select: { searchType: true, searchValue: true, caseName: true, caseNumber: true, dateAdded: true },
     orderBy: [{ searchType: "asc" }, { searchValue: "asc" }]

@@ -17,7 +17,8 @@ export {
   type PipListTypes,
   type PipSubscriptionCreate,
   type PiUserCreate,
-  updatePiUserLastSignedIn
+  type PiUserDates,
+  updatePiUserDates
 } from "./account-writes.js";
 export { checkPipConnection, isPipConnectionCheckConfigured, type PipConnectionResult, type TokenFailureReason } from "./connection-check.js";
 export { getPipApiHostPatterns, isAllowedPipHost } from "./pip-apis.js";

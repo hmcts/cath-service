@@ -9,6 +9,7 @@ const OG_USERS = [
     email: "person@example.com",
     roles: "VERIFIED",
     lastSignedInDate: "2001-01-05T09:00:00Z",
+    lastVerifiedDate: "2001-01-02T09:00:00Z",
     subscriptions: [{ channel: "EMAIL", searchType: "LOCATION_ID", searchValue: "1" }],
     subscriptionListType: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH"] }
   },
@@ -16,7 +17,7 @@ const OG_USERS = [
 ];
 
 describe("og-cath-index", () => {
-  it("should index by provenance and provenance ID, with the role, sign-in date, subscription keys and list types", () => {
+  it("should index by provenance and provenance ID, with the role, sign-in and verified dates, subscription keys and list types", () => {
     // Act
     const index = buildOgCathIndex(OG_USERS);
 
@@ -26,6 +27,7 @@ describe("og-cath-index", () => {
         userId: "og-1",
         roles: "VERIFIED",
         lastSignedInDate: new Date("2001-01-05T09:00:00Z"),
+        lastVerifiedDate: new Date("2001-01-02T09:00:00Z"),
         subscriptionKeys: new Set(["LOCATION_ID|1"]),
         listType: ["CIVIL_DAILY_CAUSE_LIST"],
         listLanguage: ["ENGLISH"]

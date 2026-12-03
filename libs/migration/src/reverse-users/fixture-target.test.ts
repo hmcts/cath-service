@@ -148,16 +148,19 @@ describe("fixture OG CaTH target", () => {
   });
 
   describe("updateAccount (PUT /account/provenance)", () => {
-    it("should set the sign-in date as sent, earlier or later, in whole seconds", async () => {
+    it("should set each date as sent, earlier or later, in whole seconds", async () => {
       // Act
-      const later = await target.updateLastSignedIn("CFT_IDAM", "E2E_REVERSE_changed", new Date("2001-01-20T09:00:00.789Z"));
-      const laterDate = ogUser("E2E_REVERSE_changed")?.lastSignedInDate;
-      await target.updateLastSignedIn("CFT_IDAM", "E2E_REVERSE_changed", new Date("1999-01-01T00:00:00Z"));
+      const later = await target.updateDates("CFT_IDAM", "E2E_REVERSE_changed", {
+        lastSignedInDate: new Date("2001-01-20T09:00:00.789Z"),
+        lastVerifiedDate: new Date("2001-01-19T08:00:00.456Z")
+      });
+      const laterUser = ogUser("E2E_REVERSE_changed");
+      await target.updateDates("CFT_IDAM", "E2E_REVERSE_changed", { lastSignedInDate: new Date("1999-01-01T00:00:00Z") });
 
       // Assert
       expect(later).toEqual({ kind: "written" });
-      expect(laterDate).toBe("2001-01-20T09:00:00Z");
-      expect(ogUser("E2E_REVERSE_changed")?.lastSignedInDate).toBe("1999-01-01T00:00:00Z");
+      expect(laterUser).toMatchObject({ lastSignedInDate: "2001-01-20T09:00:00Z", lastVerifiedDate: "2001-01-19T08:00:00Z" });
+      expect(ogUser("E2E_REVERSE_changed")).toMatchObject({ lastSignedInDate: "1999-01-01T00:00:00Z", lastVerifiedDate: "2001-01-19T08:00:00Z" });
     });
 
     it("should accept lastVerifiedDate, the other date key", async () => {
@@ -181,11 +184,11 @@ describe("fixture OG CaTH target", () => {
     });
 
     it("should answer an unknown identity as not found", async () => {
-      expect(await target.updateLastSignedIn("CRIME_IDAM", "E2E_REVERSE_changed", NOW)).toEqual({ kind: "not-found" });
+      expect(await target.updateDates("CRIME_IDAM", "E2E_REVERSE_changed", { lastSignedInDate: NOW })).toEqual({ kind: "not-found" });
     });
 
     it("should fail an identity OG CaTH holds twice, as PIP's Optional lookup does", async () => {
-      expectUnavailable(await caught(target.updateLastSignedIn("CFT_IDAM", "E2E_REVERSE_duplicate", NOW)), "unreachable");
+      expectUnavailable(await caught(target.updateDates("CFT_IDAM", "E2E_REVERSE_duplicate", { lastSignedInDate: NOW })), "unreachable");
     });
   });
 

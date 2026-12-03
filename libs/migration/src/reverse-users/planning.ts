@@ -13,16 +13,17 @@ import {
   toPiUserCreate
 } from "./mapping.js";
 import { findOgUsers, type OgCathIndex, type OgIndexEntry } from "./og-cath-index.js";
-import type { OgListTypes, OgUserCreate } from "./og-cath-target.js";
+import type { OgListTypes, OgUserCreate, OgUserDates } from "./og-cath-target.js";
 import type { ReverseReferenceData } from "./reference-data.js";
 
 // OG CaTH returns whole seconds in UTC (model/account/PiUser.java:99), so a minute absorbs the round trip and a user
 // does not differ forever
-const SIGN_IN_TOLERANCE_MS = 60_000;
+const DATE_TOLERANCE_MS = 60_000;
 const MAX_COLUMN_LENGTH = 255;
 
-// Missing in OG CaTH: create it, then set its sign-in date and add its subscriptions and list types. Already there:
-// never create it again, and apply only a later sign-in date and the missing subscriptions, list types and languages.
+// Missing in OG CaTH: create it, then set its sign-in and verified dates and add its subscriptions and list types.
+// Already there: never create it again, and apply only later dates and the missing subscriptions, list types and
+// languages.
 // Names, email and role are never compared or changed for a matched user (Decisions U11, U12), and nothing is ever
 // deleted (U2). Pure: the same plan drives the dry run's prediction and the real run's calls.
 export function planReverseUser(user: AiUser, index: OgCathIndex, reference: ReverseReferenceData): ReversePlan {
@@ -70,7 +71,7 @@ export function planReverseUser(user: AiUser, index: OgCathIndex, reference: Rev
     reason
   }));
   const listTypes = toListTypesToSend(mappedListTypes, match);
-  const lastSignedInDate = toLastSignedInDate(user.lastSignedInDate, match ? match.lastSignedInDate : undefined);
+  const dates = toDatesToSend(user, match);
 
   const shared: PlannedRecords = {
     sourceId,
@@ -79,7 +80,7 @@ export function planReverseUser(user: AiUser, index: OgCathIndex, reference: Rev
     listTypeFailures,
     subscriptionCount
   };
-  if (match && !lastSignedInDate && !listTypes && subscriptions.length === 0) {
+  if (match && !dates && !listTypes && subscriptions.length === 0) {
     return { kind: "unchanged", ...shared };
   }
 
@@ -89,7 +90,7 @@ export function planReverseUser(user: AiUser, index: OgCathIndex, reference: Rev
     userProvenance: identity.userProvenance,
     provenanceUserId: identity.provenanceUserId,
     ...(create ? { create: create.user } : { ogUserId: match?.userId }),
-    ...(lastSignedInDate ? { lastSignedInDate } : {}),
+    ...(dates ? { dates } : {}),
     subscriptions,
     ...(listTypes ? { listTypes } : {})
   };
@@ -117,12 +118,20 @@ export function countPlanned(plan: Exclude<ReversePlan, WritePlan>): PlanCounts 
   };
 }
 
-// add/pi sets a new user's date to now, so AI CaTH's is always set afterwards. A matched user's only moves forward:
-// PUT /account/provenance sets whatever it is sent.
-function toLastSignedInDate(aiDate: Date | null, ogDate: Date | null | undefined): Date | undefined {
+// add/pi sets a new user's dates to now, so AI CaTH's are always set afterwards. A matched user's only move forward:
+// PUT /account/provenance sets whatever it is sent. last_verified_date drives media re-verification and deletion in both
+// systems, so a created media user must not get a fresh verification period.
+function toDatesToSend(user: AiUser, match: OgIndexEntry | undefined): OgUserDates | undefined {
+  const lastSignedInDate = toLaterDate(user.lastSignedInDate, match ? match.lastSignedInDate : undefined);
+  const lastVerifiedDate = toLaterDate(user.lastVerifiedDate, match ? match.lastVerifiedDate : undefined);
+  if (!lastSignedInDate && !lastVerifiedDate) return undefined;
+  return { ...(lastSignedInDate && { lastSignedInDate }), ...(lastVerifiedDate && { lastVerifiedDate }) };
+}
+
+function toLaterDate(aiDate: Date | null, ogDate: Date | null | undefined): Date | undefined {
   if (!aiDate) return undefined;
   if (ogDate === undefined || ogDate === null) return aiDate;
-  return aiDate.getTime() > ogDate.getTime() + SIGN_IN_TOLERANCE_MS ? aiDate : undefined;
+  return aiDate.getTime() > ogDate.getTime() + DATE_TOLERANCE_MS ? aiDate : undefined;
 }
 
 // configure-list-types replaces the whole set, so a matched user is sent the union of OG CaTH's values and AI CaTH's,
@@ -166,8 +175,8 @@ export interface WritePlan extends PlannedRecords {
   // Exactly one of these: the add/pi body for a user missing from OG CaTH, or the matched OG CaTH user's ID
   create?: OgUserCreate;
   ogUserId?: string;
-  // Set by PUT /account/provenance: AI CaTH's date for a new user, or a later one for a matched user
-  lastSignedInDate?: Date;
+  // Set by PUT /account/provenance: AI CaTH's dates for a new user, or only the later ones for a matched user
+  dates?: OgUserDates;
   // Only those OG CaTH lacks, one POST /subscription each
   subscriptions: MappedSubscription[];
   // The whole set for PUT configure-list-types, only when something is new

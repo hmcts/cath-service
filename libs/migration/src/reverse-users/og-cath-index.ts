@@ -31,6 +31,7 @@ function toEntry(user: OgUser): OgIndexEntry {
     userId: user.userId,
     roles: user.roles,
     lastSignedInDate: toDate(user.lastSignedInDate),
+    lastVerifiedDate: toDate(user.lastVerifiedDate),
     subscriptionKeys: new Set((user.subscriptions ?? []).map(subscriptionKey)),
     listType: [...(user.subscriptionListType?.listType ?? [])],
     listLanguage: [...(user.subscriptionListType?.listLanguage ?? [])]
@@ -47,6 +48,7 @@ export interface OgIndexEntry {
   userId?: string;
   roles?: string;
   lastSignedInDate: Date | null;
+  lastVerifiedDate: Date | null;
   subscriptionKeys: Set<string>;
   listType: string[];
   listLanguage: string[];

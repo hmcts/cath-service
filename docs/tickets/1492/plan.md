@@ -22,8 +22,8 @@ OG CaTH full read (GET /migration-support/account, once per run, held as an in-m
 - **Only `VERIFIED` users are reverse-migrated.** Every admin is skipped, SSO admins included (Decision U13).
 - **The target is OG CaTH, behind an `OgCathTarget` interface.** It has one read (`readAll`, the existing `getMigrationUsers` with no filter) and four writes, one per existing endpoint (Decision U17). An `http` implementation calls PIP. An in-memory `fixture` implementation that copies those endpoints' rules is used by unit tests, local dev and E2E.
 - **The diff is done in CaTH, and a user is never created twice** (Decision U18). The full OG read gives every OG user with their role, subscriptions and list types, so CaTH decides per user with no per-user reads:
-  - **missing** (no OG row for `(userProvenance, provenanceUserId)`): create it with `add/pi`, then set its sign-in date, add its subscriptions and set its list types
-  - **matched**: never create it. Apply only a later sign-in date, the missing subscriptions, and the missing list types and languages (sent as the union, because `configure-list-types` replaces the set)
+  - **missing** (no OG row for `(userProvenance, provenanceUserId)`): create it with `add/pi`, then set its sign-in and verified dates, add its subscriptions and set its list types
+  - **matched**: never create it. Apply only later sign-in and verified dates, the missing subscriptions, and the missing list types and languages (sent as the union, because `configure-list-types` replaces the set)
   - **unchanged**: nothing is written
 - **The requester check** (section 2): a `PI_AAD` create needs the running system admin's OG CaTH user ID as `x-requester-id`. It's found in the one OG read, before any write, and only when the plan holds a `PI_AAD` create.
 - **A dry run is required before a real run** (Decision U7). It runs the same AI read, OG read, mapping, diff and requester check, and makes **no PIP write**: there's no dry-run endpoint. It predicts PIP's outcome from the read and PIP's own rules (`ProvenanceValidator`, email present and at most 254 characters, existing provenance ID, the requester rule). "Start reverse migration" is allowed only when a dry run that finished in the last hour had exactly the same options.
@@ -68,7 +68,7 @@ interface MigrationArea {
 
 1. **Run in-process in the web pod, under the global lock** (same as #1483 Decisions 3 and 13). The area code is `REVERSE_USERS`. A Users run blocks a Reverse Users run, and the other way round. So CaTH never races itself against OG CaTH.
 2. **One OG read per run, in memory.** `readAll` calls `getMigrationUsers({}, "background")`. The result is indexed by `(userProvenance, provenanceUserId)` only, as an exact, case-sensitive match. That's the same match as PIP's `findExistingByProvenanceId` (`database/UserRepository.java:22-24`). There's no email index, because email isn't a matching key in either system (Decision P16).
-   - The index keeps **every** OG row per identity, each with its `userId`, `roles`, `lastSignedInDate`, subscription keys and list types. `pi_user` has no unique constraint on the identity, and PIP's own lookup by it (`findByProvenanceUserIdAndUserProvenance`, an `Optional`) fails with a 500 when there are two, so an identity with two rows fails as `OG_ACCOUNT_DUPLICATED` and nothing is written for it.
+   - The index keeps **every** OG row per identity, each with its `userId`, `roles`, `lastSignedInDate`, `lastVerifiedDate`, subscription keys and list types. `pi_user` has no unique constraint on the identity, and PIP's own lookup by it (`findByProvenanceUserIdAndUserProvenance`, an `Optional`) fails with a 500 when there are two, so an identity with two rows fails as `OG_ACCOUNT_DUPLICATED` and nothing is written for it.
    - It isn't updated after a write. AI CaTH's `user_provenance_id` is unique and each user is read once per run, so no identity is written twice in a run, and the next run reads OG CaTH afresh.
 3. **One user at a time, sequential, at most 10 requests a second** (`MIN_REQUEST_INTERVAL_MS = 100` in `reverse-users/writer.ts`, applied before every call), honouring `Retry-After` on 429 (Decision U6). The stop signal and lock loss are checked between users.
 4. **Retries follow what PIP does with a resend** (Decision P11, restored by U17):
@@ -82,12 +82,12 @@ interface MigrationArea {
    - `ERRORED_ACCOUNTS` on `add/pi` (PIP always answers 201): the user fails `REJECTED_BY_OG_CATH`, with PIP's fixed-text `errorMessages` as the detail.
    - 404 on a PUT or the subscription POST (the OG user went since the read): the user fails `WRITE_FAILED` "OG CaTH account not found"; what was already written stays.
    - When the run stops part-way through a page, the users already written are tallied and the user in flight isn't.
-6. **Per user, in order:** `add/pi` (missing users only), `PUT /account/provenance` with `lastSignedInDate` (when there's a date to set), one `POST /subscription` per missing subscription, then `PUT configure-list-types` (when something is new).
+6. **Per user, in order:** `add/pi` (missing users only), `PUT /account/provenance` with `lastSignedInDate` and/or `lastVerifiedDate` (when there's a date to set), one `POST /subscription` per missing subscription, then `PUT configure-list-types` (when something is new).
    - Before a real run writes a user, the runner re-reads them from AI CaTH, so a user deleted mid-run isn't recreated in OG CaTH. A dry run doesn't re-read.
 7. **Audit:** the start entry goes through `auditLogMiddleware`, and the completion entry through `logRunFinished`, with new `AuditLogAction` values (section 2). The same pattern as #1483. The start entry of a `MIGRATE` also records the run ID of the dry run that passed the gate.
 8. **Writes are on in non-prod only** (Decision U8). `apps/web/helm/values.yaml` sets `MIGRATION_REVERSE_TARGET` with a template condition on `.Values.global.environment`: `http` for aat, demo, perftest and ithc, and empty, meaning not configured, for prod. Preview and E2E use the fixture. Local `.env` defaults to the fixture.
 9. **A matching dry run in the last hour gates every start** (Decision U7). `reverse-users/dry-run-gate.ts` runs on the server for both GET and POST of the confirm page, not just in the UI.
-10. **Roles, email and names are never updated** for a matched user (Decisions U9, U11, U12): `PUT /account/provenance` accepts only `lastSignedInDate` and `lastVerifiedDate`, and CaTH sends only `lastSignedInDate`.
+10. **Roles, email and names are never updated** for a matched user (Decisions U9, U11, U12): `PUT /account/provenance` accepts only `lastSignedInDate` and `lastVerifiedDate`, and CaTH sends only those.
 
 ### Run lifecycle
 
@@ -191,7 +191,7 @@ libs/pip-api-client/src/
 libs/system-admin-pages/src/audit-log/logger.ts   # + 3 AuditLogAction values
 libs/test-support/src/routes/test-support/
 ├── migration-runs.ts                # + optional `area` (scopes the run delete and the user prefix)
-├── users.ts                         # POST accepts optional createdDate, lastSignedInDate
+├── users.ts                         # POST accepts optional createdDate, lastSignedInDate, lastVerifiedDate
 └── subscriptions.ts                 # POST accepts optional dateAdded, caseName, caseNumber
 
 apps/web/src/
@@ -299,7 +299,7 @@ The tables are `const` maps at the top of the module, as in #1483.
 | `user_id` | Not sent: `PiUser.userId` is `@GeneratedValue` and `insertable = false`. PIP returns the new ID in `CREATED_ACCOUNTS[0]`, which CaTH uses for that user's later calls (Decision P6) | |
 | `last_signed_in_date` | `lastSignedInDate` by `PUT /account/provenance` after the create, because `add/pi` sets it to now (Decision U14). For a matched user, only when more than a minute later than OG's: the PUT sets whatever it's sent. Sent as whole UTC seconds (`Instant.parse`, `DateTimeHelper`) | Null in AI CaTH: not sent, and PIP's "now" stands for a new user |
 | `created_date` | Not carried: `add/pi` sets it to now, and the PUT accepts only `lastSignedInDate` and `lastVerifiedDate` | |
-| (no column) | `lastVerifiedDate` is never written, so a new user gets PIP's "now" (Decision P13) | |
+| `last_verified_date` | `lastVerifiedDate` in the same `PUT /account/provenance`, with the same rules as `last_signed_in_date`: always for a new user (`add/pi` sets it to now), and for a matched user only when more than a minute later than OG's (Decision U20) | |
 | Subscription `LOCATION_ID` | `POST /subscription` with `channel: "EMAIL"`, `searchType: "LOCATION_ID"`, `searchValue`, `userId` (the OG user ID, also the `x-requester-id`), `locationName` from AI CaTH `location.name`. IDs are the same in both systems (#1483 Decision 12) | Not a known AI CaTH location: fail `LOCATION_NOT_FOUND` |
 | Subscription `CASE_NUMBER` / `CASE_NAME` | The same search type with `searchValue`, plus `caseNumber` / `caseName`, the same body PIP frontend sends (`SubscriptionService.createSubscriptionPayload`) | |
 | Any other search type (for example legacy `CASE_ID`) | | Fail `UNMAPPED_SEARCH_TYPE`. PIP's check constraint allows only `LOCATION_ID`, `LIST_TYPE`, `CASE_NUMBER` and `CASE_NAME` (`src/main/resources/db/migration/V1.23__remove_caseId_and_urn_subscriptions.sql`), and any other value is a 400. The user and their other subscriptions still migrate |
@@ -321,10 +321,10 @@ The tables are `const` maps at the top of the module, as in #1483.
   - Email isn't checked against other OG users. PIP has no email uniqueness rule for verified users, and an email match isn't a sign-in identity in either system (Decision P16).
 - **More than one OG row:** fail `OG_ACCOUNT_DUPLICATED` ("{n} OG CaTH accounts"), and nothing is written. PIP's `PUT /account/provenance` looks the identity up with an `Optional` and fails with a 500, and which row a subscription belongs to would be a guess.
 - **Matched, with something to add** (Decision U18). Never created again. Only these are written:
-  - AI `lastSignedInDate` more than one minute later than OG's (or OG's is null). The read returns whole seconds in UTC (`PiUser.java:99`), so the minute tolerance absorbs the precision and time zone round trip, and users don't "differ" forever.
+  - AI `lastSignedInDate` or `lastVerifiedDate` more than one minute later than OG's (or OG's is null). The read returns whole seconds in UTC (`PiUser.java:99`), so the minute tolerance absorbs the precision and time zone round trip, and users don't "differ" forever.
   - A mapped subscription OG lacks.
   - A mapped list type or language OG's set lacks (then the union is sent).
-- **Fields that are never compared or written for an existing user:** names (Decision U11), email (Decision U12), role (Decisions U9 and U12), `lastVerifiedDate` (AI CaTH has no column for it).
+- **Fields that are never compared or written for an existing user:** names (Decision U11), email (Decision U12), role (Decisions U9 and U12).
 - **Unchanged:** matched, and none of the above. Nothing is written, and the user is skipped as `ALREADY_IN_OG_CATH` with their known subscriptions.
 - **A matched OG row with no `userId`:** fail `WRITE_FAILED` ("OG CaTH account has no user ID"); no write could name it.
 
@@ -409,7 +409,7 @@ Four functions on PIP's existing endpoints, with the same token and scope as `ge
 | Function | Request | Requester | Retry | Result |
 |---|---|---|---|---|
 | `createPiUser(user, { requesterId })` | `POST /account/add/pi`, body `[{ userProvenance, provenanceUserId, email, roles, forenames?, surname? }]`: one user, no `userId` or dates | `x-requester-id` only when given (PI_AAD) | `RETRY_POLICY.CREATE`: 429 only | 201 → `created` (exactly one UUID in `CREATED_ACCOUNTS`) or `rejected` (`ERRORED_ACCOUNTS[*].errorMessages`, strings only); 404 with a requester → `requester-not-found`; a 201 with neither → `unexpected-response` |
-| `updatePiUserLastSignedIn(provenance, id, date)` | `PUT /account/provenance/{p}/{id}` (encoded), body `{ lastSignedInDate: "yyyy-MM-ddTHH:mm:ssZ" }` | none | repeatable | 200 → `written`; 404 → `not-found` |
+| `updatePiUserDates(provenance, id, dates)` | `PUT /account/provenance/{p}/{id}` (encoded), body with the given `lastSignedInDate` and `lastVerifiedDate`, each `"yyyy-MM-ddTHH:mm:ssZ"` | none | repeatable | 200 → `written`; 404 → `not-found` |
 | `createPipSubscription(subscription)` | `POST /subscription`, body `{ channel, searchType, searchValue, userId, caseNumber?, caseName?, locationName? }` | `subscription.userId` | repeatable | 201 → `written`; 404 → `not-found` |
 | `configurePipListTypes(userId, { listType, listLanguage })` | `PUT /subscription/configure-list-types/{userId}`, body `{ userId, listType, listLanguage }` | `userId` | repeatable | 200 → `written`; 404 → `not-found` |
 
@@ -425,7 +425,7 @@ Every function also returns `unauthorised` (401/403), `unexpected-response` (400
 interface OgCathTarget {
   readAll(): Promise<OgUser[]>;
   createUser(user: OgUserCreate, requesterId: string | undefined): Promise<OgCreateResult>; // created | rejected | requester-not-found
-  updateLastSignedIn(userProvenance: string, provenanceUserId: string, lastSignedInDate: Date): Promise<OgWriteResult>; // written | not-found
+  updateDates(userProvenance: string, provenanceUserId: string, dates: OgUserDates): Promise<OgWriteResult>; // written | not-found
   createSubscription(subscription: OgSubscriptionCreate): Promise<OgWriteResult>;
   configureListTypes(userId: string, listTypes: OgListTypes): Promise<OgWriteResult>;
 }
@@ -659,7 +659,7 @@ Two more things the spec needs:
   - PIP's scheduled jobs email CFT IDAM users after 118 days without a sign-in and delete them at 132 days. For Crime IDAM it's 180 and 208 days (`src/main/resources/application.yaml:121-124`, `service/account/InactiveAccountManagementService.java`).
   - With PIP's default "now", a new user would get the full period. With AI's date, a user who has been inactive in AI CaTH for 120 days can get an OG "sign in or lose your account" email soon after the run, and be deleted 12 days later.
   - That mirrors their real activity, which is the intent of the decision (Decision U14). But it's a real email, triggered by the run's data rather than the call.
-  - Media (PI_AAD) users are judged on `lastVerifiedDate`, which PIP sets to now and CaTH doesn't change.
+  - Media (PI_AAD) users are judged on `lastVerifiedDate`, which CaTH also carries (Decision U20), so a created media user keeps its real re-verification and deletion dates, the same as in AI CaTH.
   - `createdDate` can't be carried: `add/pi` sets it to now, and the PUT doesn't accept it.
 - **Two OG rows for one sign-in are possible outside CaTH's control.** `pi_user` has no unique constraint on `(user_provenance, provenance_user_id)`, and `add/pi`'s check is a read then an insert. So a user who signs in to OG CaTH at the moment CaTH creates them can end up with two rows. CaTH can't cause it with retries (a create isn't retried after an uncertain outcome) or re-runs (a matched user is never created). Once it has happened, CaTH fails that user as `OG_ACCOUNT_DUPLICATED` on every run. Only a PIP unique constraint closes it, which changes an existing table (raised with the PIP team).
 - **Depends on hmcts/pip-account-management#653**, which isn't merged. Until it's merged and deployed, a `PI_AAD` create with a `SYSTEM_ADMIN` requester is a 403 and the run stops `SOURCE_UNAUTHORISED` (a CTSC admin requester works today). The dry run can't detect that: it predicts #653's rule.
@@ -729,6 +729,7 @@ CaTH calls both endpoints again (Decision U17), in the way their rules intend: e
   - the requester check (section 2) runs before any write, a dry run included, only when the plan holds a `PI_AAD` create, and stops the run `REQUESTER_NOT_OG_ADMIN` when the admin isn't a `SYSTEM_ADMIN` or CTSC admin in OG CaTH. It costs no PIP call: the admin is found in the run's OG read by `(SSO, their AI CaTH provenance ID)`
   - every write still needs the token's `APPROLE_api.request.admin`: the existing token, `PIP_ACCOUNT_MANAGEMENT_URL` and scope
 - **U18 (2026-12-03). Full design kept: create missing users; for existing users apply only a later sign-in date and missing subscriptions and list types; never create a user twice** (decided 2026-12-03). An identity with an OG row is never sent to `add/pi`; an identity with two OG rows fails `OG_ACCOUNT_DUPLICATED`, and nothing is written for it.
+- **U20 (2026-12-03, after #1784's review). `lastVerifiedDate` is carried like `lastSignedInDate`,** in the same `PUT /account/provenance`: always for a new user, and for a matched user only when later. It drives media re-verification and deletion in both systems, so PIP's "now" on create would give a rolled-back media user a fresh verification period. #1483 carries OG CaTH's `createdDate` and `lastVerifiedDate` forward for the same reason. `createdDate` still can't be carried back: `add/pi` sets it to now and the PUT doesn't accept it.
 
 ### Made in this plan (review before implementing)
 
@@ -743,7 +744,7 @@ CaTH calls both endpoints again (Decision U17), in the way their rules intend: e
 - **P10. The warning page makes no PIP call.** It shows live AI CaTH selection counts and the gating dry run's figure.
 - **P11. Retry choice:** a user create isn't retried on an uncertain outcome (only on 429), but a subscription create is, and so are both PUTs. A retried user create is "caught" by the provenance validator only if the first attempt has committed. It can race an in-flight one, because there's no unique constraint. Even when caught, CaTH loses the generated ID. A retried subscription is replaced by PIP, so it's safe (section 1, decision 4). (Superseded by U16, restored by U17.)
 - **P12. List types always go through `PUT configure-list-types`,** never `POST add-list-types`. Both fully replace the set, but `configure` updates in place and covers the no-row case, so there's no branch and the retry is a plain PUT. CaTH sends the union of OG's values and the new ones. (Superseded by U16, restored by U17.)
-- **P13. `lastVerifiedDate` is never written.** AI CaTH has no verification date, and leaving PIP's "now" gives a new media user OG's full verification period. Dates are sent as whole UTC seconds, which `Instant.parse` accepts.
+- **P13. Superseded by U20.** ~~`lastVerifiedDate` is never written.~~ AI CaTH does have `last_verified_date`. Dates are sent as whole UTC seconds, which `Instant.parse` accepts.
 - ~~**P14. An OG match that isn't `VERIFIED` fails `OG_ACCOUNT_NOT_VERIFIED`, and isn't sent.**~~ **Removed 2026-12-03.** Every OG CaTH admin is SSO: the user confirmed it, and PIP's `ProvenanceValidator` requires it. The run only sends `VERIFIED` users with `PI_AAD`, `CFT_IDAM` or `CRIME_IDAM` provenance, matched on `(provenance, provenanceUserId)`, so it can never match an admin. The guard, its reason and its labels are gone.
 - **P15. `OG_CATH_LIST_TYPES` excludes deprecated `ListType` constants,** because PIP removes them from subscriptions itself.
 - **P16. No `EMAIL_CONFLICT` check.** It rested on a PIP uniqueness rule that doesn't exist: PIP looks verified users up by provenance ID, and its only email lookups are for admins (`AccountFilteringService.getAdminUserByEmailAndProvenance`). An AI CaTH user with a new provenance ID really is a different sign-in.

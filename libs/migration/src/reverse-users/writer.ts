@@ -42,9 +42,9 @@ export async function writeUser(plan: WritePlan, context: WriteContext): Promise
     ogUserId = created.userId;
   }
 
-  if (plan.lastSignedInDate) {
+  if (plan.dates) {
     await pace();
-    const updated = await target.updateLastSignedIn(plan.userProvenance, plan.provenanceUserId, plan.lastSignedInDate);
+    const updated = await target.updateDates(plan.userProvenance, plan.provenanceUserId, plan.dates);
     if (updated.kind === "not-found") return accountGoneCounts(plan, 0);
   }
 

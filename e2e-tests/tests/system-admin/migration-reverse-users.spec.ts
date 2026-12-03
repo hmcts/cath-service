@@ -105,6 +105,7 @@ test.describe("Migration > Reverse users (including subscriptions)", () => {
       userProvenance: "CFT_IDAM",
       userProvenanceId: FIXTURE_ID.unchanged,
       createdDate: "2001-01-02T09:00:00Z",
+      lastVerifiedDate: "2001-01-02T09:00:00Z",
       lastSignedInDate: "2001-01-10T10:00:00Z",
       listTypeNames: ["CIVIL_DAILY_CAUSE_LIST"],
       listLanguage: ["ENGLISH"],
@@ -118,6 +119,7 @@ test.describe("Migration > Reverse users (including subscriptions)", () => {
       userProvenance: "CFT_IDAM",
       userProvenanceId: FIXTURE_ID.changed,
       createdDate: "2001-01-03T09:00:00Z",
+      lastVerifiedDate: "2001-01-03T09:00:00Z",
       lastSignedInDate: "2001-01-20T09:00:00Z",
       listTypeNames: ["CIVIL_DAILY_CAUSE_LIST", "FAMILY_DAILY_CAUSE_LIST"],
       listLanguage: ["ENGLISH"],
@@ -133,6 +135,7 @@ test.describe("Migration > Reverse users (including subscriptions)", () => {
       userProvenance: "CFT_IDAM",
       userProvenanceId: FIXTURE_ID.newUser,
       createdDate: "2001-01-04T09:00:00Z",
+      lastVerifiedDate: "2001-01-04T09:00:00Z",
       lastSignedInDate: "2001-01-25T08:00:00Z",
       subscriptions: [
         { searchType: "LOCATION_ID", searchValue: "9001", dateAdded: "2001-01-04T09:00:00Z" },
@@ -148,6 +151,7 @@ test.describe("Migration > Reverse users (including subscriptions)", () => {
       userProvenance: "PI_AAD",
       userProvenanceId: FIXTURE_ID.media,
       createdDate: "2001-01-06T09:00:00Z",
+      lastVerifiedDate: "2001-01-06T09:00:00Z",
       lastSignedInDate: "2001-01-26T08:00:00Z",
       listTypeNames: ["FAMILY_DAILY_CAUSE_LIST"],
       listLanguage: ["ENGLISH"],
@@ -161,6 +165,7 @@ test.describe("Migration > Reverse users (including subscriptions)", () => {
       userProvenance: "CFT_IDAM",
       userProvenanceId: FIXTURE_ID.duplicate,
       createdDate: "2001-01-07T09:00:00Z",
+      lastVerifiedDate: "2001-01-07T09:00:00Z",
       subscriptions: [{ searchType: "LOCATION_ID", searchValue: "9001", dateAdded: "2001-01-07T09:00:00Z" }]
     });
     // Missing from OG CaTH, with an email PIP finds badly formed: only the migration's create shows the rejection
@@ -171,6 +176,7 @@ test.describe("Migration > Reverse users (including subscriptions)", () => {
       userProvenance: "CFT_IDAM",
       userProvenanceId: FIXTURE_ID.badEmail,
       createdDate: "2001-01-08T09:00:00Z",
+      lastVerifiedDate: "2001-01-08T09:00:00Z",
       subscriptions: [{ searchType: "LOCATION_ID", searchValue: "9001", dateAdded: "2001-01-08T09:00:00Z" }]
     });
     userIds.admin = await seedReverseMigrationUser({
@@ -181,6 +187,7 @@ test.describe("Migration > Reverse users (including subscriptions)", () => {
       userProvenanceId: FIXTURE_ID.admin,
       role: "SYSTEM_ADMIN",
       createdDate: "2001-01-05T09:00:00Z",
+      lastVerifiedDate: "2001-01-05T09:00:00Z",
       subscriptions: [{ searchType: "LOCATION_ID", searchValue: "9001", dateAdded: "2001-01-05T09:00:00Z" }]
     });
   });
@@ -345,6 +352,8 @@ test.describe("Migration > Reverse users (including subscriptions)", () => {
     const media = fixtureUser(afterMigration, FIXTURE_ID.media);
     expect(media.userProvenance).toBe("PI_AAD");
     expect(media.lastSignedInDate).toBe("2001-01-26T08:00:00Z");
+    // AI CaTH's verified date, not add/pi's now, so the media user gets no fresh verification period
+    expect(media.lastVerifiedDate).toBe("2001-01-06T09:00:00Z");
     expect(media.subscriptionListType).toEqual({ listType: ["FAMILY_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH"] });
     expect(subscriptionKeys(media)).toEqual(["LOCATION_ID:9001"]);
     expect(afterMigration.filter((user) => user.provenanceUserId === FIXTURE_ID.changed)).toHaveLength(1);

@@ -41,15 +41,18 @@ export async function createPiUser(user: PiUserCreate, options: { requesterId?: 
   return created;
 }
 
-// PUT /account/provenance/{userProvenance}/{provenanceUserId} (AccountService updateAccount). It sets the date as sent,
-// whether earlier or later, so the caller decides. Only lastSignedInDate and lastVerifiedDate are accepted; the value
-// goes through Instant.parse (service/helpers/DateTimeHelper.java), and whole UTC seconds are sent.
-export async function updatePiUserLastSignedIn(userProvenance: string, provenanceUserId: string, lastSignedInDate: Date): Promise<AccountWriteResult> {
+// PUT /account/provenance/{userProvenance}/{provenanceUserId} (AccountService updateAccount). It sets each date as sent,
+// whether earlier or later, so the caller decides. Only lastSignedInDate and lastVerifiedDate are accepted, and only
+// the dates given are sent; each goes through Instant.parse (service/helpers/DateTimeHelper.java), in whole UTC seconds.
+export async function updatePiUserDates(userProvenance: string, provenanceUserId: string, dates: PiUserDates): Promise<AccountWriteResult> {
   const outcome = await sendAccountManagementRequest({
     method: "PUT",
     path: `/account/provenance/${encodeURIComponent(userProvenance)}/${encodeURIComponent(provenanceUserId)}`,
     pathTemplate: "/account/provenance/{userProvenance}/{provenanceUserId}",
-    body: { lastSignedInDate: toPipDateTime(lastSignedInDate) },
+    body: {
+      ...(dates.lastSignedInDate && { lastSignedInDate: toPipDateTime(dates.lastSignedInDate) }),
+      ...(dates.lastVerifiedDate && { lastVerifiedDate: toPipDateTime(dates.lastVerifiedDate) })
+    },
     logLabel: LOG_LABEL,
     ...WRITE_LIMITS
   });
@@ -148,6 +151,11 @@ export interface PipSubscriptionCreate {
 export interface PipListTypes {
   listType: string[];
   listLanguage: string[];
+}
+
+export interface PiUserDates {
+  lastSignedInDate?: Date;
+  lastVerifiedDate?: Date;
 }
 
 type WriteFailure =

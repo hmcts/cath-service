@@ -1,4 +1,4 @@
-import { configurePipListTypes, createPipSubscription, createPiUser, getMigrationUsers, updatePiUserLastSignedIn } from "@hmcts/pip-api-client";
+import { configurePipListTypes, createPipSubscription, createPiUser, getMigrationUsers, updatePiUserDates } from "@hmcts/pip-api-client";
 import { describe, expect, it, vi } from "vitest";
 import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { createHttpOgCathTarget } from "./http-target.js";
@@ -6,7 +6,7 @@ import { createHttpOgCathTarget } from "./http-target.js";
 vi.mock("@hmcts/pip-api-client", () => ({
   getMigrationUsers: vi.fn(),
   createPiUser: vi.fn(),
-  updatePiUserLastSignedIn: vi.fn(),
+  updatePiUserDates: vi.fn(),
   createPipSubscription: vi.fn(),
   configurePipListTypes: vi.fn()
 }));
@@ -79,32 +79,32 @@ describe("createHttpOgCathTarget", () => {
 
   it("should pass each update through and return written or not-found", async () => {
     // Arrange
-    vi.mocked(updatePiUserLastSignedIn).mockResolvedValue({ kind: "written" });
+    vi.mocked(updatePiUserDates).mockResolvedValue({ kind: "written" });
     vi.mocked(createPipSubscription).mockResolvedValue({ kind: "not-found" });
     vi.mocked(configurePipListTypes).mockResolvedValue({ kind: "written" });
     const target = createHttpOgCathTarget();
 
     // Act
-    const signedIn = await target.updateLastSignedIn("CFT_IDAM", "cft-1", SIGNED_IN);
+    const signedIn = await target.updateDates("CFT_IDAM", "cft-1", { lastSignedInDate: SIGNED_IN });
     const subscribed = await target.createSubscription(SUBSCRIPTION);
     const configured = await target.configureListTypes("og-1", LIST_TYPES);
 
     // Assert
     expect([signedIn, subscribed, configured]).toEqual([{ kind: "written" }, { kind: "not-found" }, { kind: "written" }]);
-    expect(updatePiUserLastSignedIn).toHaveBeenCalledWith("CFT_IDAM", "cft-1", SIGNED_IN);
+    expect(updatePiUserDates).toHaveBeenCalledWith("CFT_IDAM", "cft-1", { lastSignedInDate: SIGNED_IN });
     expect(createPipSubscription).toHaveBeenCalledWith(SUBSCRIPTION);
     expect(configurePipListTypes).toHaveBeenCalledWith("og-1", LIST_TYPES);
   });
 
   it.each(FAILURES)("should throw PipUnavailableError($reason) when an update gives $result.kind", async ({ result, reason }) => {
     // Arrange
-    vi.mocked(updatePiUserLastSignedIn).mockResolvedValue(result);
+    vi.mocked(updatePiUserDates).mockResolvedValue(result);
     vi.mocked(createPipSubscription).mockResolvedValue(result);
     vi.mocked(configurePipListTypes).mockResolvedValue(result);
     const target = createHttpOgCathTarget();
 
     // Act & Assert
-    expectUnavailable(await caught(target.updateLastSignedIn("CFT_IDAM", "cft-1", SIGNED_IN)), reason);
+    expectUnavailable(await caught(target.updateDates("CFT_IDAM", "cft-1", { lastSignedInDate: SIGNED_IN })), reason);
     expectUnavailable(await caught(target.createSubscription(SUBSCRIPTION)), reason);
     expectUnavailable(await caught(target.configureListTypes("og-1", LIST_TYPES)), reason);
   });

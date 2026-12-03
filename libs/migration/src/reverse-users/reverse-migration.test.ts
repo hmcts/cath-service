@@ -66,6 +66,7 @@ function aiUser(suffix: string, overrides: Partial<AiUser>): AiUser {
     role: "VERIFIED",
     createdDate: new Date("2001-01-02T09:00:00Z"),
     lastSignedInDate: null,
+    lastVerifiedDate: new Date("2001-01-02T09:00:00Z"),
     subscriptions: [],
     subscriptionListTypes: [],
     ...overrides
@@ -172,14 +173,14 @@ function spyOnTarget(): OgCathTarget {
   return {
     readAll: vi.fn(fixture.readAll),
     createUser: vi.fn(fixture.createUser),
-    updateLastSignedIn: vi.fn(fixture.updateLastSignedIn),
+    updateDates: vi.fn(fixture.updateDates),
     createSubscription: vi.fn(fixture.createSubscription),
     configureListTypes: vi.fn(fixture.configureListTypes)
   };
 }
 
 function writeCallCount() {
-  return [target.createUser, target.updateLastSignedIn, target.createSubscription, target.configureListTypes].reduce(
+  return [target.createUser, target.updateDates, target.createSubscription, target.configureListTypes].reduce(
     (total, method) => total + vi.mocked(method).mock.calls.length,
     0
   );
@@ -308,7 +309,13 @@ describe("reverse user migration", () => {
     expect(subscriptionKeys("E2E_REVERSE_new")).toEqual(["CASE_NUMBER:E2E-REV-001", "LOCATION_ID:9001"]);
 
     const media = ogUser("E2E_REVERSE_media-new");
-    expect(media).toMatchObject({ userProvenance: "PI_AAD", roles: "VERIFIED", lastSignedInDate: "2001-01-26T08:00:00Z" });
+    // AI CaTH's verified date, not add/pi's now, so the media user gets no fresh verification period
+    expect(media).toMatchObject({
+      userProvenance: "PI_AAD",
+      roles: "VERIFIED",
+      lastSignedInDate: "2001-01-26T08:00:00Z",
+      lastVerifiedDate: "2001-01-02T09:00:00Z"
+    });
     expect(media.subscriptionListType).toEqual({ listType: ["FAMILY_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH"] });
 
     const changed = ogUser("E2E_REVERSE_changed");
@@ -331,7 +338,7 @@ describe("reverse user migration", () => {
 
     // Assert
     expect(vi.mocked(target.createUser).mock.calls.map(([user]) => user.provenanceUserId)).not.toContain("E2E_REVERSE_changed");
-    expect(target.updateLastSignedIn).toHaveBeenCalledWith("CFT_IDAM", "E2E_REVERSE_changed", new Date("2001-01-20T09:00:00Z"));
+    expect(target.updateDates).toHaveBeenCalledWith("CFT_IDAM", "E2E_REVERSE_changed", { lastSignedInDate: new Date("2001-01-20T09:00:00Z") });
     expect(
       vi
         .mocked(target.createSubscription)
@@ -351,7 +358,7 @@ describe("reverse user migration", () => {
     await run("MIGRATE");
     const afterFirst = inspectFixtureOgCathTarget();
     vi.mocked(target.createUser).mockClear();
-    vi.mocked(target.updateLastSignedIn).mockClear();
+    vi.mocked(target.updateDates).mockClear();
     vi.mocked(target.createSubscription).mockClear();
     vi.mocked(target.configureListTypes).mockClear();
 

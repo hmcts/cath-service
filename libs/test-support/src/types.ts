@@ -25,6 +25,7 @@ export interface CreateUserInput {
   // ISO dates, so the reverse migration E2E spec (#1492) can seed users into a date range no other spec uses
   createdDate?: string;
   lastSignedInDate?: string;
+  lastVerifiedDate?: string;
   // List types by their stable name, never the per-environment ID
   listTypeNames?: string[];
   listLanguage?: string[];

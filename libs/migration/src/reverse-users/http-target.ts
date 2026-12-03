@@ -4,7 +4,7 @@ import {
   createPipSubscription,
   createPiUser,
   getMigrationUsers,
-  updatePiUserLastSignedIn
+  updatePiUserDates
 } from "@hmcts/pip-api-client";
 import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import type { OgCathTarget, OgWriteResult } from "./og-cath-target.js";
@@ -29,8 +29,7 @@ export function createHttpOgCathTarget(): OgCathTarget {
           throw toUnavailable(result);
       }
     },
-    updateLastSignedIn: async (userProvenance, provenanceUserId, lastSignedInDate) =>
-      toWriteResult(await updatePiUserLastSignedIn(userProvenance, provenanceUserId, lastSignedInDate)),
+    updateDates: async (userProvenance, provenanceUserId, dates) => toWriteResult(await updatePiUserDates(userProvenance, provenanceUserId, dates)),
     createSubscription: async (subscription) => toWriteResult(await createPipSubscription(subscription)),
     configureListTypes: async (userId, listTypes) => toWriteResult(await configurePipListTypes(userId, listTypes))
   };

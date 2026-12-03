@@ -105,8 +105,12 @@ export function createFixtureOgCathTarget(): FixtureOgCathTarget {
   return {
     readAll,
     createUser: (user, requesterId) => addPiUser(user, requesterId),
-    updateLastSignedIn: (userProvenance, provenanceUserId, lastSignedInDate) =>
-      updateAccount(userProvenance, provenanceUserId, { lastSignedInDate: lastSignedInDate.toISOString() }),
+    updateDates: (userProvenance, provenanceUserId, dates) =>
+      updateAccount(
+        userProvenance,
+        provenanceUserId,
+        Object.fromEntries(Object.entries(dates).flatMap(([key, date]) => (date ? [[key, date.toISOString()]] : [])))
+      ),
     createSubscription: (created) => postSubscription(created, created.userId),
     configureListTypes: (userId, listTypes) => putListTypes(userId, { userId, ...listTypes }, userId),
     updateAccount,
