@@ -33,7 +33,7 @@ const mockRenderedData = {
 };
 
 const mockHearingList: CourtOfAppealCivilData = {
-  dailyHearings: [
+  hearingList: [
     {
       venue: "Royal Courts of Justice",
       judge: "Judge Smith",
