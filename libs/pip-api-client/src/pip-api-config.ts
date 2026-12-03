@@ -1,4 +1,5 @@
 import { readClientCredentials } from "./client-credentials.js";
+import { stripTrailingSlashes } from "./trailing-slashes.js";
 
 const PIP_API = {
   ACCOUNT_MANAGEMENT: { hostPrefix: "pip-account-management", urlVariable: "PIP_ACCOUNT_MANAGEMENT_URL", scopeVariable: "PIP_ACCOUNT_MANAGEMENT_SCOPE" },
@@ -20,7 +21,7 @@ export function readPipApiConfig(name: PipApiName): PipApiConfig | undefined {
 }
 
 export function buildPipApiUrl(baseUrl: URL, path: string): URL {
-  return new URL(`${baseUrl.pathname.replace(/\/+$/, "")}${path}`, baseUrl);
+  return new URL(`${stripTrailingSlashes(baseUrl.pathname)}${path}`, baseUrl);
 }
 
 // The bearer token is only sent to the named PIP API over HTTPS, or to a local stub

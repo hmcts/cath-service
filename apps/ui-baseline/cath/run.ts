@@ -56,16 +56,18 @@ export async function createRunLocations(api: CathApi, token: string, fixtureLoc
 // created, or reset, at their own ids with their own names, as the publications and pip expect
 export async function createFixtureLocations(api: CathApi, fixtureLocationIds: number[]): Promise<void> {
   const ids = [...new Set(fixtureLocationIds)];
-  for (const fixtureId of ids) {
-    const court = fixtureCourt(fixtureId);
-    await api("POST", "/test-support/locations", {
-      locationId: court.locationId,
-      name: court.name,
-      welshName: court.welshName,
-      regionIds: court.regions,
-      subJurisdictionIds: court.subJurisdictions
-    });
-  }
+  await Promise.all(
+    ids.map((fixtureId) => {
+      const court = fixtureCourt(fixtureId);
+      return api("POST", "/test-support/locations", {
+        locationId: court.locationId,
+        name: court.name,
+        welshName: court.welshName,
+        regionIds: court.regions,
+        subJurisdictionIds: court.subJurisdictions
+      });
+    })
+  );
   console.log(`created ${ids.length} fixture courts`);
 }
 

@@ -277,6 +277,19 @@ describe("run-queries", () => {
       // Assert
       expect(run).toMatchObject({ status: "FAILED", failureReason: "not-configured", counts: null, movedRecords: null, notRemoved: [], hasExcel: false });
     });
+
+    it("should show a blank name for a not-removed location whose stored name is not text", async () => {
+      // Arrange
+      vi.mocked(prisma.locationMigrationRun.findMany)
+        .mockResolvedValueOnce([runRow({ notRemoved: [{ locationId: 9, name: { text: "In Use" }, artefacts: 1 }] })] as never)
+        .mockResolvedValueOnce([] as never);
+
+      // Act
+      const [run] = await listRuns();
+
+      // Assert
+      expect(run.notRemoved).toEqual([{ locationId: 9, name: "", artefacts: 1, archivedArtefacts: 0, subscriptions: 0 }]);
+    });
   });
 
   describe("getLatestRun", () => {

@@ -54,16 +54,21 @@ function createTx(
   usage: { artefacts?: { locationId: string; _count: { _all: number } }[]; subscriptions?: { searchValue: string; _count: { _all: number } }[] } = {}
 ) {
   return {
-    $executeRaw: vi.fn(async (strings: TemplateStringsArray) => {
-      calls.push(`raw ${strings.join("?")}`);
+    $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const statement = strings
+        .join("?")
+        .replace(/\s+/g, " ")
+        .trim()
+        .split(/ FROM | WHERE /)[0];
+      calls.push(values.length > 0 ? `raw ${statement} ${JSON.stringify(values)}` : `raw ${statement}`);
       return 0;
     }),
     region: { findMany: vi.fn().mockResolvedValue([{ regionId: 1, name: "London" }]) },
     subJurisdiction: { findMany: vi.fn().mockResolvedValue([{ subJurisdictionId: 1, name: "Civil Court", jurisdiction: { name: "Civil" } }]) },
-    location: { findMany: vi.fn().mockResolvedValue(aiRows), deleteMany: record("location.deleteMany"), update: record("location.update") },
-    artefact: { groupBy: vi.fn().mockResolvedValue(usage.artefacts ?? []), updateMany: record("artefact.updateMany") },
-    artefactArchive: { groupBy: vi.fn().mockResolvedValue([]), updateMany: record("artefactArchive.updateMany") },
-    subscription: { groupBy: vi.fn().mockResolvedValue(usage.subscriptions ?? []), updateMany: record("subscription.updateMany") },
+    location: { findMany: vi.fn().mockResolvedValue(aiRows), deleteMany: record("location.deleteMany") },
+    artefact: { groupBy: vi.fn().mockResolvedValue(usage.artefacts ?? []) },
+    artefactArchive: { groupBy: vi.fn().mockResolvedValue([]) },
+    subscription: { groupBy: vi.fn().mockResolvedValue(usage.subscriptions ?? []) },
     locationMetadata: { findMany: vi.fn().mockResolvedValue([]) },
     locationReference: { deleteMany: record("locationReference.deleteMany") }
   };
@@ -98,15 +103,15 @@ describe("applyMigrationPlan", () => {
     expect(calls).toEqual([
       "raw LOCK TABLE location, artefact, artefact_archive, subscription IN SHARE ROW EXCLUSIVE MODE",
       'location.deleteMany {"where":{"locationId":{"in":[8]}}}',
-      'location.update {"where":{"locationId":1},"data":{"name":"__location_migration_1","welshName":"__location_migration_w_1"}}',
-      'location.update {"where":{"locationId":1},"data":{"locationId":-1}}',
-      'location.update {"where":{"locationId":-1},"data":{"locationId":300}}',
-      'artefact.updateMany {"where":{"locationId":"1"},"data":{"locationId":"__location_migration_1"}}',
-      'artefactArchive.updateMany {"where":{"locationId":"1"},"data":{"locationId":"__location_migration_1"}}',
-      'subscription.updateMany {"where":{"searchType":"LOCATION_ID","searchValue":"1"},"data":{"searchValue":"__location_migration_1"}}',
-      'artefact.updateMany {"where":{"locationId":"__location_migration_1"},"data":{"locationId":"300"}}',
-      'artefactArchive.updateMany {"where":{"locationId":"__location_migration_1"},"data":{"locationId":"300"}}',
-      'subscription.updateMany {"where":{"searchType":"LOCATION_ID","searchValue":"__location_migration_1"},"data":{"searchValue":"300"}}',
+      'raw UPDATE location SET name = ?::text || location_id::text, welsh_name = ?::text || location_id::text ["__location_migration_","__location_migration_w_",[1]]',
+      "raw UPDATE location SET location_id = -location_id [[1]]",
+      "raw UPDATE location SET location_id = change.to_id [[1],[300]]",
+      'raw UPDATE artefact SET location_id = change.to_value [["1"],["__location_migration_1"]]',
+      'raw UPDATE artefact_archive SET location_id = change.to_value [["1"],["__location_migration_1"]]',
+      'raw UPDATE subscription SET search_value = change.to_value [["1"],["__location_migration_1"],"LOCATION_ID"]',
+      'raw UPDATE artefact SET location_id = change.to_value [["__location_migration_1"],["300"]]',
+      'raw UPDATE artefact_archive SET location_id = change.to_value [["__location_migration_1"],["300"]]',
+      'raw UPDATE subscription SET search_value = change.to_value [["__location_migration_1"],["300"],"LOCATION_ID"]',
       'locationReference.deleteMany {"where":{"locationId":{"in":[2,300]}}}',
       "writeLocation 2",
       "writeLocation 300"
@@ -122,17 +127,13 @@ describe("applyMigrationPlan", () => {
       { fromId: 1, toId: 300 },
       { fromId: 300, toId: 5 }
     ]);
-    expect(calls.filter((call) => call.includes('"data":{"locationId":-') || call.includes('"where":{"locationId":-'))).toEqual([
-      'location.update {"where":{"locationId":1},"data":{"locationId":-1}}',
-      'location.update {"where":{"locationId":300},"data":{"locationId":-300}}',
-      'location.update {"where":{"locationId":-1},"data":{"locationId":300}}',
-      'location.update {"where":{"locationId":-300},"data":{"locationId":5}}'
+    expect(calls.filter((call) => call.startsWith("raw UPDATE location SET location_id"))).toEqual([
+      "raw UPDATE location SET location_id = -location_id [[1,300]]",
+      "raw UPDATE location SET location_id = change.to_id [[1,300],[300,5]]"
     ]);
-    expect(calls.filter((call) => call.startsWith("artefact.updateMany"))).toEqual([
-      'artefact.updateMany {"where":{"locationId":"1"},"data":{"locationId":"__location_migration_1"}}',
-      'artefact.updateMany {"where":{"locationId":"300"},"data":{"locationId":"__location_migration_300"}}',
-      'artefact.updateMany {"where":{"locationId":"__location_migration_1"},"data":{"locationId":"300"}}',
-      'artefact.updateMany {"where":{"locationId":"__location_migration_300"},"data":{"locationId":"5"}}'
+    expect(calls.filter((call) => call.startsWith("raw UPDATE artefact SET"))).toEqual([
+      'raw UPDATE artefact SET location_id = change.to_value [["1","300"],["__location_migration_1","__location_migration_300"]]',
+      'raw UPDATE artefact SET location_id = change.to_value [["__location_migration_1","__location_migration_300"],["300","5"]]'
     ]);
   });
 
@@ -145,12 +146,13 @@ describe("applyMigrationPlan", () => {
       { fromId: 1, toId: 2 },
       { fromId: 2, toId: 1 }
     ]);
-    const subscriptionCalls = calls.filter((call) => call.startsWith("subscription.updateMany"));
-    expect(subscriptionCalls).toHaveLength(4);
-    expect(subscriptionCalls.every((call) => call.includes('"searchType":"LOCATION_ID"'))).toBe(true);
+    expect(calls.filter((call) => call.startsWith("raw UPDATE subscription"))).toEqual([
+      'raw UPDATE subscription SET search_value = change.to_value [["1","2"],["__location_migration_1","__location_migration_2"],"LOCATION_ID"]',
+      'raw UPDATE subscription SET search_value = change.to_value [["__location_migration_1","__location_migration_2"],["2","1"],"LOCATION_ID"]'
+    ]);
     expect(calls.some((call) => call.includes("NoMatch"))).toBe(false);
-    expect(calls.filter((call) => call.startsWith("artefactArchive.updateMany")).at(-1)).toBe(
-      'artefactArchive.updateMany {"where":{"locationId":"__location_migration_2"},"data":{"locationId":"1"}}'
+    expect(calls.filter((call) => call.startsWith("raw UPDATE artefact_archive")).at(-1)).toBe(
+      'raw UPDATE artefact_archive SET location_id = change.to_value [["__location_migration_1","__location_migration_2"],["2","1"]]'
     );
   });
 
@@ -209,8 +211,7 @@ describe("applyMigrationPlan", () => {
     // Assert
     expect(result.kind).toBe("blocked");
     expect(result.plan.blockingIssues).toEqual([{ code: "orphans-at-target-id", ogLocationId: 300, count: 1 }]);
-    expect(tx.location.update).not.toHaveBeenCalled();
-    expect(tx.subscription.updateMany).not.toHaveBeenCalled();
+    expect(calls).toEqual(["raw LOCK TABLE location, artefact, artefact_archive, subscription IN SHARE ROW EXCLUSIVE MODE"]);
   });
 
   it("should let an error thrown inside the transaction propagate so it is rolled back", async () => {

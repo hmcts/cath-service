@@ -35,13 +35,16 @@ export async function readTextBody(response: Response, maxBytes: number): Promis
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
   try {
-    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    let chunk = await reader.read();
+    while (!chunk.done) {
       totalBytes += chunk.value.byteLength;
       if (totalBytes > maxBytes) {
         await reader.cancel().catch(() => undefined);
         return { kind: "too-large" };
       }
       chunks.push(chunk.value);
+      // A stream reader hands out one chunk at a time, and the byte limit is checked before the next is read
+      chunk = await reader.read(); // NOSONAR
     }
     return { kind: "text", body: new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)) };
   } catch (error) {

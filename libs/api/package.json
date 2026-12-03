@@ -29,7 +29,8 @@
     "@hmcts/location": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/publication": "workspace:*",
-    "@hmcts/system-admin-pages": "workspace:*"
+    "@hmcts/system-admin-pages": "workspace:*",
+    "@hmcts/web-core": "workspace:*"
   },
   "peerDependencies": {
     "express": "^5.2.0"

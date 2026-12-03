@@ -173,7 +173,7 @@ function toNotRemoved(value: unknown): NotRemovedLocation[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isRecord).map((location) => ({
     locationId: Number(location.locationId),
-    name: String(location.name ?? ""),
+    name: typeof location.name === "string" ? location.name : "",
     artefacts: Number(location.artefacts ?? 0),
     archivedArtefacts: Number(location.archivedArtefacts ?? 0),
     subscriptions: Number(location.subscriptions ?? 0)

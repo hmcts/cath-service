@@ -6,6 +6,11 @@ import { isTestLocation, matchLocations, toNameKey } from "./location-matcher.js
 import { isBlockingIssue, type PlanIssue } from "./plan-issue.js";
 
 const NUMERIC_LOCATION_ID = /^\d+$/;
+const DEPENDENT_ACTION: Partial<Record<EntryStatus, DependentRow["action"]>> = {
+  idChanged: "moved",
+  removed: "deleted",
+  notRemoved: "notRemoved"
+};
 
 export function buildMigrationPlan({ og, ai, dependents }: PlanInput): MigrationPlan {
   const testLocations = ai.filter((location) => isTestLocation(location.name));
@@ -23,8 +28,7 @@ export function buildMigrationPlan({ og, ai, dependents }: PlanInput): Migration
 
   const matchedEntries: PlanEntry[] = match.pairs.map(({ og: ogLocation, ai: aiLocation }) => {
     const changedFields = diffFields(ogLocation, aiLocation);
-    const status = ogLocation.locationId !== aiLocation.locationId ? "idChanged" : changedFields.length > 0 ? "changed" : "unchanged";
-    return { status, og: ogLocation, ai: aiLocation, changedFields };
+    return { status: matchedStatus(ogLocation, aiLocation, changedFields), og: ogLocation, ai: aiLocation, changedFields };
   });
   const addedEntries: PlanEntry[] = match.unmatchedOg.map((ogLocation) => ({ status: "added", og: ogLocation, ai: null, changedFields: [] }));
   const aiOnlyEntries: PlanEntry[] = match.unmatchedAi.map((aiLocation) => ({
@@ -56,9 +60,9 @@ export function buildMigrationPlan({ og, ai, dependents }: PlanInput): Migration
     ...findOrphansAtWrittenIds(
       dependents,
       orphanIds.filter((locationId) => writtenIds.has(locationId))
-    )
+    ),
+    ...findOrphans(dependents, new Set(orphanIds.filter((locationId) => !writtenIds.has(locationId))))
   );
-  issues.push(...findOrphans(dependents, new Set(orphanIds.filter((locationId) => !writtenIds.has(locationId)))));
 
   return {
     entries,
@@ -98,6 +102,13 @@ function findUsage(dependents: DependentIndex, locationId: number): Usage {
 // Location metadata does not keep a location: it is deleted with it
 function isInUse(usage: Usage): boolean {
   return usage.artefacts > 0 || usage.archivedArtefacts > 0 || usage.subscriptions > 0;
+}
+
+function matchedStatus(og: LocationRecord, ai: LocationRecord, changedFields: ChangedField[]): EntryStatus {
+  if (og.locationId !== ai.locationId) {
+    return "idChanged";
+  }
+  return changedFields.length > 0 ? "changed" : "unchanged";
 }
 
 function diffFields(og: LocationRecord, ai: LocationRecord): ChangedField[] {
@@ -162,10 +173,10 @@ function findOrphans(dependents: DependentIndex, orphanIds: Set<string>): PlanIs
 }
 
 function toDependentRow(entry: PlanEntry, usageOf: (locationId: number) => Usage): DependentRow[] {
-  if (!entry.ai || !["idChanged", "removed", "notRemoved"].includes(entry.status)) {
+  const action = DEPENDENT_ACTION[entry.status];
+  if (!entry.ai || !action) {
     return [];
   }
-  const action = entry.status === "idChanged" ? "moved" : entry.status === "removed" ? "deleted" : "notRemoved";
   return [
     {
       fromId: entry.ai.locationId,
@@ -221,18 +232,28 @@ function hashPlan(
           ...write,
           regionIds: [...write.regionIds].sort((a, b) => a - b),
           subJurisdictionIds: [...write.subJurisdictionIds].sort((a, b) => a - b),
-          references: write.references.map(toReferenceText).sort()
+          references: write.references.map(toReferenceText).sort(compareCodeUnits)
         };
       }),
     // An AI-side edit after the dry run (an unchanged location becoming changed) must also change the hash
     entries: entries
-      .map((entry) => JSON.stringify([entry.status, entry.ai?.locationId ?? null, entry.og?.locationId ?? null, [...entry.changedFields].sort()]))
-      .sort(),
+      .map((entry) =>
+        JSON.stringify([entry.status, entry.ai?.locationId ?? null, entry.og?.locationId ?? null, [...entry.changedFields].sort(compareCodeUnits)])
+      )
+      .sort(compareCodeUnits),
     idChanges,
     removals: [...removals].sort((a, b) => a - b),
     notRemoved: notRemoved.map((location) => location.locationId).sort((a, b) => a - b)
   };
   return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+}
+
+// Code-unit order, as the default sort, so the hash does not depend on the server's locale or ICU version
+function compareCodeUnits(a: string, b: string): number {
+  if (a < b) {
+    return -1;
+  }
+  return a > b ? 1 : 0;
 }
 
 function isWritten(status: EntryStatus): boolean {

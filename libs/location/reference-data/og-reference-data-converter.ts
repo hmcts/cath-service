@@ -103,8 +103,12 @@ function convert(ogRows: OgLocationCsvRow[]): Conversion {
 function assertRowsAgree(id: number, locationRows: OgLocationCsvRow[]): void {
   const [disagreement] = findDisagreements(locationRows, LOCATION_FIELDS);
   if (disagreement) {
-    throw new Error(`OG location ${id}: rows disagree on ${disagreement.field}: ${disagreement.values.map((value) => `"${value}"`).join(", ")}`);
+    throw new Error(`OG location ${id}: rows disagree on ${disagreement.field}: ${disagreement.values.map(quote).join(", ")}`);
   }
+}
+
+function quote(value: string): string {
+  return `"${value}"`;
 }
 
 function toReferences(id: number, label: string, locationRows: OgLocationCsvRow[]): { references: ResolvedReference[]; dropped: string[] } {

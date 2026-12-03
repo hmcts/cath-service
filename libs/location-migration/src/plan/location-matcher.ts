@@ -18,68 +18,85 @@ export function toNameKey(name: string): string {
 
 // AI CaTH's seed IDs are arbitrary, so an equal ID with nothing else in common is the weakest match and is tried last
 export function matchLocations<O extends MatchableLocation, A extends MatchableLocation>(ogLocations: O[], aiLocations: A[]): MatchResult<O, A> {
-  const pairs: MatchedPair<O, A>[] = [];
-  const issues: PlanIssue[] = [];
-  const matchedOg = new Set<O>();
-  const matchedAi = new Set<A>();
-  const ambiguous = new Set<O | A>();
   const aiById = new Map(aiLocations.map((location) => [location.locationId, location]));
+  const sameIdPairs = matchSameIdCorroborated(ogLocations, aiById);
 
-  for (const og of ogLocations) {
-    const ai = aiById.get(og.locationId);
-    if (ai && corroborates(og, ai)) {
-      pairs.push({ og, ai, pass: 1 });
-      matchedOg.add(og);
-      matchedAi.add(ai);
-    }
-  }
-
-  const remainingOg = ogLocations.filter((og) => !matchedOg.has(og));
-  const remainingAi = aiLocations.filter((ai) => !matchedAi.has(ai));
+  const sameIdOg = new Set(sameIdPairs.map((pair) => pair.og));
+  const sameIdAi = new Set(sameIdPairs.map((pair) => pair.ai));
+  const remainingOg = ogLocations.filter((og) => !sameIdOg.has(og));
+  const remainingAi = aiLocations.filter((ai) => !sameIdAi.has(ai));
   const candidatesForOg = new Map(remainingOg.map((og) => [og, remainingAi.filter((ai) => corroborates(og, ai))]));
   const candidatesForAi = new Map(remainingAi.map((ai) => [ai, remainingOg.filter((og) => corroborates(og, ai))]));
+  const ogSide = findAmbiguous(candidatesForOg, (og, ai) => pairIssue("ambiguous-match", og, ai));
+  const aiSide = findAmbiguous(candidatesForAi, (ai, og) => pairIssue("ambiguous-match", og, ai));
+  const ambiguous = new Set<O | A>([...ogSide.ambiguous, ...aiSide.ambiguous]);
 
-  for (const [og, candidates] of candidatesForOg) {
-    if (candidates.length > 1) {
-      ambiguous.add(og);
-      issues.push(...candidates.map((ai) => ({ code: "ambiguous-match" as const, ogLocationId: og.locationId, aiLocationId: ai.locationId })));
-    }
-  }
-  for (const [ai, candidates] of candidatesForAi) {
-    if (candidates.length > 1) {
-      ambiguous.add(ai);
-      issues.push(...candidates.map((og) => ({ code: "ambiguous-match" as const, ogLocationId: og.locationId, aiLocationId: ai.locationId })));
-    }
-  }
+  const corroboratedPairs = matchUniqueCandidates(candidatesForOg, ambiguous);
+  const idOnlyPairs = matchSameIdOnly(ogLocations, aiById, [...sameIdPairs, ...corroboratedPairs], ambiguous);
+  const pairs = [...sameIdPairs, ...corroboratedPairs, ...idOnlyPairs];
+  const matchedOg = new Set(pairs.map((pair) => pair.og));
+  const matchedAi = new Set(pairs.map((pair) => pair.ai));
 
-  for (const [og, candidates] of candidatesForOg) {
+  return {
+    pairs,
+    unmatchedOg: ogLocations.filter((og) => !matchedOg.has(og)),
+    unmatchedAi: aiLocations.filter((ai) => !matchedAi.has(ai)),
+    issues: [
+      ...ogSide.issues,
+      ...aiSide.issues,
+      ...corroboratedPairs.filter(({ og, ai }) => !sharesName(og, ai)).map(({ og, ai }) => pairIssue("matched-by-reference-only", og, ai)),
+      ...idOnlyPairs.map(({ og, ai }) => pairIssue("matched-by-id-only", og, ai))
+    ]
+  };
+}
+
+function matchSameIdCorroborated<O extends MatchableLocation, A extends MatchableLocation>(ogLocations: O[], aiById: Map<number, A>): MatchedPair<O, A>[] {
+  return ogLocations.flatMap((og) => {
+    const ai = aiById.get(og.locationId);
+    return ai && corroborates(og, ai) ? [{ og, ai, pass: 1 as const }] : [];
+  });
+}
+
+function findAmbiguous<K, C>(candidatesFor: Map<K, C[]>, toIssue: (location: K, candidate: C) => PlanIssue): { ambiguous: K[]; issues: PlanIssue[] } {
+  const ambiguousEntries = [...candidatesFor].filter(([, candidates]) => candidates.length > 1);
+  return {
+    ambiguous: ambiguousEntries.map(([location]) => location),
+    issues: ambiguousEntries.flatMap(([location, candidates]) => candidates.map((candidate) => toIssue(location, candidate)))
+  };
+}
+
+function pairIssue(code: "ambiguous-match" | "matched-by-reference-only" | "matched-by-id-only", og: MatchableLocation, ai: MatchableLocation): PlanIssue {
+  return { code, ogLocationId: og.locationId, aiLocationId: ai.locationId };
+}
+
+function matchUniqueCandidates<O extends MatchableLocation, A extends MatchableLocation>(
+  candidatesForOg: Map<O, A[]>,
+  ambiguous: Set<O | A>
+): MatchedPair<O, A>[] {
+  return [...candidatesForOg].flatMap(([og, candidates]) => {
     const [ai] = candidates;
-    if (candidates.length === 1 && !ambiguous.has(og) && !ambiguous.has(ai)) {
-      pairs.push({ og, ai, pass: 2 });
-      matchedOg.add(og);
-      matchedAi.add(ai);
-      if (!sharesName(og, ai)) {
-        issues.push({ code: "matched-by-reference-only", ogLocationId: og.locationId, aiLocationId: ai.locationId });
-      }
-    }
-  }
+    return candidates.length === 1 && !ambiguous.has(og) && !ambiguous.has(ai) ? [{ og, ai, pass: 2 as const }] : [];
+  });
+}
 
+function matchSameIdOnly<O extends MatchableLocation, A extends MatchableLocation>(
+  ogLocations: O[],
+  aiById: Map<number, A>,
+  earlierPairs: MatchedPair<O, A>[],
+  ambiguous: Set<O | A>
+): MatchedPair<O, A>[] {
+  const matchedOg = new Set(earlierPairs.map((pair) => pair.og));
+  const matchedAi = new Set(earlierPairs.map((pair) => pair.ai));
+  const pairs: MatchedPair<O, A>[] = [];
   for (const og of ogLocations) {
     const ai = aiById.get(og.locationId);
     if (ai && !matchedOg.has(og) && !matchedAi.has(ai) && !ambiguous.has(og) && !ambiguous.has(ai)) {
       pairs.push({ og, ai, pass: 3 });
       matchedOg.add(og);
       matchedAi.add(ai);
-      issues.push({ code: "matched-by-id-only", ogLocationId: og.locationId, aiLocationId: ai.locationId });
     }
   }
-
-  return {
-    pairs,
-    unmatchedOg: ogLocations.filter((og) => !matchedOg.has(og)),
-    unmatchedAi: aiLocations.filter((ai) => !matchedAi.has(ai)),
-    issues
-  };
+  return pairs;
 }
 
 function corroborates(og: MatchableLocation, ai: MatchableLocation): boolean {
