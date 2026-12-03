@@ -49,7 +49,7 @@ const SSCS_CY_HEADINGS = [
   "Gwybodaeth Ychwanegol"
 ];
 const BUSINESS_AND_PROPERTY_LIST_TYPE_NAME = "BUSINESS_AND_PROPERTY_DIVISION_ROLLS_BUILDING_DAILY_CAUSE_LIST";
-const INTERIM_APPLICATIONS_LIST_TYPE_NAME = "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST";
+const INTERIM_APPLICATIONS_LIST_TYPE_NAME = "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST";
 const ROLLS_BUILDING_UPLOADED_HEADER = ["Judge", "Time", "Venue", "Type", "Case Number", "Case Name", "Additional Information"];
 const BUSINESS_AND_PROPERTY_EN_HEADINGS = ["Judge", "Time", "Venue", "Type", "Case Number", "Case Name", "Additional Information"];
 const INTERIM_APPLICATIONS_CY_HEADINGS = ["Barnwr", "Amser", "Lleoliad", "Math", "Rhif yr achos", "Enw’r achos", "Gwybodaeth ychwanegol"];

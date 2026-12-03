@@ -5,7 +5,9 @@ export interface FttTaxChamberHearing {
   caseReferenceNumber: string;
   judges: string;
   members: string;
-  venuePlatform: string;
+  "venue/platform": string;
 }
 
 export type FttTaxChamberHearingList = FttTaxChamberHearing[];
+
+export type RenderedFttTaxChamberHearing = Omit<FttTaxChamberHearing, "venue/platform"> & { venuePlatform: string };
