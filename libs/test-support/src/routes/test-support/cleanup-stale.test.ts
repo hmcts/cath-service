@@ -85,7 +85,7 @@ describe("cleanup-stale route", () => {
     it("should clean up each run older than the cutoff once, wherever its rows were found", async () => {
       // Arrange
       vi.mocked(prisma.listType.findMany).mockResolvedValue([
-        { name: `E2E_${THREE_HOURS_AGO}_CROWN_ADVANCED_PDDA_LIST` },
+        { name: `E2E_${THREE_HOURS_AGO}_CROWN_ADVANCE_PDDA_LIST` },
         { name: `E2E_${THREE_HOURS_AGO}_CIVIL_DAILY_CAUSE_LIST` }
       ] as any);
       vi.mocked(prisma.thirdPartyUser.findMany).mockResolvedValue([{ name: `E2E-${FOUR_HOURS_AGO}-Third Party` }] as any);

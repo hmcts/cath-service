@@ -9,7 +9,7 @@ import { deletePublicationMigrationTestData } from "../../utils/test-support-api
 // Needs the web app started with MIGRATION_PUBLICATION_SOURCE=fixture (playwright.config.ts, and preview's helm
 // values). The fixture (libs/migration/src/publications/fixture-source.ts) has 19 artefacts over three days: 8 map
 // and copy (a JSON list, two flat files, a bilingual list, one whose PDF OG CaTH does not have, a general publication,
-// a renamed list type and a payload changed so AI CaTH's schema accepts it), one is expired, 2 are left out on purpose
+// an interim applications list and a payload changed so AI CaTH's schema accepts it), one is expired, 2 are left out on purpose
 // (a NoMatch court and OG CaTH's test court) and 8 fail (mapping, an invalid payload, a missing payload, a size
 // mismatch and a checksum failure).
 const FIXTURE_PREFIX = "e2e1484a-0000-4000-8000-0000000000";

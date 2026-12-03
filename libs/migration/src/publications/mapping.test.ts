@@ -8,8 +8,8 @@ const REFERENCE: PublicationReferenceData = {
   listTypeIdByName: new Map([
     ["CIVIL_DAILY_CAUSE_LIST", 999],
     ["SJP_PUBLIC_LIST", 998],
-    ["CROWN_ADVANCED_PDDA_LIST", 997],
-    ["INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", 996],
+    ["CROWN_ADVANCE_PDDA_LIST", 997],
+    ["INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", 996],
     ["BUSINESS_AND_PROPERTY_DAILY_CAUSE_LIST", 995]
   ]),
   listTypes: []
@@ -180,14 +180,14 @@ describe("supersedeKey", () => {
   });
 
   it.each([
-    ["CROWN_ADVANCE_PDDA_LIST", "CROWN_ADVANCED_PDDA_LIST", 997],
-    ["INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", 996]
-  ])("should map the renamed OG list type %s to AI CaTH's %s", (listType, aiName, aiId) => {
+    ["CROWN_ADVANCE_PDDA_LIST", 997],
+    ["INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", 996]
+  ])("should map OG CaTH's %s to the AI CaTH list type of the same name", (listType, aiId) => {
     // Act
     const result = mapPublication(publication({ listType }), REFERENCE);
 
     // Assert
-    expect(result).toMatchObject({ kind: "mapped", artefact: { listTypeName: aiName, listTypeId: aiId } });
+    expect(result).toMatchObject({ kind: "mapped", artefact: { listTypeName: listType, listTypeId: aiId } });
   });
 
   it.each([

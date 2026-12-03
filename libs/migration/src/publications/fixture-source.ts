@@ -45,7 +45,6 @@ const CIVIL_AND_FAMILY_PAYLOAD = Buffer.from(
     ]
   })
 );
-// OG CaTH's INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST, which AI CaTH calls INTERIM_APPLICATIONS_DAILY_CAUSE_LIST
 const INTERIM_APPLICATIONS_PAYLOAD = Buffer.from(
   JSON.stringify({
     hearingList: [
@@ -169,7 +168,7 @@ const FIXTURES: FixturePublication[] = [
     publication: artefact(17, { type: "GENERAL_PUBLICATION", contentDate: "2031-01-17T00:00:00Z", lastReceivedDate: DAY_3 }),
     files: [json(17)]
   },
-  // A list type AI CaTH renamed
+  // An interim applications list
   {
     publication: artefact(18, { listType: "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", lastReceivedDate: DAY_3 }),
     files: [{ ...json(18), content: INTERIM_APPLICATIONS_PAYLOAD }]

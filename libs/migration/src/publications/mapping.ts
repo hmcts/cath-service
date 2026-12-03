@@ -97,11 +97,6 @@ const NO_PAGE_LIST_TYPES = [
   "HIGH_COURT_CIVIL_DAILY_CAUSE_LIST",
   "HIGH_COURT_FAMILY_DAILY_CAUSE_LIST"
 ];
-// OG CaTH name to AI CaTH name, for list types AI CaTH renamed
-const LIST_TYPE_RENAMES: Record<string, string> = {
-  CROWN_ADVANCE_PDDA_LIST: "CROWN_ADVANCED_PDDA_LIST",
-  INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST: "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST"
-};
 
 // Pure: the artefact as AI CaTH stores it, keeping the OG CaTH artefact ID so links, re-runs and #1485 all match
 export function mapPublication(publication: SourcePublication, reference: PublicationReferenceData): MappingResult {
@@ -114,8 +109,7 @@ export function mapPublication(publication: SourcePublication, reference: Public
   // AI CaTH's artefact_id is a UUID column; anything else would fail the whole batch's lookup, not just this record
   if (!UUID_PATTERN.test(publication.artefactId)) return fail(PUBLICATION_FAILURE_REASON.INVALID_ARTEFACT_ID);
 
-  const ogListTypeName = publication.listType ?? "";
-  const listTypeName = LIST_TYPE_RENAMES[ogListTypeName] ?? ogListTypeName;
+  const listTypeName = publication.listType ?? "";
   const listTypeId = reference.listTypeIdByName.get(listTypeName);
   if (listTypeId === undefined) return fail(PUBLICATION_FAILURE_REASON.LIST_TYPE_NOT_FOUND, `list type ${listTypeName || "(none)"}`);
 
