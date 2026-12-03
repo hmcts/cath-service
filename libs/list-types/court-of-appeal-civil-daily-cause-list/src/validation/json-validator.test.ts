@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import { validateCourtOfAppealCivilDailyCauseList } from "./json-validator.js";
 
 const VALID_DATA = {
-  dailyHearings: [
+  hearingList: [
     {
       venue: "Court 1",
       judge: "Judge Smith",
       time: "10am",
       caseNumber: "A/2025/001",
       caseDetails: "Appellant v Respondent",
-      hearingType: "Appeal"
+      hearingType: "Appeal",
+      additionalInformation: "None"
     }
   ],
   futureJudgments: [
@@ -20,7 +21,8 @@ const VALID_DATA = {
       time: "2pm",
       caseNumber: "A/2025/002",
       caseDetails: "Claimant v Defendant",
-      hearingType: "Judgment"
+      hearingType: "Judgment",
+      additionalInformation: "None"
     }
   ]
 };
@@ -32,9 +34,9 @@ describe("validateCourtOfAppealCivilDailyCauseList", () => {
     expect(result.errors).toHaveLength(0);
   });
 
-  it("should return invalid when dailyHearings is missing", () => {
+  it("should return invalid when hearingList is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.dailyHearings;
+    delete data.hearingList;
     const result = validateCourtOfAppealCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
@@ -48,49 +50,49 @@ describe("validateCourtOfAppealCivilDailyCauseList", () => {
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when dailyHearings[0].venue is missing", () => {
+  it("should return invalid when hearingList[0].venue is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.dailyHearings[0].venue;
+    delete data.hearingList[0].venue;
     const result = validateCourtOfAppealCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when dailyHearings[0].judge is missing", () => {
+  it("should return invalid when hearingList[0].judge is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.dailyHearings[0].judge;
+    delete data.hearingList[0].judge;
     const result = validateCourtOfAppealCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when dailyHearings[0].time is missing", () => {
+  it("should return invalid when hearingList[0].time is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.dailyHearings[0].time;
+    delete data.hearingList[0].time;
     const result = validateCourtOfAppealCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when dailyHearings[0].caseNumber is missing", () => {
+  it("should return invalid when hearingList[0].caseNumber is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.dailyHearings[0].caseNumber;
+    delete data.hearingList[0].caseNumber;
     const result = validateCourtOfAppealCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when dailyHearings[0].caseDetails is missing", () => {
+  it("should return invalid when hearingList[0].caseDetails is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.dailyHearings[0].caseDetails;
+    delete data.hearingList[0].caseDetails;
     const result = validateCourtOfAppealCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when dailyHearings[0].hearingType is missing", () => {
+  it("should return invalid when hearingList[0].hearingType is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.dailyHearings[0].hearingType;
+    delete data.hearingList[0].hearingType;
     const result = validateCourtOfAppealCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
@@ -147,6 +149,22 @@ describe("validateCourtOfAppealCivilDailyCauseList", () => {
   it("should return invalid when futureJudgments[0].hearingType is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
     delete data.futureJudgments[0].hearingType;
+    const result = validateCourtOfAppealCivilDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when hearingList[0].additionalInformation is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.hearingList[0].additionalInformation;
+    const result = validateCourtOfAppealCivilDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when futureJudgments[0].additionalInformation is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.futureJudgments[0].additionalInformation;
     const result = validateCourtOfAppealCivilDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);

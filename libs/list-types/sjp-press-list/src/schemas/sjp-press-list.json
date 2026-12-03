@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "address": {
       "title": "Address Details",
@@ -42,7 +43,6 @@
       }
     }
   },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Root",
   "type": "object",
   "required": ["document", "courtLists"],
@@ -247,7 +247,32 @@
                                                 }
                                               }
                                             }
-                                          }
+                                          },
+                                          "allOf": [
+                                            {
+                                              "if": {
+                                                "properties": {
+                                                  "partyRole": {
+                                                    "type": "string",
+                                                    "const": "ACCUSED"
+                                                  }
+                                                }
+                                              },
+                                              "then": {
+                                                "anyOf": [
+                                                  {
+                                                    "required": ["individualDetails"]
+                                                  },
+                                                  {
+                                                    "required": ["organisationDetails"]
+                                                  }
+                                                ]
+                                              },
+                                              "else": {
+                                                "required": ["organisationDetails"]
+                                              }
+                                            }
+                                          ]
                                         }
                                       },
                                       "offence": {
