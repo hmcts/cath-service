@@ -46,7 +46,7 @@ export const SSCS_EXCEL_CONFIG: ExcelConverterConfig = {
     },
     {
       header: "FTA/Respondent",
-      fieldName: "respondent",
+      fieldName: "fta/respondent",
       required: false,
       validators: [(value, rowNumber) => validateNoHtmlTags(value, "FTA/Respondent", rowNumber)]
     },

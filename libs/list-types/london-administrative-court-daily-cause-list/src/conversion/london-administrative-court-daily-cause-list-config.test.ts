@@ -160,7 +160,7 @@ describe("LONDON_ADMIN_SHEETS", () => {
   it("should resolve main hearings and planning court sheets by name with index fallback", () => {
     // Assert
     expect(LONDON_ADMIN_SHEETS).toEqual([
-      { worksheetName: "Main hearings", worksheetIndex: 0, dataKey: "mainHearings", config: STANDARD_CONFIG },
+      { worksheetName: "Main hearings", worksheetIndex: 0, dataKey: "londonAdministrativeCourt", config: STANDARD_CONFIG },
       { worksheetName: "Planning Court", worksheetIndex: 1, dataKey: "planningCourt", config: STANDARD_CONFIG }
     ]);
   });

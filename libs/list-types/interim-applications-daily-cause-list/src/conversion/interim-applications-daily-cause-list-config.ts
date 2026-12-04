@@ -75,4 +75,4 @@ const converter = {
   convertExcelToJson: convertInterimApplicationsExcel as any
 };
 
-registerConverterByName("INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", converter);
+registerConverterByName("INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", converter);

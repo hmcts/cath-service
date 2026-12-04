@@ -31,7 +31,7 @@ function convert(buffer: Buffer) {
 
 describe("interim applications ChD converter registration", () => {
   it("should be registered under the correct list type name", () => {
-    expect(hasConverterForListTypeName("INTERIM_APPLICATIONS_DAILY_CAUSE_LIST")).toBe(true);
+    expect(hasConverterForListTypeName("INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST")).toBe(true);
   });
 });
 

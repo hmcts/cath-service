@@ -66,10 +66,10 @@ export interface MultiSheetConverterOptions {
  *
  * @example
  * const result = await createMultiSheetConverter(buffer, [
- *   { worksheetName: "Main hearings", worksheetIndex: 0, dataKey: "mainHearings", config: STANDARD_CONFIG },
+ *   { worksheetName: "Main hearings", worksheetIndex: 0, dataKey: "londonAdministrativeCourt", config: STANDARD_CONFIG },
  *   { worksheetName: "Planning Court", worksheetIndex: 1, dataKey: "planningCourt", config: STANDARD_CONFIG }
  * ]);
- * // Returns: { mainHearings: [...], planningCourt: [...] }
+ * // Returns: { londonAdministrativeCourt: [...], planningCourt: [...] }
  */
 export async function createMultiSheetConverter(
   buffer: Buffer,

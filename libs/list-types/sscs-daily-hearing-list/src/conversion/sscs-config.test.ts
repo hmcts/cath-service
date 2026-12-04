@@ -12,7 +12,7 @@ describe("SSCS_EXCEL_CONFIG", () => {
     expect(fieldNames).toContain("courtroom");
     expect(fieldNames).toContain("hearingTime");
     expect(fieldNames).toContain("tribunal");
-    expect(fieldNames).toContain("respondent");
+    expect(fieldNames).toContain("fta/respondent");
     expect(fieldNames).toContain("additionalInformation");
   });
 
@@ -48,7 +48,7 @@ describe("SSCS_EXCEL_CONFIG", () => {
       courtroom: "Room 1",
       hearingTime: "10:00am",
       tribunal: "SSCS",
-      respondent: "Secretary of State for Work and Pensions",
+      "fta/respondent": "Secretary of State for Work and Pensions",
       additionalInformation: "Video hearing"
     };
 

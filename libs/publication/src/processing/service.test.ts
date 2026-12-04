@@ -11,6 +11,7 @@ import {
 const mockSendThirdPartyPublications = vi.hoisted(() => vi.fn());
 const mockSendPublicationToThirdParties = vi.hoisted(() => vi.fn());
 const mockFindArtefactPushFields = vi.hoisted(() => vi.fn());
+const mockTrackBackgroundTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@hmcts/care-standards-tribunal-weekly-hearing-list", () => ({
   generateCareStandardsTribunalWeeklyHearingListPdf: vi.fn(),
@@ -221,6 +222,11 @@ vi.mock("@hmcts/legacy-third-party-fulfilment", () => ({
 
 vi.mock("@hmcts/third-party-subscription-fulfilment", () => ({
   sendPublicationToThirdParties: mockSendPublicationToThirdParties
+}));
+
+vi.mock("@hmcts/web-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/web-core")>()),
+  trackBackgroundTask: mockTrackBackgroundTask
 }));
 
 vi.mock("../repository/queries.js", () => ({
@@ -620,7 +626,7 @@ describe("publication-processor", async () => {
 
     it("should generate PDF for Crown Advance List", async () => {
       vi.mocked(prisma.listType.findUnique).mockResolvedValue({
-        name: "CROWN_ADVANCED_PDDA_LIST",
+        name: "CROWN_ADVANCE_PDDA_LIST",
         friendlyName: "Crown Advance List"
       } as any);
       vi.mocked(generateCrownAdvanceListPdf).mockResolvedValue({
@@ -1798,10 +1804,33 @@ describe("publication-processor", async () => {
       expect(mockSendThirdPartyPublications).toHaveBeenCalled();
     });
 
+    it("tracks both third-party pushes so shutdown waits for them", async () => {
+      // Act
+      await processPublication({ ...baseParams, skipNotifications: true });
+
+      // Assert
+      expect(mockTrackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyPush artefactId=test-artefact-id");
+      expect(mockTrackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthFulfilment artefactId=test-artefact-id");
+    });
+
+    it("tracks the error-handled OAuth fulfilment so a failed push cannot reject the shutdown drain", async () => {
+      // Arrange
+      mockSendPublicationToThirdParties.mockRejectedValueOnce(new Error("OAuth token request failed"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+
+      // Act
+      await processPublication({ ...baseParams, skipNotifications: true });
+      const trackedFulfilment = mockTrackBackgroundTask.mock.calls.find(([, description]) => description.startsWith("thirdPartyOAuthFulfilment"))?.[0];
+
+      // Assert
+      await expect(trackedFulfilment).resolves.toBeUndefined();
+    });
+
     it("does not call sendThirdPartyPublications when skipThirdPartyPush is true", async () => {
       await processPublication({ ...baseParams, skipThirdPartyPush: true });
 
       expect(mockSendThirdPartyPublications).not.toHaveBeenCalled();
+      expect(mockTrackBackgroundTask).not.toHaveBeenCalled();
     });
 
     describe("third-party file loading", () => {
@@ -2440,7 +2469,7 @@ describe("publication-processor", async () => {
     it.each([
       "CROWN_DAILY_PDDA_LIST",
       "CROWN_FIRM_PDDA_LIST",
-      "CROWN_ADVANCED_PDDA_LIST",
+      "CROWN_ADVANCE_PDDA_LIST",
       "CIVIL_DAILY_CAUSE_LIST",
       "FAMILY_DAILY_CAUSE_LIST",
       "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST"
@@ -2551,19 +2580,19 @@ describe("publication-processor", async () => {
       expect(result).toEqual({ hasExcel: true });
     });
 
-    it("should return hasExcel for CROWN_ADVANCED_PDDA_LIST when generator succeeds", async () => {
+    it("should return hasExcel for CROWN_ADVANCE_PDDA_LIST when generator succeeds", async () => {
       vi.mocked(generateCrownAdvanceListExcel).mockResolvedValue({ success: true, excelPath: "crown-advance.xlsx" });
 
       const result = await generatePublicationExcel({
         artefactId: "test-id",
-        listTypeName: "CROWN_ADVANCED_PDDA_LIST",
+        listTypeName: "CROWN_ADVANCE_PDDA_LIST",
         contentDate: new Date(),
         locale: "en",
         locationId: "123",
         jsonData: {}
       });
 
-      expect(generateCrownAdvanceListExcel).toHaveBeenCalledWith(expect.objectContaining({ artefactId: "test-id", listTypeName: "CROWN_ADVANCED_PDDA_LIST" }));
+      expect(generateCrownAdvanceListExcel).toHaveBeenCalledWith(expect.objectContaining({ artefactId: "test-id", listTypeName: "CROWN_ADVANCE_PDDA_LIST" }));
       expect(result).toEqual({ hasExcel: true });
     });
 
@@ -3079,7 +3108,7 @@ describe("publication-processor", async () => {
         reformatBusinessAndPropertyDivisionRollsBuildingDailyCauseListExcel,
         vi.mocked(generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf)
       ],
-      ["INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", reformatInterimApplicationsDailyCauseListExcel, vi.mocked(generateInterimApplicationsDailyCauseListPdf)]
+      ["INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", reformatInterimApplicationsDailyCauseListExcel, vi.mocked(generateInterimApplicationsDailyCauseListPdf)]
     ];
     const uploadedExcel = Buffer.from("uploaded-rolls-excel");
     const reformattedExcel = Buffer.from("reformatted-rolls-excel");

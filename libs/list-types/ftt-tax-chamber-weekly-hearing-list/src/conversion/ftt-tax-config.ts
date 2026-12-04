@@ -47,7 +47,7 @@ export const FTT_TAX_EXCEL_CONFIG: ExcelConverterConfig = {
     },
     {
       header: "Venue/Platform",
-      fieldName: "venuePlatform",
+      fieldName: "venue/platform",
       required: false,
       validators: [(value, rowNumber) => validateNoHtmlTags(value, "Venue/Platform", rowNumber)]
     }

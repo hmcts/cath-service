@@ -69,7 +69,7 @@ export const FUTURE_JUDGMENTS_CONFIG: ExcelConverterConfig = {
 };
 
 export const COURT_OF_APPEAL_CIVIL_SHEETS: SheetConfig[] = [
-  { worksheetName: "Daily hearings", worksheetIndex: 0, dataKey: "dailyHearings", config: DAILY_HEARINGS_CONFIG },
+  { worksheetName: "Daily hearings", worksheetIndex: 0, dataKey: "hearingList", config: DAILY_HEARINGS_CONFIG },
   { worksheetName: "Notice for future judgments", worksheetIndex: 1, dataKey: "futureJudgments", config: FUTURE_JUDGMENTS_CONFIG }
 ];
 

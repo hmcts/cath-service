@@ -4,7 +4,9 @@ export interface FttLrtHearing {
   caseName: string;
   caseReferenceNumber: string;
   judge: string;
-  venuePlatform: string;
+  "venue/platform": string;
 }
 
 export type FttLrtHearingList = FttLrtHearing[];
+
+export type RenderedFttLrtHearing = Omit<FttLrtHearing, "venue/platform"> & { venuePlatform: string };

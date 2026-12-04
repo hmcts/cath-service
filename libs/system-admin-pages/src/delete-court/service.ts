@@ -12,6 +12,7 @@ import { sendSubscriptionDeletedNotification, sendSystemAdminNotification } from
 import { deleteArtefactsByLocationId, getArtefactsByLocation } from "@hmcts/publication";
 import { deleteSubscriptionsByLocationId, findSubscribersByLocationId } from "@hmcts/subscriptions";
 import { sendPublicationDeletionToThirdParties } from "@hmcts/third-party-subscription-fulfilment";
+import { trackBackgroundTask } from "@hmcts/web-core";
 
 export const VALIDATION_ERROR_CODES = {
   LOCATION_NOT_FOUND: "LOCATION_NOT_FOUND",
@@ -92,13 +93,14 @@ export async function performLocationPublicationsDeletion(locationId: number, lo
   const liveArtefacts = artefacts.filter((artefact) => !artefact.displayTo || artefact.displayTo >= now);
 
   for (const artefact of liveArtefacts) {
-    sendPublicationDeletionToThirdParties({
+    const thirdPartyOAuthDeletion = sendPublicationDeletionToThirdParties({
       artefactId: artefact.artefactId,
       listTypeId: artefact.listTypeId,
       sensitivity: artefact.sensitivity
     }).catch((error) => {
       console.error("Third-party OAuth deletion failed:", { artefactId: artefact.artefactId, error: error instanceof Error ? error.message : String(error) });
     });
+    trackBackgroundTask(thirdPartyOAuthDeletion, `thirdPartyOAuthDeletion artefactId=${artefact.artefactId}`);
   }
 
   const adminEmails = await findSystemAdminEmails();
