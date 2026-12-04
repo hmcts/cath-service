@@ -1,0 +1,29 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+
+{% block backLink %}{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% set panelHtml %}
+      <span class="govuk-!-display-block">{{ courtName }}</span>
+      <span class="govuk-!-display-block">{{ locationIdText }}</span>
+    {% endset %}
+
+    {{ govukPanel({ titleText: t.panelTitle, html: panelHtml }) }}
+
+    {% if not hasReference %}
+      {{ govukInsetText({ text: t.noReferenceText }) }}
+    {% endif %}
+
+    <ul class="govuk-list">
+      <li><a href="{{ t.anotherCourtLinkHref }}" class="govuk-link">{{ t.anotherCourtLinkText }}</a></li>
+      <li><a href="{{ referenceDataLink }}" class="govuk-link">{{ t.backToReferenceDataText }}</a></li>
+    </ul>
+
+  </div>
+</div>
+{% endblock %}

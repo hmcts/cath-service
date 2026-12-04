@@ -1,0 +1,30 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block backLink %}
+  {{ govukBackLink({ text: t.back, href: backLink }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: t.errorSummaryTitle, errorList: errors }) }}
+    {% endif %}
+
+    <span class="govuk-caption-l">{{ t.caption }}</span>
+    <h1 class="govuk-heading-l">{{ t.check.heading }}</h1>
+
+    {{ govukSummaryList({ rows: rows }) }}
+
+    <form method="post" novalidate>
+      {{ govukButton({ text: t.submitButton, preventDoubleClick: true }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}

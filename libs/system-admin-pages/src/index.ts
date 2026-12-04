@@ -5,6 +5,60 @@ export * from "./audit-log/logger.js";
 export * from "./audit-log/middleware.js";
 export * from "./audit-log/repository.js";
 export * from "./audit-log/service.js";
+export {
+  type CourtDetailsInput,
+  type ProvenanceFormInput,
+  parseCourtDetailsForm,
+  parseProvenanceForm,
+  parseRemoveReferenceIds,
+  selectOwnReferenceIds,
+  toIdArray
+} from "./court-maintenance/form-input.js";
+export {
+  buildChangeHref,
+  COURT_JOURNEY_PATHS,
+  type CourtJourneyMode,
+  type CourtJourneyState,
+  type CourtJourneyStep,
+  type CourtQuestionStep,
+  type CourtReferenceInput,
+  type CourtSaveResult,
+  getBackLinkPath,
+  getFirstErrorStep,
+  getJourneyGuardRedirect,
+  getNextStepPath,
+  getStepErrors,
+  REFERENCE_DATA_PATH,
+  saveStepAnswers,
+  withLocale
+} from "./court-maintenance/journey.js";
+export { cy as courtMaintenanceCy } from "./court-maintenance/locales/cy.js";
+export { en as courtMaintenanceEn } from "./court-maintenance/locales/en.js";
+export {
+  type CourtExistingReference,
+  type CourtSaveOutcome,
+  createCourt,
+  getCourtReferences,
+  getHighestLocationId,
+  loadCourtForUpdate,
+  updateCourt,
+  validateCourt,
+  validateCourtDetailsStep,
+  validateProvenanceStep,
+  validateRegionsStep,
+  validateSubJurisdictionsStep
+} from "./court-maintenance/service.js";
+export type { CourtErrorKey, CourtField, CourtFieldError } from "./court-maintenance/validation.js";
+export {
+  buildCheckAnswerRows,
+  buildCourtRegionItems,
+  buildCourtSubJurisdictionGroups,
+  buildErrorSummary,
+  buildLocationTypeRadios,
+  buildProvenanceRadios,
+  type CourtMaintenanceContent,
+  type SubJurisdictionGroup
+} from "./court-maintenance/view-models.js";
 export * from "./delete-court/service.js";
 export {
   type ErrorItem as DeleteCourtErrorItem,

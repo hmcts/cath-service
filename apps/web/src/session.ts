@@ -1,5 +1,5 @@
 import "express-session";
-import type { UploadSessionData } from "@hmcts/system-admin-pages";
+import type { CourtJourneyState, CourtSaveResult, UploadSessionData } from "@hmcts/system-admin-pages";
 
 declare module "express-session" {
   interface SessionData {
@@ -32,5 +32,12 @@ declare module "express-session" {
     jurisdictionSuccess?: { name: string; welshName: string };
     regionSuccess?: { name: string; welshName: string };
     subJurisdictionSuccess?: boolean;
+
+    // Court maintenance add and update journeys (system-admin pages)
+    addCourt?: CourtJourneyState;
+    updateCourt?: CourtJourneyState;
+    addCourtSuccess?: CourtSaveResult;
+    updateCourtSuccess?: CourtSaveResult;
+    updateCourtSearchErrors?: Array<{ text: string; href: string }>;
   }
 }

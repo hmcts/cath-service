@@ -1,6 +1,7 @@
 import { prisma } from "@hmcts/postgres-prisma";
 
 export enum AuditLogAction {
+  ADD_COURT = "Add court",
   ADD_JURISDICTION = "Add jurisdiction",
   ADD_REGION = "Add region",
   ADD_SUB_JURISDICTION = "Add sub-jurisdiction",
@@ -24,6 +25,7 @@ export enum AuditLogAction {
   REFERENCE_DATA_UPLOAD = "Reference data upload",
   REMOVE_LIST = "Remove list",
   SHOW_LIST_TYPE = "Show list type",
+  UPDATE_COURT = "Update court",
   UPDATE_LOCATION_JURISDICTION = "Update location jurisdiction",
   UPDATE_THIRD_PARTY_OAUTH_CONFIG = "Update third party OAuth config",
   UPDATE_THIRD_PARTY_SUBSCRIBER_STATUS = "Update third party subscriber status",

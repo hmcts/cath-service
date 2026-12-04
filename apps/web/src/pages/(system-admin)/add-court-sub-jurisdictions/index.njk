@@ -1,0 +1,62 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
+{% from "govuk/components/error-message/macro.njk" import govukErrorMessage %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+
+{% block backLink %}
+  {{ govukBackLink({ text: t.back, href: backLink }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: t.errorSummaryTitle, errorList: errors }) }}
+    {% endif %}
+
+    <span class="govuk-caption-l">{{ t.caption }}</span>
+
+    <form method="post" novalidate>
+      {% if isChanging %}
+        <input type="hidden" name="change" value="true">
+      {% endif %}
+
+      {% set describedBy = "subJurisdictionIds-hint" %}
+      {% if fieldErrors.subJurisdictionIds %}
+        {% set describedBy = describedBy + " subJurisdictionIds-error" %}
+      {% endif %}
+
+      <div class="govuk-form-group{% if fieldErrors.subJurisdictionIds %} govuk-form-group--error{% endif %}">
+        <fieldset class="govuk-fieldset" aria-describedby="{{ describedBy }}">
+          <legend class="govuk-fieldset__legend govuk-fieldset__legend--l">
+            <h1 class="govuk-fieldset__heading">{{ t.subJurisdictions.heading }}</h1>
+          </legend>
+          <div id="subJurisdictionIds-hint" class="govuk-hint">{{ t.subJurisdictions.hint }}</div>
+
+          {% if fieldErrors.subJurisdictionIds %}
+            {{ govukErrorMessage({ id: "subJurisdictionIds-error", text: fieldErrors.subJurisdictionIds.text }) }}
+          {% endif %}
+
+          {% for group in groups %}
+            {{ govukCheckboxes({
+              name: "subJurisdictionIds",
+              idPrefix: group.idPrefix,
+              classes: "govuk-checkboxes--small",
+              fieldset: {
+                legend: { text: group.legend, classes: "govuk-fieldset__legend--s" }
+              },
+              items: group.items
+            }) }}
+          {% endfor %}
+        </fieldset>
+      </div>
+
+      {{ govukButton({ text: t.continueButton }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}
