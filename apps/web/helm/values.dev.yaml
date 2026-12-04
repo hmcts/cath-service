@@ -41,6 +41,11 @@ nodejs:
         # CFT IDAM secret for local development
         - name: cft-idam-client-secret
           alias: CFT_IDAM_CLIENT_SECRET
+        # Crime IDAM (CJSCP SIT) client for local development
+        - name: crime-idam-client-id-dev
+          alias: CRIME_IDAM_CLIENT_ID
+        - name: crime-idam-client-secret-dev
+          alias: CRIME_IDAM_CLIENT_SECRET
         # GOV.UK Notify - test key by default; a live key in .env overrides it and sends real emails
         - name: gov-uk-notify-test-api-key
           alias: GOVUK_NOTIFY_API_KEY
