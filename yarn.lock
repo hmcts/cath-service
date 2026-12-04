@@ -1452,6 +1452,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
+    "@hmcts/test-support": "workspace:*"
     "@types/luxon": "npm:3.7.6"
     "@types/node": "npm:24.19.2"
     exceljs: "npm:4.4.0"
