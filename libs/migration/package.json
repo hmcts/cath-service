@@ -1,0 +1,31 @@
+{
+  "name": "@hmcts/migration",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "production": "./dist/index.js",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "format": "biome format --write .",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@hmcts/pip-api-client": "workspace:*",
+    "@hmcts/postgres-prisma": "workspace:*",
+    "@hmcts/system-admin-pages": "workspace:*",
+    "@hmcts/web-core": "workspace:*",
+    "papaparse": "5.5.4"
+  },
+  "devDependencies": {
+    "@types/express-session": "1.19.0",
+    "@types/papaparse": "5.5.2"
+  }
+}

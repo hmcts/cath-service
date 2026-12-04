@@ -20,13 +20,15 @@ function renderPage(locale: typeof en | typeof cy = en, lngParam = "") {
 }
 
 describe("migration template", () => {
-  it("should render the heading and one tile linking to the connection check", () => {
+  it("should render the heading and two tiles, for the connection check and for users", () => {
     const { $ } = renderPage();
 
     expect($("h1").text()).toContain(en.title);
-    expect($("a.admin-tile")).toHaveLength(1);
+    expect($("a.admin-tile")).toHaveLength(2);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__heading').text()).toBe(en.tiles[0].title);
-    expect($("a.admin-tile .admin-tile__description").text()).toBe(en.tiles[0].description);
+    expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__description').text()).toBe(en.tiles[0].description);
+    expect($('a.admin-tile[href="/migration-users"] .admin-tile__heading').text()).toBe("Users (including subscriptions)");
+    expect($('a.admin-tile[href="/migration-users"] .admin-tile__description').text()).toBe(en.tiles[1].description);
   });
 
   it("should render a back link to the dashboard", () => {
@@ -40,11 +42,16 @@ describe("migration template", () => {
 
     expect($("h1").text()).toContain(cy.title);
     expect($('a.admin-tile[href="/migration-connection-check?lng=cy"]')).toHaveLength(1);
+    expect($('a.admin-tile[href="/migration-users?lng=cy"] .admin-tile__heading').text()).toBe(cy.tiles[1].title);
     expect($('a.govuk-back-link[href="/system-admin-dashboard?lng=cy"]').text()).toBe(cy.back);
   });
 
   it("should have the same content keys in English and Welsh", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    expect(Object.keys(en.tiles[0]).sort()).toEqual(Object.keys(cy.tiles[0]).sort());
+    expect(en.tiles).toHaveLength(cy.tiles.length);
+    en.tiles.forEach((tile, index) => {
+      expect(Object.keys(tile).sort()).toEqual(Object.keys(cy.tiles[index]).sort());
+      expect(tile.href).toBe(cy.tiles[index].href);
+    });
   });
 });

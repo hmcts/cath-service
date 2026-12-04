@@ -6,6 +6,11 @@ export const cy = {
       title: "[WELSH TRANSLATION REQUIRED: 'Check PIP connection']",
       description: "[WELSH TRANSLATION REQUIRED: 'Test a connection from CaTH to a PIP API']",
       href: "/migration-connection-check"
+    },
+    {
+      title: "[WELSH TRANSLATION REQUIRED: 'Users (including subscriptions)']",
+      description: "[WELSH TRANSLATION REQUIRED: 'Move users and their subscriptions from OG CaTH to AI CaTH']",
+      href: "/migration-users"
     }
   ]
 };
