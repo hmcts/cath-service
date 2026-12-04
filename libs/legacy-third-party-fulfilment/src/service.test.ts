@@ -448,6 +448,26 @@ describe("sendThirdPartyPublications", () => {
     });
   });
 
+  it("should forward maxAttempts to the JSON and PDF requests when provided", async () => {
+    // Arrange
+    const loadFiles = vi.fn().mockResolvedValue({ pdf: PDF });
+
+    // Act
+    await sendThirdPartyPublications({ ...BASE_PARAMS, jsonData: JSON_DATA, loadFiles, maxAttempts: 1 });
+
+    // Assert
+    const maxAttemptsByRequest = vi.mocked(pushWithRetry).mock.calls.map((call) => call[5]);
+    expect(maxAttemptsByRequest).toEqual([1, 1]);
+  });
+
+  it("should leave the retry count to pushWithRetry when maxAttempts is not provided", async () => {
+    // Act
+    await sendThirdPartyPublications({ ...BASE_PARAMS, jsonData: JSON_DATA });
+
+    // Assert
+    expect(vi.mocked(pushWithRetry).mock.calls[0][5]).toBeUndefined();
+  });
+
   it("should warn and keep the outcome when the push log write fails", async () => {
     // Arrange
     mockPushLogCreate.mockRejectedValue(new Error("DB write failed"));
