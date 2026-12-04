@@ -25,6 +25,18 @@ export const cy = {
       label: "Rheoli Metadata Lleoliad",
       description: "Gweld, diweddaru a dileu metadata lleoliad",
       href: "/location-metadata-search"
+    },
+    {
+      value: "add-court",
+      label: "[WELSH TRANSLATION REQUIRED: 'Add a court or tribunal']",
+      description: "[WELSH TRANSLATION REQUIRED: 'Add one court or tribunal without uploading a CSV file']",
+      href: "/add-court-details?new=true"
+    },
+    {
+      value: "update-court",
+      label: "[WELSH TRANSLATION REQUIRED: 'Update a court or tribunal']",
+      description: "[WELSH TRANSLATION REQUIRED: 'Change the details of one court or tribunal']",
+      href: "/update-court-search"
     }
   ],
   continueButtonText: "Parhau",

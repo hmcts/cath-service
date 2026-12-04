@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@hmcts/postgres-prisma";
+import type { Prisma, PrismaClient } from "@hmcts/postgres-prisma";
 import { prisma } from "@hmcts/postgres-prisma";
 
 export type JurisdictionDataType = "Jurisdiction" | "Sub-Jurisdiction" | "Region";
@@ -177,22 +177,30 @@ export async function getLocationJurisdictionData(locationId: number) {
 }
 
 export async function updateLocationJurisdictions(locationId: number, subJurisdictionIds: number[], regionIds: number[]): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    await tx.locationSubJurisdiction.deleteMany({ where: { locationId } });
-    await tx.locationRegion.deleteMany({ where: { locationId } });
+  await prisma.$transaction((tx) => replaceLocationJurisdictions(tx, locationId, subJurisdictionIds, regionIds));
+}
 
-    if (subJurisdictionIds.length > 0) {
-      await tx.locationSubJurisdiction.createMany({
-        data: subJurisdictionIds.map((subJurisdictionId) => ({ locationId, subJurisdictionId }))
-      });
-    }
+// Takes the caller's transaction so a court update can replace its jurisdictions in the same transaction as its other writes
+export async function replaceLocationJurisdictions(
+  tx: Prisma.TransactionClient,
+  locationId: number,
+  subJurisdictionIds: number[],
+  regionIds: number[]
+): Promise<void> {
+  await tx.locationSubJurisdiction.deleteMany({ where: { locationId } });
+  await tx.locationRegion.deleteMany({ where: { locationId } });
 
-    if (regionIds.length > 0) {
-      await tx.locationRegion.createMany({
-        data: regionIds.map((regionId) => ({ locationId, regionId }))
-      });
-    }
-  });
+  if (subJurisdictionIds.length > 0) {
+    await tx.locationSubJurisdiction.createMany({
+      data: subJurisdictionIds.map((subJurisdictionId) => ({ locationId, subJurisdictionId }))
+    });
+  }
+
+  if (regionIds.length > 0) {
+    await tx.locationRegion.createMany({
+      data: regionIds.map((regionId) => ({ locationId, regionId }))
+    });
+  }
 }
 
 export async function deleteLocationJurisdictions(locationId: number): Promise<void> {

@@ -1,0 +1,120 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+
+{% block backLink %}
+  {{ govukBackLink({ text: t.back, href: backLink }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: t.errorSummaryTitle, errorList: errors }) }}
+    {% endif %}
+
+    <span class="govuk-caption-l">{{ t.caption }}</span>
+
+    <form method="post" novalidate>
+      {% if isChanging %}
+        <input type="hidden" name="change" value="true">
+      {% endif %}
+
+      {% if mode == "update" %}
+        <h1 class="govuk-heading-l">{{ t.pageTitle }}</h1>
+
+        {% if existingReferences | length %}
+          <table class="govuk-table">
+            <caption class="govuk-table__caption govuk-table__caption--m">{{ t.provenance.existingReferencesCaption }}</caption>
+            <thead class="govuk-table__head">
+              <tr class="govuk-table__row">
+                <th scope="col" class="govuk-table__header">{{ t.provenance.provenanceColumn }}</th>
+                <th scope="col" class="govuk-table__header">{{ t.provenance.provenanceLocationIdColumn }}</th>
+                <th scope="col" class="govuk-table__header">{{ t.provenance.provenanceLocationTypeColumn }}</th>
+                <th scope="col" class="govuk-table__header">{{ t.provenance.removeColumn }}</th>
+              </tr>
+            </thead>
+            <tbody class="govuk-table__body">
+              {% for reference in existingReferences %}
+                <tr class="govuk-table__row">
+                  <td class="govuk-table__cell">{{ reference.provenanceName }}</td>
+                  <td class="govuk-table__cell">{{ reference.provenanceLocationId }}</td>
+                  <td class="govuk-table__cell">{{ reference.locationTypeName }}</td>
+                  <td class="govuk-table__cell">
+                    <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
+                      <div class="govuk-checkboxes__item">
+                        <input class="govuk-checkboxes__input" id="removeReferenceIds-{{ loop.index }}" name="removeReferenceIds" type="checkbox" value="{{ reference.locationReferenceId }}"{% if reference.isRemoved %} checked{% endif %}>
+                        <label class="govuk-label govuk-checkboxes__label" for="removeReferenceIds-{{ loop.index }}">
+                          <span class="govuk-visually-hidden">{{ reference.removeLabel }}</span>
+                        </label>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="govuk-body">{{ t.provenance.noExistingReferences }}</p>
+        {% endif %}
+      {% endif %}
+
+      {% set referenceFieldsHtml %}
+        {{ govukRadios({
+          name: "provenance",
+          idPrefix: "provenance",
+          classes: "govuk-radios--small",
+          fieldset: { legend: { text: t.provenance.provenanceLabel, classes: "govuk-fieldset__legend--s" } },
+          items: provenanceItems,
+          errorMessage: fieldErrors.provenance
+        }) }}
+
+        {{ govukInput({
+          id: "provenanceLocationId",
+          name: "provenanceLocationId",
+          spellcheck: false,
+          classes: "govuk-input--width-20",
+          label: { text: t.provenance.provenanceLocationIdLabel, classes: "govuk-label--s" },
+          hint: { text: t.provenance.provenanceLocationIdHint },
+          value: data.provenanceLocationId,
+          errorMessage: fieldErrors.provenanceLocationId
+        }) }}
+
+        {{ govukRadios({
+          name: "provenanceLocationType",
+          idPrefix: "provenanceLocationType",
+          classes: "govuk-radios--small",
+          fieldset: { legend: { text: t.provenance.provenanceLocationTypeLabel, classes: "govuk-fieldset__legend--s" } },
+          items: locationTypeItems,
+          errorMessage: fieldErrors.provenanceLocationType
+        }) }}
+      {% endset %}
+
+      {% if mode == "update" %}
+        {% set questionLegend = { text: t.provenance.addNewReferenceQuestion, classes: "govuk-fieldset__legend--m" } %}
+      {% else %}
+        {% set questionLegend = { text: t.provenance.addReferenceQuestion, isPageHeading: true, classes: "govuk-fieldset__legend--l" } %}
+      {% endif %}
+
+      {{ govukRadios({
+        name: "addReference",
+        idPrefix: "addReference",
+        fieldset: { legend: questionLegend },
+        hint: { text: t.provenance.addReferenceHint },
+        items: [
+          { value: "yes", text: t.provenance.yes, checked: data.addReference == "yes", conditional: { html: referenceFieldsHtml } },
+          { value: "no", text: t.provenance.no, checked: data.addReference == "no" }
+        ],
+        errorMessage: fieldErrors.addReference
+      }) }}
+
+      {{ govukButton({ text: t.continueButton }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}
