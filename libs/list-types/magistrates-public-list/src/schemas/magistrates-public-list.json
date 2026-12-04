@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "address": {
       "title": "Address Details",
@@ -84,7 +85,7 @@
                 "description": "Party name of organisation",
                 "type": "string",
                 "examples": ["A & B Solicitors"],
-                "pattern": "^(?!(.|\\r|\\n)*(?:<\\s*\\/[^>]*>|<[^>]*\\/>|&lt;\\s*\\/[^&]*&gt;|&lt;[^&]*\\/&gt;))(.|\\r|\\n)*$"
+                "pattern": "^(?![\\s\\S]*(?:<\\s*\\/[^>]*>|<[^>]*\\/>|&lt;\\s*\\/[^&]*&gt;|&lt;[^&]*\\/&gt;))[\\s\\S]*$"
               }
             }
           },
@@ -137,7 +138,6 @@
       }
     }
   },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Root",
   "type": "object",
   "required": ["document", "venue", "courtLists"],

@@ -2,8 +2,11 @@ import * as locationModule from "@hmcts/location";
 import * as publicationModule from "@hmcts/publication";
 import * as listTypeConfigModule from "@hmcts/system-admin-pages";
 import { sendPublicationDeletionToThirdParties } from "@hmcts/third-party-subscription-fulfilment";
+import { trackBackgroundTask } from "@hmcts/web-core";
 import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
+
+const mockSendThirdPartyDeletion = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
 vi.mock("@hmcts/auth", () => ({
   requireRole: () => (_req: Request, _res: Response, next: () => void) => next(),
@@ -14,11 +17,18 @@ vi.mock("@hmcts/auth", () => ({
   }
 }));
 
+vi.mock("@hmcts/legacy-third-party-fulfilment", () => ({
+  sendThirdPartyDeletion: mockSendThirdPartyDeletion
+}));
 vi.mock("@hmcts/location");
 vi.mock("@hmcts/publication");
 vi.mock("@hmcts/system-admin-pages");
 vi.mock("@hmcts/third-party-subscription-fulfilment", () => ({
   sendPublicationDeletionToThirdParties: vi.fn().mockResolvedValue(undefined)
+}));
+vi.mock("@hmcts/web-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/web-core")>()),
+  trackBackgroundTask: vi.fn()
 }));
 
 const mockGetLocationById = vi.fn();
@@ -218,11 +228,63 @@ describe("remove-list-confirmation page", () => {
       expect(mockRes.redirect).toHaveBeenCalledWith("/remove-list-success");
     });
 
+    it("should send a third-party deletion with each artefact's type and sourceArtefactId", async () => {
+      // Arrange
+      const { POST } = await import("./index.js");
+      const handler = POST[1] as (req: Request, res: Response) => Promise<void>;
+      const artefact = {
+        artefactId: "art1",
+        sourceArtefactId: "hearing-list.xlsx",
+        type: "LIST",
+        locationId: "1",
+        listTypeId: 999,
+        contentDate: new Date("2025-01-15"),
+        displayFrom: new Date("2025-01-01"),
+        displayTo: null,
+        language: "WELSH",
+        sensitivity: "PUBLIC",
+        provenance: "MANUAL_UPLOAD"
+      };
+      mockGetArtefactsByIds.mockResolvedValue([artefact, { ...artefact, artefactId: "art2", sourceArtefactId: undefined }]);
+      mockDeleteArtefacts.mockResolvedValue(undefined);
+      mockSendThirdPartyDeletion.mockResolvedValue(undefined);
+      const mockReq = {
+        query: {},
+        body: { confirmation: "yes" },
+        session: {
+          removalData: { locationId: "1", selectedArtefacts: ["art1", "art2"] },
+          save: vi.fn((cb) => cb())
+        }
+      } as unknown as Request;
+      const mockRes = { redirect: vi.fn() } as unknown as Response;
+
+      // Act
+      await handler(mockReq, mockRes);
+
+      // Assert
+      expect(mockSendThirdPartyDeletion).toHaveBeenCalledTimes(2);
+      expect(mockSendThirdPartyDeletion).toHaveBeenNthCalledWith(1, {
+        artefactId: "art1",
+        sourceArtefactId: "hearing-list.xlsx",
+        type: "LIST",
+        locationId: "1",
+        listTypeId: 999,
+        contentDate: artefact.contentDate,
+        sensitivity: "PUBLIC",
+        language: "WELSH",
+        displayFrom: artefact.displayFrom,
+        displayTo: null,
+        provenance: "MANUAL_UPLOAD"
+      });
+      expect(mockSendThirdPartyDeletion).toHaveBeenNthCalledWith(2, expect.objectContaining({ artefactId: "art2", sourceArtefactId: null, type: "LIST" }));
+    });
+
     it("should send a third-party OAuth deletion for each removed artefact", async () => {
       // Arrange
       const { POST } = await import("./index.js");
       const handler = POST[1] as (req: Request, res: Response) => Promise<void>;
       vi.mocked(sendPublicationDeletionToThirdParties).mockClear();
+      vi.mocked(trackBackgroundTask).mockClear();
       mockDeleteArtefacts.mockResolvedValue(undefined);
       mockGetArtefactsByIds.mockResolvedValue([
         {
@@ -262,6 +324,10 @@ describe("remove-list-confirmation page", () => {
       expect(sendPublicationDeletionToThirdParties).toHaveBeenCalledTimes(2);
       expect(sendPublicationDeletionToThirdParties).toHaveBeenCalledWith({ artefactId: "art1", listTypeId: 999, sensitivity: "PUBLIC" });
       expect(sendPublicationDeletionToThirdParties).toHaveBeenCalledWith({ artefactId: "art2", listTypeId: 999, sensitivity: "CLASSIFIED" });
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyDeletion artefactId=art1");
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthDeletion artefactId=art1");
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyDeletion artefactId=art2");
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthDeletion artefactId=art2");
     });
 
     it("should still redirect to success when the third-party OAuth deletion rejects", async () => {

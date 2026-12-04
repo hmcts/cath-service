@@ -1,5 +1,6 @@
 // Business logic exports
 
+export * from "./audit-log/blob-explorer-download.js";
 export { recordBlobExplorerResend } from "./audit-log/blob-explorer-resend.js";
 export * from "./audit-log/logger.js";
 export * from "./audit-log/middleware.js";

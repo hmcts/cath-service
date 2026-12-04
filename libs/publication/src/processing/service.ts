@@ -5,7 +5,7 @@ import {
   reformatAdministrativeCourtDailyCauseListExcel
 } from "@hmcts/administrative-court-daily-cause-list";
 import { type AstDailyHearingList, generateAstDailyHearingListPdf, reformatAstDailyHearingListExcel } from "@hmcts/ast-daily-hearing-list";
-import { CONTAINER, deleteBlob } from "@hmcts/azure-blob";
+import { CONTAINER, deleteBlob, downloadBlob } from "@hmcts/azure-blob";
 import {
   type BusinessAndPropertyRollsData,
   generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf,
@@ -50,7 +50,7 @@ import {
   type InterimApplicationsData,
   reformatInterimApplicationsDailyCauseListExcel
 } from "@hmcts/interim-applications-daily-cause-list";
-import { sendThirdPartyPublications } from "@hmcts/legacy-third-party-fulfilment";
+import { type PushFiles, sendThirdPartyPublications, type ThirdPartyPushOutcome, type ThirdPartyPushParams } from "@hmcts/legacy-third-party-fulfilment";
 import { type SjpJson, saveExcelToStorage } from "@hmcts/list-types-common";
 import { getLocationById } from "@hmcts/location";
 import {
@@ -120,10 +120,12 @@ import {
   generateUtiacStatutoryAppealDailyHearingListPdf,
   type UtiacStatutoryAppealHearingList
 } from "@hmcts/utiac-statutory-appeal-daily-hearing-list";
+import { trackBackgroundTask } from "@hmcts/web-core";
 import { generateWpafccWeeklyHearingListPdf, reformatWpafccWeeklyHearingListExcel, type WpafccWeeklyHearingList } from "@hmcts/wpafcc-weekly-hearing-list";
 import { extractAndStoreArtefactSearch } from "../artefact-search-extractor.js";
 import { getFileBuffer } from "../file-storage/file-retrieval.js";
-import { isListTypeHidden } from "../repository/queries.js";
+import { findArtefactPushFields, isListTypeHidden } from "../repository/queries.js";
+import { getUploadSubscriptionDecision } from "../subscription-schedule/upload-decision.js";
 import { MAX_EXCEL_PAYLOAD_BYTES, MAX_PDF_PAYLOAD_BYTES, payloadSizeBytes } from "./payload-limits.js";
 
 const LOCALE_TO_LANGUAGE: Record<string, string> = {
@@ -261,7 +263,7 @@ const PDF_GENERATOR_REGISTRY: Partial<Record<string, PdfGenerator>> = {
     generateLondonAdministrativeCourtDailyCauseListPdf({ ...p, jsonData: p.jsonData as LondonAdminCourtData }),
   BUSINESS_AND_PROPERTY_DIVISION_ROLLS_BUILDING_DAILY_CAUSE_LIST: (p) =>
     generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf({ ...p, jsonData: p.jsonData as BusinessAndPropertyRollsData }),
-  INTERIM_APPLICATIONS_DAILY_CAUSE_LIST: (p) => generateInterimApplicationsDailyCauseListPdf({ ...p, jsonData: p.jsonData as InterimApplicationsData }),
+  INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST: (p) => generateInterimApplicationsDailyCauseListPdf({ ...p, jsonData: p.jsonData as InterimApplicationsData }),
   COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST: (p) => generateCourtOfAppealCivilDailyCauseListPdf({ ...p, jsonData: p.jsonData as CourtOfAppealCivilData }),
   IAC_DAILY_LIST: iacDailyListGenerator,
   IAC_DAILY_LIST_ADDITIONAL_CASES: iacDailyListGenerator,
@@ -275,7 +277,7 @@ const PDF_GENERATOR_REGISTRY: Partial<Record<string, PdfGenerator>> = {
   SJP_DELTA_PRESS_LIST: sjpPressGenerator,
   CROWN_DAILY_PDDA_LIST: (p) => generateCrownDailyListPdf({ ...p, jsonData: p.jsonData as CrownDailyListData }),
   CROWN_FIRM_PDDA_LIST: (p) => generateCrownFirmListPdf({ ...p, jsonData: p.jsonData as CrownFirmListData }),
-  CROWN_ADVANCED_PDDA_LIST: (p) => generateCrownAdvanceListPdf({ ...p, jsonData: p.jsonData as CrownAdvanceListData }),
+  CROWN_ADVANCE_PDDA_LIST: (p) => generateCrownAdvanceListPdf({ ...p, jsonData: p.jsonData as CrownAdvanceListData }),
   SSCS_MIDLANDS_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_MIDLANDS_DAILY_HEARING_LIST"),
   SSCS_SOUTH_EAST_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_SOUTH_EAST_DAILY_HEARING_LIST"),
   SSCS_WALES_AND_SOUTH_WEST_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_WALES_AND_SOUTH_WEST_DAILY_HEARING_LIST"),
@@ -460,7 +462,7 @@ const EXCEL_GENERATOR_REGISTRY: Partial<Record<string, ExcelGenerator>> = {
   MAGISTRATES_STANDARD_LIST: (p) => generateMagistratesStandardListExcel({ ...p, jsonData: p.jsonData as MagistratesStandardList }),
   CROWN_DAILY_PDDA_LIST: (p) => generateCrownDailyListExcel({ ...p, jsonData: p.jsonData as CrownDailyListData }),
   CROWN_FIRM_PDDA_LIST: (p) => generateCrownFirmListExcel({ ...p, jsonData: p.jsonData as CrownFirmListData }),
-  CROWN_ADVANCED_PDDA_LIST: (p) => generateCrownAdvanceListExcel({ ...p, jsonData: p.jsonData as CrownAdvanceListData }),
+  CROWN_ADVANCE_PDDA_LIST: (p) => generateCrownAdvanceListExcel({ ...p, jsonData: p.jsonData as CrownAdvanceListData }),
   MAGISTRATES_ADULT_COURT_LIST_DAILY: (p) => generateMagistratesAdultCourtListExcel({ ...p, jsonData: p.jsonData as MagistratesAdultCourtListData }),
   MAGISTRATES_ADULT_COURT_LIST_FUTURE: (p) => generateMagistratesAdultCourtListExcel({ ...p, jsonData: p.jsonData as MagistratesAdultCourtListData }),
   MAGISTRATES_PUBLIC_ADULT_COURT_LIST_DAILY: (p) =>
@@ -517,7 +519,7 @@ const EXCEL_GENERATOR_REGISTRY: Partial<Record<string, ExcelGenerator>> = {
   BUSINESS_AND_PROPERTY_DIVISION_ROLLS_BUILDING_DAILY_CAUSE_LIST: createUploadedExcelGenerator(
     reformatBusinessAndPropertyDivisionRollsBuildingDailyCauseListExcel
   ),
-  INTERIM_APPLICATIONS_DAILY_CAUSE_LIST: createUploadedExcelGenerator(reformatInterimApplicationsDailyCauseListExcel),
+  INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST: createUploadedExcelGenerator(reformatInterimApplicationsDailyCauseListExcel),
   SSCS_MIDLANDS_DAILY_HEARING_LIST: sscsExcelGenerator,
   SSCS_SOUTH_EAST_DAILY_HEARING_LIST: sscsExcelGenerator,
   SSCS_WALES_AND_SOUTH_WEST_DAILY_HEARING_LIST: sscsExcelGenerator,
@@ -782,11 +784,16 @@ interface ProcessPublicationParams {
   sensitivity?: string;
   language?: string;
   isUpdate?: boolean;
-  flatFilePath?: string;
   uploadedExcel?: Buffer;
   skipNotifications?: boolean;
   skipThirdPartyPush?: boolean;
   logPrefix?: string;
+}
+
+// type and sourceArtefactId are read from the artefact row only when a push happens, so no caller has to pass them.
+export interface ThirdPartyPublicationParams extends Omit<ThirdPartyPushParams, "loadFiles" | "loadArtefactFields"> {
+  /** Blob name of the generated PDF in the publications container, if one was generated. */
+  pdfBlobName?: string;
 }
 
 interface ProcessPublicationResult {
@@ -812,14 +819,16 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     sensitivity = "",
     language = "",
     isUpdate = false,
-    flatFilePath,
     uploadedExcel,
     skipNotifications = false,
     skipThirdPartyPush = false,
     logPrefix = "[Publication]"
   } = params;
 
+  // Taken before file generation, which can run past London midnight, so the decision matches the lastReceivedDate just written.
+  const decisionTime = new Date();
   const result: ProcessPublicationResult = {};
+  let knownListTypeName: string | undefined;
 
   if (isUpdate) {
     await deletePreviousPublicationFiles(artefactId, logPrefix);
@@ -858,9 +867,9 @@ export async function processPublication(params: ProcessPublicationParams): Prom
       listTypeName = pdfResult.listTypeName ?? "";
     } else {
       console.log(`${logPrefix} PDF skipped generation: source payload ${payloadBytes} bytes exceeds limit ${MAX_PDF_PAYLOAD_BYTES}`, { artefactId });
-      const listType = await prisma.listType.findUnique({ where: { id: listTypeId }, select: { name: true } });
-      listTypeName = listType?.name ?? "";
+      listTypeName = (await resolveListTypeName(artefactId, listTypeId, undefined, logPrefix)) ?? "";
     }
+    knownListTypeName = listTypeName || undefined;
 
     if (payloadBytes < MAX_EXCEL_PAYLOAD_BYTES) {
       const excelResult = await generatePublicationExcel({
@@ -889,7 +898,20 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     console.log(`${logPrefix} List type hidden; notifications and third-party push skipped`, { artefactId, listTypeId });
   }
 
-  if (!skipNotifications && !isHidden) {
+  const resolvedListTypeName = await resolveListTypeName(artefactId, listTypeId, knownListTypeName, logPrefix);
+  const decision = getUploadSubscriptionDecision({ displayFrom, displayTo, listTypeName: resolvedListTypeName }, decisionTime);
+
+  if (!decision.notifyEmail || !decision.pushThirdParty) {
+    console.info(`${logPrefix} Subscription notifications not sent at upload:`, {
+      artefactId,
+      listTypeName: resolvedListTypeName,
+      reason: decision.reason,
+      email: decision.notifyEmail,
+      thirdParty: decision.pushThirdParty
+    });
+  }
+
+  if (!skipNotifications && !isHidden && decision.notifyEmail) {
     const notificationResult = await sendPublicationNotificationsForArtefact({
       artefactId,
       locationId,
@@ -907,8 +929,8 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     result.notificationsFailed = notificationResult.failed;
   }
 
-  if (!skipThirdPartyPush && !isHidden) {
-    sendThirdPartyPublications({
+  if (!skipThirdPartyPush && !isHidden && decision.pushThirdParty) {
+    const thirdPartyPush = pushPublicationToThirdParties({
       artefactId,
       locationId,
       listTypeId,
@@ -920,19 +942,69 @@ export async function processPublication(params: ProcessPublicationParams): Prom
       provenance: provenance ?? "",
       isUpdate,
       jsonData,
-      pdfPath: result.pdfPath,
-      flatFilePath,
+      pdfBlobName: result.pdfPath,
       logPrefix
     }).catch((error) => {
       console.error(`${logPrefix} Third-party push failed:`, error);
     });
+    trackBackgroundTask(thirdPartyPush, `thirdPartyPush artefactId=${artefactId}`);
+  }
 
-    sendPublicationToThirdParties({ artefactId, isUpdate, jsonData, logPrefix }).catch((error) => {
+  if (!skipThirdPartyPush && !isHidden) {
+    const thirdPartyFulfilment = sendPublicationToThirdParties({ artefactId, isUpdate, jsonData, logPrefix }).catch((error) => {
       console.error(`${logPrefix} Third-party OAuth fulfilment failed:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
     });
+    trackBackgroundTask(thirdPartyFulfilment, `thirdPartyOAuthFulfilment artefactId=${artefactId}`);
   }
 
   return result;
+}
+
+async function resolveListTypeName(artefactId: string, listTypeId: number, known: string | undefined, logPrefix: string): Promise<string | undefined> {
+  if (known) {
+    return known;
+  }
+
+  try {
+    const listType = await prisma.listType.findUnique({ where: { id: listTypeId }, select: { name: true } });
+    if (!listType) {
+      console.error(`${logPrefix} List type not found, no subscription emails sent at upload:`, { artefactId, listTypeId });
+    }
+    return listType?.name;
+  } catch (error) {
+    console.error(`${logPrefix} List type lookup failed, no subscription emails sent at upload:`, {
+      artefactId,
+      listTypeId,
+      error: error instanceof Error ? error.message : String(error)
+    });
+    return undefined;
+  }
+}
+
+// The files are downloaded here because @hmcts/legacy-third-party-fulfilment must not depend on @hmcts/publication.
+export function pushPublicationToThirdParties(params: ThirdPartyPublicationParams): Promise<ThirdPartyPushOutcome> {
+  const { pdfBlobName, ...pushParams } = params;
+  const logPrefix = params.logPrefix ?? "[ThirdParty]";
+
+  return sendThirdPartyPublications({
+    ...pushParams,
+    loadArtefactFields: () => findArtefactPushFields(params.artefactId),
+    loadFiles: () => loadThirdPartyFiles(params.artefactId, pdfBlobName, logPrefix)
+  });
+}
+
+async function loadThirdPartyFiles(artefactId: string, pdfBlobName: string | undefined, logPrefix: string): Promise<PushFiles | null> {
+  const flatFileResult = await loadFlatFileAttachment(artefactId, logPrefix);
+  if (flatFileResult.status === "missing") {
+    return null;
+  }
+  if (flatFileResult.status === "found") {
+    return { flatFile: flatFileResult.flatFile.buffer };
+  }
+
+  // A JSON publication with no PDF (generation skipped or failed) is still pushed as JSON.
+  const pdf = pdfBlobName ? await downloadBlob(pdfBlobName, CONTAINER.PUBLICATIONS) : null;
+  return pdf ? { pdf } : {};
 }
 
 // An update reuses the artefactId, so files from the previous version would otherwise still be served and

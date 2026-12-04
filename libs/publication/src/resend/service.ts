@@ -1,7 +1,6 @@
-import { sendThirdPartyPublications } from "@hmcts/legacy-third-party-fulfilment";
 import { sendPublicationToThirdParties } from "@hmcts/third-party-subscription-fulfilment";
 import { getPublicationJson } from "../file-storage/file-retrieval.js";
-import { sendPublicationNotificationsForArtefact } from "../processing/service.js";
+import { pushPublicationToThirdParties, sendPublicationNotificationsForArtefact } from "../processing/service.js";
 import type { ArtefactWithListType } from "../repository/model.js";
 import { getArtefactById } from "../repository/queries.js";
 import type { ResendAction } from "./resend-action.js";
@@ -73,8 +72,8 @@ async function sendToChannel(channel: ResendChannel, artefact: ArtefactWithListT
   }
 }
 
-function sendCourtel(artefact: ArtefactWithListType, jsonData: unknown): Promise<ChannelOutcome> {
-  return sendThirdPartyPublications({
+async function sendCourtel(artefact: ArtefactWithListType, jsonData: unknown): Promise<ChannelOutcome> {
+  const outcome = await pushPublicationToThirdParties({
     artefactId: artefact.artefactId,
     locationId: artefact.locationId,
     listTypeId: artefact.listTypeId,
@@ -86,9 +85,11 @@ function sendCourtel(artefact: ArtefactWithListType, jsonData: unknown): Promise
     provenance: artefact.provenance,
     isUpdate: false,
     jsonData,
+    pdfBlobName: `${artefact.artefactId}.pdf`,
     maxAttempts: MANUAL_COURTEL_MAX_ATTEMPTS,
     logPrefix: LOG_PREFIX
   });
+  return outcome === "skipped" ? "no-recipients" : outcome;
 }
 
 function sendThirdParty(artefact: ArtefactWithListType, jsonData: unknown): Promise<ChannelOutcome> {

@@ -1,8 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { generatePublicationExcel, generatePublicationPdf, listTypeHasExcel, processPublication, sendPublicationNotificationsForArtefact } from "./service.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  generatePublicationExcel,
+  generatePublicationPdf,
+  listTypeHasExcel,
+  processPublication,
+  pushPublicationToThirdParties,
+  sendPublicationNotificationsForArtefact
+} from "./service.js";
 
 const mockSendThirdPartyPublications = vi.hoisted(() => vi.fn());
 const mockSendPublicationToThirdParties = vi.hoisted(() => vi.fn());
+const mockFindArtefactPushFields = vi.hoisted(() => vi.fn());
+const mockTrackBackgroundTask = vi.hoisted(() => vi.fn());
 
 vi.mock("@hmcts/care-standards-tribunal-weekly-hearing-list", () => ({
   generateCareStandardsTribunalWeeklyHearingListPdf: vi.fn(),
@@ -114,7 +123,8 @@ vi.mock("@hmcts/rcj-standard-daily-cause-list", () => ({
 
 vi.mock("@hmcts/azure-blob", () => ({
   CONTAINER: { ARTEFACT: "artefact", FILES: "files", PUBLICATIONS: "publications" },
-  deleteBlob: vi.fn()
+  deleteBlob: vi.fn(),
+  downloadBlob: vi.fn()
 }));
 
 vi.mock("@hmcts/list-types-common", async (importOriginal) => ({
@@ -214,7 +224,13 @@ vi.mock("@hmcts/third-party-subscription-fulfilment", () => ({
   sendPublicationToThirdParties: mockSendPublicationToThirdParties
 }));
 
+vi.mock("@hmcts/web-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/web-core")>()),
+  trackBackgroundTask: mockTrackBackgroundTask
+}));
+
 vi.mock("../repository/queries.js", () => ({
+  findArtefactPushFields: mockFindArtefactPushFields,
   isListTypeHidden: vi.fn()
 }));
 
@@ -284,7 +300,7 @@ describe("publication-processor", async () => {
   );
   const { generateUtiacJrDailyHearingListExcel, generateUtiacJrLondonDailyHearingListExcel } = await import("@hmcts/utiac-jr-daily-hearing-list");
   const { generateRcjStandardDailyCauseListPdf, reformatRcjStandardDailyCauseListExcel } = await import("@hmcts/rcj-standard-daily-cause-list");
-  const { deleteBlob } = await import("@hmcts/azure-blob");
+  const { deleteBlob, downloadBlob } = await import("@hmcts/azure-blob");
   const { listTypeData, saveExcelToStorage } = await import("@hmcts/list-types-common");
   const { generateAdministrativeCourtDailyCauseListPdf, reformatAdministrativeCourtDailyCauseListExcel } = await import(
     "@hmcts/administrative-court-daily-cause-list"
@@ -308,8 +324,9 @@ describe("publication-processor", async () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockSendThirdPartyPublications.mockResolvedValue(undefined);
+    mockSendThirdPartyPublications.mockResolvedValue("sent");
     mockSendPublicationToThirdParties.mockResolvedValue(undefined);
+    mockFindArtefactPushFields.mockResolvedValue({ type: "LIST", sourceArtefactId: "source-artefact-id" });
     vi.mocked(isListTypeHidden).mockResolvedValue(false);
     vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ isFlatFile: false } as any);
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({
@@ -609,7 +626,7 @@ describe("publication-processor", async () => {
 
     it("should generate PDF for Crown Advance List", async () => {
       vi.mocked(prisma.listType.findUnique).mockResolvedValue({
-        name: "CROWN_ADVANCED_PDDA_LIST",
+        name: "CROWN_ADVANCE_PDDA_LIST",
         friendlyName: "Crown Advance List"
       } as any);
       vi.mocked(generateCrownAdvanceListPdf).mockResolvedValue({
@@ -1835,40 +1852,156 @@ describe("publication-processor", async () => {
       expect(mockSendThirdPartyPublications).toHaveBeenCalled();
     });
 
+    it("tracks both third-party pushes so shutdown waits for them", async () => {
+      // Act
+      await processPublication({ ...baseParams, skipNotifications: true });
+
+      // Assert
+      expect(mockTrackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyPush artefactId=test-artefact-id");
+      expect(mockTrackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "thirdPartyOAuthFulfilment artefactId=test-artefact-id");
+    });
+
+    it("tracks the error-handled OAuth fulfilment so a failed push cannot reject the shutdown drain", async () => {
+      // Arrange
+      mockSendPublicationToThirdParties.mockRejectedValueOnce(new Error("OAuth token request failed"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+
+      // Act
+      await processPublication({ ...baseParams, skipNotifications: true });
+      const trackedFulfilment = mockTrackBackgroundTask.mock.calls.find(([, description]) => description.startsWith("thirdPartyOAuthFulfilment"))?.[0];
+
+      // Assert
+      await expect(trackedFulfilment).resolves.toBeUndefined();
+    });
+
     it("does not call sendThirdPartyPublications when skipThirdPartyPush is true", async () => {
       await processPublication({ ...baseParams, skipThirdPartyPush: true });
 
       expect(mockSendThirdPartyPublications).not.toHaveBeenCalled();
+      expect(mockTrackBackgroundTask).not.toHaveBeenCalled();
     });
 
-    it("passes generated pdfPath to sendThirdPartyPublications", async () => {
-      vi.mocked(generateCauseListPdf).mockResolvedValue({
-        success: true,
-        pdfPath: "/generated/publication.pdf",
-        sizeBytes: 1024
+    describe("third-party file loading", () => {
+      async function loadFilesFromPush(overrides: Partial<typeof baseParams> = {}) {
+        await processPublication({ ...baseParams, skipNotifications: true, ...overrides });
+        const [{ loadFiles }] = mockSendThirdPartyPublications.mock.calls[0];
+        return loadFiles();
+      }
+
+      it("downloads the generated PDF from the publications container", async () => {
+        const pdfBuffer = Buffer.from("%PDF-1.4");
+        vi.mocked(generateCauseListPdf).mockResolvedValue({ success: true, pdfPath: "test-artefact-id.pdf", sizeBytes: 1024 });
+        vi.mocked(downloadBlob).mockResolvedValue(pdfBuffer);
+
+        const files = await loadFilesFromPush();
+
+        expect(downloadBlob).toHaveBeenCalledWith("test-artefact-id.pdf", "publications");
+        expect(files).toEqual({ pdf: pdfBuffer });
       });
 
-      await processPublication({ ...baseParams, skipNotifications: true });
+      it("does not pass the PDF blob name through to the push", async () => {
+        vi.mocked(generateCauseListPdf).mockResolvedValue({ success: true, pdfPath: "test-artefact-id.pdf", sizeBytes: 1024 });
 
-      expect(mockSendThirdPartyPublications).toHaveBeenCalledWith(expect.objectContaining({ pdfPath: "/generated/publication.pdf" }));
+        await processPublication({ ...baseParams, skipNotifications: true });
+
+        expect(mockSendThirdPartyPublications.mock.calls[0][0]).not.toHaveProperty("pdfBlobName");
+      });
+
+      it("loads no files when no PDF was generated", async () => {
+        const files = await loadFilesFromPush({ jsonData: undefined });
+
+        expect(downloadBlob).not.toHaveBeenCalled();
+        expect(files).toEqual({});
+      });
+
+      it("loads no files when the generated PDF is missing from blob storage", async () => {
+        vi.mocked(generateCauseListPdf).mockResolvedValue({ success: true, pdfPath: "test-artefact-id.pdf", sizeBytes: 1024 });
+        vi.mocked(downloadBlob).mockResolvedValue(null);
+
+        const files = await loadFilesFromPush();
+
+        expect(files).toEqual({});
+      });
+
+      it.each([{ sourceArtefactId: "hearing-list.xlsx" }, { sourceArtefactId: "hearing-list" }, { sourceArtefactId: null }])(
+        "loads the flat file buffer alone when sourceArtefactId is $sourceArtefactId",
+        async ({ sourceArtefactId }) => {
+          // Arrange
+          const fileBuffer = Buffer.from("xlsx bytes");
+          vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ isFlatFile: true, sourceArtefactId } as any);
+          vi.mocked(getFileBuffer).mockResolvedValue(fileBuffer);
+
+          // Act
+          const files = await loadFilesFromPush();
+
+          // Assert
+          expect(files).toEqual({ flatFile: fileBuffer });
+          expect(downloadBlob).not.toHaveBeenCalled();
+        }
+      );
+
+      it("resolves null when a flat file is missing from blob storage", async () => {
+        vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ isFlatFile: true, sourceArtefactId: "hearing-list.xlsx" } as any);
+        vi.mocked(getFileBuffer).mockResolvedValue(null);
+
+        const files = await loadFilesFromPush();
+
+        expect(files).toBeNull();
+      });
     });
 
-    it("passes undefined pdfPath to sendThirdPartyPublications when PDF generation is skipped", async () => {
-      await processPublication({ ...baseParams, jsonData: undefined, skipNotifications: true });
+    describe("pushPublicationToThirdParties", () => {
+      const pushParams = {
+        artefactId: "test-artefact-id",
+        locationId: "123",
+        listTypeId: 8,
+        contentDate: new Date("2025-01-25"),
+        sensitivity: "PUBLIC",
+        language: "ENGLISH",
+        provenance: "MANUAL_UPLOAD",
+        isUpdate: false,
+        jsonData: { courtLists: [] },
+        pdfBlobName: "test-artefact-id.pdf"
+      };
 
-      expect(mockSendThirdPartyPublications).toHaveBeenCalledWith(expect.objectContaining({ pdfPath: undefined }));
-    });
+      it("does not read the artefact row itself, so a skipped push costs no query", async () => {
+        // Act
+        const outcome = await pushPublicationToThirdParties(pushParams);
 
-    it("forwards flatFilePath to sendThirdPartyPublications when provided", async () => {
-      await processPublication({ ...baseParams, jsonData: undefined, skipNotifications: true, flatFilePath: "/tmp/artefact.xlsx" });
+        // Assert
+        expect(outcome).toBe("sent");
+        expect(mockFindArtefactPushFields).not.toHaveBeenCalled();
+        expect(mockSendThirdPartyPublications).toHaveBeenCalledWith(
+          expect.objectContaining({ artefactId: "test-artefact-id", loadArtefactFields: expect.any(Function) })
+        );
+      });
 
-      expect(mockSendThirdPartyPublications).toHaveBeenCalledWith(expect.objectContaining({ flatFilePath: "/tmp/artefact.xlsx" }));
-    });
+      it("gives the push a loader that reads the artefact's type and sourceArtefactId", async () => {
+        // Arrange
+        mockFindArtefactPushFields.mockResolvedValue({ type: "GENERAL_PUBLICATION", sourceArtefactId: "upload-1" });
+        await pushPublicationToThirdParties(pushParams);
+        const [{ loadArtefactFields }] = mockSendThirdPartyPublications.mock.calls[0];
 
-    it("forwards undefined flatFilePath to sendThirdPartyPublications when not provided", async () => {
-      await processPublication({ ...baseParams, skipNotifications: true });
+        // Act
+        const fields = await loadArtefactFields();
 
-      expect(mockSendThirdPartyPublications).toHaveBeenCalledWith(expect.objectContaining({ flatFilePath: undefined }));
+        // Assert
+        expect(mockFindArtefactPushFields).toHaveBeenCalledWith("test-artefact-id");
+        expect(fields).toEqual({ type: "GENERAL_PUBLICATION", sourceArtefactId: "upload-1" });
+      });
+
+      it("gives the push a loader that resolves null when the artefact row is missing", async () => {
+        // Arrange
+        mockFindArtefactPushFields.mockResolvedValue(null);
+        await pushPublicationToThirdParties(pushParams);
+        const [{ loadArtefactFields }] = mockSendThirdPartyPublications.mock.calls[0];
+
+        // Act
+        const fields = await loadArtefactFields();
+
+        // Assert
+        expect(fields).toBeNull();
+      });
     });
 
     it("logs error when sendThirdPartyPublications rejects", async () => {
@@ -1919,6 +2052,155 @@ describe("publication-processor", async () => {
         error: "OAuth fulfilment down"
       });
       consoleErrorSpy.mockRestore();
+    });
+
+    describe("upload subscription triggers", () => {
+      const NOW = new Date("2026-01-15T10:00:00.000Z");
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(NOW);
+        vi.mocked(getLocationById).mockResolvedValue({ id: 123, name: "Test Court", welshName: "Llys Prawf" });
+        vi.mocked(generateCauseListPdf).mockResolvedValue({ success: true, pdfPath: "test-artefact-id.pdf", sizeBytes: 1024 });
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it("should send email and push to third parties when the publication is displayable today", async () => {
+        // Arrange
+        const params = { ...baseParams, displayFrom: new Date("2026-01-15T00:00:00.000Z"), displayTo: new Date("2026-01-15T00:00:00.000Z") };
+
+        // Act
+        await processPublication(params);
+
+        // Assert
+        expect(sendLocationAndCaseSubscriptionNotifications).toHaveBeenCalled();
+        expect(mockSendThirdPartyPublications).toHaveBeenCalled();
+        expect(vi.mocked(prisma.listType.findUnique).mock.calls.filter(([args]) => args.select?.name)).toHaveLength(1);
+      });
+
+      it("should generate the PDF but notify nobody when displayFrom is tomorrow", async () => {
+        // Arrange
+        const consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+        const params = { ...baseParams, displayFrom: new Date("2026-01-16T00:00:00.000Z") };
+
+        // Act
+        const result = await processPublication(params);
+
+        // Assert
+        expect(result.pdfPath).toBe("test-artefact-id.pdf");
+        expect(result.notificationsSent).toBeUndefined();
+        expect(getLocationById).not.toHaveBeenCalled();
+        expect(sendLocationAndCaseSubscriptionNotifications).not.toHaveBeenCalled();
+        expect(mockSendThirdPartyPublications).not.toHaveBeenCalled();
+        expect(consoleInfoSpy).toHaveBeenCalledWith("[Publication] Subscription notifications not sent at upload:", {
+          artefactId: "test-artefact-id",
+          listTypeName: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST",
+          reason: "FUTURE_DISPLAY_FROM",
+          email: false,
+          thirdParty: false
+        });
+        consoleInfoSpy.mockRestore();
+      });
+
+      it("should notify nobody when displayTo is before today", async () => {
+        // Arrange
+        const consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+        const params = { ...baseParams, displayFrom: new Date("2026-01-10T00:00:00.000Z"), displayTo: new Date("2026-01-14T00:00:00.000Z") };
+
+        // Act
+        const result = await processPublication(params);
+
+        // Assert
+        expect(result.pdfPath).toBe("test-artefact-id.pdf");
+        expect(sendLocationAndCaseSubscriptionNotifications).not.toHaveBeenCalled();
+        expect(mockSendThirdPartyPublications).not.toHaveBeenCalled();
+        expect(consoleInfoSpy).toHaveBeenCalledWith(
+          "[Publication] Subscription notifications not sent at upload:",
+          expect.objectContaining({ reason: "EXPIRED", email: false, thirdParty: false })
+        );
+        consoleInfoSpy.mockRestore();
+      });
+
+      it("should skip email but push to third parties for a scheduled list type flat file, resolving the name by lookup", async () => {
+        // Arrange
+        const consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+        vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "MAGISTRATES_PUBLIC_ADULT_COURT_LIST_DAILY" } as any);
+        const params = { ...baseParams, listTypeId: 999, jsonData: undefined, displayFrom: new Date("2026-01-15T00:00:00.000Z") };
+
+        // Act
+        const result = await processPublication(params);
+
+        // Assert
+        expect(prisma.listType.findUnique).toHaveBeenCalledWith({ where: { id: 999 }, select: { name: true } });
+        expect(result.notificationsSent).toBeUndefined();
+        expect(sendLocationAndCaseSubscriptionNotifications).not.toHaveBeenCalled();
+        expect(sendListTypePublicationNotifications).not.toHaveBeenCalled();
+        expect(mockSendThirdPartyPublications).toHaveBeenCalledWith(expect.objectContaining({ artefactId: "test-artefact-id" }));
+        expect(consoleInfoSpy).toHaveBeenCalledWith(
+          "[Publication] Subscription notifications not sent at upload:",
+          expect.objectContaining({ listTypeName: "MAGISTRATES_PUBLIC_ADULT_COURT_LIST_DAILY", reason: "SCHEDULED_LIST_TYPE", email: false, thirdParty: true })
+        );
+        consoleInfoSpy.mockRestore();
+      });
+
+      it("should skip email but still push to third parties when the list type lookup fails", async () => {
+        // Arrange
+        const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "info").mockImplementation(() => {});
+        vi.mocked(prisma.listType.findUnique).mockRejectedValue(new Error("DB down"));
+        const params = { ...baseParams, jsonData: undefined };
+
+        // Act
+        await processPublication(params);
+
+        // Assert
+        expect(sendLocationAndCaseSubscriptionNotifications).not.toHaveBeenCalled();
+        expect(mockSendThirdPartyPublications).toHaveBeenCalled();
+        expect(consoleErrorSpy).toHaveBeenCalledWith("[Publication] List type lookup failed, no subscription emails sent at upload:", {
+          artefactId: "test-artefact-id",
+          listTypeId: 8,
+          error: "DB down"
+        });
+        consoleErrorSpy.mockRestore();
+      });
+
+      it("should skip email when the list type does not exist", async () => {
+        // Arrange
+        const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "info").mockImplementation(() => {});
+        vi.mocked(prisma.listType.findUnique).mockResolvedValue(null);
+        const params = { ...baseParams, jsonData: undefined };
+
+        // Act
+        await processPublication(params);
+
+        // Assert
+        expect(sendLocationAndCaseSubscriptionNotifications).not.toHaveBeenCalled();
+        expect(mockSendThirdPartyPublications).toHaveBeenCalled();
+        expect(consoleErrorSpy).toHaveBeenCalledWith("[Publication] List type not found, no subscription emails sent at upload:", {
+          artefactId: "test-artefact-id",
+          listTypeId: 8
+        });
+        consoleErrorSpy.mockRestore();
+      });
+
+      it("should not push to third parties when the list type lookup fails for an expired publication", async () => {
+        // Arrange
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "info").mockImplementation(() => {});
+        vi.mocked(prisma.listType.findUnique).mockRejectedValue(new Error("DB down"));
+        const params = { ...baseParams, jsonData: undefined, displayTo: new Date("2026-01-14T00:00:00.000Z") };
+
+        // Act
+        await processPublication(params);
+
+        // Assert
+        expect(sendLocationAndCaseSubscriptionNotifications).not.toHaveBeenCalled();
+        expect(mockSendThirdPartyPublications).not.toHaveBeenCalled();
+      });
     });
 
     it("should call Excel generator for MAGISTRATES_PUBLIC_LIST and derive excelPath", async () => {
@@ -2235,7 +2517,7 @@ describe("publication-processor", async () => {
     it.each([
       "CROWN_DAILY_PDDA_LIST",
       "CROWN_FIRM_PDDA_LIST",
-      "CROWN_ADVANCED_PDDA_LIST",
+      "CROWN_ADVANCE_PDDA_LIST",
       "CIVIL_DAILY_CAUSE_LIST",
       "FAMILY_DAILY_CAUSE_LIST",
       "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST"
@@ -2346,19 +2628,19 @@ describe("publication-processor", async () => {
       expect(result).toEqual({ hasExcel: true });
     });
 
-    it("should return hasExcel for CROWN_ADVANCED_PDDA_LIST when generator succeeds", async () => {
+    it("should return hasExcel for CROWN_ADVANCE_PDDA_LIST when generator succeeds", async () => {
       vi.mocked(generateCrownAdvanceListExcel).mockResolvedValue({ success: true, excelPath: "crown-advance.xlsx" });
 
       const result = await generatePublicationExcel({
         artefactId: "test-id",
-        listTypeName: "CROWN_ADVANCED_PDDA_LIST",
+        listTypeName: "CROWN_ADVANCE_PDDA_LIST",
         contentDate: new Date(),
         locale: "en",
         locationId: "123",
         jsonData: {}
       });
 
-      expect(generateCrownAdvanceListExcel).toHaveBeenCalledWith(expect.objectContaining({ artefactId: "test-id", listTypeName: "CROWN_ADVANCED_PDDA_LIST" }));
+      expect(generateCrownAdvanceListExcel).toHaveBeenCalledWith(expect.objectContaining({ artefactId: "test-id", listTypeName: "CROWN_ADVANCE_PDDA_LIST" }));
       expect(result).toEqual({ hasExcel: true });
     });
 
@@ -2874,7 +3156,7 @@ describe("publication-processor", async () => {
         reformatBusinessAndPropertyDivisionRollsBuildingDailyCauseListExcel,
         vi.mocked(generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf)
       ],
-      ["INTERIM_APPLICATIONS_DAILY_CAUSE_LIST", reformatInterimApplicationsDailyCauseListExcel, vi.mocked(generateInterimApplicationsDailyCauseListPdf)]
+      ["INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST", reformatInterimApplicationsDailyCauseListExcel, vi.mocked(generateInterimApplicationsDailyCauseListPdf)]
     ];
     const uploadedExcel = Buffer.from("uploaded-rolls-excel");
     const reformattedExcel = Buffer.from("reformatted-rolls-excel");

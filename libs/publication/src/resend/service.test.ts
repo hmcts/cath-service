@@ -1,16 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtefactWithListType } from "../repository/model.js";
 
-vi.mock("@hmcts/legacy-third-party-fulfilment", () => ({ sendThirdPartyPublications: vi.fn() }));
 vi.mock("@hmcts/third-party-subscription-fulfilment", () => ({ sendPublicationToThirdParties: vi.fn() }));
 vi.mock("../file-storage/file-retrieval.js", () => ({ getPublicationJson: vi.fn() }));
-vi.mock("../processing/service.js", () => ({ sendPublicationNotificationsForArtefact: vi.fn() }));
+vi.mock("../processing/service.js", () => ({ pushPublicationToThirdParties: vi.fn(), sendPublicationNotificationsForArtefact: vi.fn() }));
 vi.mock("../repository/queries.js", () => ({ getArtefactById: vi.fn() }));
 
-const { sendThirdPartyPublications } = await import("@hmcts/legacy-third-party-fulfilment");
 const { sendPublicationToThirdParties } = await import("@hmcts/third-party-subscription-fulfilment");
 const { getPublicationJson } = await import("../file-storage/file-retrieval.js");
-const { sendPublicationNotificationsForArtefact } = await import("../processing/service.js");
+const { pushPublicationToThirdParties, sendPublicationNotificationsForArtefact } = await import("../processing/service.js");
 const { getArtefactById } = await import("../repository/queries.js");
 const { resendPublication } = await import("./service.js");
 
@@ -43,7 +41,7 @@ describe("resendPublication", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(getArtefactById).mockResolvedValue(buildArtefact());
     vi.mocked(getPublicationJson).mockResolvedValue(JSON_DATA);
-    vi.mocked(sendThirdPartyPublications).mockResolvedValue("sent");
+    vi.mocked(pushPublicationToThirdParties).mockResolvedValue("sent");
     vi.mocked(sendPublicationToThirdParties).mockResolvedValue("sent");
     vi.mocked(sendPublicationNotificationsForArtefact).mockResolvedValue({ success: true, totalSubscriptions: 2, sent: 2, failed: 0, skipped: 0 });
   });
@@ -55,7 +53,7 @@ describe("resendPublication", () => {
 
       // Assert
       expect(result).toEqual({ status: "sent", channels: { courtel: "sent" } });
-      expect(sendThirdPartyPublications).toHaveBeenCalledWith(
+      expect(pushPublicationToThirdParties).toHaveBeenCalledWith(
         expect.objectContaining({
           artefactId: ARTEFACT_ID,
           locationId: "9001",
@@ -65,12 +63,10 @@ describe("resendPublication", () => {
           provenance: "MANUAL_UPLOAD",
           isUpdate: false,
           maxAttempts: 1,
-          jsonData: JSON_DATA
+          jsonData: JSON_DATA,
+          pdfBlobName: `${ARTEFACT_ID}.pdf`
         })
       );
-      const [params] = vi.mocked(sendThirdPartyPublications).mock.calls[0];
-      expect(params.pdfPath).toBeUndefined();
-      expect(params.flatFilePath).toBeUndefined();
       expect(sendPublicationToThirdParties).not.toHaveBeenCalled();
       expect(sendPublicationNotificationsForArtefact).not.toHaveBeenCalled();
     });
@@ -84,7 +80,7 @@ describe("resendPublication", () => {
       expect(sendPublicationToThirdParties).toHaveBeenCalledWith(
         expect.objectContaining({ artefactId: ARTEFACT_ID, isUpdate: true, ignoreDisplayWindow: true, jsonData: JSON_DATA })
       );
-      expect(sendThirdPartyPublications).not.toHaveBeenCalled();
+      expect(pushPublicationToThirdParties).not.toHaveBeenCalled();
       expect(sendPublicationNotificationsForArtefact).not.toHaveBeenCalled();
     });
 
@@ -104,7 +100,7 @@ describe("resendPublication", () => {
           locale: "en"
         })
       );
-      expect(sendThirdPartyPublications).not.toHaveBeenCalled();
+      expect(pushPublicationToThirdParties).not.toHaveBeenCalled();
       expect(sendPublicationToThirdParties).not.toHaveBeenCalled();
     });
 
@@ -129,7 +125,7 @@ describe("resendPublication", () => {
         channels: { courtel: "sent", "third-party": "sent", email: "sent" },
         emailCounts: { sent: 2, failed: 0 }
       });
-      expect(sendThirdPartyPublications).toHaveBeenCalledTimes(1);
+      expect(pushPublicationToThirdParties).toHaveBeenCalledTimes(1);
       expect(sendPublicationToThirdParties).toHaveBeenCalledTimes(1);
       expect(sendPublicationNotificationsForArtefact).toHaveBeenCalledTimes(1);
     });
@@ -145,14 +141,14 @@ describe("resendPublication", () => {
 
       // Assert
       expect(result).toEqual({ status: "not-found" });
-      expect(sendThirdPartyPublications).not.toHaveBeenCalled();
+      expect(pushPublicationToThirdParties).not.toHaveBeenCalled();
       expect(sendPublicationToThirdParties).not.toHaveBeenCalled();
       expect(sendPublicationNotificationsForArtefact).not.toHaveBeenCalled();
     });
 
     it("should still call the other channels and return failed when one re-submit channel rejects", async () => {
       // Arrange
-      vi.mocked(sendThirdPartyPublications).mockRejectedValue(new Error("Courtel unreachable"));
+      vi.mocked(pushPublicationToThirdParties).mockRejectedValue(new Error("Courtel unreachable"));
 
       // Act
       const result = await resendPublication(ARTEFACT_ID, "resubmit");
@@ -180,7 +176,7 @@ describe("resendPublication", () => {
 
     it("should return no-recipients when every re-submit channel has no recipients", async () => {
       // Arrange
-      vi.mocked(sendThirdPartyPublications).mockResolvedValue("no-recipients");
+      vi.mocked(pushPublicationToThirdParties).mockResolvedValue("skipped");
       vi.mocked(sendPublicationToThirdParties).mockResolvedValue("no-recipients");
       vi.mocked(sendPublicationNotificationsForArtefact).mockResolvedValue({ success: true, totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0 });
 
@@ -197,7 +193,7 @@ describe("resendPublication", () => {
 
     it("should return sent on re-submit when some channels have no recipients and the rest send", async () => {
       // Arrange
-      vi.mocked(sendThirdPartyPublications).mockResolvedValue("no-recipients");
+      vi.mocked(pushPublicationToThirdParties).mockResolvedValue("skipped");
 
       // Act
       const result = await resendPublication(ARTEFACT_ID, "resubmit");
@@ -206,9 +202,9 @@ describe("resendPublication", () => {
       expect(result.status).toBe("sent");
     });
 
-    it("should return no-recipients for Courtel when it is not subscribed", async () => {
+    it("should return no-recipients for Courtel when the push is skipped", async () => {
       // Arrange
-      vi.mocked(sendThirdPartyPublications).mockResolvedValue("no-recipients");
+      vi.mocked(pushPublicationToThirdParties).mockResolvedValue("skipped");
 
       // Act
       const result = await resendPublication(ARTEFACT_ID, "courtel");
@@ -279,7 +275,7 @@ describe("resendPublication", () => {
 
       // Assert
       expect(result.status).toBe("sent");
-      expect(sendThirdPartyPublications).toHaveBeenCalledTimes(1);
+      expect(pushPublicationToThirdParties).toHaveBeenCalledTimes(1);
       expect(sendPublicationToThirdParties).toHaveBeenCalledWith(expect.objectContaining({ ignoreDisplayWindow: true }));
       expect(sendPublicationNotificationsForArtefact).toHaveBeenCalledTimes(1);
     });
@@ -319,7 +315,7 @@ describe("resendPublication", () => {
       await resendPublication(ARTEFACT_ID, "courtel");
 
       // Assert
-      expect(sendThirdPartyPublications).toHaveBeenCalledWith(expect.objectContaining({ jsonData: undefined }));
+      expect(pushPublicationToThirdParties).toHaveBeenCalledWith(expect.objectContaining({ jsonData: undefined }));
       expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("Could not load JSON payload"), {
         artefactId: ARTEFACT_ID,
         error: "bad json"

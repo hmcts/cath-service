@@ -4,6 +4,7 @@ export enum AuditLogAction {
   ADD_JURISDICTION = "Add jurisdiction",
   ADD_REGION = "Add region",
   ADD_SUB_JURISDICTION = "Add sub-jurisdiction",
+  BLOB_EXPLORER_DOWNLOAD = "Blob explorer download",
   BLOB_EXPLORER_RESUBMISSION = "Blob explorer resubmission",
   BLOB_EXPLORER_SEND_SUBSCRIPTION_EMAIL = "Blob explorer send subscription email",
   BLOB_EXPLORER_SEND_TO_COURTEL = "Blob explorer send to Courtel",

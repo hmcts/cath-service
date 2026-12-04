@@ -10,7 +10,7 @@ vi.mock("./http-client.js", () => ({
 const TEST_URL = "https://api.example.gov.uk/publications";
 const TEST_CERT = "-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----";
 const TEST_HEADERS = { "x-provenance": "SNL" };
-const TEST_BODY = '{"data":"test"}';
+const TEST_BODY = { buffer: Buffer.from('{"data":"test"}'), contentType: "application/json" };
 
 describe("pushWithRetry", () => {
   beforeEach(() => {
@@ -85,7 +85,7 @@ describe("pushWithRetry", () => {
   it("makes a single attempt when maxAttempts is 1", async () => {
     mockExecutePush.mockResolvedValue({ statusCode: 503, success: false });
 
-    const resultPromise = pushWithRetry(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, "[ThirdParty]", undefined, undefined, 1);
+    const resultPromise = pushWithRetry(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, "[ThirdParty]", 1);
     await vi.runAllTimersAsync();
     const result = await resultPromise;
 
@@ -124,24 +124,21 @@ describe("pushWithRetry", () => {
     const result = await pushWithRetry(TEST_URL, TEST_CERT, TEST_HEADERS, null);
 
     expect(result).toEqual({ statusCode: 204, success: true });
-    expect(mockExecutePush).toHaveBeenCalledWith(TEST_URL, TEST_CERT, TEST_HEADERS, null, undefined, undefined);
+    expect(mockExecutePush).toHaveBeenCalledWith(TEST_URL, TEST_CERT, TEST_HEADERS, null);
   });
 
-  it("forwards pdfPath to executePush", async () => {
-    mockExecutePush.mockResolvedValue({ statusCode: 200, success: true });
-    const pdfPath = "/tmp/publication.pdf";
+  it("forwards the same body to executePush on every attempt", async () => {
+    // Arrange
+    mockExecutePush.mockResolvedValueOnce({ statusCode: 503, success: false }).mockResolvedValueOnce({ statusCode: 200, success: true });
+    const body = { buffer: Buffer.from("--b\r\nfile\r\n--b--\r\n"), contentType: "multipart/form-data; boundary=b" };
 
-    await pushWithRetry(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, "[ThirdParty]", pdfPath);
+    // Act
+    const promise = pushWithRetry(TEST_URL, TEST_CERT, TEST_HEADERS, body, "[ThirdParty]");
+    await vi.runAllTimersAsync();
+    await promise;
 
-    expect(mockExecutePush).toHaveBeenCalledWith(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY, pdfPath, undefined);
-  });
-
-  it("forwards flatFilePath to executePush", async () => {
-    mockExecutePush.mockResolvedValue({ statusCode: 200, success: true });
-    const flatFilePath = "/tmp/artefact-1.xlsx";
-
-    await pushWithRetry(TEST_URL, TEST_CERT, TEST_HEADERS, null, "[ThirdParty]", undefined, flatFilePath);
-
-    expect(mockExecutePush).toHaveBeenCalledWith(TEST_URL, TEST_CERT, TEST_HEADERS, null, undefined, flatFilePath);
+    // Assert
+    expect(mockExecutePush).toHaveBeenNthCalledWith(1, TEST_URL, TEST_CERT, TEST_HEADERS, body);
+    expect(mockExecutePush).toHaveBeenNthCalledWith(2, TEST_URL, TEST_CERT, TEST_HEADERS, body);
   });
 });
