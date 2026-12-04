@@ -6,6 +6,6 @@ export default async function scheduledListTypeSubscriptions() {
     const summary = await triggerScheduledListTypeSubscriptions();
     console.info("[SubscriptionSchedule] scheduled list type run complete:", summary);
   } finally {
-    await closeConnections();
+    await closeConnections("[SubscriptionSchedule]");
   }
 }

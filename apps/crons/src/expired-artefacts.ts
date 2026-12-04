@@ -19,6 +19,6 @@ export default async function expiredArtefacts() {
       throw new Error(`${archive.failed.length} artefact(s) failed to archive cleanly`);
     }
   } finally {
-    await closeConnections();
+    await closeConnections(LOG_PREFIX);
   }
 }
