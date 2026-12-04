@@ -1,0 +1,53 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block backLink %}
+  <a href="/test-data-cleanup-preview{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    {{ govukWarningText({ text: warningText }) }}
+
+    <h2 class="govuk-heading-m">{{ criteriaHeading }}</h2>
+    {{ govukSummaryList({ rows: criteriaRows, attributes: { id: "criteria" } }) }}
+
+    <h2 class="govuk-heading-m">{{ countsHeading }}</h2>
+    {{ govukSummaryList({ rows: countRows, attributes: { id: "counts" } }) }}
+
+    <form method="post" novalidate>
+      {{ govukInput({
+        id: "confirmPrefix",
+        name: "confirmPrefix",
+        spellcheck: false,
+        autocomplete: "off",
+        classes: "govuk-input--width-20",
+        label: { text: confirmLabel, classes: "govuk-label--s" },
+        hint: { text: confirmHint },
+        value: data.confirmPrefix,
+        errorMessage: confirmPrefixError
+      }) }}
+
+      <div class="govuk-button-group">
+        {{ govukButton({ text: sendButton, classes: "govuk-button--warning", preventDoubleClick: true }) }}
+        <a class="govuk-link" href="/test-data-cleanup-preview{{ lngParam }}">{{ cancelLink }}</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

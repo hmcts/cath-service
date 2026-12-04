@@ -174,7 +174,8 @@ vi.mock("@hmcts/web-core/config", () => ({
   moduleRoot: "/mock/web-core"
 }));
 
-vi.mock("@hmcts/test-support/config", () => ({
+vi.mock("@hmcts/test-support/config", async (importOriginal) => ({
+  isTestSupportEnabled: (await importOriginal<typeof import("@hmcts/test-support/config")>()).isTestSupportEnabled,
   apiRoutes: { path: "/mock/test-support/routes" },
   webRoutes: { path: "/mock/test-support/web-routes" }
 }));

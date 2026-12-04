@@ -40,6 +40,8 @@
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/publication": "workspace:*",
     "@hmcts/subscriptions": "workspace:*",
+    "@hmcts/test-data-cleanup": "workspace:*",
+    "@hmcts/test-support": "workspace:*",
     "@hmcts/third-party-subscription-fulfilment": "workspace:*",
     "@hmcts/third-party-user": "workspace:*",
     "@hmcts/web-core": "workspace:*",
@@ -47,7 +49,6 @@
     "papaparse": "5.5.4"
   },
   "devDependencies": {
-    "@hmcts/test-support": "workspace:*",
     "@types/express": "5.0.6",
     "@types/express-session": "1.19.0",
     "@types/multer": "2.3.0",

@@ -6,7 +6,6 @@ vi.mock("@hmcts/postgres-prisma", () => {
   const model = () => ({ findMany: vi.fn(), deleteMany: vi.fn() });
   return {
     prisma: {
-      artefact: model(),
       listType: model(),
       location: model(),
       user: model(),
@@ -17,14 +16,17 @@ vi.mock("@hmcts/postgres-prisma", () => {
       subJurisdiction: model(),
       jurisdiction: model(),
       region: model(),
-      locationSubJurisdiction: model(),
-      listTypeSubJurisdiction: model(),
-      locationRegion: model()
+      testDataCleanupRequest: model()
     }
   };
 });
 
+vi.mock("@hmcts/test-data-cleanup", () => ({
+  cleanupByPrefix: vi.fn()
+}));
+
 import { prisma } from "@hmcts/postgres-prisma";
+import { cleanupByPrefix } from "@hmcts/test-data-cleanup";
 
 const NOW = new Date("2026-11-16T12:00:00.000Z");
 const THREE_HOURS_AGO = NOW.getTime() - 3 * 60 * 60 * 1000;
@@ -46,6 +48,15 @@ describe("cleanup-stale route", () => {
       model.findMany.mockResolvedValue([]);
       model.deleteMany.mockResolvedValue({ count: 0 });
     }
+    vi.mocked(cleanupByPrefix).mockImplementation(async (prefix) => ({
+      prefix,
+      deleted: 1,
+      details: {} as never,
+      blobFiles: { artefact: 0, publications: 0 },
+      blobFailures: [],
+      skippedSteps: [],
+      failures: []
+    }));
     mockRequest = { body: { olderThanMinutes: 120 } };
     mockResponse = {
       json: vi.fn().mockReturnThis(),
@@ -83,6 +94,21 @@ describe("cleanup-stale route", () => {
       }
     });
 
+    it("should clean up a stale run whose only leftovers are its clean-up requests, deleting them by the run prefix", async () => {
+      // Arrange
+      vi.mocked(prisma.testDataCleanupRequest.findMany).mockResolvedValue([{ prefix: `E2E_${THREE_HOURS_AGO}_TDC2_` }] as any);
+      vi.mocked(prisma.testDataCleanupRequest.deleteMany).mockResolvedValue({ count: 1 } as any);
+
+      // Act
+      await DELETE(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(cleanupByPrefix).toHaveBeenCalledWith(`E2E_${THREE_HOURS_AGO}_`);
+      expect(prisma.testDataCleanupRequest.deleteMany).toHaveBeenCalledWith({ where: { prefix: { startsWith: `E2E\\_${THREE_HOURS_AGO}\\_` } } });
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ runs: [expect.objectContaining({ cleanupRequests: 1 })] }));
+    });
+
     it("should clean up each run older than the cutoff once, wherever its rows were found", async () => {
       // Arrange
       vi.mocked(prisma.listType.findMany).mockResolvedValue([
@@ -96,7 +122,7 @@ describe("cleanup-stale route", () => {
       await DELETE(mockRequest as Request, mockResponse as Response);
 
       // Assert
-      const cleanedPrefixes = vi.mocked(prisma.listType.deleteMany).mock.calls.map(([args]) => (args as any).where.name.startsWith);
+      const cleanedPrefixes = vi.mocked(cleanupByPrefix).mock.calls.map(([prefix]) => prefix);
       expect(cleanedPrefixes).toEqual([`E2E_${FOUR_HOURS_AGO}_`, `E2E_${THREE_HOURS_AGO}_`]);
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith(
@@ -116,7 +142,7 @@ describe("cleanup-stale route", () => {
       await DELETE(mockRequest as Request, mockResponse as Response);
 
       // Assert
-      expect(prisma.listType.deleteMany).not.toHaveBeenCalled();
+      expect(cleanupByPrefix).not.toHaveBeenCalled();
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ deleted: 0, runs: [] }));
     });
@@ -124,7 +150,15 @@ describe("cleanup-stale route", () => {
     it("should return 500 with the run details when a stale run cannot be fully cleaned up", async () => {
       // Arrange
       vi.mocked(prisma.listType.findMany).mockResolvedValue([{ name: `E2E_${THREE_HOURS_AGO}_CIVIL_DAILY_CAUSE_LIST` }] as any);
-      vi.mocked(prisma.listType.deleteMany).mockRejectedValue(new Error("Foreign key constraint violated"));
+      vi.mocked(cleanupByPrefix).mockImplementation(async (prefix) => ({
+        prefix,
+        deleted: 0,
+        details: {} as never,
+        blobFiles: { artefact: 0, publications: 0 },
+        blobFailures: [],
+        skippedSteps: [],
+        failures: [{ step: "listTypes", error: "Foreign key constraint violated" }]
+      }));
 
       // Act
       await DELETE(mockRequest as Request, mockResponse as Response);

@@ -1,0 +1,39 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block backLink %}{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    {% if hasErrors %}
+      <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+      {{ govukWarningText({ text: withErrorsWarning }) }}
+    {% else %}
+      {{ govukPanel({ titleText: pageTitle, text: panelText }) }}
+    {% endif %}
+
+    <h2 class="govuk-heading-m">{{ deletedHeading }}</h2>
+    {{ govukSummaryList({ rows: deletedRows, attributes: { id: "deleted" } }) }}
+
+    <h2 class="govuk-heading-m">{{ filesHeading }}</h2>
+    {{ govukSummaryList({ rows: fileRows, attributes: { id: "files" } }) }}
+
+    {% if problems.length %}
+      <h2 class="govuk-heading-m">{{ problemsHeading }}</h2>
+      <ul class="govuk-list govuk-list--bullet" id="problems">
+        {% for problem in problems %}
+          <li>{{ problem }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <ul class="govuk-list">
+      <li><a class="govuk-link" href="/test-data-cleanup-request/{{ requestId }}{{ lngParam }}">{{ viewRequestLink }}</a></li>
+      <li><a class="govuk-link" href="/test-data-cleanup-requests{{ lngParam }}">{{ viewRequestsLink }}</a></li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

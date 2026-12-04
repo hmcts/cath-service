@@ -46,6 +46,7 @@ import {
   moduleRoot as systemAdminModuleRoot,
   pages as systemAdminPages
 } from "@hmcts/system-admin-pages/config";
+import { isTestSupportEnabled } from "@hmcts/test-support/config";
 import { moduleRoot as utaacModuleRoot } from "@hmcts/upper-tribunal-administrative-appeals-chamber-daily-hearing-list/config";
 import { moduleRoot as utlcModuleRoot } from "@hmcts/upper-tribunal-lands-chamber-daily-hearing-list/config";
 import { moduleRoot as utccModuleRoot } from "@hmcts/upper-tribunal-tax-and-chancery-chamber-daily-hearing-list/config";
@@ -227,7 +228,7 @@ export async function createApp(): Promise<Express> {
   app.use(await createSimpleRouter({ path: `${__dirname}/pages` }, systemAdminPages));
 
   // Enable test-support routes in non-production environments or when explicitly enabled
-  if (process.env.NODE_ENV !== "production" || process.env.ENABLE_TEST_SUPPORT === "true") {
+  if (isTestSupportEnabled()) {
     const { apiRoutes: testSupportRoutes, webRoutes: testSupportWebRoutes } = await import("@hmcts/test-support/config");
     app.use(express.json());
     app.use(await createSimpleRouter(testSupportRoutes));

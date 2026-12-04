@@ -351,21 +351,22 @@ describe("blob-client", () => {
   });
 
   describe("deleteBlob", () => {
-    it("should delete blob when it exists", async () => {
+    it("should delete blob and return true when it exists", async () => {
       // Arrange
       vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
       mockDelete.mockResolvedValue({});
       const { deleteBlob } = await import("./blob-client.js");
 
       // Act
-      await deleteBlob("abc123.pdf");
+      const result = await deleteBlob("abc123.pdf");
 
       // Assert
+      expect(result).toBe(true);
       expect(mockGetBlobClient).toHaveBeenCalledWith("abc123.pdf");
       expect(mockDelete).toHaveBeenCalledTimes(1);
     });
 
-    it("should swallow 404 when blob does not exist", async () => {
+    it("should return false when blob does not exist", async () => {
       // Arrange
       vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
       const notFoundError = Object.assign(new Error("BlobNotFound"), { statusCode: 404 });
@@ -373,7 +374,7 @@ describe("blob-client", () => {
       const { deleteBlob } = await import("./blob-client.js");
 
       // Act & Assert
-      await expect(deleteBlob("missing.pdf")).resolves.toBeUndefined();
+      await expect(deleteBlob("missing.pdf")).resolves.toBe(false);
     });
 
     it("should propagate non-404 errors", async () => {

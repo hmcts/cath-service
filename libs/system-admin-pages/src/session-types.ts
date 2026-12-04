@@ -1,3 +1,5 @@
+import type { CleanupCriteria } from "@hmcts/test-data-cleanup";
+
 export interface LocationMetadataSession {
   locationMetadata?: {
     locationId: number;
@@ -25,3 +27,14 @@ export interface JurisdictionDataSession {
   };
   locationJurisdictionSearchErrors?: Array<{ text: string; href: string }>;
 }
+
+export interface TestDataCleanupSession {
+  testDataCleanup?: {
+    criteria: CleanupCriteria;
+  };
+  // Approve and reject refusals, and a run whose result could not be saved, are shown on the request page after a redirect
+  testDataCleanupErrors?: TestDataCleanupRefusal[];
+  testDataCleanupNotice?: "rejected" | "withdrawn";
+}
+
+export type TestDataCleanupRefusal = "self-approval" | "not-pending" | "counts-increased" | "completion-not-recorded";

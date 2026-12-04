@@ -1,0 +1,77 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block backLink %}
+  <a href="/test-data-cleanup-requests{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    <p class="govuk-body">
+      <span class="govuk-!-font-weight-bold">{{ details.status }}:</span>
+      {{ govukTag({ text: statusTag.text, classes: statusTag.classes, attributes: { id: "status" } }) }}
+    </p>
+
+    <h2 class="govuk-heading-m">{{ detailsHeading }}</h2>
+    {{ govukSummaryList({ rows: detailRows, attributes: { id: "details" } }) }}
+
+    <h2 class="govuk-heading-m">{{ criteriaHeading }}</h2>
+    {{ govukSummaryList({ rows: criteriaRows, attributes: { id: "criteria" } }) }}
+
+    {{ govukTable({
+      caption: countsCaption,
+      captionClasses: "govuk-table__caption--m",
+      attributes: { id: "counts" },
+      firstCellIsHeader: true,
+      head: countHead,
+      rows: countRows
+    }) }}
+
+    {% if isPending %}
+      <div id="actions">
+        <h2 class="govuk-heading-m">{{ actionsHeading }}</h2>
+        {% if isOwnRequest %}
+          {{ govukInsetText({ text: ownRequestText, attributes: { id: "own-request" } }) }}
+          <form method="post" action="/test-data-cleanup-request/{{ requestId }}/reject{{ lngParam }}" novalidate>
+            {{ govukButton({ text: withdrawButton, classes: "govuk-button--secondary", preventDoubleClick: true }) }}
+          </form>
+        {% else %}
+          {{ govukWarningText({ text: approveWarning }) }}
+          <div class="govuk-button-group">
+            <form method="post" action="/test-data-cleanup-request/{{ requestId }}/approve{{ lngParam }}" novalidate>
+              {{ govukButton({ text: approveButton, classes: "govuk-button--warning", preventDoubleClick: true, attributes: { id: "approve" } }) }}
+            </form>
+            <form method="post" action="/test-data-cleanup-request/{{ requestId }}/reject{{ lngParam }}" novalidate>
+              {{ govukButton({ text: rejectButton, classes: "govuk-button--secondary", preventDoubleClick: true, attributes: { id: "reject" } }) }}
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <ul class="govuk-list">
+      {% if isCompleted %}
+        <li><a class="govuk-link" href="/test-data-cleanup-complete/{{ requestId }}{{ lngParam }}">{{ viewCompletionLink }}</a></li>
+      {% endif %}
+      <li><a class="govuk-link" href="/test-data-cleanup-requests{{ lngParam }}">{{ viewRequestsLink }}</a></li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

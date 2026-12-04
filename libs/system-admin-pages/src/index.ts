@@ -59,7 +59,41 @@ export { validateLocationData } from "./reference-data-upload/validation/validat
 
 export * from "./services/formatting.js";
 export * from "./services/service.js";
-export type { JurisdictionDataSession, LocationMetadataSession } from "./session-types.js";
+export type { JurisdictionDataSession, LocationMetadataSession, TestDataCleanupRefusal, TestDataCleanupSession } from "./session-types.js";
+export { cy as testDataCleanupCy } from "./test-data-cleanup/locales/cy.js";
+export { en as testDataCleanupEn } from "./test-data-cleanup/locales/en.js";
+export {
+  buildCountComparisonRows,
+  buildCountRows,
+  buildCriteriaRows,
+  buildStatusTag,
+  type CleanupContent,
+  formatCalendarDate,
+  type SummaryRow,
+  type TableCell
+} from "./test-data-cleanup/presentation.js";
+export {
+  isTestDataCleanupEnabled,
+  renderNotFound as renderTestDataCleanupNotFound,
+  requireTestDataCleanupEnabled
+} from "./test-data-cleanup/require-test-data-cleanup-enabled-middleware.js";
+export {
+  type ApproveResult,
+  approveAndRun as approveAndRunTestDataCleanup,
+  CLEANUP_STATUS,
+  type CleanupActor,
+  type CleanupRequestView,
+  getRequest as getTestDataCleanupRequest,
+  getRequestWithLiveCounts as getTestDataCleanupRequestWithLiveCounts,
+  getSourceSystemOptions,
+  listHistory as listTestDataCleanupHistory,
+  listPending as listPendingTestDataCleanupRequests,
+  type RejectResult,
+  raiseRequest as raiseTestDataCleanupRequest,
+  rejectRequest as rejectTestDataCleanupRequest,
+  type SourceSystemOption,
+  validateCleanupRequestCriteria
+} from "./test-data-cleanup/service.js";
 export * from "./third-party-user/queries.js";
 
 export {

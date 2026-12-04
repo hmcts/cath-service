@@ -400,6 +400,7 @@ interface CleanupResponse {
     artefacts: number;
     subscriptions: number;
     users: number;
+    userArchives: number;
     locations: number;
     listTypes: number;
     mediaApplications: number;
@@ -408,7 +409,13 @@ interface CleanupResponse {
     jurisdictions: number;
     regions: number;
   };
+  blobFiles: { artefact: number; publications: number };
+  blobFailures: { artefactId: string; error: string }[];
+  skippedSteps: string[];
   failures: { step: string; error: string }[];
+  // System Admin test data clean-up requests the run's journeys raised (#1496)
+  cleanupRequests: number;
+  cleanupRequestsError?: string;
 }
 
 interface StaleCleanupResponse {
@@ -419,6 +426,14 @@ interface StaleCleanupResponse {
 
 export async function cleanupTestDataByPrefix(prefix: string): Promise<CleanupResponse> {
   return callTestSupportApi<CleanupResponse>("DELETE", "/test-support/cleanup", { prefix });
+}
+
+// Raised by a synthetic admin, so the signed-in E2E System Admin can approve it
+export async function createPendingTestDataCleanupRequest(
+  prefix: string,
+  requestedByEmail: string
+): Promise<{ id: string; previewCounts: Record<string, number> }> {
+  return callTestSupportApi("POST", "/test-support/test-data-cleanup-requests", { prefix, requestedByEmail });
 }
 
 export async function cleanupStaleTestRuns(olderThanMinutes: number): Promise<StaleCleanupResponse> {
@@ -516,11 +531,16 @@ export interface FlatFileInfo {
   createdAt?: string;
 }
 
-// Checks the PUBLICATIONS container, where generated PDFs and Excel files are stored
-export async function checkFlatFileExists(artefactId: string, extension = ".pdf"): Promise<FlatFileInfo> {
+// Checks the PUBLICATIONS container by default, where generated PDFs and Excel files are stored;
+// uploaded flat files are in the "artefact" container
+export async function checkFlatFileExists(
+  artefactId: string,
+  extension = ".pdf",
+  container: "publications" | "artefact" = "publications"
+): Promise<FlatFileInfo> {
   return callTestSupportApi<FlatFileInfo>(
     "GET",
-    `/test-support/flat-files?artefactId=${encodeURIComponent(artefactId)}&extension=${encodeURIComponent(extension)}`
+    `/test-support/flat-files?artefactId=${encodeURIComponent(artefactId)}&extension=${encodeURIComponent(extension)}&container=${container}`
   );
 }
 

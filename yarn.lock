@@ -2491,6 +2491,7 @@ __metadata:
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/publication": "workspace:*"
     "@hmcts/subscriptions": "workspace:*"
+    "@hmcts/test-data-cleanup": "workspace:*"
     "@hmcts/test-support": "workspace:*"
     "@hmcts/third-party-subscription-fulfilment": "workspace:*"
     "@hmcts/third-party-user": "workspace:*"
@@ -2507,12 +2508,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@hmcts/test-data-cleanup@workspace:*, @hmcts/test-data-cleanup@workspace:libs/test-data-cleanup":
+  version: 0.0.0-use.local
+  resolution: "@hmcts/test-data-cleanup@workspace:libs/test-data-cleanup"
+  dependencies:
+    "@hmcts/azure-blob": "workspace:*"
+    "@hmcts/postgres-prisma": "workspace:*"
+    typescript: "npm:6.0.3"
+    vitest: "npm:4.1.12"
+  peerDependencies:
+    "@prisma/client": "*"
+  languageName: unknown
+  linkType: soft
+
 "@hmcts/test-support@workspace:*, @hmcts/test-support@workspace:libs/test-support":
   version: 0.0.0-use.local
   resolution: "@hmcts/test-support@workspace:libs/test-support"
   dependencies:
     "@hmcts/azure-blob": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
+    "@hmcts/test-data-cleanup": "workspace:*"
     "@hmcts/third-party-user": "workspace:*"
     "@types/nunjucks": "npm:3.2.6"
     cheerio: "npm:1.2.0"
@@ -2805,6 +2820,7 @@ __metadata:
     "@hmcts/sjp-public-list": "workspace:*"
     "@hmcts/subscriptions": "workspace:*"
     "@hmcts/system-admin-pages": "workspace:*"
+    "@hmcts/test-data-cleanup": "workspace:*"
     "@hmcts/test-support": "workspace:*"
     "@hmcts/third-party-subscription-fulfilment": "workspace:*"
     "@hmcts/upper-tribunal-administrative-appeals-chamber-daily-hearing-list": "workspace:*"
