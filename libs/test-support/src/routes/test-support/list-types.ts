@@ -73,7 +73,10 @@ export const POST = async (req: Request, res: Response) => {
         name: listType.name,
         friendlyName: listType.friendlyName || listType.name,
         welshFriendlyName: listType.welshFriendlyName || listType.friendlyName || listType.name,
-        shortenedFriendlyName: listType.shortenedFriendlyName || listType.friendlyName || listType.name,
+        // Keep an existing shortened name unless one is supplied. The deploy seed writes the canonical
+        // shortened name for real list types; overwriting it here made the upload pages' label flip
+        // mid-run depending on which writer ran last, which broke E2E label assertions.
+        shortenedFriendlyName: listType.shortenedFriendlyName || existing?.shortenedFriendlyName || listType.friendlyName || listType.name,
         url: listType.url || "",
         defaultSensitivity: listType.defaultSensitivity || "Public",
         allowedProvenance: Array.isArray(listType.provenance) ? listType.provenance : listType.provenance ? [listType.provenance] : ["CFT_IDAM"],

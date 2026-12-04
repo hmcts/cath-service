@@ -196,6 +196,50 @@ describe("list-types routes", () => {
       expect(mockResponse.status).toHaveBeenCalledWith(201);
     });
 
+    it("should keep the existing shortened friendly name when none is supplied on update", async () => {
+      // Arrange
+      mockRequest.body = {
+        listTypes: [{ name: "CST_WEEKLY_HEARING_LIST", friendlyName: "Care Standards Tribunal Weekly Hearing List" }]
+      };
+      vi.mocked((prisma as any).listType.findUnique).mockResolvedValue({
+        id: 999,
+        name: "CST_WEEKLY_HEARING_LIST",
+        shortenedFriendlyName: "CST Weekly Hearing List"
+      });
+      vi.mocked((prisma as any).listType.update).mockResolvedValue({ id: 999 });
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect((prisma as any).listType.update).toHaveBeenCalledWith({
+        where: { id: 999 },
+        data: expect.objectContaining({ shortenedFriendlyName: "CST Weekly Hearing List" })
+      });
+    });
+
+    it("should overwrite the shortened friendly name when one is supplied on update", async () => {
+      // Arrange
+      mockRequest.body = {
+        listTypes: [{ name: "CST_WEEKLY_HEARING_LIST", friendlyName: "Full Name", shortenedFriendlyName: "New Short Name" }]
+      };
+      vi.mocked((prisma as any).listType.findUnique).mockResolvedValue({
+        id: 999,
+        name: "CST_WEEKLY_HEARING_LIST",
+        shortenedFriendlyName: "CST Weekly Hearing List"
+      });
+      vi.mocked((prisma as any).listType.update).mockResolvedValue({ id: 999 });
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect((prisma as any).listType.update).toHaveBeenCalledWith({
+        where: { id: 999 },
+        data: expect.objectContaining({ shortenedFriendlyName: "New Short Name" })
+      });
+    });
+
     it("should link all sub-jurisdictions when linkAllSubJurisdictions is true", async () => {
       // Arrange
       mockRequest.body = {
