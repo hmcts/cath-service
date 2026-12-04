@@ -21,6 +21,7 @@ Planning and decisions: [CaTH AI Performance Test Suite Plan](https://hmcts.atla
   ```
 
   These are the same secrets `e2e-tests/run-with-credentials.js` loads. The client must hold the `api.publisher.user` app role.
+  For perftest runs, read the same three secrets from Key Vault `cath-perftest` instead (see "Perftest quick start").
 
 ## A run, step by step
 
@@ -86,14 +87,58 @@ perftest runs two API releases on the same database:
 | Flux `cath-api` | `https://cath-api.perftest.platform.hmcts.net` | **The load.** It runs with the production HPA (3 to 6 pods) |
 | Pipeline `cath-service-perftest` | `https://cath-cath-service-perftest-api.perftest.platform.hmcts.net` | **Seeding and cleanup only.** It is pinned to one pod, so it is not representative under load. Both releases have `/test-support` on; seeding here keeps setup traffic off the pods being measured |
 
+perftest hosts resolve only on the HMCTS network (VPN, or a runner in the `azure-nonprod` group).
+
+#### Perftest quick start
+
+Run from a local terminal at the repo root, on the `.nvmrc` Node version. `yarn dev` is not needed. You need read access
+to Key Vault `cath-perftest`, and `kubectl` access to the perftest cluster for the optional pod checks.
+
 ```bash
+# 1. Publisher credentials from the perftest vault, so Gatling can fetch a token
+export AZURE_TENANT_ID=$(az keyvault secret show --vault-name cath-perftest --name app-tenant --query value -o tsv)
+export CATH_SERVICE_API_CLIENT_ID=$(az keyvault secret show --vault-name cath-perftest --name cath-service-api-client-id --query value -o tsv)
+export CATH_SERVICE_API_CLIENT_SECRET=$(az keyvault secret show --vault-name cath-perftest --name cath-service-api-client-secret --query value -o tsv)
+echo ${#AZURE_TENANT_ID} ${#CATH_SERVICE_API_CLIENT_ID} ${#CATH_SERVICE_API_CLIENT_SECRET}   # expect 36 36 40
+
+# 2. Seeding and cleanup go to the single-pod release
 export TEST_SUPPORT_API_URL=https://cath-cath-service-perftest-api.perftest.platform.hmcts.net
-yarn workspace perf-tests prepare-run
-yarn workspace perf-tests perf baseUrl=https://cath-api.perftest.platform.hmcts.net profile=nightly
+
+# 3. Both APIs are up when each returns "UP"
+curl https://cath-api.perftest.platform.hmcts.net/health
+curl $TEST_SUPPORT_API_URL/health
+
+# 4. No legacy third-party users: expect []. Their subscriptions are by list type, not location,
+#    so any subscriber would receive real pushes from the perf courts (see "Courtel stub")
+curl -s $TEST_SUPPORT_API_URL/test-support/legacy-third-party-users
+
+# 5. Optional: api pod restart counts before the run (see "Checking the api pod")
+kubectl -n cath get pods | grep cath-api
+
+# 6. Seed fresh courts and subscribers: a small set for a smoke run, or no options (50 x 2) for the baseline
+yarn workspace perf-tests prepare-run --locations 5 --subscribers-per-location 1
+
+# 7. Send the load to the measured pods: a smoke run, or profile=nightly for the baseline
+yarn workspace perf-tests perf baseUrl=https://cath-api.perftest.platform.hmcts.net users=1 rampSeconds=0 durationSeconds=30
+
+# 8. Optional: the HTML report (the run prints its path) and the pod restart counts after the run
+open perf-tests/target/gatling/<run folder>/index.html
+kubectl -n cath get pods | grep cath-api
+
+# 9. Always: remove everything the run seeded and published
 yarn workspace perf-tests cleanup
 ```
 
-perftest hosts resolve only on the HMCTS network (VPN, or a runner in the `azure-nonprod` group).
+For the baseline, steps 6 and 7 become:
+
+```bash
+yarn workspace perf-tests prepare-run
+yarn workspace perf-tests perf baseUrl=https://cath-api.perftest.platform.hmcts.net profile=nightly
+```
+
+In a new terminal, repeat steps 1 and 2. For another run in the same terminal, repeat steps 4 to 9. Set
+`TEST_SUPPORT_API_URL` only in the perftest terminal: wherever it is set, `prepare-run` and `cleanup` go to perftest.
+Finish one cycle before starting another, local or perftest, because they share `resources/generated/run.json`.
 
 The simulation calls `cath-api` directly, not through APIM, so the results measure CaTH and not the gateway. `baseUrl`
 accepts the APIM host (`https://cft-api-mgmt.perftest.platform.hmcts.net/cath`) if gateway numbers are ever needed.
@@ -170,10 +215,20 @@ or the push is skipped before it is sent.
 
 ## GOV.UK Notify
 
-Use a Notify **test** key (`GOVUK_NOTIFY_API_KEY`, from the perftest Key Vault secret `govuk-notify-api-key`). Notify
-accepts test-key requests without sending them, so no email reaches anyone. A team key is not suitable: it rejects any
-recipient outside the team's list, which would make the run measure failures. Check the key type in the Notify admin
+Use a Notify **test** key (`GOVUK_NOTIFY_API_KEY`, from the secret `govuk-notify-api-key` in Key Vault `cath-perftest`).
+Notify accepts test-key requests without sending them, so no email reaches anyone. A team key is not suitable: it rejects
+any recipient outside the team's list, which would make the run measure failures. Check the key type in the Notify admin
 console before a run.
+
+On perftest the API pods read the key from the vault themselves, so a run needs no Notify variable in your terminal. To
+check the vault still holds your test key without printing either, compare hashes (paste the test key at the prompt):
+
+```bash
+az keyvault secret show --vault-name cath-perftest --name govuk-notify-api-key --query value -o tsv | tr -d '\n' | shasum
+read -rs KEY && printf '%s' "$KEY" | shasum; unset KEY
+```
+
+Locally, the API uses `GOVUK_NOTIFY_API_KEY` from your terminal if exported, otherwise from `.env`.
 
 Each publication emails every subscriber of its court. CaTH rate-limits each address to 200 subscription emails per
 30 minutes, so each address receives roughly `users × 1800 / locations` emails per 30 minutes. Keep that under 200, or the
