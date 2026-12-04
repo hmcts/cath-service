@@ -1,0 +1,123 @@
+// Runs that move data from OG CaTH (PIP) to AI CaTH. Keyed by area (USERS, PUBLICATIONS, later SYNC_STATUS) so
+// later migrations reuse the same run, tally and failure tables. A LOCATIONS row only holds active_lock while a
+// location migration runs; its plan and history are in location_migration_run.
+model MigrationRun {
+  runId               String    @id @default(uuid()) @map("run_id") @db.Uuid
+  area                String    @db.VarChar(30)
+  mode                String    @db.VarChar(20)
+  options             Json
+  status              String    @db.VarChar(30)
+  failureReason       String?   @map("failure_reason") @db.VarChar(50)
+  // 'MIGRATION' while a run is active. Unique and nullable, so only one run of any area holds it
+  activeLock          String?   @unique @map("active_lock") @db.VarChar(30)
+  ownerPod            String?   @map("owner_pod") @db.VarChar(255)
+  heartbeatAt         DateTime? @map("heartbeat_at")
+  startedByUserId     String    @map("started_by_user_id") @db.VarChar(255)
+  startedByEmail      String    @map("started_by_email") @db.VarChar(255)
+  startedByRole       String    @map("started_by_role") @db.VarChar(50)
+  startedByProvenance String    @map("started_by_provenance") @db.VarChar(50)
+  startedAt           DateTime  @default(now()) @map("started_at")
+  finishedAt          DateTime? @map("finished_at")
+  // PUBLICATIONS only: OG CaTH totals seen by the run (artefacts, flat files, files and bytes, count per provenance)
+  sourceSummary       Json?     @map("source_summary")
+
+  tallies  MigrationRunTally[]
+  skips    MigrationRunSkip[]
+  failures     MigrationFailure[]
+  notes        MigrationRecordNote[]
+  publications MigrationRunPublication[]
+
+  @@index([area, startedAt])
+  @@map("migration_run")
+}
+
+model MigrationRunTally {
+  runId       String @map("run_id") @db.Uuid
+  recordType  String @map("record_type") @db.VarChar(30)
+  sourceTotal Int?   @map("source_total")
+  // DRY_RUN: would migrate
+  migrated    Int    @default(0)
+  skipped     Int    @default(0)
+  failed      Int    @default(0)
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@id([runId, recordType])
+  @@map("migration_run_tally")
+}
+
+// Why records were skipped. Per record type, the counts add up to migration_run_tally.skipped
+model MigrationRunSkip {
+  runId      String @map("run_id") @db.Uuid
+  recordType String @map("record_type") @db.VarChar(30)
+  reason     String @db.VarChar(50)
+  count      Int    @default(0)
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@id([runId, recordType, reason])
+  @@map("migration_run_skip")
+}
+
+// Holds no migrated-user email or name: only the OG user ID, the subscription search type and value, and the reason
+model MigrationFailure {
+  failureId      String   @id @default(uuid()) @map("failure_id") @db.Uuid
+  runId          String   @map("run_id") @db.Uuid
+  recordType     String   @map("record_type") @db.VarChar(30)
+  sourceId       String   @map("source_id") @db.VarChar(255)
+  parentSourceId String?  @map("parent_source_id") @db.VarChar(255)
+  reason         String   @db.VarChar(50)
+  detail         String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@index([runId, createdAt])
+  // The run page counts failures by reason and pages each reason in created order
+  @@index([runId, reason, createdAt])
+  @@map("migration_failure")
+}
+
+// PUBLICATIONS only: what happened to a record that is neither a failure nor a plain migration. NOT_MIGRATED says
+// why OG CaTH data was left out on purpose; TRANSFORMED names a change made to a payload so AI CaTH accepts it.
+// Holds metadata only (IDs, reason codes, transform IDs), never payload values.
+model MigrationRecordNote {
+  noteId     String   @id @default(uuid()) @map("note_id") @db.Uuid
+  runId      String   @map("run_id") @db.Uuid
+  recordType String   @map("record_type") @db.VarChar(30)
+  sourceId   String   @map("source_id") @db.VarChar(255)
+  kind       String   @db.VarChar(20)
+  reason     String   @db.VarChar(50)
+  detail     String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  // The run page counts notes by kind and reason and pages each reason in created order
+  @@index([runId, kind, reason, createdAt])
+  @@map("migration_record_note")
+}
+
+// PUBLICATIONS only: each artefact a run migrated, or a dry run would migrate, so the run page can download them as
+// Excel. Metadata only, never payload values; location and list type names are looked up when the report is built.
+model MigrationRunPublication {
+  runId        String    @map("run_id") @db.Uuid
+  artefactId   String    @map("artefact_id") @db.VarChar(255)
+  locationId   Int       @map("location_id")
+  listTypeName String    @map("list_type_name") @db.VarChar(1000)
+  provenance   String    @db.VarChar(50)
+  type         String    @db.VarChar(50)
+  sensitivity  String    @db.VarChar(50)
+  language     String    @db.VarChar(50)
+  isFlatFile   Boolean   @map("is_flat_file")
+  contentDate  DateTime  @map("content_date")
+  displayFrom  DateTime? @map("display_from")
+  displayTo    DateTime? @map("display_to")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@id([runId, artefactId])
+  @@index([runId, locationId])
+  @@map("migration_run_publication")
+}

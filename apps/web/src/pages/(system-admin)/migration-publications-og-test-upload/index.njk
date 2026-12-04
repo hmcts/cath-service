@@ -1,0 +1,37 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+
+{% block backLink %}
+  <a href="/migration-publications{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+    <p class="govuk-body" id="og-test-upload-intro">{{ introText }}</p>
+    <p class="govuk-body govuk-!-font-weight-bold" id="og-test-upload-summary">{{ summaryText }}</p>
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    {{ govukTable({
+      caption: resultsCaption,
+      captionClasses: "govuk-visually-hidden",
+      classes: "govuk-table--small-text-until-tablet",
+      firstCellIsHeader: true,
+      attributes: { id: "og-test-upload-results" },
+      head: [
+        { text: headings.listType },
+        { text: headings.file },
+        { text: headings.outcome },
+        { text: headings.artefactId },
+        { text: headings.detail }
+      ],
+      rows: resultRows
+    }) }}
+    <p class="govuk-body"><a class="govuk-link" href="/migration-publications{{ lngParam }}" id="back-to-migration">{{ backToMigration }}</a></p>
+  </div>
+</div>
+{% endblock %}

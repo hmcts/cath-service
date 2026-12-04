@@ -19,7 +19,7 @@ describe("migration page", () => {
     expect(GET).toHaveLength(2);
   });
 
-  it("should render the English content with the connection check and locations tiles", async () => {
+  it("should render the English content with the connection check, locations and users tiles", async () => {
     // Arrange
     const handler = GET[GET.length - 1];
 
@@ -34,7 +34,9 @@ describe("migration page", () => {
         lngParam: "",
         tiles: [
           expect.objectContaining({ title: en.tiles[0].title, href: "/migration-connection-check" }),
-          expect.objectContaining({ title: "Locations", href: "/migration-locations" })
+          expect.objectContaining({ title: "Locations", href: "/migration-locations" }),
+          expect.objectContaining({ title: "Users (including subscriptions)", href: "/migration-users" }),
+          expect.objectContaining({ title: "Publications", href: "/migration-publications" })
         ]
       })
     );
@@ -56,7 +58,9 @@ describe("migration page", () => {
         lngParam: "?lng=cy",
         tiles: [
           expect.objectContaining({ href: "/migration-connection-check?lng=cy" }),
-          expect.objectContaining({ title: cy.tiles[1].title, href: "/migration-locations?lng=cy" })
+          expect.objectContaining({ title: cy.tiles[1].title, href: "/migration-locations?lng=cy" }),
+          expect.objectContaining({ href: "/migration-users?lng=cy" }),
+          expect.objectContaining({ href: "/migration-publications?lng=cy" })
         ]
       })
     );
