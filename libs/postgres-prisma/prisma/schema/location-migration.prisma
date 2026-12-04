@@ -1,0 +1,27 @@
+model LocationMigrationRun {
+  id                 String    @id @default(uuid()) @db.Uuid
+  isDryRun           Boolean   @map("is_dry_run")
+  status             String    @db.VarChar(20)
+  startedAt          DateTime  @default(now()) @map("started_at")
+  completedAt        DateTime? @map("completed_at")
+  startedByUserId    String    @map("started_by_user_id") @db.VarChar(255)
+  startedByEmail     String    @map("started_by_email") @db.VarChar(255)
+  dryRunId           String?   @map("dry_run_id") @db.Uuid
+  failureReason      String?   @map("failure_reason") @db.VarChar(50)
+  ogLocationCount    Int?      @map("og_location_count")
+  aiLocationCount    Int?      @map("ai_location_count")
+  addedCount         Int?      @map("added_count")
+  changedCount       Int?      @map("changed_count")
+  idChangedCount     Int?      @map("id_changed_count")
+  removedCount       Int?      @map("removed_count")
+  unchangedCount     Int?      @map("unchanged_count")
+  notRemovedCount    Int?      @map("not_removed_count")
+  blockingIssueCount Int?      @map("blocking_issue_count")
+  dependentCounts    Json?     @map("dependent_counts")
+  notRemoved         Json?     @map("not_removed")
+  planHash           String?   @map("plan_hash") @db.Char(64)
+  excelFile          Bytes?    @map("excel_file")
+
+  @@index([startedAt])
+  @@map("location_migration_run")
+}
