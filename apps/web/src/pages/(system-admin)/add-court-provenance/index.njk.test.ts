@@ -17,6 +17,8 @@ const EXISTING = [
     provenance: "SNL",
     provenanceLocationId: "1",
     provenanceLocationType: "VENUE",
+    provenanceName: "SNL",
+    locationTypeName: "Venue",
     isRemoved: false,
     removeLabel: "Remove SNL reference 1"
   },
@@ -25,6 +27,8 @@ const EXISTING = [
     provenance: "PDDA",
     provenanceLocationId: "2",
     provenanceLocationType: "REGION",
+    provenanceName: "PDDA",
+    locationTypeName: "Region",
     isRemoved: true,
     removeLabel: "Remove PDDA reference 2"
   }
@@ -39,8 +43,8 @@ function renderPage(overrides: Record<string, unknown> = {}, t: typeof en = en) 
     mode: "add",
     existingReferences: [],
     data,
-    provenanceItems: buildProvenanceRadios(data.provenance),
-    locationTypeItems: buildLocationTypeRadios(data.provenanceLocationType),
+    provenanceItems: buildProvenanceRadios(data.provenance, t),
+    locationTypeItems: buildLocationTypeRadios(data.provenanceLocationType, t),
     fieldErrors: {},
     backLink: "/add-court-sub-jurisdictions",
     ...overrides
@@ -86,6 +90,16 @@ describe("add-court-provenance template", () => {
     expect(types).toEqual(["VENUE", "REGION", "OWNING_HEARING_LOCATION", "NATIONAL"]);
   });
 
+  it("should label the radios with names and show the code as hint text", () => {
+    const { $ } = renderPage();
+
+    expect($("label[for='provenance-2']").text().trim()).toBe("Common Platform");
+    expect($("#provenance-2-item-hint").text().trim()).toBe("COMMON_PLATFORM");
+    expect($("label[for='provenanceLocationType-3']").text().trim()).toBe("Owning hearing location");
+    expect($("#provenanceLocationType-3-item-hint").text().trim()).toBe("OWNING_HEARING_LOCATION");
+    expect($("#provenance-item-hint")).toHaveLength(0);
+  });
+
   it("should pre-fill a yes answer and its reference", () => {
     const { $ } = renderPage({ data: { addReference: "yes", provenance: "PDDA", provenanceLocationId: "77", provenanceLocationType: "NATIONAL" } });
 
@@ -124,11 +138,11 @@ describe("add-court-provenance template", () => {
 
   it("should render the question error", () => {
     const { $ } = renderPage({
-      errors: [{ text: en.errors.addReferenceRequired as string, href: "#addReference" }],
-      fieldErrors: { addReference: { text: en.errors.addReferenceRequired } }
+      errors: [{ text: en.errorMessages.addReferenceRequired as string, href: "#addReference" }],
+      fieldErrors: { addReference: { text: en.errorMessages.addReferenceRequired } }
     });
 
-    expect($("#addReference-error").text()).toContain(en.errors.addReferenceRequired as string);
+    expect($("#addReference-error").text()).toContain(en.errorMessages.addReferenceRequired as string);
   });
 
   it("should show the existing references with labelled remove checkboxes in update mode", () => {
@@ -143,6 +157,12 @@ describe("add-court-provenance template", () => {
     expect(checkbox.attr("checked")).toBeDefined();
     expect($("input#removeReferenceIds-1").attr("checked")).toBeUndefined();
     expect($("label[for='removeReferenceIds-1']").text().trim()).toBe("Remove SNL reference 1");
+    const firstRowCells = $("table tbody tr")
+      .first()
+      .find("td")
+      .map((_, el) => $(el).text().trim())
+      .get();
+    expect(firstRowCells.slice(0, 3)).toEqual(["SNL", "1", "Venue"]);
   });
 
   it("should say the court has no references in update mode when there are none", () => {

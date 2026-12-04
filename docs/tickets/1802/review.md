@@ -25,7 +25,7 @@ Every task in `tasks.md` is ticked, and the code backs that up.
 | Typecheck (`tsc --noEmit` on `libs/system-admin-pages`) | Clean |
 | Unit tests, `@hmcts/system-admin-pages` | 738 passed in 60 files |
 | Unit tests, `@hmcts/web` | 4475 passed, 3 skipped, in 424 files |
-| E2E | Not run. I read the spec, but it needs SSO credentials and a running stack. |
+| E2E (added 2026-12-04, after this review) | `court-maintenance.spec.ts`: **2 passed** against a local stack (SSO test users from `cath-bootstrap-aat`). Run again after the Suggestion 1 fix: 2 passed. |
 
 **Earlier findings**
 
@@ -44,7 +44,7 @@ Every task in `tasks.md` is ticked, and the code backs that up.
 
 **Earlier suggestions:** several are still open. They are listed again below where they still apply.
 
-I found no correctness bug that blocks release. What is left is suggestions, and one edge case without JavaScript that is worth knowing about (Suggestion 1).
+I found no correctness bug that blocks release. What is left is suggestions. The edge case without JavaScript (Suggestion 1) has since been fixed.
 
 ## 🚨 CRITICAL Issues
 
@@ -56,7 +56,8 @@ None.
 
 ## 💡 SUGGESTIONS
 
-1. **A double submit without JS can tell the admin their own save failed.**
+1. ✅ **RESOLVED (2026-12-04).** **A double submit without JS can tell the admin their own save failed.**
+   - **Resolution:** `createCourt` (`service.ts`, `toAddFailureUnlessAlreadySaved`) now treats a `locationIdInUse` clash as already saved when the court holding the ID has the same name and Welsh name as the state. This applies whether validation or the transaction's P2002 finds it. The outcome carries `isAlreadySaved: true`, and `check-handlers.ts` then shows the confirmation without a second `ADD_COURT` audit entry. The duplicate request also writes `addCourtSuccess`, so the panel is no longer lost. `findLocationById` now selects `welshName`. Tests: three in `service.test.ts` and one in `check-handlers.test.ts`.
    - **Where:** `check-handlers.ts:42-74` and `service.ts:198-205`.
    - **How it happens:** `preventDoubleClick` (`add-court-check/index.njk:25`) needs JS. Without it, two quick POSTs both load the session while it still holds `addCourt`.
      - The first request saves the court and clears the journey.
@@ -64,17 +65,17 @@ None.
      - The second request then writes `addCourt` back with `pendingErrors`. With express-session's last-write-wins, it can also lose `addCourtSuccess`.
    - **Impact:** the admin is shown an error about their own court and may think the add failed. No data is wrong.
    - **Fix:** in add mode, if the P2002 clash is on `locationId` and the court that now holds the ID has the same name and Welsh name as the state, treat it as success. Otherwise, accept the risk and record it.
-2. **The content key `errors` still collides with the template variable `errors`.** This was Suggestion 1 in the first review and is not fixed.
+2. ✅ **RESOLVED (2026-12-04).** The shared content key is now `errorMessages` (`locales/en.ts`, `cy.ts`, `view-models.ts` and the tests). `locales.test.ts` asserts that neither locale has an `errors` key. **The content key `errors` still collided with the template variable `errors`.** This was Suggestion 1 in the first review and is not fixed.
    - **Where:** `locales/en.ts:102` and `cy.ts`, which are spread into every step's `en.ts`/`cy.ts`.
    - **Why it matters:**
      - `renderInterceptorMiddleware` (`libs/web-core/src/middleware/i18n/locale-middleware.ts:110-117`) spreads the selected locale into the template context.
      - The audit middleware (`audit-log/middleware.ts:93`) treats any truthy `options.errors` as a validation failure.
      - Today this only works because every `renderPage` passes `errors: … | undefined` explicitly.
    - **Fix:** rename the key to `errorMessages`.
-3. **Nested fieldsets on the sub-jurisdictions page** (`add-court-sub-jurisdictions/index.njk:32-54`).
+3. ✅ **RESOLVED (2026-12-04).** The page now has one fieldset, with the h1 legend, hint and error. Each jurisdiction is an `<h2 class="govuk-heading-s">` above a `govukCheckboxes` group without its own fieldset. The template test asserts a single fieldset and no nested fieldset. **Nested fieldsets on the sub-jurisdictions page** (`add-court-sub-jurisdictions/index.njk:32-54`).
    - **Problem:** one outer `<fieldset>` wraps a `govukCheckboxes` fieldset for each jurisdiction. Screen readers announce both legends on every checkbox, and the Design System advises against nesting fieldsets.
    - **Fix:** use one fieldset with an `<h2>` or `<p class="govuk-fieldset__legend--s">` for each group, or get an accessibility specialist to sign it off.
-4. **`autocomplete="email"` and `autocomplete="tel"` on the court's contact fields** (`add-court-details/index.njk:69,80`).
+4. ✅ **RESOLVED** (already `autocomplete: "off"` on the branch, checked 2026-12-04). **`autocomplete="email"` and `autocomplete="tel"` on the court's contact fields** (`add-court-details/index.njk:69,80`).
    - **Problem:** these tokens mean the user's own email and phone (WCAG 1.3.5). Browsers will offer to fill in the admin's personal details for a court's contact fields.
    - **Fix:** remove `autocomplete`, or set it to `off`.
 5. **The court lookup runs twice on update** (`service.ts:89` and then `service.ts:35`).
@@ -86,7 +87,7 @@ None.
 7. **P2003 mapping matches substrings of `JSON.stringify(meta)`** (`unique-constraint.ts:39-45`).
    - **Problem:** `"region"` also matches `location_region_location_id_fkey`.
    - **Fix:** match on the adapter's constraint name or fields, as the P2002 path does.
-8. **Stale `pendingErrors`.**
+8. ✅ **RESOLVED (2026-12-04).** The check page `GET` now clears `pendingErrors` (`check-handlers.ts`), with a test in `check-handlers.test.ts`. **Stale `pendingErrors`.**
    - **How it happens:** an admin is sent to a step with a clash error, then goes back to check your answers without resubmitting. If they then use a different Change link, `getNextStepPath` (`journey.ts:77-81`) sends them to the old error step.
    - **Impact:** none on data, because the submit re-validates, but it is confusing.
    - **Fix:** clear `pendingErrors` on `GET` of the check page.
@@ -96,7 +97,7 @@ None.
 10. **Page title and heading differ in update mode.**
     - **Where:** `update-court-details/en.ts`. The `<title>` is "Update a court or tribunal" but the h1 is "Update Newport …". There is also no "Error: " title prefix when the error summary shows.
     - Both are GOV.UK recommendations. Most pages in this repo do not follow them either.
-11. **Raw enum values as radio labels** (`view-models.ts:46-52`).
+11. ✅ **CHANGED (2026-12-04), names pending content design.** The radios now show a readable name with the code as hint text. The hint is left out where the name and code are the same (SNL, PDDA). The names are in `provenanceNames` and `locationTypeNames` in the court maintenance `en.ts`/`cy.ts`, and are also used on check your answers and in the existing references table. They are placeholders: the codebase disagrees on some names (`CP_CATH` is "CP-CaTH" in `PROVENANCE_LABELS` but "Libra" on the public list pages, and `SNL` is "SNL" there but "ListAssist"), so content design must confirm them. **Raw enum values as radio labels** (`view-models.ts:46-52`).
     - **Problem:** screen readers read out `OWNING_HEARING_LOCATION` and `COMMON_PLATFORM` with their underscores.
     - **Fix:** raise friendlier labels with content design along with the Q11 hints, and keep the enum as the `value`.
 12. **The search does not work without JavaScript** (plan clarification 11). A default was taken here, not a product decision. Without JS, a typed name is posted as `locationId` and gives "There are no matching results".
@@ -307,14 +308,17 @@ The plan §6 decisions apply. "A fully empty reference is accepted" is replaced 
 
 ## Next Steps
 
-- [ ] Decide on the double-submit case without JS (Suggestion 1): either treat a clash with the admin's own just-saved court as success, or record the risk.
-- [ ] Rename the `errors` content key to `errorMessages` (Suggestion 2).
-- [ ] Fix the court-contact `autocomplete` attributes (Suggestion 4), and decide what to do about the nested fieldsets (Suggestion 3).
+- [x] Decide on the double-submit case without JS (Suggestion 1): a clash with the admin's own just-saved court is now treated as success.
+- [x] Rename the `errors` content key to `errorMessages` (Suggestion 2).
+- [x] Fix the court-contact `autocomplete` attributes (Suggestion 4).
+- [x] Restructure the nested fieldsets (Suggestion 3).
+- [x] Clear stale `pendingErrors` on the check page `GET` (Suggestion 8).
+- [x] E2E helper fix: `expectAuditEntry` now waits for `/audit-log-detail` before checking the entry. `isVisible()` does not wait, so the check could run on the list page and miss an entry that existed.
 - [ ] Get product decisions on the open clarifications where defaults were taken: 1, 4, 6, 8, 9, 10, 11 and 13.
-- [ ] Run the two `@nightly` journeys against a local stack and record the result before merging.
+- [x] Run the two `@nightly` journeys against a local stack and record the result before merging: 2 passed (2026-12-04).
 
 ## Overall Assessment
 
 **APPROVED** (advisory)
 
-Both HIGH findings from the first review are fixed and have tests. All 29 acceptance criteria have evidence. Both changed workspaces are about 95% statement coverage. Lint and typecheck are clean. What is left is suggestions. The most useful are the double-submit edge case without JS, the `errors` key collision, and two accessibility refinements (the nested fieldsets and the `autocomplete` tokens). Approval assumes the E2E spec passes when it is run, since I could not run it here.
+Both HIGH findings from the first review are fixed and have tests. All 29 acceptance criteria have evidence. Both changed workspaces are about 95% statement coverage. Lint and typecheck are clean. What is left is suggestions. The most useful are the double-submit edge case without JS, the `errors` key collision, and two accessibility refinements (the nested fieldsets and the `autocomplete` tokens). Approval assumed the E2E spec would pass. It has since been run locally on 2026-12-04, and both journeys pass.

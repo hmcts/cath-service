@@ -8,7 +8,9 @@ import {
   getBackLinkPath,
   getCourtReferences,
   getJourneyGuardRedirect,
+  getLocationTypeName,
   getNextStepPath,
+  getProvenanceName,
   getStepErrors,
   parseProvenanceForm,
   parseRemoveReferenceIds,
@@ -98,12 +100,14 @@ export function createCourtProvenanceHandlers(mode: CourtJourneyMode, content: P
       mode,
       existingReferences: existingReferences.map((reference) => ({
         ...reference,
+        provenanceName: getProvenanceName(reference.provenance, t),
+        locationTypeName: getLocationTypeName(reference.provenanceLocationType, t),
         isRemoved: removeReferenceIds.includes(reference.locationReferenceId),
-        removeLabel: t.provenance.removeLabel(reference.provenance, reference.provenanceLocationId)
+        removeLabel: t.provenance.removeLabel(getProvenanceName(reference.provenance, t), reference.provenanceLocationId)
       })),
       data,
-      provenanceItems: buildProvenanceRadios(data.provenance),
-      locationTypeItems: buildLocationTypeRadios(data.provenanceLocationType),
+      provenanceItems: buildProvenanceRadios(data.provenance, t),
+      locationTypeItems: buildLocationTypeRadios(data.provenanceLocationType, t),
       errors: summary.errorList.length > 0 ? summary.errorList : undefined,
       fieldErrors: summary.fieldErrors,
       isChanging,

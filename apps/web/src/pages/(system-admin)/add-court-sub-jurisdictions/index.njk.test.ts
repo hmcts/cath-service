@@ -39,13 +39,15 @@ describe("add-court-sub-jurisdictions template", () => {
     expect($("#subJurisdictionIds-hint").text().trim()).toBe(en.subJurisdictions.hint);
   });
 
-  it("should render one fieldset per jurisdiction with its legend", () => {
+  it("should render a heading per jurisdiction inside a single fieldset", () => {
     const { $ } = renderPage();
 
-    const legends = $("fieldset fieldset legend")
+    const headings = $("fieldset h2")
       .map((_, el) => $(el).text().trim())
       .get();
-    expect(legends).toEqual(["Civil", "Crime"]);
+    expect(headings).toEqual(["Civil", "Crime"]);
+    expect($("fieldset")).toHaveLength(1);
+    expect($("fieldset fieldset")).toHaveLength(0);
     expect($("input[name='subJurisdictionIds']")).toHaveLength(3);
     expect($("input[value='2']").attr("checked")).toBeDefined();
   });

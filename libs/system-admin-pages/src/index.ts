@@ -57,6 +57,8 @@ export {
   buildLocationTypeRadios,
   buildProvenanceRadios,
   type CourtMaintenanceContent,
+  getLocationTypeName,
+  getProvenanceName,
   type SubJurisdictionGroup
 } from "./court-maintenance/view-models.js";
 export * from "./delete-court/service.js";

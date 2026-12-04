@@ -72,7 +72,7 @@ describe("add-court-check template", () => {
     expect($(".govuk-summary-list__row")).toHaveLength(9);
     expect($(".govuk-summary-list__row").first().find(".govuk-summary-list__actions a")).toHaveLength(0);
     expect($(".govuk-summary-list__key").last().text().trim()).toBe(updateEn.check.referencesToRemove);
-    expect($(".govuk-summary-list__value").last().text().trim()).toBe("SNL, 1, VENUE");
+    expect($(".govuk-summary-list__value").last().text().trim()).toBe("SNL, 1, Venue");
     expect($("form button").text().trim()).toBe("Save changes");
   });
 
@@ -87,7 +87,7 @@ describe("add-court-check template", () => {
 
   it("should render the save failure error summary only when present", () => {
     assertNoErrors(renderCheck("add", en).$);
-    assertErrorSummary(renderCheck("add", en, { errors: [{ text: en.errors.saveFailed }] }).$, [en.errors.saveFailed as string]);
+    assertErrorSummary(renderCheck("add", en, { errors: [{ text: en.errorMessages.saveFailed }] }).$, [en.errorMessages.saveFailed as string]);
   });
 
   it("should render Welsh content and have matching keys", () => {

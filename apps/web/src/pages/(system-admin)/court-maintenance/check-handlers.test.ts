@@ -103,6 +103,20 @@ describe("court check handlers", () => {
       expect(options.backLink).toBe("/add-court-provenance");
     });
 
+    it("should clear errors left from an earlier submit so a later Change link is not sent to that step", async () => {
+      // Arrange
+      const session = {
+        addCourt: { ...COMPLETE_STATE(), pendingErrors: [{ field: "locationId", key: "locationIdInUse" }] }
+      } as Record<string, unknown>;
+
+      // Act
+      await lastHandler(GET)(buildRequest(session), buildResponse());
+
+      // Assert
+      expect((session.addCourt as { pendingErrors?: unknown }).pendingErrors).toBeUndefined();
+      expect(session.addCourt).toMatchObject({ name: "Newport Court", completedSteps: COMPLETE_STATE().completedSteps });
+    });
+
     it("should save, record the audit entry, clear the journey and redirect with 303", async () => {
       // Arrange
       vi.mocked(createCourt).mockResolvedValue({ ok: true, result: SAVE_RESULT });
@@ -115,6 +129,23 @@ describe("court check handlers", () => {
 
       // Assert
       expect(req.auditMetadata).toEqual({ shouldLog: true, action: "Add court", entityInfo: "Name: Newport Court, Location ID: 390" });
+      expect(session.addCourt).toBeUndefined();
+      expect(session.addCourtSuccess).toEqual(SAVE_RESULT);
+      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-success");
+    });
+
+    it("should show the confirmation without a second audit entry when the save had already happened", async () => {
+      // Arrange
+      vi.mocked(createCourt).mockResolvedValue({ ok: true, result: SAVE_RESULT, isAlreadySaved: true });
+      const session = { addCourt: COMPLETE_STATE() } as Record<string, unknown>;
+      const req = buildRequest(session);
+      const res = buildResponse();
+
+      // Act
+      await lastHandler(POST)(req, res);
+
+      // Assert
+      expect(req.auditMetadata).toBeUndefined();
       expect(session.addCourt).toBeUndefined();
       expect(session.addCourtSuccess).toEqual(SAVE_RESULT);
       expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-success");
@@ -147,7 +178,10 @@ describe("court check handlers", () => {
       await lastHandler(POST)(buildRequest(session), res);
 
       // Assert
-      expect(res.render).toHaveBeenCalledWith("add-court-check/index", expect.objectContaining({ errors: [{ text: courtMaintenanceEn.errors.saveFailed }] }));
+      expect(res.render).toHaveBeenCalledWith(
+        "add-court-check/index",
+        expect.objectContaining({ errors: [{ text: courtMaintenanceEn.errorMessages.saveFailed }] })
+      );
       expect(session.addCourt).toBeDefined();
       expect(consoleError).toHaveBeenCalledWith("Failed to save court 390:", "connection lost");
       consoleError.mockRestore();
@@ -193,7 +227,7 @@ describe("court check handlers", () => {
 
       // Assert
       const options = vi.mocked(res.render).mock.calls[0][1] as { rows: { value: { text: string } }[] };
-      expect(options.rows.at(-1)?.value.text).toBe("SNL, 1, VENUE");
+      expect(options.rows.at(-1)?.value.text).toBe("SNL, 1, Venue");
     });
 
     it("should record UPDATE_COURT after a successful save", async () => {

@@ -41,9 +41,9 @@
             <tbody class="govuk-table__body">
               {% for reference in existingReferences %}
                 <tr class="govuk-table__row">
-                  <td class="govuk-table__cell">{{ reference.provenance }}</td>
+                  <td class="govuk-table__cell">{{ reference.provenanceName }}</td>
                   <td class="govuk-table__cell">{{ reference.provenanceLocationId }}</td>
-                  <td class="govuk-table__cell">{{ reference.provenanceLocationType }}</td>
+                  <td class="govuk-table__cell">{{ reference.locationTypeName }}</td>
                   <td class="govuk-table__cell">
                     <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
                       <div class="govuk-checkboxes__item">

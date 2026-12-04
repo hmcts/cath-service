@@ -70,6 +70,8 @@ async function expectAuditEntry(page: Page, action: string, actionLabel: string,
   const rowCount = Math.min(await rows.count(), MAX_AUDIT_ROWS_CHECKED);
   for (let index = 0; index < rowCount; index++) {
     await rows.nth(index).getByRole("link", { name: "View" }).click();
+    // isVisible() does not wait, so wait for the detail page or it checks the list page that is still showing
+    await page.waitForURL(/\/audit-log-detail/);
     if (await page.getByText(`Location ID: ${locationId}`).isVisible()) {
       return;
     }
@@ -339,7 +341,7 @@ test.describe("Court maintenance", () => {
     await page.getByRole("radio", { name: "Yes" }).check();
     await page.getByRole("radio", { name: "SNL" }).check();
     await page.getByLabel("Provenance location ID").fill(clashingReferenceId);
-    await page.getByRole("radio", { name: "VENUE" }).check();
+    await page.getByRole("radio", { name: "Venue", exact: true }).check();
     await page.getByRole("button", { name: "Continue" }).click();
     await expectErrorSummaryLinksTo(page, `This provenance reference is already used by ${otherCourt.name}`, "provenanceLocationId");
     await expectNoAxeViolationsOnProvenancePage(page);

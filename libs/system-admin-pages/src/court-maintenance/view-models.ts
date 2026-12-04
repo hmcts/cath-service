@@ -1,4 +1,4 @@
-import { LOCATION_REFERENCE_PROVENANCES, LOCATION_REFERENCE_TYPES } from "@hmcts/location";
+import { LOCATION_REFERENCE_PROVENANCES, LOCATION_REFERENCE_TYPES, type LocationReferenceProvenance, type LocationReferenceType } from "@hmcts/location";
 import type { CourtJourneyMode, CourtJourneyState, CourtQuestionStep, CourtReferenceInput } from "./journey.js";
 import { buildChangeHref } from "./journey.js";
 import type { en } from "./locales/en.js";
@@ -43,12 +43,21 @@ export function buildCourtSubJurisdictionGroups(jurisdictions: NamedJurisdiction
     }));
 }
 
-export function buildProvenanceRadios(selected: string): RadioItem[] {
-  return LOCATION_REFERENCE_PROVENANCES.map((value) => ({ value, text: value, checked: value === selected }));
+export function buildProvenanceRadios(selected: string, t: CourtMaintenanceContent): RadioItem[] {
+  return LOCATION_REFERENCE_PROVENANCES.map((value) => buildCodeRadio(value, t.provenance.provenanceNames[value], selected));
 }
 
-export function buildLocationTypeRadios(selected: string): RadioItem[] {
-  return LOCATION_REFERENCE_TYPES.map((value) => ({ value, text: value, checked: value === selected }));
+export function buildLocationTypeRadios(selected: string, t: CourtMaintenanceContent): RadioItem[] {
+  return LOCATION_REFERENCE_TYPES.map((value) => buildCodeRadio(value, t.provenance.locationTypeNames[value], selected));
+}
+
+// Stored references can hold a code from before the closed lists, so an unknown code is shown as it is
+export function getProvenanceName(code: string, t: CourtMaintenanceContent): string {
+  return t.provenance.provenanceNames[code as LocationReferenceProvenance] ?? code;
+}
+
+export function getLocationTypeName(code: string, t: CourtMaintenanceContent): string {
+  return t.provenance.locationTypeNames[code as LocationReferenceType] ?? code;
 }
 
 export function buildCheckAnswerRows(state: CourtJourneyState, mode: CourtJourneyMode, lookups: CheckAnswerLookups, t: CourtMaintenanceContent): SummaryRow[] {
@@ -64,7 +73,7 @@ export function buildCheckAnswerRows(state: CourtJourneyState, mode: CourtJourne
     .flatMap((jurisdiction) => jurisdiction.subJurisdictions)
     .filter((subJurisdiction) => state.subJurisdictionIds?.includes(subJurisdiction.subJurisdictionId))
     .map((subJurisdiction) => pickName(subJurisdiction, lookups.locale));
-  const newReference = state.addReference && state.newReference ? formatReference(state.newReference) : "";
+  const newReference = state.addReference && state.newReference ? formatReference(state.newReference, t) : "";
 
   const rows = [
     row(check.locationId, String(state.locationId ?? ""), mode === "add" ? "details" : undefined),
@@ -83,13 +92,13 @@ export function buildCheckAnswerRows(state: CourtJourneyState, mode: CourtJourne
 
   const removed = lookups.existingReferences
     .filter((reference) => state.removeReferenceIds?.includes(reference.locationReferenceId))
-    .map((reference) => formatReference(reference));
+    .map((reference) => formatReference(reference, t));
   return [...rows, row(check.referencesToRemove, removed.join("; "), "provenance")];
 }
 
 export function buildErrorSummary(errors: CourtFieldError[], t: CourtMaintenanceContent, firstSubJurisdictionGroupId?: number): ErrorSummary {
   const items = errors.map((error) => {
-    const message = t.errors[error.key];
+    const message = t.errorMessages[error.key];
     const text = typeof message === "function" ? message(error.params ?? {}) : message;
     return { field: error.field, text, href: resolveHref(error.field, firstSubJurisdictionGroupId) };
   });
@@ -109,8 +118,13 @@ function pickName(item: { name: string; welshName: string }, locale: string): st
   return locale === "cy" ? item.welshName : item.name;
 }
 
-function formatReference(reference: CourtReferenceInput): string {
-  return `${reference.provenance}, ${reference.provenanceLocationId}, ${reference.provenanceLocationType}`;
+// The code is the hint so admins can still match an option against the codes in the reference data CSV
+function buildCodeRadio(value: string, name: string, selected: string): RadioItem {
+  return { value, text: name, ...(name === value ? {} : { hint: { text: value } }), checked: value === selected };
+}
+
+function formatReference(reference: CourtReferenceInput, t: CourtMaintenanceContent): string {
+  return `${getProvenanceName(reference.provenance, t)}, ${reference.provenanceLocationId}, ${getLocationTypeName(reference.provenanceLocationType, t)}`;
 }
 
 function resolveHref(field: CourtField, firstSubJurisdictionGroupId?: number): string | undefined {
@@ -148,7 +162,9 @@ export interface CheckboxItem {
   checked: boolean;
 }
 
-export type RadioItem = CheckboxItem;
+export interface RadioItem extends CheckboxItem {
+  hint?: { text: string };
+}
 
 export interface SubJurisdictionGroup {
   jurisdictionId: number;

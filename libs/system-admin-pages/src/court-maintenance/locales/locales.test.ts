@@ -23,6 +23,13 @@ describe("court maintenance locales", () => {
     expect(collectKeys(cy).sort()).toEqual(collectKeys(en).sort());
   });
 
+  // The locale middleware spreads this content into the template context, where `errors` is the error summary list
+  it("should not use the errors key, which would collide with the template's errors variable", () => {
+    // Assert
+    expect(en).not.toHaveProperty("errors");
+    expect(cy).not.toHaveProperty("errors");
+  });
+
   it("should mark every Welsh string as needing translation", () => {
     // Act
     const untranslated = collectStrings(cy).filter((text) => !text.startsWith("[WELSH TRANSLATION REQUIRED:"));
@@ -34,8 +41,8 @@ describe("court maintenance locales", () => {
   it("should resolve the parameterised messages in both languages", () => {
     // Arrange
     const params = { locationId: 390, courtName: "Cardiff Court" };
-    const enMessage = en.errors.locationIdInUse;
-    const cyMessage = cy.errors.locationIdInUse;
+    const enMessage = en.errorMessages.locationIdInUse;
+    const cyMessage = cy.errorMessages.locationIdInUse;
 
     // Act & Assert
     expect(typeof enMessage === "function" && enMessage(params)).toBe("Location ID 390 is already used by Cardiff Court");
@@ -46,7 +53,9 @@ describe("court maintenance locales", () => {
 
   it("should never render undefined from a parameterised error message, even without params", () => {
     // Arrange
-    const rendered = [en, cy].flatMap((locale) => Object.values(locale.errors).map((message) => (typeof message === "function" ? message({}) : message)));
+    const rendered = [en, cy].flatMap((locale) =>
+      Object.values(locale.errorMessages).map((message) => (typeof message === "function" ? message({}) : message))
+    );
 
     // Act
     const withUndefined = rendered.filter((text) => text.includes("undefined"));

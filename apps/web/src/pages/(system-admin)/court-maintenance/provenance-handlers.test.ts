@@ -180,7 +180,13 @@ describe("court provenance handlers", () => {
         "add-court-provenance/index",
         expect.objectContaining({
           existingReferences: [
-            expect.objectContaining({ locationReferenceId: "ref-1", isRemoved: false, removeLabel: "Remove SNL reference 1" }),
+            expect.objectContaining({
+              locationReferenceId: "ref-1",
+              provenanceName: "SNL",
+              locationTypeName: "Venue",
+              isRemoved: false,
+              removeLabel: "Remove SNL reference 1"
+            }),
             expect.objectContaining({ locationReferenceId: "ref-2", isRemoved: true, removeLabel: "Remove PDDA reference 2" })
           ]
         })

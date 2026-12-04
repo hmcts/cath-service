@@ -5,7 +5,7 @@ import type { CourtReferenceInput } from "./journey.js";
 export async function findLocationById(locationId: number) {
   return prisma.location.findUnique({
     where: { locationId },
-    select: { locationId: true, name: true }
+    select: { locationId: true, name: true, welshName: true }
   });
 }
 

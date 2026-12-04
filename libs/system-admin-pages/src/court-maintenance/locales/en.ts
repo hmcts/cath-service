@@ -1,6 +1,23 @@
+import type { LocationReferenceProvenance, LocationReferenceType } from "@hmcts/location";
 import type { CourtErrorKey } from "../validation.js";
 
-const errors: Record<CourtErrorKey, CourtErrorMessage> = {
+// Display names for the reference codes. The radios show the code as hint text, because the reference data CSV uses the codes.
+// Placeholders until content design confirms them (CP_CATH is "Libra" and SNL "ListAssist" on the public list pages)
+const provenanceNames: Record<LocationReferenceProvenance, string> = {
+  SNL: "SNL",
+  COMMON_PLATFORM: "Common Platform",
+  CP_CATH: "CP-CaTH",
+  PDDA: "PDDA"
+};
+
+const locationTypeNames: Record<LocationReferenceType, string> = {
+  VENUE: "Venue",
+  REGION: "Region",
+  OWNING_HEARING_LOCATION: "Owning hearing location",
+  NATIONAL: "National"
+};
+
+const errorMessages: Record<CourtErrorKey, CourtErrorMessage> = {
   locationIdRequired: "Enter a location ID",
   locationIdNotWholeNumber: "Location ID must be a whole number, like 390",
   locationIdOutOfRange: "Location ID must be between 1 and 2147483647",
@@ -70,6 +87,8 @@ export const en = {
     provenanceLocationIdLabel: "Provenance location ID",
     provenanceLocationIdHint: "The ID the upstream system uses for this court or tribunal",
     provenanceLocationTypeLabel: "Location type",
+    provenanceNames,
+    locationTypeNames,
     existingReferencesCaption: "Current provenance references",
     noExistingReferences: "This court or tribunal has no provenance references.",
     provenanceColumn: "Provenance",
@@ -99,7 +118,7 @@ export const en = {
     body: "The court or tribunal could not be found. It may have been deleted.",
     linkText: "Search for a court or tribunal"
   },
-  errors
+  errorMessages
 };
 
 export type CourtErrorMessage = string | ((params: Record<string, string | number>) => string);

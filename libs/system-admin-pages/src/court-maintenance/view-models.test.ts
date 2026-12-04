@@ -8,7 +8,9 @@ import {
   buildCourtSubJurisdictionGroups,
   buildErrorSummary,
   buildLocationTypeRadios,
-  buildProvenanceRadios
+  buildProvenanceRadios,
+  getLocationTypeName,
+  getProvenanceName
 } from "./view-models.js";
 
 const REGIONS = [
@@ -101,14 +103,46 @@ describe("court maintenance view models", () => {
   describe("buildProvenanceRadios and buildLocationTypeRadios", () => {
     it("should list every allowed value and check the selected one", () => {
       // Act
-      const provenances = buildProvenanceRadios("CP_CATH");
-      const types = buildLocationTypeRadios("");
+      const provenances = buildProvenanceRadios("CP_CATH", en);
+      const types = buildLocationTypeRadios("", en);
 
       // Assert
       expect(provenances.map((item) => item.value)).toEqual(["SNL", "COMMON_PLATFORM", "CP_CATH", "PDDA"]);
       expect(provenances.filter((item) => item.checked).map((item) => item.value)).toEqual(["CP_CATH"]);
       expect(types.map((item) => item.value)).toEqual(["VENUE", "REGION", "OWNING_HEARING_LOCATION", "NATIONAL"]);
       expect(types.some((item) => item.checked)).toBe(false);
+    });
+
+    it("should label each option with its name and show the code as a hint only when they differ", () => {
+      // Act
+      const provenances = buildProvenanceRadios("", en);
+      const types = buildLocationTypeRadios("", en);
+
+      // Assert
+      expect(provenances.find((item) => item.value === "COMMON_PLATFORM")).toMatchObject({ text: "Common Platform", hint: { text: "COMMON_PLATFORM" } });
+      expect(provenances.find((item) => item.value === "SNL")).toEqual({ value: "SNL", text: "SNL", checked: false });
+      expect(types.find((item) => item.value === "OWNING_HEARING_LOCATION")).toMatchObject({
+        text: "Owning hearing location",
+        hint: { text: "OWNING_HEARING_LOCATION" }
+      });
+    });
+
+    it("should use the Welsh names for cy", () => {
+      // Act
+      const types = buildLocationTypeRadios("", cy);
+
+      // Assert
+      expect(types.find((item) => item.value === "VENUE")).toMatchObject({ text: cy.provenance.locationTypeNames.VENUE, hint: { text: "VENUE" } });
+    });
+  });
+
+  describe("getProvenanceName and getLocationTypeName", () => {
+    it("should return the name for a known code and the code itself for an unknown one", () => {
+      // Act & Assert
+      expect(getProvenanceName("CP_CATH", en)).toBe("CP-CaTH");
+      expect(getProvenanceName("LEGACY", en)).toBe("LEGACY");
+      expect(getLocationTypeName("NATIONAL", en)).toBe("National");
+      expect(getLocationTypeName("OTHER", en)).toBe("OTHER");
     });
   });
 
@@ -161,7 +195,7 @@ describe("court maintenance view models", () => {
       );
 
       // Assert
-      expect(rows[7].value.text).toBe("SNL, 123, VENUE");
+      expect(rows[7].value.text).toBe("SNL, 123, Venue");
     });
 
     it("should have no Change link on the update location ID and add the removal row", () => {
@@ -173,7 +207,7 @@ describe("court maintenance view models", () => {
       expect(rows[7].key.text).toBe("New provenance reference");
       expect(rows[8]).toMatchObject({
         key: { text: "Provenance references to remove" },
-        value: { text: "SNL, 1, VENUE" },
+        value: { text: "SNL, 1, Venue" },
         actions: { items: [{ href: "/update-court-provenance?change=true" }] }
       });
     });
@@ -229,8 +263,8 @@ describe("court maintenance view models", () => {
       );
 
       // Assert
-      expect(summary.errorList[0]).toEqual({ text: cy.errors.saveFailed });
-      expect(summary.fieldErrors.name).toEqual({ text: cy.errors.nameRequired });
+      expect(summary.errorList[0]).toEqual({ text: cy.errorMessages.saveFailed });
+      expect(summary.fieldErrors.name).toEqual({ text: cy.errorMessages.nameRequired });
     });
   });
 });

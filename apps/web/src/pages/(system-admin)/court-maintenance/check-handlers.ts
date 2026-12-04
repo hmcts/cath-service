@@ -31,6 +31,12 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
       return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, getLocale(res)));
     }
 
+    // Errors from an earlier submit are only for the step they were sent to. If the admin comes back here without fixing
+    // them, a later Change link must not send them to that step again; the next submit validates everything anyway
+    if (state.pendingErrors) {
+      setJourneyState(req, mode, { ...state, pendingErrors: undefined });
+    }
+
     const existingReferences = await loadExistingReferences(state);
     if (!existingReferences) {
       return renderCourtNotFound(req, res);
@@ -62,11 +68,14 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
     }
 
     const { result } = outcome;
-    req.auditMetadata = {
-      shouldLog: true,
-      action: mode === "add" ? AuditLogAction.ADD_COURT : AuditLogAction.UPDATE_COURT,
-      entityInfo: `Name: ${result.name}, Location ID: ${result.locationId}`
-    };
+    // A duplicate submit of a save that has already happened: the first request has already audited it
+    if (!outcome.isAlreadySaved) {
+      req.auditMetadata = {
+        shouldLog: true,
+        action: mode === "add" ? AuditLogAction.ADD_COURT : AuditLogAction.UPDATE_COURT,
+        entityInfo: `Name: ${result.name}, Location ID: ${result.locationId}`
+      };
+    }
     setSaveResult(req, mode, result);
     clearJourneyState(req, mode);
 

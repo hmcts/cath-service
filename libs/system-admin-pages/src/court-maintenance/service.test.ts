@@ -71,7 +71,7 @@ function givenNoClashes() {
 }
 
 function givenCourtExists() {
-  vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Newport Court" });
+  vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd" });
 }
 
 describe("court maintenance service", () => {
@@ -113,7 +113,7 @@ describe("court maintenance service", () => {
 
     it("should report the court already using the ID", async () => {
       // Arrange
-      vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Cardiff Court" });
+      vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Cardiff Court", welshName: "Llys Caerdydd" });
 
       // Act
       const errors = await validateCourtDetailsStep(DETAILS, "add");
@@ -318,7 +318,7 @@ describe("court maintenance service", () => {
 
     it("should write nothing when validation fails", async () => {
       // Arrange
-      vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Cardiff Court" });
+      vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Cardiff Court", welshName: "Llys Caerdydd" });
 
       // Act
       const outcome = await createCourt(ADD_STATE);
@@ -348,7 +348,9 @@ describe("court maintenance service", () => {
         code: "P2002",
         meta: { modelName: "Location", driverAdapterError: { cause: { constraint: { fields: ["location_id"] } } } }
       });
-      vi.mocked(queries.findLocationById).mockResolvedValueOnce(null).mockResolvedValueOnce({ locationId: 390, name: "Cardiff Court" });
+      vi.mocked(queries.findLocationById)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ locationId: 390, name: "Cardiff Court", welshName: "Llys Caerdydd" });
 
       // Act
       const outcome = await createCourt(ADD_STATE);
@@ -381,6 +383,51 @@ describe("court maintenance service", () => {
         expect(message.href).toBe("#locationId");
       }
       expect(buildErrorSummary(errors, en).errorList[0].text).toBe("This location ID is already used by another court or tribunal");
+    });
+
+    it("should report a duplicate submit of this court as already saved instead of a clash", async () => {
+      // Arrange
+      vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd" });
+
+      // Act
+      const outcome = await createCourt(ADD_STATE);
+
+      // Assert
+      expect(outcome).toEqual({
+        ok: true,
+        isAlreadySaved: true,
+        result: { mode: "add", locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd", hasReference: false }
+      });
+      expect(queries.createCourtRecord).not.toHaveBeenCalled();
+    });
+
+    it("should report a duplicate submit that loses the race in the transaction as already saved", async () => {
+      // Arrange
+      vi.mocked(queries.createCourtRecord).mockRejectedValue({
+        code: "P2002",
+        meta: { modelName: "Location", driverAdapterError: { cause: { constraint: { fields: ["location_id"] } } } }
+      });
+      vi.mocked(queries.findLocationById)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({ locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd" });
+
+      // Act
+      const outcome = await createCourt({ ...ADD_STATE, addReference: true, newReference: REFERENCE });
+
+      // Assert
+      expect(outcome).toMatchObject({ ok: true, isAlreadySaved: true, result: { locationId: 390, hasReference: true } });
+    });
+
+    it("should still report a clash when the court holding the ID has a different Welsh name", async () => {
+      // Arrange
+      vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Newport Court", welshName: "Llys Arall" });
+
+      // Act
+      const outcome = await createCourt(ADD_STATE);
+
+      // Assert
+      expect(outcome).toMatchObject({ ok: false, errors: expect.arrayContaining([expect.objectContaining({ key: "locationIdInUse" })]) });
+      expect(queries.createCourtRecord).not.toHaveBeenCalled();
     });
 
     it("should map a deleted region in the transaction to a field error", async () => {

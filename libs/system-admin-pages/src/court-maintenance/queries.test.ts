@@ -64,16 +64,16 @@ describe("court maintenance queries", () => {
   });
 
   describe("findLocationById", () => {
-    it("should select the ID and name", async () => {
+    it("should select the ID and both names", async () => {
       // Arrange
-      vi.mocked(prisma.location.findUnique).mockResolvedValue({ locationId: 1, name: "Court" } as never);
+      vi.mocked(prisma.location.findUnique).mockResolvedValue({ locationId: 1, name: "Court", welshName: "Llys" } as never);
 
       // Act
       const result = await findLocationById(1);
 
       // Assert
-      expect(result).toEqual({ locationId: 1, name: "Court" });
-      expect(prisma.location.findUnique).toHaveBeenCalledWith({ where: { locationId: 1 }, select: { locationId: true, name: true } });
+      expect(result).toEqual({ locationId: 1, name: "Court", welshName: "Llys" });
+      expect(prisma.location.findUnique).toHaveBeenCalledWith({ where: { locationId: 1 }, select: { locationId: true, name: true, welshName: true } });
     });
   });
 

@@ -1,7 +1,22 @@
+import type { LocationReferenceProvenance, LocationReferenceType } from "@hmcts/location";
 import type { CourtErrorKey } from "../validation.js";
 import type { CourtErrorMessage, en } from "./en.js";
 
-const errors: Record<CourtErrorKey, CourtErrorMessage> = {
+const provenanceNames: Record<LocationReferenceProvenance, string> = {
+  SNL: "[WELSH TRANSLATION REQUIRED: 'SNL']",
+  COMMON_PLATFORM: "[WELSH TRANSLATION REQUIRED: 'Common Platform']",
+  CP_CATH: "[WELSH TRANSLATION REQUIRED: 'CP-CaTH']",
+  PDDA: "[WELSH TRANSLATION REQUIRED: 'PDDA']"
+};
+
+const locationTypeNames: Record<LocationReferenceType, string> = {
+  VENUE: "[WELSH TRANSLATION REQUIRED: 'Venue']",
+  REGION: "[WELSH TRANSLATION REQUIRED: 'Region']",
+  OWNING_HEARING_LOCATION: "[WELSH TRANSLATION REQUIRED: 'Owning hearing location']",
+  NATIONAL: "[WELSH TRANSLATION REQUIRED: 'National']"
+};
+
+const errorMessages: Record<CourtErrorKey, CourtErrorMessage> = {
   locationIdRequired: "[WELSH TRANSLATION REQUIRED: 'Enter a location ID']",
   locationIdNotWholeNumber: "[WELSH TRANSLATION REQUIRED: 'Location ID must be a whole number, like 390']",
   locationIdOutOfRange: "[WELSH TRANSLATION REQUIRED: 'Location ID must be between 1 and 2147483647']",
@@ -71,6 +86,8 @@ export const cy: typeof en = {
     provenanceLocationIdLabel: "[WELSH TRANSLATION REQUIRED: 'Provenance location ID']",
     provenanceLocationIdHint: "[WELSH TRANSLATION REQUIRED: 'The ID the upstream system uses for this court or tribunal']",
     provenanceLocationTypeLabel: "[WELSH TRANSLATION REQUIRED: 'Location type']",
+    provenanceNames,
+    locationTypeNames,
     existingReferencesCaption: "[WELSH TRANSLATION REQUIRED: 'Current provenance references']",
     noExistingReferences: "[WELSH TRANSLATION REQUIRED: 'This court or tribunal has no provenance references.']",
     provenanceColumn: "[WELSH TRANSLATION REQUIRED: 'Provenance']",
@@ -100,5 +117,5 @@ export const cy: typeof en = {
     body: "[WELSH TRANSLATION REQUIRED: 'The court or tribunal could not be found. It may have been deleted.']",
     linkText: "[WELSH TRANSLATION REQUIRED: 'Search for a court or tribunal']"
   },
-  errors
+  errorMessages
 };

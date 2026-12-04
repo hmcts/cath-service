@@ -40,14 +40,13 @@
             {{ govukErrorMessage({ id: "subJurisdictionIds-error", text: fieldErrors.subJurisdictionIds.text }) }}
           {% endif %}
 
+          {# One fieldset for the whole question: nested fieldsets make screen readers announce both legends on every checkbox #}
           {% for group in groups %}
+            <h2 class="govuk-heading-s govuk-!-margin-bottom-2">{{ group.legend }}</h2>
             {{ govukCheckboxes({
               name: "subJurisdictionIds",
               idPrefix: group.idPrefix,
               classes: "govuk-checkboxes--small",
-              fieldset: {
-                legend: { text: group.legend, classes: "govuk-fieldset__legend--s" }
-              },
               items: group.items
             }) }}
           {% endfor %}

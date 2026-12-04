@@ -14,6 +14,8 @@ Build one six-step journey that runs in two modes, `"add"` and `"update"`. The u
 
 **The controllers differ only in a `MODE` constant.** Each controller calls the same lib functions: `parseCourtDetailsForm`, `validateCourtDetails`, `buildRegionItems`, `getNextStepPath` and so on. `.claude/rules/frontend.md` says "Controllers live in apps/web/src/pages/ – NOT in libs", so the lib does not provide handler factories. The add and update controllers for a step are near-identical files of about 30 lines that delegate everything.
 
+> **As built (2026-12-04):** to avoid those near-identical files, the per-step `GET`/`POST` logic is written once as handler factories in `apps/web/src/pages/(system-admin)/court-maintenance/` (`createCourtDetailsHandlers(mode, content)` and so on, plus `court-journey-session.ts`). They are still in `apps/web`, not the lib, so the frontend rule holds. Each `add-court-*` / `update-court-*` `index.ts` is one line that picks the mode. The directory has no `GET`/`POST` exports, so the simple-router mounts nothing there.
+
 **Content.**
 - Step content shared by both modes lives in `libs/system-admin-pages/src/court-maintenance/locales/en.ts` and `cy.ts`: field labels, hints, error messages and summary-list keys. They are exported as `courtMaintenanceEn` and `courtMaintenanceCy`. This follows CLAUDE.md's exception for content reused by several pages.
 - Each page's own `en.ts`/`cy.ts` spreads the shared step section and adds the mode-specific strings: title, heading, back link and button text. Examples are "Add a court or tribunal" vs "Update <court name>", and "Add court" vs "Save changes".
