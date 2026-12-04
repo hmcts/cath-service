@@ -14,7 +14,7 @@
     "lint:fix": "biome check --write --unsafe ."
   },
   "dependencies": {
-    "@hmcts-cft/cloud-native-platform": "2.3.0",
+    "@hmcts-cft/cloud-native-platform": "2.3.2",
     "@hmcts/account": "workspace:*",
     "@hmcts/inactive-accounts": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
