@@ -45,6 +45,38 @@ Start CaTH with `yarn dev` (the API listens on `http://localhost:3001`, the defa
 steps above with a small load, for example `users=1 rampSeconds=0 durationSeconds=30`. Locally the API needs the same
 `CATH_SERVICE_API_*` variables to verify the token.
 
+#### Local quick start
+
+Use two terminals, both at the repo root on the `.nvmrc` Node version. Exports last only for the terminal they are run
+in, so both terminals need them, and terminal 1 needs them before `yarn dev` starts. Run `az login` first if `az` errors.
+
+Terminal 1, the API:
+
+```bash
+export AZURE_TENANT_ID=$(az keyvault secret show --vault-name cath-bootstrap-aat --name app-tenant --query value -o tsv)  # lets the API verify the token
+export CATH_SERVICE_API_CLIENT_ID=$(az keyvault secret show --vault-name cath-bootstrap-aat --name cath-service-api-client-id --query value -o tsv)
+export CATH_SERVICE_API_CLIENT_SECRET=$(az keyvault secret show --vault-name cath-bootstrap-aat --name cath-service-api-client-secret --query value -o tsv)
+export GOVUK_NOTIFY_API_KEY=<Notify test key>  # optional: without it, the .env key is used and its emails are sent
+yarn dev                                       # starts CaTH, API on http://localhost:3001. Leave it running
+```
+
+Terminal 2, the test:
+
+```bash
+# the same three az exports as terminal 1, so Gatling can fetch a token
+curl localhost:3001/health                                                        # the API is up when this returns "UP"
+yarn workspace perf-tests prepare-run --locations 5 --subscribers-per-location 1  # generates payloads, seeds a small set of courts and subscribers
+yarn workspace perf-tests perf users=1 rampSeconds=0 durationSeconds=30           # 1 publication per second for 30 seconds
+open perf-tests/target/gatling/<run folder>/index.html                            # the HTML report; the run prints its path at the end
+yarn workspace perf-tests cleanup                                                 # removes everything the run seeded and published
+```
+
+For another run, repeat `prepare-run`, `perf` and `cleanup`. Stop CaTH with Ctrl+C in terminal 1. Local numbers only
+show that the setup works: CaTH and Gatling share one machine, so they say nothing about real capacity.
+
+The `PDF generation failed: Could not find Chrome` log line is a local Puppeteer gap, not a test failure. PDF generation
+runs in the background, after the 201 has been returned.
+
 ### Against perftest
 
 perftest runs two API releases on the same database:
