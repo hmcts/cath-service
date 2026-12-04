@@ -30,6 +30,7 @@ import { moduleRoot as magistratesAdultCourtListModuleRoot } from "@hmcts/magist
 import { moduleRoot as magistratesPublicAdultCourtListModuleRoot } from "@hmcts/magistrates-public-adult-court-list/config";
 import { moduleRoot as magistratesPublicListModuleRoot } from "@hmcts/magistrates-public-list/config";
 import { moduleRoot as magistratesStandardListModuleRoot } from "@hmcts/magistrates-standard-list/config";
+import { moduleRoot as migrationModuleRoot, testSupportRoutes as migrationTestSupportRoutes } from "@hmcts/migration/config";
 import { moduleRoot as phtWeeklyHearingListModuleRoot } from "@hmcts/pht-weekly-hearing-list/config";
 import {
   apiRoutes as publicPagesApiRoutes,
@@ -160,6 +161,7 @@ export async function createApp(): Promise<Express> {
     crownFirmListModuleRoot,
     crownAdvanceListModuleRoot,
     systemAdminModuleRoot,
+    migrationModuleRoot,
     publicPagesModuleRoot,
     grcWeeklyHearingListModuleRoot,
     iacDailyListModuleRoot,
@@ -232,6 +234,8 @@ export async function createApp(): Promise<Express> {
     app.use(express.json());
     app.use(await createSimpleRouter(testSupportRoutes));
     app.use(await createSimpleRouter(testSupportWebRoutes));
+    // The migration fixture target lives in this process's memory, so only the web app can inspect or reset it
+    app.use(await createSimpleRouter(migrationTestSupportRoutes));
   }
 
   app.use(notFoundHandler());

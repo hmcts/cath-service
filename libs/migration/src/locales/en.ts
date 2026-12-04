@@ -17,6 +17,7 @@ export const en = {
   },
   areas: {
     USERS: "Users",
+    REVERSE_USERS: "Reverse users",
     PUBLICATIONS: "Publications",
     SYNC_STATUS: "Sync status"
   },
@@ -49,7 +50,114 @@ export const en = {
     SOURCE_UNAUTHORISED: "OG CaTH could not be reached: not authorised",
     THRESHOLD_EXCEEDED: "Stopped: too many failures",
     INTERRUPTED: "Interrupted",
-    UNEXPECTED_ERROR: "Stopped: unexpected error"
+    UNEXPECTED_ERROR: "Stopped: unexpected error",
+    REQUESTER_NOT_OG_ADMIN: "Your account is not in OG CaTH, or is not an admin there. Sign in to OG CaTH, then run this again."
+  },
+  areaInProgress: {
+    USERS: "users",
+    REVERSE_USERS: "users back to OG CaTH",
+    PUBLICATIONS: "publications",
+    SYNC_STATUS: "sync status"
+  },
+  // Shared by every area's run page
+  runPage: {
+    inProgressHint: "This run is still in progress. Refresh the page to see the latest counts.",
+    refreshLink: "Refresh",
+    talliesHeading: "Counts",
+    talliesCaption: "Records migrated, skipped and failed in this run",
+    tallies: {
+      recordType: "Record type",
+      sourceTotal: "In OG CaTH",
+      migrated: "Migrated",
+      wouldMigrate: "Would migrate",
+      skipped: "Skipped",
+      failed: "Failed",
+      notCountedYet: "Not counted yet"
+    },
+    skipReasonsCaption: "Why records were skipped",
+    skipReasonHeadings: {
+      reason: "Reason",
+      users: "Users",
+      subscriptions: "Subscriptions"
+    },
+    failuresHeading: "Failed records",
+    noFailures: "No records failed.",
+    downloadAllCsv: "Download all failures as CSV",
+    failuresCount: (count: number) => `${count} failed records`,
+    sectionSummary: (count: number) => (count === 1 ? "1 record" : `${count} records`),
+    sectionCaption: (reason: string) => `Failed records: ${reason}`,
+    downloadSectionCsv: "Download these failures as CSV",
+    downloadSectionCsvHidden: (reason: string) => `: ${reason}`,
+    sectionPaginationLabel: (reason: string) => `Pages of failed records: ${reason}`,
+    accordion: {
+      showAllSections: "Show all sections",
+      hideAllSections: "Hide all sections",
+      showSection: "Show",
+      hideSection: "Hide",
+      showSectionAriaLabel: "Show this section",
+      hideSectionAriaLabel: "Hide this section"
+    },
+    paginationLabels: {
+      previous: "Previous",
+      next: "Next"
+    }
+  },
+  // Shared by every area's page: the run history table and the banners above the form
+  history: {
+    heading: "Run history",
+    noRuns: "No migrations or dry runs have been run yet.",
+    labels: {
+      started: "Started",
+      type: "Type",
+      status: "Status",
+      users: "Users",
+      subscriptions: "Subscriptions",
+      details: "Details",
+      view: "View",
+      viewRunLabel: (time: string) => `run started at ${time}`
+    },
+    counts: {
+      migrated: (count: number) => `${count} migrated`,
+      skipped: (count: number) => `${count} skipped`,
+      failed: (count: number) => `${count} failed`
+    },
+    dryRunCounts: {
+      migrated: (count: number) => `${count} would migrate`,
+      skipped: (count: number) => `${count} skipped`,
+      failed: (count: number) => `${count} would fail`
+    },
+    viewActiveRun: "View the migration in progress",
+    latestRunProblem: "The latest run needs attention",
+    latestRunFailed: (time: string, status: string) => `The run started at ${time} finished as ${status.toLowerCase()}.`,
+    viewRun: "View run details and failures"
+  },
+  // The reverse migration (#1492): AI CaTH back to OG CaTH
+  reverseUsers: {
+    scopes: {
+      ALL: "All records",
+      DATE_RANGE: "Records created or changed between dates"
+    },
+    failureReasons: {
+      UNMAPPED_PROVENANCE: "Sign-in provider has no equivalent in OG CaTH",
+      USER_INVALID: "User record is incomplete or too long",
+      OG_ACCOUNT_DUPLICATED: "OG CaTH has more than one account for this sign-in",
+      LOCATION_NOT_FOUND: "Location does not exist in AI CaTH",
+      UNMAPPED_SEARCH_TYPE: "Subscription type has no equivalent in OG CaTH",
+      LIST_TYPE_NOT_FOUND: "List type does not exist in AI CaTH",
+      LIST_TYPE_NOT_IN_OG_CATH: "List type does not exist in OG CaTH",
+      UNMAPPED_LANGUAGE: "List language has no equivalent in OG CaTH",
+      REJECTED_BY_OG_CATH: "OG CaTH rejected the record",
+      WRITE_FAILED: "Could not be saved to OG CaTH"
+    },
+    skipReasons: {
+      ADMIN_ACCOUNT: "Admin account (created by OG CaTH at sign-in)",
+      ALREADY_IN_OG_CATH: "Already in OG CaTH and unchanged",
+      NO_LONGER_IN_AI_CATH: "Removed from AI CaTH during the run",
+      USER_NOT_MIGRATED: "User was not migrated"
+    },
+    userIdHeading: "AI CaTH user ID",
+    sourceTotal: "Selected in AI CaTH",
+    notConfigured: "Migration to OG CaTH is not configured in this environment."
   },
   csvHeadings: {
     ogUserId: "OG CaTH user ID",
@@ -61,8 +169,9 @@ export const en = {
   },
   sourceUnreachable: "OG CaTH could not be reached. Try again later.",
   notConfigured: "Migration from OG CaTH is not configured in this environment.",
+  // Takes an area code or label; areaInProgress keeps "OG CaTH" in capitals
   alreadyRunning: (area: string, email: string, startedAt: string) =>
-    `A migration of ${area.toLowerCase()} is already in progress, started by ${email} at ${startedAt}.`,
+    `A migration of ${en.areaInProgress[area.toUpperCase() as keyof typeof en.areaInProgress] ?? area.toLowerCase()} is already in progress, started by ${email} at ${startedAt}.`,
   dateRange: (from: string, to: string) => `${from} to ${to}`,
   formatDateTime: (date: Date) =>
     date.toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }),

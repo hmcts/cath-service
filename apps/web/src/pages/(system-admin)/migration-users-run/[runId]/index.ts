@@ -1,5 +1,5 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { type FailureSectionReport, getUserMigrationRun, migrationCy, migrationEn, toUserRunView } from "@hmcts/migration";
+import { getUserMigrationRun, migrationCy, migrationEn, toFailureSectionView, toUserRunView } from "@hmcts/migration";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
@@ -40,7 +40,7 @@ const getHandler = async (req: Request, res: Response) => {
       [t.details.startedBy, run.startedByEmail],
       [t.details.finished, run.finishedAt ?? t.details.notFinished]
     ].map(([key, value]) => ({ key: { text: key }, value: { text: value } })),
-    failureSections: report.failureSections.map((section) => toSectionView(section, { runHref, lngSuffix, t })),
+    failureSections: report.failureSections.map((section) => toFailureSectionView(section, { runHref, lngSuffix, m })),
     failureHeadings: m.csvHeadings,
     totalFailures: report.totalFailures,
     csvHref: `${runHref}/failures${lngParam}`,
@@ -48,43 +48,4 @@ const getHandler = async (req: Request, res: Response) => {
   });
 };
 
-// The section ID is the page links' fragment, so the browser lands on the section the admin paged
-function toSectionView(section: FailureSectionReport, { runHref, lngSuffix, t }: SectionLinks) {
-  const id = `failures-${section.reason.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-  const reasonQuery = `reason=${encodeURIComponent(section.reason)}`;
-  const pageHref = (target: number) => `${runHref}?${reasonQuery}&page=${target}${lngSuffix}#${id}`;
-
-  return {
-    id,
-    reason: section.reason,
-    label: section.label,
-    summary: t.sectionSummary(section.total),
-    caption: t.sectionCaption(section.label),
-    isExpanded: section.isExpanded,
-    hasDetail: section.hasDetail,
-    rows: section.rows,
-    csvHref: `${runHref}/failures?${reasonQuery}${lngSuffix}`,
-    csvHiddenText: t.downloadSectionCsvHidden(section.label),
-    pagination:
-      section.totalPages > 1
-        ? {
-            landmarkLabel: t.sectionPaginationLabel(section.label),
-            previous: section.page > 1 ? { href: pageHref(section.page - 1), labelText: t.paginationLabels.previous } : undefined,
-            next: section.page < section.totalPages ? { href: pageHref(section.page + 1), labelText: t.paginationLabels.next } : undefined,
-            items: Array.from({ length: section.totalPages }, (_, index) => ({
-              number: index + 1,
-              href: pageHref(index + 1),
-              current: index + 1 === section.page
-            }))
-          }
-        : undefined
-  };
-}
-
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
-
-interface SectionLinks {
-  runHref: string;
-  lngSuffix: string;
-  t: typeof en | typeof cy;
-}

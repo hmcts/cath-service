@@ -9,7 +9,8 @@ vi.mock("@hmcts/postgres-prisma", () => ({
       deleteMany: vi.fn(),
       findFirst: vi.fn(),
       findUnique: vi.fn()
-    }
+    },
+    listType: { findMany: vi.fn() }
   }
 }));
 
@@ -138,6 +139,62 @@ describe("users routes", () => {
         firstName: "John",
         surname: "Doe"
       });
+    });
+
+    it("should create a user with its created, last signed in and last verified dates and list types by name", async () => {
+      // Arrange
+      mockRequest.body = {
+        email: "e2e-reverse@test.hmcts.net",
+        firstName: "Ai",
+        surname: "User",
+        userProvenance: "CFT_IDAM",
+        userProvenanceId: "E2E_REVERSE_changed",
+        createdDate: "2001-01-02T09:00:00Z",
+        lastSignedInDate: "2001-01-20T09:00:00Z",
+        lastVerifiedDate: "2001-01-03T09:00:00Z",
+        listTypeNames: ["CIVIL_DAILY_CAUSE_LIST", "FAMILY_DAILY_CAUSE_LIST"],
+        listLanguage: ["ENGLISH"]
+      };
+      vi.mocked(prisma.listType.findMany).mockResolvedValue([
+        { id: 11, name: "CIVIL_DAILY_CAUSE_LIST" },
+        { id: 12, name: "FAMILY_DAILY_CAUSE_LIST" }
+      ] as any);
+      vi.mocked(prisma.user.create).mockResolvedValue({ userId: "user1" } as any);
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(prisma.listType.findMany).toHaveBeenCalledWith({
+        where: { name: { in: ["CIVIL_DAILY_CAUSE_LIST", "FAMILY_DAILY_CAUSE_LIST"] } },
+        select: { id: true, name: true }
+      });
+      expect(prisma.user.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          createdDate: new Date("2001-01-02T09:00:00Z"),
+          lastSignedInDate: new Date("2001-01-20T09:00:00Z"),
+          lastVerifiedDate: new Date("2001-01-03T09:00:00Z"),
+          subscriptionListTypes: { create: { listTypeIds: [11, 12], listLanguage: ["ENGLISH"] } }
+        })
+      });
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+    });
+
+    it.each([
+      { name: "a created date that is not a date", body: { createdDate: "not a date" } },
+      { name: "a last verified date that is not a date", body: { lastVerifiedDate: "not a date" } },
+      { name: "an unknown list type name", body: { listTypeNames: ["NOT_A_LIST"] } }
+    ])("should reject $name", async ({ body }) => {
+      // Arrange
+      mockRequest.body = { email: "a@b.c", firstName: "A", surname: "B", ...body };
+      vi.mocked(prisma.listType.findMany).mockResolvedValue([] as any);
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(prisma.user.create).not.toHaveBeenCalled();
     });
 
     it("should create user with optional fields", async () => {

@@ -75,6 +75,10 @@ nodejs:
     # https://pip-account-management.platform.hmcts.net
     PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
     MIGRATION_USER_SOURCE: 'http'
+    # Where System admin > Migration > Reverse users writes (#1492): OG CaTH over HTTP in every non-prod environment,
+    # and empty in prod, which means not configured. PROD is enabled only by a config change agreed with the PIP team
+    # at cut-over. values.yaml.test.ts fails if this becomes a plain 'http'.
+    MIGRATION_REVERSE_TARGET: '{{ if ne .Values.global.environment `prod` }}http{{ end }}'
     # Source-payload size gates for publication output generation (KB). Keep in sync with apps/api/helm/values.yaml
     MAX_PDF_PAYLOAD_KB: 256 # 256 KB
     MAX_EXCEL_PAYLOAD_KB: 10240 # 10 MB

@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addSkipCounts, addTallies, emptyTallies, sumSkipCounts, type UserTallies } from "../run/batch-tally.js";
+import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { logRunFinished } from "../run/run-audit.js";
 import { acquireRun, stopActiveMigrationRuns } from "../run/run-lifecycle.js";
 import { findRunById, finishRun, incrementTallies, recordFailures, recordHeartbeat, type SkipCounts, setSourceTotals } from "../run/run-queries.js";
-import { addSkipCounts, addTallies, emptyTallies, sumSkipCounts, type UserTallies } from "./batch-tally.js";
 import { createFixtureUserSource } from "./fixture-source.js";
 import { loadReferenceData } from "./reference-data.js";
-import { SourceUnavailableError, type SourceUser } from "./source.js";
+import type { SourceUser } from "./source.js";
 import { createUserSource } from "./source-factory.js";
 import { findExistingUsers, findSubscriptionKeys, writeMigratedUser } from "./target-queries.js";
 import { runUserMigration, startUserMigration } from "./user-migration.js";
@@ -368,9 +369,9 @@ describe("runUserMigration", () => {
   });
 
   it.each([
-    { error: new SourceUnavailableError("unreachable"), failureReason: "SOURCE_UNAVAILABLE" },
-    { error: new SourceUnavailableError("not-authorised"), failureReason: "SOURCE_UNAUTHORISED" },
-    { error: new SourceUnavailableError("unexpected-response"), failureReason: "UNEXPECTED_ERROR" },
+    { error: new PipUnavailableError("unreachable"), failureReason: "SOURCE_UNAVAILABLE" },
+    { error: new PipUnavailableError("not-authorised"), failureReason: "SOURCE_UNAUTHORISED" },
+    { error: new PipUnavailableError("unexpected-response"), failureReason: "UNEXPECTED_ERROR" },
     { error: new Error("boom"), failureReason: "UNEXPECTED_ERROR" }
   ])("should fail the run with $failureReason when fetching from OG CaTH throws $error.message", async ({ error, failureReason }) => {
     // Arrange

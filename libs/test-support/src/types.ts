@@ -22,12 +22,22 @@ export interface CreateUserInput {
   userProvenance?: string;
   userProvenanceId?: string;
   role?: string;
+  // ISO dates, so the reverse migration E2E spec (#1492) can seed users into a date range no other spec uses
+  createdDate?: string;
+  lastSignedInDate?: string;
+  lastVerifiedDate?: string;
+  // List types by their stable name, never the per-environment ID
+  listTypeNames?: string[];
+  listLanguage?: string[];
 }
 
 export interface CreateSubscriptionInput {
   userId: string;
   searchType: string;
   searchValue: string;
+  dateAdded?: string;
+  caseName?: string;
+  caseNumber?: string;
 }
 
 export interface CreateArtefactInput {

@@ -2,9 +2,10 @@ import fs from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
+import { acquireMigrationLock, releaseMigrationLock } from "../../utils/migration-lock.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { getTestRunStartedAt } from "../../utils/test-prefix.js";
-import { deleteMigrationTestData } from "../../utils/test-support-api.js";
+import { deleteMigrationTestData, waitForNoActiveMigration } from "../../utils/test-support-api.js";
 
 // Needs the web app started with MIGRATION_USER_SOURCE=fixture (playwright.config.ts, and preview's helm values).
 // The fixture (libs/migration/src/users/fixture-source.ts) has 8 users with 12 subscriptions: 6 users map, a third
@@ -20,18 +21,29 @@ test.describe.configure({ mode: "serial", timeout: 5 * 60_000 });
 test.describe("Migration > Users (including subscriptions)", () => {
   const adminEmail = () => process.env.SSO_TEST_SYSTEM_ADMIN_EMAIL!;
 
+  // Scoped to this area, so this cleanup never deletes a reverse users run that the other spec has in progress
+  // Only one migration can run at a time, so this spec and the reverse users spec never overlap
   test.beforeAll(async () => {
-    await deleteMigrationTestData(adminEmail(), getTestRunStartedAt());
+    test.setTimeout(15 * 60_000);
+    await acquireMigrationLock(14 * 60_000);
+    await deleteMigrationTestData(adminEmail(), getTestRunStartedAt(), "USERS");
   });
 
   test.afterAll(async () => {
-    await deleteMigrationTestData(adminEmail(), getTestRunStartedAt());
+    try {
+      await deleteMigrationTestData(adminEmail(), getTestRunStartedAt(), "USERS");
+    } finally {
+      await releaseMigrationLock();
+    }
   });
 
   test.beforeEach(async ({ page }) => {
     await page.goto("/system-admin-dashboard");
     await loginWithSSO(page, adminEmail(), process.env.SSO_TEST_SYSTEM_ADMIN_PASSWORD!);
     await page.waitForURL("**/system-admin-dashboard");
+    // The reverse users spec shares the admin and the global lock
+    await waitForNoActiveMigration(page);
+    await page.goto("/system-admin-dashboard");
   });
 
   test("system admin dry runs, migrates all users and re-runs without duplicates @nightly", async ({ page }) => {
@@ -189,7 +201,7 @@ test.describe("Migration > Users (including subscriptions)", () => {
 
   test("system admin migrates an individual user @nightly", async ({ page, browser }) => {
     // Journey A has already migrated every fixture user, so without this the run below would only skip them
-    await deleteMigrationTestData(adminEmail(), getTestRunStartedAt());
+    await deleteMigrationTestData(adminEmail(), getTestRunStartedAt(), "USERS");
     await page.goto("/migration-users");
 
     // Not in OG CaTH
