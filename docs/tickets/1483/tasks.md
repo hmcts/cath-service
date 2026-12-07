@@ -45,7 +45,9 @@ The source contract is `GET /migration-support/account` (plan.md section 1), and
 - [x] `/migration-users-run/[runId]/failures` CSV download and `failures.test.ts` [S8]
 - [x] Set `req.auditMetadata` on every start POST (dry run, migrate; check removed in Phase 6c). Assert it in the controller tests [S8]
 
-### Phase 5: E2E
+### Phase 5: E2E (removed 2026-12-07)
+The migration is an admin-only task, so it has no E2E tests. The spec, its test-support cleanup route, the global-teardown hook and the `MIGRATION_USER_SOURCE=fixture` settings for E2E and preview were removed. The items below record what was there.
+
 - [x] Add a test-support route `libs/test-support/src/routes/test-support/migration-runs.ts` (delete fixture-created users, subscriptions and runs) and hook it into `afterAll` and `global-teardown.ts`
 - [x] Set `MIGRATION_USER_SOURCE=fixture` for local E2E and in `helm/cath-service/values.preview.template.yaml`
 - [x] `e2e-tests/tests/system-admin/migration-users.spec.ts`, serial, journey A: validation errors, Welsh, axe, dry run counts and failure, CSV, ~~check for new data~~ New data available from the dry run and out of date after the migration (Phase 6c), migrate all, re-run with no duplicates, audit log viewer [S2, S3, S4, S6, S7, S8, S13, S14]

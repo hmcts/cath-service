@@ -41,8 +41,6 @@ cath-web:
       BASE_URL: "https://{{ .Release.Name }}-web.preview.platform.hmcts.net"
       CATH_API_URL: "https://{{ .Release.Name }}-api.preview.platform.hmcts.net"
       ENABLE_TEST_SUPPORT: "true"
-      # Deterministic OG CaTH users for the migration-users E2E spec (#1483); never set outside preview
-      MIGRATION_USER_SOURCE: "fixture"
       CFT_IDAM_URL: "https://hmcts-access.aat.platform.hmcts.net"
       SSO_ALLOW_HTTP_REDIRECT: 'true'
       REDIS_URL: "redis://{{ .Release.Name }}-redis-master:6379"

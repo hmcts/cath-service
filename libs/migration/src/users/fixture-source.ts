@@ -1,7 +1,6 @@
 import type { SourceUser, UserSource, UserSourceFilter } from "./source.js";
 
-// Every fixture provenance ID starts with this, so E2E cleanup (libs/test-support migration-runs route) can find
-// the users a fixture run created. Keep the two in step.
+// Every fixture provenance ID starts with this, so the users a local fixture run creates are easy to find and delete
 export const FIXTURE_PROVENANCE_ID_PREFIX = "E2E_MIGRATION_";
 
 // A location ID that no environment seeds, to exercise LOCATION_NOT_FOUND
