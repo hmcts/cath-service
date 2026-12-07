@@ -62,3 +62,19 @@ moved {
   from = azurerm_key_vault_access_policy.bootstrap_kv_e2e_oidc_sp
   to   = azurerm_key_vault_access_policy.bootstrap_kv_e2e_oidc_sp[0]
 }
+
+# The DTSSE agent hub's workload identity (dtsse-agent-hub-aat-mi), so its
+# visual regression runs can sign in to CaTH AAT as the E2E test account. The
+# hub reads the secrets by name when a run starts, and its own configuration
+# limits which ones it reads and which hosts it sends them to. The hub runs in
+# AAT alone, so only the AAT vault grants it, and Get alone: it never lists or
+# writes.
+resource "azurerm_key_vault_access_policy" "bootstrap_kv_agent_hub" {
+  count = var.env == "aat" ? 1 : 0
+
+  key_vault_id = data.azurerm_key_vault.bootstrap_key_vault.id
+  tenant_id    = var.tenant_id
+  object_id    = "7295773f-900f-4309-bb10-9319a18cc426"
+
+  secret_permissions = ["Get"]
+}
