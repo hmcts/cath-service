@@ -12,10 +12,10 @@ export interface AuditLogFilters {
 }
 
 export interface AuditLogCreateData {
-  userId: string;
-  userEmail: string;
-  userRole: string;
-  userProvenance: string;
+  userId: string | null;
+  userEmail: string | null;
+  userRole: string | null;
+  userProvenance: string | null;
   action: string;
   details?: string;
 }

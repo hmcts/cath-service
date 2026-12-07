@@ -63,14 +63,15 @@ export async function startUserMigration(request: { mode: RunMode; options: User
 }
 
 // Independent of Express, so a cron job could run QUEUED runs through the same function if web pods prove too short-lived
-export async function runUserMigration(runId: string): Promise<void> {
+// The signal lets a caller that owns the process (the scheduled job's SIGTERM) stop a run it started before it was tracked
+export async function runUserMigration(runId: string, signal?: AbortSignal): Promise<void> {
   const handle = trackRun(runId);
   // Once another pod has recovered this run as stale, its lock is gone and a second run may start, so stop writing
   let hasLostLock = false;
   const beat = async () => {
     if (!(await recordHeartbeat(runId))) hasLostLock = true;
   };
-  const shouldStop = () => hasLostLock || handle.isStopRequested();
+  const shouldStop = () => hasLostLock || handle.isStopRequested() || signal?.aborted === true;
   const heartbeat = setInterval(() => beat().catch(() => undefined), HEARTBEAT_INTERVAL_MS);
   heartbeat.unref();
 
@@ -86,6 +87,10 @@ export async function runUserMigration(runId: string): Promise<void> {
 
     const source = createUserSource();
     if (!source) throw new SourceUnavailableError("not-configured");
+    if (shouldStop()) {
+      stopReason = STOP_REASON.INTERRUPTED;
+      return;
+    }
 
     const users = selectUsers(await source.fetchUsers(toSourceFilter(options)), options);
     // The fetch can outlast the stale-run window, so check the lock before writing anything

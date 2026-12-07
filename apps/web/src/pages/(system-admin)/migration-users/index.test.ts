@@ -39,6 +39,7 @@ function buildRun(overrides = {}) {
     failureReason: null,
     startedAt: STARTED_AT,
     finishedAt: STARTED_AT,
+    triggerType: "MANUAL",
     startedByEmail: "admin@example.com",
     tallies: [
       { recordType: "USER", sourceTotal: 8, migrated: 6, skipped: 1, failed: 1 },
@@ -121,7 +122,13 @@ describe("migration-users page", () => {
         ...EMPTY_SUMMARY,
         ogCath: { users: 8, subscriptions: 12, asAt: STARTED_AT },
         wouldMigrate: { users: 6, subscriptions: 7, asAt: STARTED_AT, startedByEmail: "dry-runner@example.com" },
-        lastMigration: { runId: RUN_ID, startedAt: new Date("2026-11-29T09:00:00Z"), startedByEmail: "admin@example.com", status: "COMPLETED" }
+        lastMigration: {
+          runId: RUN_ID,
+          startedAt: new Date("2026-11-29T09:00:00Z"),
+          triggerType: "MANUAL",
+          startedByEmail: "admin@example.com",
+          status: "COMPLETED"
+        }
       });
 
       // Act
@@ -161,7 +168,7 @@ describe("migration-users page", () => {
       // Arrange
       vi.mocked(getUserMigrationSummary).mockResolvedValue({
         ...EMPTY_SUMMARY,
-        lastMigration: { runId: RUN_ID, startedAt: STARTED_AT, startedByEmail: "admin@example.com", status: "COMPLETED" }
+        lastMigration: { runId: RUN_ID, startedAt: STARTED_AT, triggerType: "MANUAL", startedByEmail: "admin@example.com", status: "COMPLETED" }
       });
 
       // Act
@@ -225,7 +232,7 @@ describe("migration-users page", () => {
       // Arrange
       vi.mocked(getUserMigrationSummary).mockResolvedValue({
         ...EMPTY_SUMMARY,
-        activeRun: { runId: RUN_ID, area: "PUBLICATIONS", mode: "MIGRATE", startedByEmail: "other@example.com", startedAt: STARTED_AT }
+        activeRun: { runId: RUN_ID, area: "PUBLICATIONS", mode: "MIGRATE", triggerType: "MANUAL", startedByEmail: "other@example.com", startedAt: STARTED_AT }
       });
 
       // Act
@@ -238,11 +245,72 @@ describe("migration-users page", () => {
       });
     });
 
+    it("should say a scheduled run in progress was scheduled rather than show an email", async () => {
+      // Arrange
+      vi.mocked(getUserMigrationSummary).mockResolvedValue({
+        ...EMPTY_SUMMARY,
+        activeRun: { runId: RUN_ID, area: "USERS", mode: "MIGRATE", triggerType: "SCHEDULED", startedByEmail: null, startedAt: STARTED_AT }
+      });
+
+      // Act
+      await getHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(rendered().activeRun).toEqual({
+        text: "A scheduled migration of users is already in progress, started at 30 November 2026 at 10:00.",
+        href: `/migration-users-run/${RUN_ID}`
+      });
+      expect(rendered().activeRun.text).not.toContain("null");
+    });
+
+    it("should say the last migration was scheduled rather than show an email", async () => {
+      // Arrange
+      vi.mocked(getUserMigrationSummary).mockResolvedValue({
+        ...EMPTY_SUMMARY,
+        lastMigration: { runId: RUN_ID, startedAt: STARTED_AT, triggerType: "SCHEDULED", startedByEmail: null, status: "COMPLETED_WITH_ERRORS" }
+      });
+
+      // Act
+      await getHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(rendered().summaryRows[5].value.text).toBe("30 November 2026 at 10:00, scheduled (Completed with errors)");
+    });
+
+    it("should mark a scheduled run in the history as Scheduled", async () => {
+      // Arrange
+      vi.mocked(findRecentUserRuns).mockResolvedValue([buildRun({ mode: "MIGRATE", triggerType: "SCHEDULED", startedByEmail: null })] as never);
+
+      // Act
+      await getHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(rendered().history[0]).toEqual(expect.objectContaining({ isScheduled: true, startedByText: "Scheduled" }));
+    });
+
+    it("should say Scheduled in Welsh for a scheduled run in progress and the last migration", async () => {
+      // Arrange
+      res.locals = { locale: "cy" };
+      vi.mocked(getUserMigrationSummary).mockResolvedValue({
+        ...EMPTY_SUMMARY,
+        lastMigration: { runId: RUN_ID, startedAt: STARTED_AT, triggerType: "SCHEDULED", startedByEmail: null, status: "COMPLETED" },
+        activeRun: { runId: RUN_ID, area: "USERS", mode: "MIGRATE", triggerType: "SCHEDULED", startedByEmail: null, startedAt: STARTED_AT }
+      });
+
+      // Act
+      await getHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(rendered().activeRun.text).toContain("[WELSH TRANSLATION REQUIRED: 'A scheduled migration of");
+      expect(rendered().summaryRows[5].value.text).toContain("scheduled");
+      expect(rendered().summaryRows[5].value.text).toContain("[WELSH TRANSLATION REQUIRED:");
+    });
+
     it("should link to a users run in progress", async () => {
       // Arrange
       vi.mocked(getUserMigrationSummary).mockResolvedValue({
         ...EMPTY_SUMMARY,
-        activeRun: { runId: RUN_ID, area: "USERS", mode: "MIGRATE", startedByEmail: "a@example.com", startedAt: STARTED_AT }
+        activeRun: { runId: RUN_ID, area: "USERS", mode: "MIGRATE", triggerType: "MANUAL", startedByEmail: "a@example.com", startedAt: STARTED_AT }
       });
 
       // Act

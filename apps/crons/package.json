@@ -17,6 +17,7 @@
     "@hmcts-cft/cloud-native-platform": "2.3.0",
     "@hmcts/account": "workspace:*",
     "@hmcts/inactive-accounts": "workspace:*",
+    "@hmcts/migration": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/publication": "workspace:*",
     "@hmcts/redis": "workspace:*",

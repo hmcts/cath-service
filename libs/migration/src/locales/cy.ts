@@ -10,6 +10,9 @@ export const cy = {
     MIGRATE: "[WELSH TRANSLATION REQUIRED: 'Migration']",
     DRY_RUN: "[WELSH TRANSLATION REQUIRED: 'Dry run']"
   },
+  triggers: {
+    SCHEDULED: "[WELSH TRANSLATION REQUIRED: 'Scheduled']"
+  },
   scopes: {
     ALL: "[WELSH TRANSLATION REQUIRED: 'All users']",
     DATE_RANGE: "[WELSH TRANSLATION REQUIRED: 'Users who last signed in between dates']",
@@ -63,6 +66,8 @@ export const cy = {
   notConfigured: "[WELSH TRANSLATION REQUIRED: 'Migration from OG CaTH is not configured in this environment.']",
   alreadyRunning: (area: string, email: string, startedAt: string) =>
     `[WELSH TRANSLATION REQUIRED: 'A migration of ${area.toLowerCase()} is already in progress, started by ${email} at ${startedAt}.']`,
+  alreadyRunningScheduled: (area: string, startedAt: string) =>
+    `[WELSH TRANSLATION REQUIRED: 'A scheduled migration of ${area.toLowerCase()} is already in progress, started at ${startedAt}.']`,
   dateRange: (from: string, to: string) => `${from} i ${to}`,
   formatDateTime: (date: Date) =>
     date.toLocaleString("cy-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }),

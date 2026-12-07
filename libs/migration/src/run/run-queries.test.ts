@@ -6,6 +6,7 @@ import {
   findActiveRun,
   findAllFailures,
   findFailuresPageByReason,
+  findLastSuccessfulRunStart,
   findLatestRun,
   findRecentRuns,
   findRunById,
@@ -64,12 +65,40 @@ describe("run-queries", () => {
         activeLock: "MIGRATION",
         ownerPod: "cath-web-abc",
         heartbeatAt: new Date("2026-11-30T12:00:00Z"),
+        triggerType: "MANUAL",
         startedByUserId: "admin-id",
         startedByEmail: "admin@example.com",
         startedByRole: "SYSTEM_ADMIN",
         startedByProvenance: "SSO",
         tallies: { create: [{ recordType: "USER" }, { recordType: "SUBSCRIPTION" }] }
       },
+      select: { runId: true }
+    });
+  });
+
+  it("should create a scheduled run with no actor", async () => {
+    // Arrange
+    vi.mocked(prisma.migrationRun.create).mockResolvedValue({ runId: RUN_ID } as never);
+
+    // Act
+    await createRun({
+      area: "USERS",
+      mode: "MIGRATE",
+      options: { scope: "DATE_RANGE", lastSignedInFrom: "2026-12-01", lastSignedInTo: "2026-12-03" },
+      recordTypes: ["USER"],
+      actor: null,
+      triggerType: "SCHEDULED"
+    });
+
+    // Assert
+    expect(prisma.migrationRun.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        triggerType: "SCHEDULED",
+        startedByUserId: null,
+        startedByEmail: null,
+        startedByRole: null,
+        startedByProvenance: null
+      }),
       select: { runId: true }
     });
   });
@@ -206,6 +235,41 @@ describe("run-queries", () => {
 
     // Assert
     expect(prisma.migrationRun.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { activeLock: { not: null } } }));
+  });
+
+  describe("findLastSuccessfulRunStart", () => {
+    it("should take the start of the latest successful migration that was scheduled or covered all users", async () => {
+      // Arrange
+      const startedAt = new Date("2026-12-02T02:00:00Z");
+      vi.mocked(prisma.migrationRun.findFirst).mockResolvedValue({ startedAt } as never);
+
+      // Act
+      const watermark = await findLastSuccessfulRunStart("USERS");
+
+      // Assert
+      expect(watermark).toEqual(startedAt);
+      expect(prisma.migrationRun.findFirst).toHaveBeenCalledWith({
+        where: {
+          area: "USERS",
+          mode: "MIGRATE",
+          status: { in: ["COMPLETED", "COMPLETED_WITH_ERRORS"] },
+          OR: [{ triggerType: "SCHEDULED" }, { options: { path: ["scope"], equals: "ALL" } }]
+        },
+        orderBy: { startedAt: "desc" },
+        select: { startedAt: true }
+      });
+    });
+
+    it("should return null when no run qualifies", async () => {
+      // Arrange
+      vi.mocked(prisma.migrationRun.findFirst).mockResolvedValue(null);
+
+      // Act
+      const watermark = await findLastSuccessfulRunStart("USERS");
+
+      // Assert
+      expect(watermark).toBeNull();
+    });
   });
 
   it("should find a run by ID and recent runs of an area, newest first", async () => {

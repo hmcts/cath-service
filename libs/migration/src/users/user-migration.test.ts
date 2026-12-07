@@ -496,6 +496,44 @@ describe("runUserMigration", () => {
     expect(JSON.stringify(consoleErrorSpy.mock.calls)).toContain(`Migrate users run lost its lock and stopped: runId=${RUN_ID}`);
   });
 
+  it("should stop as INTERRUPTED without calling OG CaTH when the caller's signal is already aborted", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    const fetchUsers = vi.fn(async () => [] as SourceUser[]);
+    vi.mocked(createUserSource).mockReturnValue({ fetchUsers });
+    const controller = new AbortController();
+    controller.abort();
+
+    // Act
+    await runUserMigration(RUN_ID, controller.signal);
+
+    // Assert
+    expect(fetchUsers).not.toHaveBeenCalled();
+    expect(setSourceTotals).not.toHaveBeenCalled();
+    expect(writeMigratedUser).not.toHaveBeenCalled();
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
+  });
+
+  it("should stop as INTERRUPTED and write nothing when the caller's signal is aborted during the fetch", async () => {
+    // Arrange
+    givenRun("MIGRATE");
+    const controller = new AbortController();
+    vi.mocked(createUserSource).mockReturnValue({
+      fetchUsers: async () => {
+        controller.abort();
+        return [];
+      }
+    });
+
+    // Act
+    await runUserMigration(RUN_ID, controller.signal);
+
+    // Assert
+    expect(setSourceTotals).not.toHaveBeenCalled();
+    expect(writeMigratedUser).not.toHaveBeenCalled();
+    expect(finishedWith()).toEqual({ status: "FAILED", failureReason: "INTERRUPTED" });
+  });
+
   it("should stop before the next batch when the run lost its lock between batches", async () => {
     // Arrange
     givenRun("DRY_RUN");

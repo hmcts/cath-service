@@ -10,6 +10,9 @@ export const en = {
     MIGRATE: "Migration",
     DRY_RUN: "Dry run"
   },
+  triggers: {
+    SCHEDULED: "Scheduled"
+  },
   scopes: {
     ALL: "All users",
     DATE_RANGE: "Users who last signed in between dates",
@@ -63,6 +66,8 @@ export const en = {
   notConfigured: "Migration from OG CaTH is not configured in this environment.",
   alreadyRunning: (area: string, email: string, startedAt: string) =>
     `A migration of ${area.toLowerCase()} is already in progress, started by ${email} at ${startedAt}.`,
+  alreadyRunningScheduled: (area: string, startedAt: string) =>
+    `A scheduled migration of ${area.toLowerCase()} is already in progress, started at ${startedAt}.`,
   dateRange: (from: string, to: string) => `${from} to ${to}`,
   formatDateTime: (date: Date) =>
     date.toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }),

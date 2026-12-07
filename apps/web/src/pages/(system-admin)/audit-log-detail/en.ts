@@ -29,6 +29,10 @@ export const en = {
   invalidEmail: "Enter a valid email address",
   invalidUserId: "User ID must contain only letters, numbers and dashes",
   backToTop: "Back to top",
+  // Shown in place of the actor for entries written by scheduled jobs
+  scheduledJobLabel: "Scheduled job",
+  // Shown for the user ID, role and provenance of those entries, which have no user
+  notApplicable: "Not applicable",
 
   // Audit Log Detail View
   detailTitle: "Audit log entry details",

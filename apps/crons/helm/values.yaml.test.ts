@@ -25,6 +25,20 @@ describe("cath-crons chart values", () => {
     expect(secrets).toContainEqual({ name, alias });
   });
 
+  // #1493 decision 7: OG CaTH credentials are mounted only on the migrate-users-scheduled Flux release, so no
+  // other crons release can call PIP
+  it.each(["app-tenant-id", "pip-frontend-id", "pip-frontend-pwd", "pip-account-management-scope"])("should not mount the PIP secret %s", (name) => {
+    expect(secrets.map((secret) => secret.name)).not.toContain(name);
+  });
+
+  it.each(["PIP_ACCOUNT_MANAGEMENT_URL", "MIGRATION_USER_SOURCE", "PIP_API_CLIENT_ID", "PIP_API_CLIENT_SECRET", "PIP_ACCOUNT_MANAGEMENT_SCOPE"])(
+    "should not set %s for every crons release",
+    (name) => {
+      expect(values.job.environment[name]).toBeUndefined();
+      expect(secrets.map((secret) => secret.alias)).not.toContain(name);
+    }
+  );
+
   it("should keep B2C account deletion switched off until release day (#1587)", () => {
     expect(values.job.environment.MOCK_AZURE_B2C).toBe("true");
   });

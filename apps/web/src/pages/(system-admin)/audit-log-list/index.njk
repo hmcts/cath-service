@@ -172,9 +172,11 @@
     {% if logs.length > 0 %}
       {% set tableRows = [] %}
       {% for log in logs %}
+        {# Entries written by scheduled jobs have no actor #}
+        {% set actorText = log.userEmail if log.userEmail else scheduledJobLabel %}
         {% set tableRows = (tableRows.push([
           { text: log.timestamp },
-          { html: "<span class='audit-log-layout__word-break'>" + log.userEmail + "</span>" },
+          { html: "<span class='audit-log-layout__word-break'>" + (actorText | escape) + "</span>" },
           { text: log.action },
           { html: '<a href="/audit-log-detail?id=' + log.id + '" class="govuk-link">' + viewLinkText + '</a>' }
         ]), tableRows) %}

@@ -144,6 +144,8 @@
               <td class="govuk-table__cell">{{ run.startedAt }}</td>
               <td class="govuk-table__cell">
                 {% if run.isDryRun %}{{ govukTag({ text: run.modeText, classes: "govuk-tag--grey" }) }}{% else %}{{ run.modeText }}{% endif %}
+                {# Who started a manual run is on its run page; a scheduled run is marked here, as it has no person behind it #}
+                {% if run.isScheduled %}<p class="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-0 migration-run-trigger">{{ run.startedByText }}</p>{% endif %}
               </td>
               <td class="govuk-table__cell">{{ run.optionsText }}</td>
               <td class="govuk-table__cell">

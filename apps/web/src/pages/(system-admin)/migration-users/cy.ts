@@ -28,7 +28,8 @@ export const cy = {
     asAt: (count: number, time: string) => `${count} ([WELSH TRANSLATION REQUIRED: 'as at'] ${time})`,
     newDataFromDryRun: (users: number, subscriptions: number, time: string, email: string) =>
       `[WELSH TRANSLATION REQUIRED: '${users} users and ${subscriptions} subscriptions would be migrated, from the dry run of all users at ${time} by ${email}']`,
-    lastMigrationValue: (time: string, email: string, status: string) => `[WELSH TRANSLATION REQUIRED: '${time} by ${email} (${status})']`
+    lastMigrationValue: (time: string, email: string, status: string) => `[WELSH TRANSLATION REQUIRED: '${time} by ${email} (${status})']`,
+    lastMigrationScheduledValue: (time: string, status: string) => `[WELSH TRANSLATION REQUIRED: '${time}, scheduled (${status})']`
   },
   formLegend: "[WELSH TRANSLATION REQUIRED: 'Which users do you want to migrate?']",
   dateRangeHint: "[WELSH TRANSLATION REQUIRED: 'Users who have never signed in are matched on the date their account was created.']",
