@@ -83,7 +83,7 @@ describe("crime-login", () => {
       expect(redirectUrl).toContain("redirect_uri=https%3A%2F%2Fexample.com%2Fcrime-login%2Freturn");
       expect(redirectUrl).toContain("scope=openid+profile+roles");
       expect(redirectUrl).toContain("state=test-state-uuid");
-      expect(redirectUrl).toContain("ui_locales=en");
+      expect(redirectUrl).not.toContain("ui_locales");
     });
 
     it("should store OAuth state in session and include it in the authorization URL", () => {
@@ -129,7 +129,7 @@ describe("crime-login", () => {
       expect(mockSession.lng).toBe("cy");
     });
 
-    it("should use Welsh locale in authorization URL when lng=cy", () => {
+    it("should not pass ui_locales to Crime IDAM when lng=cy", () => {
       // Arrange
       vi.mocked(isCrimeIdamConfigured).mockReturnValue(true);
       vi.mocked(getCrimeIdamConfig).mockReturnValue({
@@ -148,7 +148,8 @@ describe("crime-login", () => {
 
       // Assert
       const redirectUrl = (mockResponse.redirect as any).mock.calls[0][0];
-      expect(redirectUrl).toContain("ui_locales=cy");
+      expect(redirectUrl).not.toContain("ui_locales");
+      expect(mockSession.lng).toBe("cy");
     });
 
     it("should use res.locals.locale when no query parameter provided", () => {
@@ -170,8 +171,6 @@ describe("crime-login", () => {
 
       // Assert
       expect(mockSession.lng).toBe("cy");
-      const redirectUrl = (mockResponse.redirect as any).mock.calls[0][0];
-      expect(redirectUrl).toContain("ui_locales=cy");
     });
 
     it("should default to English when no locale information available", () => {
