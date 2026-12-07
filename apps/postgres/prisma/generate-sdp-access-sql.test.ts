@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { generateSdpAccessSql } from "./generate-sdp-access-sql.js";
+
+const USERNAME = "cath_sdp_reader";
+const PASSWORD = "s3cretPassw0rd";
+const SDP_VIEWS = ["sdp_mat_view_artefact", "sdp_mat_view_location", "sdp_mat_view_pi_user", "sdp_mat_view_subscription"];
+
+describe("generateSdpAccessSql", () => {
+  it("should wrap the access changes in one transaction that takes the advisory lock first", () => {
+    // Act
+    const statements = generateSdpAccessSql(USERNAME, PASSWORD).split("\n");
+
+    // Assert
+    expect(statements[0]).toBe("BEGIN;");
+    expect(statements[1]).toBe("SELECT pg_advisory_xact_lock(630630);");
+    expect(statements.at(-1)).toBe("COMMIT;");
+  });
+
+  it("should create the role if missing and set its password outside the dollar-quoted block", () => {
+    // Act
+    const sql = generateSdpAccessSql(USERNAME, PASSWORD);
+
+    // Assert
+    expect(sql).toContain(`CREATE ROLE "${USERNAME}" LOGIN;`);
+    expect(sql).toContain("EXCEPTION WHEN duplicate_object OR unique_violation THEN");
+    expect(sql).toContain(`ALTER ROLE "${USERNAME}" WITH LOGIN PASSWORD '${PASSWORD}';`);
+    expect(sql.slice(sql.indexOf("DO $$"), sql.lastIndexOf("$$;"))).not.toContain(PASSWORD);
+  });
+
+  it("should revoke everything and grant SELECT on the four SDP views only", () => {
+    // Act
+    const sql = generateSdpAccessSql(USERNAME, PASSWORD);
+
+    // Assert
+    expect(sql).toContain(`REVOKE ALL ON ALL TABLES IN SCHEMA public FROM "${USERNAME}";`);
+    const grants = sql.split("\n").filter((line) => line.startsWith("GRANT"));
+    expect(grants).toEqual([`GRANT SELECT ON TABLE ${SDP_VIEWS.map((view) => `"${view}"`).join(", ")} TO "${USERNAME}";`]);
+  });
+
+  it("should not refresh the views, which is the refresh-views cron's job", () => {
+    // Act
+    const sql = generateSdpAccessSql(USERNAME, PASSWORD);
+
+    // Assert
+    expect(sql).not.toContain("REFRESH");
+  });
+
+  it("should double single quotes in the password", () => {
+    // Act
+    const sql = generateSdpAccessSql(USERNAME, "it's'quoted");
+
+    // Assert
+    expect(sql).toContain("PASSWORD 'it''s''quoted';");
+  });
+
+  it("should keep a password containing $$ out of the dollar-quoted block", () => {
+    // Act
+    const sql = generateSdpAccessSql(USERNAME, "pa$$word");
+
+    // Assert
+    expect(sql).toContain("PASSWORD 'pa$$word';");
+    expect(sql.slice(sql.indexOf("DO $$"), sql.indexOf("$$;") + 3)).not.toContain("pa$$word");
+  });
+
+  it.each([
+    ["an empty username", ""],
+    ["a hyphen", "bad-name"],
+    ["an uppercase letter", "Cath_sdp"],
+    ["a leading digit", "1cath"],
+    ["a quote", 'x"; DROP ROLE postgres; --'],
+    ["more than 63 characters", `a${"b".repeat(63)}`]
+  ])("should reject a username with %s", (_description, username) => {
+    // Act
+    const generate = () => generateSdpAccessSql(username, PASSWORD);
+
+    // Assert
+    expect(generate).toThrow("SDP username must match");
+  });
+
+  it("should reject an empty password", () => {
+    // Act
+    const generate = () => generateSdpAccessSql(USERNAME, "");
+
+    // Assert
+    expect(generate).toThrow("SDP password must not be empty");
+  });
+});

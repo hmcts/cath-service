@@ -106,6 +106,7 @@ Reject `hmcts/terraform-module-sdp-db-user` as an alternative. It runs `GRANT SE
 ```
 apps/postgres/prisma/migrations/20261204120000_add_sdp_materialised_views/migration.sql   (new)
 apps/postgres/prisma/generate-sdp-access-sql.ts                                          (new)
+apps/postgres/prisma/generate-sdp-access-sql.test.ts                                     (new)
 apps/postgres/start.sh                                                                   (new step after migrate deploy)
 apps/postgres/helm/values.yaml                                                           (mount CATH-SDP-USER / CATH-SDP-PASS from cath-sdp)
 apps/postgres/helm/values.yaml.test.ts                                                   (assert the mounts)
@@ -391,7 +392,12 @@ Run these environment checks from a psql session as the admin, either a throwawa
 
 1. **The migration applies cleanly to a fresh DB and survives a retry, and the subscription view shows location names.** Run `yarn db:migrate` on a fresh local DB. Run the migration SQL a second time through `prisma db execute` and expect only `already exists, skipping` notices. Run `\d` on each view and confirm the pip column names. Insert a location subscription and a case-number subscription, run `REFRESH MATERIALIZED VIEW sdp_mat_view_subscription`, and confirm `search_value` is the location name for the first and `NULL` for the second. Nightly CI also covers the fresh-DB apply automatically.
 2. **Prisma ignores the views.** After scenario 1, `prisma migrate diff --from-config-datasource --to-schema libs/postgres-prisma/prisma/schema --script` (from `apps/postgres`) prints `-- This is an empty migration.`
-3. **Dropped (2026-12-04, at the user's request): no unit test file for `generateSdpAccessSql`.** It is covered by the local access SQL check (scenario 5) and the `start.sh` boot run.
+3. **Unit tests for `generateSdpAccessSql`** (`apps/postgres/prisma/generate-sdp-access-sql.test.ts`, restored 2026-12-07 for the SonarCloud new-code coverage gate):
+   - one transaction, with `pg_advisory_xact_lock` as the first statement after `BEGIN`
+   - creates the role if missing, and sets the password outside the `DO $$` block, including a password containing `$$`
+   - doubles `'` in the password
+   - `REVOKE ALL`, then `SELECT` on exactly the four views and nothing else, and no `REFRESH`
+   - rejects invalid usernames (empty, hyphen, uppercase, leading digit, quote, over 63 characters) and an empty password
 4. **Helm values test.** `apps/postgres/helm/values.yaml.test.ts` asserts that `keyVaults.cath-sdp` mounts `CATH-SDP-USER → SDP_USER` and `CATH-SDP-PASS → SDP_PASS`, alongside `keyVaults.cath` with `postgres-url`. Also run `helm template` on the preview umbrella values once, and confirm the postgres SecretProviderClass has no `cath-sdp` entry.
 5. **Local access SQL check.** Run the generated SQL twice against the local docker DB, once one after the other and once as two sessions at the same time (both must succeed), then run the AC3 queries. Log in as the role to confirm view reads succeed, base-table reads are denied, and `REFRESH` is denied.
 6. **Environment verification (aat first, then demo, perftest, prod).**

@@ -35,7 +35,7 @@ export function generateSdpAccessSql(username: string, password: string): string
 }
 
 function sqlStr(value: string): string {
-  return `'${value.replace(/'/g, "''")}'`;
+  return `'${value.replaceAll("'", "''")}'`;
 }
 
 // Emit the SQL to stdout when run directly. start.sh writes it to a umask 077 file, so it is never echoed.
