@@ -1,8 +1,8 @@
-import { requestAccessToken, sendOutboundRequest } from "@hmcts/third-party-user";
+import { requestAccessToken, sendOutboundRequest } from "@hmcts/outbound-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkPipConnection, isPipConnectionCheckConfigured } from "./connection-check.js";
 
-vi.mock("@hmcts/third-party-user", () => ({
+vi.mock("@hmcts/outbound-http", () => ({
   requestAccessToken: vi.fn(),
   sendOutboundRequest: vi.fn()
 }));
