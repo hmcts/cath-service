@@ -67,7 +67,7 @@ nodejs:
         - name: b2c-aat-client-secret
           alias: B2C_CLIENT_SECRET
         # Third-party push secrets (Courtel)
-        - name: auto-pip-stg-courtel-api
+        - name: auto-pip-aat-courtel-api
           alias: COURTEL_API_URL
         - name: courtel-certificate
           alias: COURTEL_CERTIFICATE
