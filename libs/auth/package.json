@@ -11,6 +11,10 @@
       "production": "./dist/config.js",
       "default": "./src/config.ts"
     },
+    "./graph-api": {
+      "production": "./dist/graph-api/client.js",
+      "default": "./src/graph-api/client.ts"
+    },
     "./src/assets/js/session-timeout.js": {
       "default": "./src/assets/js/session-timeout.ts"
     },
@@ -34,7 +38,7 @@
     "passport": "^0.7.0"
   },
   "dependencies": {
-    "@hmcts-cft/cloud-native-platform": "2.3.0",
+    "@hmcts-cft/cloud-native-platform": "2.3.2",
     "@hmcts/account": "*",
     "@microsoft/microsoft-graph-client": "3.0.7",
     "openid-client": "6.8.5"

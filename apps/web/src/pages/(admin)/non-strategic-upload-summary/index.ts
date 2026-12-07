@@ -13,7 +13,7 @@ import { getLocationById } from "@hmcts/location";
 import "@hmcts/london-administrative-court-daily-cause-list"; // Register London admin converter (18)
 import { createArtefact, extractAndStoreArtefactSearch, Provenance, processPublication, updateSourceArtefactId } from "@hmcts/publication";
 import { AuditLogAction, findListTypeById } from "@hmcts/system-admin-pages";
-import { formatDate, formatDateRange, parseDate, saveSession } from "@hmcts/web-core";
+import { formatDate, formatDateRange, parseDate, saveSession, trackBackgroundTask } from "@hmcts/web-core";
 import "@hmcts/rcj-standard-daily-cause-list"; // Register RCJ standard converters (10-17)
 import type { Request, RequestHandler, Response } from "express";
 
@@ -164,8 +164,9 @@ const postHandler = async (req: Request, res: Response) => {
     // blocked on Chromium PDF rendering + subscriber emails (which was causing
     // request timeouts / 502s). The artefact metadata, blob file and search data
     // are already persisted synchronously above, so the upload is complete from
-    // the user's perspective before this runs.
-    processPublication({
+    // the user's perspective before this runs. The work is tracked so the pod
+    // waits for it on shutdown instead of dropping it.
+    const publicationProcessing = processPublication({
       artefactId,
       locationId: uploadData.locationId,
       listTypeId,
@@ -186,6 +187,7 @@ const postHandler = async (req: Request, res: Response) => {
         error: error instanceof Error ? error.message : String(error)
       });
     });
+    trackBackgroundTask(publicationProcessing, `processPublication artefactId=${artefactId}`);
 
     // Clear session data
     delete req.session.nonStrategicUploadForm;
@@ -222,9 +224,6 @@ const postHandler = async (req: Request, res: Response) => {
     const locale = req.query.lng === "cy" ? "cy" : "en";
     const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData, locale);
 
-    // Extract error message from error object
-    const errorMessage = error instanceof Error ? error.message : "We could not process your upload. Please try again.";
-
     return res.render("non-strategic-upload-summary/index", {
       pageTitle: lang.pageTitle,
       heading: lang.heading,
@@ -247,7 +246,7 @@ const postHandler = async (req: Request, res: Response) => {
         language: LANGUAGE_LABELS[uploadData.language] || uploadData.language,
         displayFileDates: formatDateRange(uploadData.displayFrom, uploadData.displayTo)
       },
-      errors: [{ text: errorMessage, href: "#" }]
+      errors: [{ text: lang.uploadFailed, href: "#" }]
     });
   }
 };

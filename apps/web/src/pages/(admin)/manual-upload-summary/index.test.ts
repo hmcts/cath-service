@@ -64,7 +64,8 @@ vi.mock("@hmcts/web-core", async () => {
     ...actual,
     formatDate: vi.fn((date) => `${date.day} Month ${date.year}`),
     formatDateRange: vi.fn((from, to) => `${from.day} Month ${from.year} to ${to.day} Month ${to.year}`),
-    parseDate: vi.fn((date) => new Date(Number.parseInt(date.year, 10), Number.parseInt(date.month, 10) - 1, Number.parseInt(date.day, 10)))
+    parseDate: vi.fn((date) => new Date(Number.parseInt(date.year, 10), Number.parseInt(date.month, 10) - 1, Number.parseInt(date.day, 10))),
+    trackBackgroundTask: vi.fn()
   };
 });
 
@@ -107,6 +108,7 @@ import { getManualUpload, saveUploadedFile } from "@hmcts/admin-pages";
 import { getLocationById } from "@hmcts/location";
 import { sendListTypePublicationNotifications } from "@hmcts/notifications";
 import { createArtefact, extractAndStoreArtefactSearch, processPublication } from "@hmcts/publication";
+import { trackBackgroundTask } from "@hmcts/web-core";
 
 describe("manual-upload-summary page", () => {
   beforeEach(() => {
@@ -694,6 +696,28 @@ describe("manual-upload-summary page", () => {
           logPrefix: "[Manual Upload]"
         })
       );
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "processPublication artefactId=test-artefact-id-123");
+    });
+
+    it("should track the error-handled promise so a processing failure cannot reject the shutdown drain", async () => {
+      vi.mocked(getManualUpload).mockResolvedValue(mockUploadData);
+      vi.mocked(saveUploadedFile).mockResolvedValue(".pdf");
+      vi.mocked(createArtefact).mockResolvedValue({ artefactId: "test-artefact-id-123", isUpdate: false });
+      vi.mocked(processPublication).mockRejectedValueOnce(new Error("PDF generation failed"));
+      vi.mocked(trackBackgroundTask).mockClear();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const req = {
+        query: { uploadId: "test-upload-id" },
+        session: { manualUploadForm: { locationId: "1" }, save: vi.fn((callback) => callback()) }
+      } as unknown as Request;
+      const res = { redirect: vi.fn(), render: vi.fn() } as unknown as Response;
+
+      await callHandler(POST, req, res);
+      const trackedTask = vi.mocked(trackBackgroundTask).mock.calls[0][0];
+
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      await expect(trackedTask).resolves.toBeUndefined();
     });
 
     it("should continue upload even if location not found for audit log", async () => {

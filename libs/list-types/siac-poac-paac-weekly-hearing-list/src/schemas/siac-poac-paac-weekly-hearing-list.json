@@ -1,53 +1,60 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "SIAC / POAC / PAAC Weekly Hearing List",
-  "description": "Schema for SIAC, POAC and PAAC Weekly Hearing Lists from pip-data-management",
+  "title": "Root",
   "type": "array",
   "items": {
+    "title": "Hearing list",
     "type": "object",
     "required": ["date", "time", "appellant", "caseReferenceNumber", "hearingType", "courtroom", "additionalInformation"],
     "properties": {
       "date": {
         "title": "Date",
         "type": "string",
-        "pattern": "^\\d{2}/\\d{2}/\\d{4}$",
-        "examples": ["02/01/2025"]
+        "default": "",
+        "examples": ["02/01/2025"],
+        "pattern": "^\\s*\\d{2}/\\d{2}/\\d{4}\\s*$"
       },
       "time": {
         "title": "Time",
         "type": "string",
-        "pattern": "^(?!(.|\r|\n)*<[^>]+>)(.|\r|\n)*$",
-        "examples": ["10:00am"]
+        "default": "",
+        "examples": ["10:30am"],
+        "pattern": "^\\s*\\d{1,2}([:.]\\d{2})?[ap]m\\s*$"
       },
       "appellant": {
-        "title": "Appellant",
+        "title": "Name of appellant",
         "type": "string",
-        "pattern": "^(?!(.|\r|\n)*<[^>]+>)(.|\r|\n)*$",
-        "examples": ["A Vs B"]
+        "default": "",
+        "examples": ["Forename Surname"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "caseReferenceNumber": {
         "title": "Case Reference Number",
         "type": "string",
-        "pattern": "^(?!(.|\r|\n)*<[^>]+>)(.|\r|\n)*$",
-        "examples": ["SC/00001/2025"]
+        "default": "",
+        "examples": ["45684548"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "hearingType": {
-        "title": "Hearing Type",
+        "title": "Type of hearing being presented",
         "type": "string",
-        "pattern": "^(?!(.|\r|\n)*<[^>]+>)(.|\r|\n)*$",
-        "examples": ["Substantive hearing"]
+        "default": "",
+        "examples": ["Substantive"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "courtroom": {
-        "title": "Courtroom",
+        "title": "Court room",
         "type": "string",
-        "pattern": "^(?!(.|\r|\n)*<[^>]+>)(.|\r|\n)*$",
-        "examples": ["Court 1"]
+        "default": "",
+        "examples": ["Court Room no 1"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       },
       "additionalInformation": {
         "title": "Additional information",
         "type": "string",
-        "pattern": "^(?!(.|\r|\n)*<[^>]+>)(.|\r|\n)*$",
-        "examples": ["Remote hearing"]
+        "default": "",
+        "examples": ["This is additional information"],
+        "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
       }
     }
   }

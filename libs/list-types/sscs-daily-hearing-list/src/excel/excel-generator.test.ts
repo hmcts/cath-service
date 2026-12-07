@@ -22,7 +22,7 @@ const FIELD_ORDER: (keyof SscsDailyHearing)[] = [
   "courtroom",
   "hearingTime",
   "tribunal",
-  "respondent",
+  "fta/respondent",
   "additionalInformation"
 ];
 const INVALID_SHEET_NAME_CHARS = /[*?:\\/[\]]/;
@@ -37,7 +37,7 @@ function buildHearing(overrides: Partial<SscsDailyHearing> = {}): SscsDailyHeari
     courtroom: "Room 1",
     hearingTime: "10:30am",
     tribunal: "Judge Jones\nDr Patel",
-    respondent: "DWP",
+    "fta/respondent": "DWP",
     additionalInformation: "Interpreter required",
     ...overrides
   };
@@ -62,7 +62,7 @@ function rowValues(worksheet: ExcelJS.Worksheet, rowNumber: number): unknown[] {
 }
 
 function headings(t: typeof en | typeof cy): string[] {
-  return FIELD_ORDER.map((field) => t.tableHeaders[field]);
+  return FIELD_ORDER.map((field) => t.tableHeaders[field === "fta/respondent" ? "respondent" : field]);
 }
 
 async function buildUpload(rows: string[][]): Promise<Buffer> {

@@ -11,7 +11,7 @@ export async function reformatFttLrtWeeklyHearingListExcel(buffer: Buffer, local
     {
       worksheetIndex: 0,
       fields: FTT_LRT_EXCEL_CONFIG.fields,
-      headers: t.tableHeaders,
+      headers: { ...t.tableHeaders, "venue/platform": t.tableHeaders.venuePlatform },
       formatRow: (row) => ({ ...row, date: formatDdMmYyyyDate(row.date, locale) })
     }
   ]);

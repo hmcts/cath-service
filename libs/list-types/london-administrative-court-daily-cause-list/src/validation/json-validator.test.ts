@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import { validateLondonAdministrativeCourtDailyCauseList } from "./json-validator.js";
 
 const VALID_DATA = {
-  mainHearings: [
+  londonAdministrativeCourt: [
     {
       venue: "Court 1",
       judge: "Judge Smith",
       time: "10am",
       caseNumber: "CO/2025/001",
       caseDetails: "Claimant v Secretary of State",
-      hearingType: "Judicial Review"
+      hearingType: "Judicial Review",
+      additionalInformation: "None"
     }
   ],
   planningCourt: [
@@ -19,7 +20,8 @@ const VALID_DATA = {
       time: "2pm",
       caseNumber: "CO/2025/002",
       caseDetails: "Appellant v Local Authority",
-      hearingType: "Planning Appeal"
+      hearingType: "Planning Appeal",
+      additionalInformation: "None"
     }
   ]
 };
@@ -31,9 +33,9 @@ describe("validateLondonAdministrativeCourtDailyCauseList", () => {
     expect(result.errors).toHaveLength(0);
   });
 
-  it("should return invalid when mainHearings is missing", () => {
+  it("should return invalid when londonAdministrativeCourt is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.mainHearings;
+    delete data.londonAdministrativeCourt;
     const result = validateLondonAdministrativeCourtDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
@@ -47,49 +49,49 @@ describe("validateLondonAdministrativeCourtDailyCauseList", () => {
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when mainHearings[0].venue is missing", () => {
+  it("should return invalid when londonAdministrativeCourt[0].venue is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.mainHearings[0].venue;
+    delete data.londonAdministrativeCourt[0].venue;
     const result = validateLondonAdministrativeCourtDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when mainHearings[0].judge is missing", () => {
+  it("should return invalid when londonAdministrativeCourt[0].judge is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.mainHearings[0].judge;
+    delete data.londonAdministrativeCourt[0].judge;
     const result = validateLondonAdministrativeCourtDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when mainHearings[0].time is missing", () => {
+  it("should return invalid when londonAdministrativeCourt[0].time is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.mainHearings[0].time;
+    delete data.londonAdministrativeCourt[0].time;
     const result = validateLondonAdministrativeCourtDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when mainHearings[0].caseNumber is missing", () => {
+  it("should return invalid when londonAdministrativeCourt[0].caseNumber is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.mainHearings[0].caseNumber;
+    delete data.londonAdministrativeCourt[0].caseNumber;
     const result = validateLondonAdministrativeCourtDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when mainHearings[0].caseDetails is missing", () => {
+  it("should return invalid when londonAdministrativeCourt[0].caseDetails is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.mainHearings[0].caseDetails;
+    delete data.londonAdministrativeCourt[0].caseDetails;
     const result = validateLondonAdministrativeCourtDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when mainHearings[0].hearingType is missing", () => {
+  it("should return invalid when londonAdministrativeCourt[0].hearingType is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
-    delete data.mainHearings[0].hearingType;
+    delete data.londonAdministrativeCourt[0].hearingType;
     const result = validateLondonAdministrativeCourtDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
@@ -138,6 +140,22 @@ describe("validateLondonAdministrativeCourtDailyCauseList", () => {
   it("should return invalid when planningCourt[0].hearingType is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
     delete data.planningCourt[0].hearingType;
+    const result = validateLondonAdministrativeCourtDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when londonAdministrativeCourt[0].additionalInformation is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.londonAdministrativeCourt[0].additionalInformation;
+    const result = validateLondonAdministrativeCourtDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when planningCourt[0].additionalInformation is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.planningCourt[0].additionalInformation;
     const result = validateLondonAdministrativeCourtDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);

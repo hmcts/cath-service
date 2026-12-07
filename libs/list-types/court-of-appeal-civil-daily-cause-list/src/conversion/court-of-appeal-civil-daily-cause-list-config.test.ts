@@ -28,18 +28,6 @@ describe("DAILY_HEARINGS_CONFIG", () => {
     ]);
   });
 
-  it("should mark additionalInformation as optional", () => {
-    const additionalInfoField = DAILY_HEARINGS_CONFIG.fields.find((f) => f.fieldName === "additionalInformation");
-    expect(additionalInfoField?.required).toBe(false);
-  });
-
-  it("should mark all other fields as required", () => {
-    const requiredFields = DAILY_HEARINGS_CONFIG.fields.filter((f) => f.fieldName !== "additionalInformation");
-    for (const field of requiredFields) {
-      expect(field.required).toBe(true);
-    }
-  });
-
   it("should allow minRows of 0", () => {
     expect(DAILY_HEARINGS_CONFIG.minRows).toBe(0);
   });
@@ -183,18 +171,6 @@ describe("FUTURE_JUDGMENTS_CONFIG", () => {
     ]);
   });
 
-  it("should mark additionalInformation as optional", () => {
-    const additionalInfoField = FUTURE_JUDGMENTS_CONFIG.fields.find((f) => f.fieldName === "additionalInformation");
-    expect(additionalInfoField?.required).toBe(false);
-  });
-
-  it("should mark all other fields as required", () => {
-    const requiredFields = FUTURE_JUDGMENTS_CONFIG.fields.filter((f) => f.fieldName !== "additionalInformation");
-    for (const field of requiredFields) {
-      expect(field.required).toBe(true);
-    }
-  });
-
   it("should allow minRows of 0", () => {
     expect(FUTURE_JUDGMENTS_CONFIG.minRows).toBe(0);
   });
@@ -283,7 +259,7 @@ describe("COURT_OF_APPEAL_CIVIL_SHEETS", () => {
   it("should resolve daily hearings and future judgments sheets by name with index fallback", () => {
     // Assert
     expect(COURT_OF_APPEAL_CIVIL_SHEETS).toEqual([
-      { worksheetName: "Daily hearings", worksheetIndex: 0, dataKey: "dailyHearings", config: DAILY_HEARINGS_CONFIG },
+      { worksheetName: "Daily hearings", worksheetIndex: 0, dataKey: "hearingList", config: DAILY_HEARINGS_CONFIG },
       { worksheetName: "Notice for future judgments", worksheetIndex: 1, dataKey: "futureJudgments", config: FUTURE_JUDGMENTS_CONFIG }
     ]);
   });

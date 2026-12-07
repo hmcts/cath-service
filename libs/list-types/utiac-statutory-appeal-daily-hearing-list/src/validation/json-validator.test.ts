@@ -8,7 +8,9 @@ const VALID_DATA = [
     appealReferenceNumber: "IA/2025/001",
     judges: "Judge Smith",
     hearingType: "Substantive",
-    location: "Field House"
+    location: "Field House",
+    representative: "Smith & Co",
+    additionalInformation: "None"
   }
 ];
 
@@ -62,6 +64,22 @@ describe("validateUtiacStatutoryAppealDailyHearingList", () => {
   it("should return invalid when location is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
     delete data[0].location;
+    const result = validateUtiacStatutoryAppealDailyHearingList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when representative is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data[0].representative;
+    const result = validateUtiacStatutoryAppealDailyHearingList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when additionalInformation is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data[0].additionalInformation;
     const result = validateUtiacStatutoryAppealDailyHearingList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
