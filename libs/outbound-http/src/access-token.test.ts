@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { requestAccessToken } from "./access-token.js";
-import type { OauthConfig } from "./oauth-config.js";
+import { requestAccessToken, type TokenRequestConfig } from "./access-token.js";
 
 const fetchMock = vi.fn();
 
-const CONFIG: OauthConfig = {
-  destinationUrl: "https://destination.example.com/health",
+const CONFIG: TokenRequestConfig = {
   tokenUrl: "https://token.example.com/oauth2/token",
   scope: "api://scope/.default",
   clientId: "client-id-value",
