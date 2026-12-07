@@ -9,6 +9,10 @@ const __dirname = path.dirname(__filename);
 
 const CSV_PATH = path.join(__dirname, "..", "fixtures", "test-reference-data.csv");
 
+// The web app links SJP to a fixed locationId (view-option, account-home). Locations are no
+// longer seeded on deploy, so E2E must create it. Unprefixed so prefix cleanup never removes it.
+const SJP_LOCATION = { locationId: 9, locationName: "Single Justice Procedure", welshLocationName: "Gweithdrefn Un Ynad" };
+
 function parseSeedCsv() {
   const parseResult = parseProductionCsv(fs.readFileSync(CSV_PATH));
   if (!parseResult.success) {
@@ -19,6 +23,10 @@ function parseSeedCsv() {
 
 export function getSeedLocationIds(): number[] {
   return parseSeedCsv().map((loc) => loc.locationId);
+}
+
+export async function seedSjpLocation(): Promise<void> {
+  await seedLocationsFromCsv([SJP_LOCATION]);
 }
 
 export async function seedLocationData(prefix: string): Promise<void> {
