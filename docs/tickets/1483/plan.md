@@ -271,7 +271,7 @@ model MigrationFailure {
 - `options` is `Json`, so #1484 can add source systems and "include expired" without a migration. Each area parses it with its own function in TypeScript.
 - `migration_run_skip` is added by its own migration, `20261130143629_add_migration_run_skip`. Each batch upserts its reason counts with `increment` in the same transaction as the tally increment (`run-queries.ts` `incrementTallies`), so the stored counts always add up. It is generic in `run/`, so #1484 can record its own reason codes. Deleting a run cascades to it, so the E2E cleanup route still removes everything.
 - The migration is generated with `yarn db:migrate:dev` into `apps/postgres/prisma/migrations/`. There are no changes to `user`, `subscription` or `subscription_list_type`.
-- There's no `updated` column, because existing users are never updated (Decision 6).
+- There's no `updated` column, because changes to existing users are recorded per user instead (Decision 6). Subscription and list type changes are recorded per user in `migration_run_user`.
 - `migration_failure` stores **no migrated-user email or name** (Decision 14). It holds only the OG user ID, the subscription's search type and value, and the reason. The on-screen failures table and the CSV show the same. Admins look a user up by ID through the individual-user search. The admin who started the run is still stored on `migration_run` (`started_by_email`), as other system admin actions are.
 
 ### Mapping (agreed, against the `/migration-support/account` contract)
@@ -439,7 +439,7 @@ There is one scenario per user journey. Each has a matching task in `tasks.md` (
 3. **Alerting:** a GOV.UK notification banner on `/migration-users` for the latest run when it's Failed or Completed with errors, plus a structured `console.error` (run ID, status, counts, no PII) that App Insights collects. No email and no App Insights alert rule.
 4. **Source contract:** `GET /migration-support/account` on pip-account-management (section 1). No pagination, counts or search, so CaTH fetches and filters.
 5. **Identity:** keep PIP frontend's credentials (`pip-frontend-id`) in every environment, PROD included.
-6. **Re-runs:** never overwrite an existing AI CaTH user's fields. Count them as skipped and only add missing subscriptions and list types.
+6. **Re-runs (revised 2026-12-07):** OG CaTH is the source of truth for subscriptions and list type preferences. A re-run makes an existing AI CaTH user's EMAIL-channel LOCATION_ID, CASE_NUMBER and CASE_NAME subscriptions, list types and languages match OG CaTH, adding what is missing and removing what OG CaTH no longer has. Subscriptions of other search types (CASE_ID, CASE_URN) are left alone. A subscription that fails to map is never removed while OG CaTH still has it. Names and role are updated to OG CaTH's too. The email is never overwritten, because the user signs in to AI CaTH with it. Differences are reported by field name only (Decision 14).
 7. **Roles and provenance:**
    - a. `INTERNAL_SUPER_ADMIN_*`: fail and report (`UNMAPPED_ROLE`).
    - b. Third-party users: skipped (counted).

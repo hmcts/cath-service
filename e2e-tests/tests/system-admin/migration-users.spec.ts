@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import ExcelJSPkg from "exceljs";
 import { axeCheck } from "../../utils/axe-helper.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { getTestRunStartedAt } from "../../utils/test-prefix.js";
@@ -9,6 +10,7 @@ import { deleteMigrationTestData } from "../../utils/test-support-api.js";
 // Needs the web app started with MIGRATION_USER_SOURCE=fixture (playwright.config.ts, and preview's helm values).
 // The fixture (libs/migration/src/users/fixture-source.ts) has 8 users with 12 subscriptions: 6 users map, a third
 // party is skipped and a super admin fails; subscriptions include a missing location, a LIST_TYPE and an API_COURTEL.
+const { Workbook } = ExcelJSPkg;
 const FIXTURE_USER_ID = "e2e00000-0000-4000-8000-000000000001";
 const SHARED_EMAIL = "e2e-migration-shared@test.hmcts.net";
 const RUN_TIMEOUT_MS = 60_000;
@@ -112,6 +114,20 @@ test.describe("Migration > Users (including subscriptions)", () => {
       "e2e00000-0000-4000-8000-000000000002,Subscription,LOCATION_ID,999999999,Location does not exist in AI CaTH,"
     ]);
 
+    // The users Excel lists every fixture user with what the dry run would do, and holds no email
+    const usersDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download users (Excel)" }).click();
+    const usersDownload = await usersDownloadPromise;
+    expect(usersDownload.suggestedFilename()).toMatch(/^migration-users-[0-9a-f-]{36}\.xlsx$/);
+    const usersWorkbook = new Workbook();
+    await usersWorkbook.xlsx.readFile(await usersDownload.path());
+    const usersSheet = usersWorkbook.getWorksheet("Users");
+    expect(usersSheet?.rowCount).toBe(9);
+    const statuses = (usersSheet?.getColumn(1).values ?? []).slice(2);
+    expect(statuses.filter((status) => status === "New user")).toHaveLength(6);
+    expect(statuses).toEqual(expect.arrayContaining(["Skipped", "Failed"]));
+    expect(JSON.stringify(usersSheet?.getSheetValues())).not.toContain("@test.hmcts.net");
+
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("link", { name: "Download all failures as CSV" }).click();
     const download = await downloadPromise;
@@ -140,10 +156,10 @@ test.describe("Migration > Users (including subscriptions)", () => {
     expect(newData).toContain("6 users and 7 subscriptions would be migrated, from the dry run of all users at");
     expect(newData).toContain(`by ${adminEmail()}`);
 
-    // Migrate all users through the confirmation page
-    await startMigration(page, async () => {
-      await page.getByLabel("All users").check();
-    });
+    // Migrate the dry run's users from its run page, through the confirmation page
+    await page.goto(dryRunUrl);
+    await page.getByRole("button", { name: "Start migration" }).click();
+    await page.waitForURL(/\/migration-users-confirm$/);
     await expect(page.locator("#selection")).toContainText("All users");
     await expect(page.locator("#selection")).toContainText("8");
     await expect(page.locator("#selection")).toContainText("12");

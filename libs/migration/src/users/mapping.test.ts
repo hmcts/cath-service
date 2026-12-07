@@ -187,6 +187,26 @@ describe("mapListTypePreferences", () => {
 });
 
 describe("planUser", () => {
+  it("should list the OG CaTH email subscriptions an AI CaTH one could match, so a re-run keeps them", () => {
+    // Arrange
+    const user = buildUser({
+      subscriptions: [
+        buildSubscription({ searchValue: "0042" }),
+        buildSubscription({ searchType: "CASE_NUMBER", searchValue: " T123 " }),
+        buildSubscription({ searchType: "CASE_NAME", searchValue: "Smith v Jones" }),
+        buildSubscription({ searchType: "LIST_TYPE", searchValue: "CIVIL_DAILY_CAUSE_LIST" }),
+        buildSubscription({ channel: "API_COURTEL", searchValue: "1" }),
+        buildSubscription({ searchType: "CASE_NUMBER", searchValue: "  " })
+      ]
+    });
+
+    // Act
+    const plan = planUser(user, REFERENCE);
+
+    // Assert
+    expect(plan.kind === "map" && plan.ogSubscriptionKeys).toEqual(["LOCATION_ID|42", "CASE_NUMBER|T123", "CASE_NAME|Smith v Jones"]);
+  });
+
   it("should migrate the user and their other subscriptions when one subscription fails", () => {
     // Arrange
     const user = buildUser({
@@ -208,6 +228,7 @@ describe("planUser", () => {
       sourceId: "7F1D6C1E-0000-4000-8000-000000000001",
       user: expect.objectContaining({ userProvenanceId: "b2c-object-id" }),
       subscriptions: [{ searchType: "LOCATION_ID", searchValue: "1", caseName: null, caseNumber: null }],
+      ogSubscriptionKeys: ["LOCATION_ID|1", "LOCATION_ID|9999"],
       subscriptionSkips: { NON_EMAIL_CHANNEL: 1, DUPLICATE_IN_OG_CATH: 1 },
       subscriptionFailures: 1,
       failures: [

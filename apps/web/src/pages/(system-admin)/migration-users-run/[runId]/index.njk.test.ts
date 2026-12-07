@@ -431,5 +431,95 @@ describe("migration-users-run template", () => {
   it("should have the same content keys in English and Welsh", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
     expect(Object.keys(en.accordion).sort()).toEqual(Object.keys(cy.accordion).sort());
+    expect(Object.keys(en.userChanges).sort()).toEqual(Object.keys(cy.userChanges).sort());
+  });
+
+  describe("changes to existing users", () => {
+    const ROWS = [
+      [{ text: en.userChanges.usersChanged }, { text: "2", format: "numeric" }],
+      [{ text: en.userChanges.subscriptionsRemoved }, { text: "4", format: "numeric" }]
+    ];
+
+    it("should show each change and its count under the heading", () => {
+      const { $ } = renderPage({ hasUserChanges: true, userChangesHeading: en.userChanges.dryRunHeading, userChangeRows: ROWS });
+
+      expect($("#run-user-changes-heading").text()).toBe(en.userChanges.dryRunHeading);
+      expect($("#run-user-changes-hint").text()).toBe(en.userChanges.hint);
+      expect($("#run-user-changes caption").text().trim()).toBe(en.userChanges.dryRunHeading);
+      expect(
+        $("#run-user-changes thead th")
+          .map((_, cell) => $(cell).text().trim())
+          .get()
+      ).toEqual([en.userChanges.change, en.userChanges.count]);
+      expect($("#run-user-changes tbody tr")).toHaveLength(2);
+      expect($("#run-user-changes tbody tr").eq(1).find("th").text().trim()).toBe(en.userChanges.subscriptionsRemoved);
+      expect($("#run-user-changes tbody tr").eq(1).find("td").text().trim()).toBe("4");
+    });
+
+    it("should not show the changes when the run recorded no users", () => {
+      const { $ } = renderPage({ hasUserChanges: false });
+
+      expect($("#run-user-changes-heading")).toHaveLength(0);
+      expect($("#run-user-changes")).toHaveLength(0);
+    });
+
+    it("should show the changes in Welsh", () => {
+      const { $ } = renderPage({ hasUserChanges: true, userChangesHeading: cy.userChanges.heading, userChangeRows: [] }, cy);
+
+      expect($("#run-user-changes-heading").text()).toBe(cy.userChanges.heading);
+      expect($("#run-user-changes-hint").text()).toBe(cy.userChanges.hint);
+    });
+  });
+
+  describe("users Excel", () => {
+    it("should link to the users Excel under its heading, before the failed records", () => {
+      const { $ } = renderPage({ hasUsersExcel: true, usersExcelHref: "/migration-users-run/run-1/users" });
+
+      expect($("#run-users-heading").text()).toBe(en.usersHeading);
+      expect($("#run-users-heading").next("p").text()).toBe(en.usersHint);
+      expect($('#download-users-excel[href="/migration-users-run/run-1/users"]').text().trim()).toBe(en.downloadUsersExcel);
+      expect($("#download-users-excel").attr("download")).toBeDefined();
+      expect($("#run-users-heading").nextAll("h2").first().text()).toBe(en.failuresHeading);
+    });
+
+    it("should not show the users Excel section when the run has none", () => {
+      const { $ } = renderPage({ hasUsersExcel: false });
+
+      expect($("#run-users-heading")).toHaveLength(0);
+      expect($("#download-users-excel")).toHaveLength(0);
+    });
+
+    it("should show the users Excel section in Welsh", () => {
+      const { $ } = renderPage({ hasUsersExcel: true, usersExcelHref: "/migration-users-run/run-1/users?lng=cy" }, cy);
+
+      expect($("#run-users-heading").text()).toBe(cy.usersHeading);
+      expect($("#download-users-excel").text().trim()).toBe(cy.downloadUsersExcel);
+    });
+  });
+
+  describe("start migration", () => {
+    it("should show a form posting to the run with the start migration button for a migratable dry run", () => {
+      const { $ } = renderPage({ run: buildRun({ isDryRun: true, canStartMigration: true }), startMigrationAction: "/migration-users-run/run-1" });
+
+      expect($("#start-migration-form").attr("method")).toBe("post");
+      expect($("#start-migration-form").attr("action")).toBe("/migration-users-run/run-1");
+      expect($("#start-migration-hint").text()).toBe(en.startMigrationHint);
+      expect($("#start-migration").text().trim()).toBe(en.startMigrationButton);
+      expect($("#start-migration").attr("data-prevent-double-click")).toBe("true");
+    });
+
+    it("should not show the start migration button for a run that cannot be migrated", () => {
+      const { $ } = renderPage({ run: buildRun({ canStartMigration: false }) });
+
+      expect($("#start-migration-form")).toHaveLength(0);
+      expect($("#start-migration")).toHaveLength(0);
+    });
+
+    it("should show the start migration button in Welsh", () => {
+      const { $ } = renderPage({ run: buildRun({ isDryRun: true, canStartMigration: true }), startMigrationAction: "/migration-users-run/run-1?lng=cy" }, cy);
+
+      expect($("#start-migration").text().trim()).toBe(cy.startMigrationButton);
+      expect($("#start-migration-form").attr("action")).toBe("/migration-users-run/run-1?lng=cy");
+    });
   });
 });
