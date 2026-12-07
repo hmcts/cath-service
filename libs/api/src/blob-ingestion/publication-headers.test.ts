@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders } from "node:http";
 import { ArtefactType } from "@hmcts/publication";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { parsePublicationHeaders } from "./publication-headers.js";
 
 function validHeaders(overrides: IncomingHttpHeaders = {}): IncomingHttpHeaders {
@@ -71,6 +71,57 @@ describe("parsePublicationHeaders", () => {
     // Assert
     expect(result.metadata?.displayFrom).toBe("2026-09-14T00:00:00.000Z");
     expect(result.metadata?.displayTo).toBe("2026-09-20T00:00:00.000Z");
+  });
+
+  it.each([ArtefactType.JUDGEMENTS_AND_OUTCOMES, ArtefactType.GENERAL_PUBLICATION])("should accept the %s type", (type) => {
+    // Act
+    const result = parsePublicationHeaders(validHeaders({ "x-type": type }));
+
+    // Assert
+    expect(result.errors).toEqual([]);
+    expect(result.metadata?.type).toBe(type);
+  });
+
+  it("should require a list type for a general publication", () => {
+    // Act
+    const result = parsePublicationHeaders(validHeaders({ "x-type": ArtefactType.GENERAL_PUBLICATION, "x-list-type": undefined }));
+
+    // Assert
+    expect(result.errors).not.toEqual([]);
+  });
+
+  describe("a general publication's display from date", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("should default to when it is received", () => {
+      // Arrange
+      vi.useFakeTimers({ now: new Date("2026-12-03T10:15:00.000Z") });
+
+      // Act
+      const result = parsePublicationHeaders(validHeaders({ "x-type": ArtefactType.GENERAL_PUBLICATION }));
+
+      // Assert
+      expect(result.metadata?.displayFrom).toBe("2026-12-03T10:15:00.000Z");
+      expect(result.metadata?.displayTo).toBeNull();
+    });
+
+    it("should keep one that is supplied", () => {
+      // Act
+      const result = parsePublicationHeaders(validHeaders({ "x-type": ArtefactType.GENERAL_PUBLICATION, "x-display-from": "2026-09-14T00:00:00.000Z" }));
+
+      // Assert
+      expect(result.metadata?.displayFrom).toBe("2026-09-14T00:00:00.000Z");
+    });
+  });
+
+  it("should not default the display from date of a judgements and outcomes publication", () => {
+    // Act
+    const result = parsePublicationHeaders(validHeaders({ "x-type": ArtefactType.JUDGEMENTS_AND_OUTCOMES }));
+
+    // Assert
+    expect(result.metadata?.displayFrom).toBeNull();
   });
 
   it("should read the source artefact id when supplied", () => {

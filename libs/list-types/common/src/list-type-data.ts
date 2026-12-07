@@ -8,6 +8,7 @@ export interface ListTypeData {
   defaultSensitivity: string | null;
   shortenedFriendlyName?: string;
   subJurisdictionIds: number[];
+  isScheduledSubscription?: boolean;
 }
 
 export const listTypeData: ListTypeData[] = [
@@ -42,7 +43,7 @@ export const listTypeData: ListTypeData[] = [
     subJurisdictionIds: [7]
   },
   {
-    name: "CROWN_ADVANCED_PDDA_LIST",
+    name: "CROWN_ADVANCE_PDDA_LIST",
     englishFriendlyName: "Crown Advance List",
     welshFriendlyName: "Rhestr Ymlaen Llaw Llys y Goron",
     provenance: ["CRIME_IDAM", "PI_AAD"],
@@ -718,7 +719,8 @@ export const listTypeData: ListTypeData[] = [
     urlPath: "magistrates-adult-court-list",
     isNonStrategic: false,
     defaultSensitivity: "Classified",
-    subJurisdictionIds: [7]
+    subJurisdictionIds: [7],
+    isScheduledSubscription: true
   },
   {
     name: "MAGISTRATES_ADULT_COURT_LIST_FUTURE",
@@ -738,7 +740,8 @@ export const listTypeData: ListTypeData[] = [
     urlPath: "magistrates-public-adult-court-list",
     isNonStrategic: false,
     defaultSensitivity: "Public",
-    subJurisdictionIds: [7]
+    subJurisdictionIds: [7],
+    isScheduledSubscription: true
   },
   {
     name: "MAGISTRATES_PUBLIC_ADULT_COURT_LIST_FUTURE",
@@ -771,7 +774,7 @@ export const listTypeData: ListTypeData[] = [
     subJurisdictionIds: [10]
   },
   {
-    name: "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST",
+    name: "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST",
     englishFriendlyName: "Interim Applications Daily Cause List",
     welshFriendlyName: "Rhestr Achosion Dyddiol Ceisiadau Interim",
     provenance: ["CFT_IDAM"],

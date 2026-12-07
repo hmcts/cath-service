@@ -48,7 +48,7 @@ const baseArtefact = {
   artefactId: "test-artefact-123",
   locationId: "26",
   listTypeId: 999,
-  listTypeName: "INTERIM_APPLICATIONS_DAILY_CAUSE_LIST",
+  listTypeName: "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST",
   contentDate: new Date("2026-01-15"),
   displayFrom: new Date("2026-01-15"),
   displayTo: new Date("2026-01-15"),
@@ -80,7 +80,7 @@ const mockRenderedData = {
   },
   hearings: mockJsonData.hearingList,
   importantInfo: {
-    editableParagraph: "Parties should contact the clerk to the Interim Judge Judge A, a@justice.gov.uk as early as possible.",
+    editableParagraph: "Parties should contact the clerk to the Interim Judge, Judge A, a@justice.gov.uk as early as possible.",
     staticParagraph: "An application should not be listed...",
     thirdParagraph: "Please note that hearings in the interim applications list will not additionally appear in their individual list."
   }
