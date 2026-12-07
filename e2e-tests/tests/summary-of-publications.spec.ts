@@ -6,7 +6,7 @@ import { axeCheck } from "../utils/axe-helper.js";
 import { createUniqueTestLocation } from "../utils/dynamic-test-data.js";
 import { uploadTestPublication } from "../utils/publication-upload.js";
 import { loginWithSSO } from "../utils/sso-helpers.js";
-import { createOrGetListType, deleteTestArtefacts, uploadTestFlatFileToWeb } from "../utils/test-support-api.js";
+import { createOrGetListType, deleteTestArtefacts, getListTypeOptionLabel, uploadTestFlatFileToWeb } from "../utils/test-support-api.js";
 
 const { Workbook } = ExcelJSPkg;
 
@@ -481,9 +481,11 @@ test.describe("Non-Strategic Publication (CST Excel Upload)", () => {
     // Step 4: Verify summary page displays correctly
     await expect(page.locator("h1")).toContainText("File Upload Summary");
 
-    // Verify form data is shown
+    // The summary shows shortenedFriendlyName || friendlyName. The deploy seed and the E2E global setup write
+    // different shortened names for CST, so read the label from the row as it is now rather than hardcoding it
+    const cstListTypeLabel = await getListTypeOptionLabel("CST_WEEKLY_HEARING_LIST");
     const summaryValues = page.locator(".govuk-summary-list__value");
-    await expect(summaryValues.filter({ hasText: "Care Standards Tribunal Weekly Hearing List" })).toBeVisible();
+    await expect(summaryValues.filter({ hasText: cstListTypeLabel })).toBeVisible();
 
     // Step 5: Confirm the upload
     await page.getByRole("button", { name: "Confirm" }).click();
