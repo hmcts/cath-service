@@ -11,6 +11,10 @@ job:
     NODE_ENV: 'production'
     SCRIPT_NAME: 'example'
     POSTGRES_DATABASE: cath
+    CATH_SERVICE_URL: https://cath.{{ .Values.global.environment }}.platform.hmcts.net
+    MAX_SUMMARY_PAYLOAD_KB: 256
+    # B2C account deletion by the inactive accounts cron stays off until release day (#1587)
+    MOCK_AZURE_B2C: "true"
     # Fallback for the outbound kill switches (#1494) when LaunchDarkly is unavailable or a flag is missing.
     # Stays 'off' until OG CaTH stops sending; flipping it to 'on' is a cut-over runbook step.
     OUTBOUND_FLAG_DEFAULT: 'off'
@@ -21,7 +25,21 @@ job:
           alias: APPLICATION_INSIGHTS_CONNECTION_STRING
         - name: postgres-url
           alias: DATABASE_URL
-        # Third-party push secrets (Courtel)
+        - name: govuk-notify-api-key
+          alias: GOVUK_NOTIFY_API_KEY
+        - name: managed-redis-url
+          alias: REDIS_URL
+        - name: b2c-tenant-id
+          alias: AZURE_B2C_TENANT_ID
+        - name: b2c-<ENV>-graph-client-id
+          alias: B2C_GRAPH_CLIENT_ID
+        - name: b2c-<ENV>-graph-client-secret
+          alias: B2C_GRAPH_CLIENT_SECRET
+        - name: storageaccount-connection-string
+          alias: AZURE_STORAGE_CONNECTION_STRING
+        - name: storageaccount-name
+          alias: AZURE_STORAGE_ACCOUNT_NAME
+        # Third-party push secrets (Courtel), for the display-from run
         - name: auto-pip-<ENV>-courtel-api
           alias: COURTEL_API_URL
         - name: courtel-certificate
@@ -30,3 +48,5 @@ job:
           alias: CATH_LD_KEY
   schedule: "0 0/10 * * *" # this is just a placeholder, configure in your flux
   concurrencyPolicy: Forbid
+  # A run hung on an unreachable Redis would otherwise block every later run under Forbid.
+  activeDeadlineSeconds: 3600

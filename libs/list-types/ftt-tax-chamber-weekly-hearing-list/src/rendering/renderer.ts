@@ -1,5 +1,5 @@
 import { formatDdMmYyyyDate, formatDisplayDate, formatLastUpdatedDateTime } from "@hmcts/list-types-common";
-import type { FttTaxChamberHearing, FttTaxChamberHearingList } from "../models/types.js";
+import type { FttTaxChamberHearingList, RenderedFttTaxChamberHearing } from "../models/types.js";
 
 export interface RenderOptions {
   locale: string;
@@ -16,7 +16,7 @@ export interface RenderedData {
     lastUpdatedDate: string;
     lastUpdatedTime: string;
   };
-  hearings: FttTaxChamberHearing[];
+  hearings: RenderedFttTaxChamberHearing[];
 }
 
 export function renderFttTaxChamberData(hearingList: FttTaxChamberHearingList, options: RenderOptions): RenderedData {
@@ -30,7 +30,7 @@ export function renderFttTaxChamberData(hearingList: FttTaxChamberHearingList, o
     caseReferenceNumber: hearing.caseReferenceNumber,
     judges: hearing.judges,
     members: hearing.members,
-    venuePlatform: hearing.venuePlatform
+    venuePlatform: hearing["venue/platform"]
   }));
 
   return {

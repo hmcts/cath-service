@@ -68,12 +68,11 @@ describe("validateMagistratesAdultCourtList", () => {
     expect(result.errors.length).toBeGreaterThan(0);
   });
 
-  it("should return invalid when job.sessions is missing", () => {
+  it("should return valid when job.sessions is missing, as OG CaTH allows", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
     delete data.document.data.job.sessions;
     const result = validateMagistratesAdultCourtList(data);
-    expect(result.isValid).toBe(false);
-    expect(result.errors.length).toBeGreaterThan(0);
+    expect(result.isValid).toBe(true);
   });
 
   it("should return invalid when session[0].lja is missing", () => {

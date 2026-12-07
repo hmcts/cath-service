@@ -70,7 +70,7 @@ describe("generateCrownAdvanceListExcel with the real renderer", () => {
 });
 
 function baseOptions() {
-  return { artefactId: "test-id", locationId: "1", contentDate: new Date("2025-11-10"), listTypeName: "CROWN_ADVANCED_PDDA_LIST", jsonData: JSON_DATA as any };
+  return { artefactId: "test-id", locationId: "1", contentDate: new Date("2025-11-10"), listTypeName: "CROWN_ADVANCE_PDDA_LIST", jsonData: JSON_DATA as any };
 }
 
 async function readColumn(header: string): Promise<unknown[]> {

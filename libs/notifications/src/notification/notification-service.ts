@@ -208,7 +208,7 @@ const EMAIL_BUILDER_REGISTRY: Partial<Record<string, EmailBuilderConfig>> = {
     extract: extractBusinessAndPropertyRollsSummary as SummaryExtractor,
     format: formatBusinessAndPropertyRollsSummaryForEmail
   },
-  INTERIM_APPLICATIONS_DAILY_CAUSE_LIST: {
+  INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST: {
     extract: extractInterimApplicationsSummary as SummaryExtractor,
     format: formatInterimApplicationsSummaryForEmail
   },
@@ -224,7 +224,7 @@ const EMAIL_BUILDER_REGISTRY: Partial<Record<string, EmailBuilderConfig>> = {
     extract: extractCrownFirmSummary as SummaryExtractor,
     format: formatCrownFirmSummaryForEmail
   },
-  CROWN_ADVANCED_PDDA_LIST: {
+  CROWN_ADVANCE_PDDA_LIST: {
     extract: extractCrownAdvanceSummary as SummaryExtractor,
     format: formatCrownAdvanceSummaryForEmail
   },

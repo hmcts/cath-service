@@ -1,6 +1,5 @@
-import { type AccessTokenResult, requestAccessToken } from "./access-token.js";
+import { type AccessTokenResult, discardBody, type RequestFailure, requestAccessToken, sendOutboundRequest } from "@hmcts/outbound-http";
 import { getOauthConfig } from "./oauth-config.js";
-import { discardBody, type RequestFailure, sendOutboundRequest } from "./outbound-request.js";
 
 export async function testThirdPartyConnection(name: string, userId: string): Promise<ConnectionTestResult> {
   try {

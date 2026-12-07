@@ -2,10 +2,13 @@ import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import ExcelJSPkg from "exceljs";
 import { switchLanguage } from "../../utils/language-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { generateTestEmail } from "../../utils/test-prefix.js";
 import { createTestUser } from "../../utils/test-support-api.js";
+
+const { Workbook } = ExcelJSPkg;
 
 // Helper to validate required environment variables
 function validateEnvVars() {
@@ -151,9 +154,16 @@ test.describe("User Management", () => {
     const deleteConfirmAccessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(deleteConfirmAccessibility.violations).toEqual([]);
 
+    // The question h1 is the radio group's legend
+    const deleteConfirmGroup = page.getByRole("group", { name: `Are you sure you want to delete ${testEmail}?` });
+    await expect(deleteConfirmGroup.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("h1")).toHaveCount(1);
+
     // Test validation - submit without selecting an option
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.locator(".govuk-error-message")).toContainText("Select yes or no to continue");
+    await page.locator(".govuk-error-summary").getByRole("link", { name: "Select yes or no to continue" }).click();
+    await expect(deleteConfirmGroup.getByRole("radio").first()).toBeFocused();
 
     // Test Welsh translation on delete confirmation page
     await switchLanguage(page, "cy");
@@ -175,6 +185,22 @@ test.describe("User Management", () => {
     await page.getByLabel("Email").fill(testEmail);
     await page.getByRole("button", { name: "Apply filters" }).click();
     await expect(page.getByText("No users could be found matching your search criteria")).toBeVisible();
+
+    // The deleted user is archived, so it appears in the 'Deleted accounts' MI report
+    await page.goto("/mi-report");
+    await page.getByLabel("Reporting period").selectOption("all");
+    await page.getByLabel("Report type").selectOption("deleted-accounts");
+    const deletedAccountsDownloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download report" }).click();
+    const deletedAccountsDownload = await deletedAccountsDownloadPromise;
+
+    const workbook = new Workbook();
+    await workbook.xlsx.readFile(await deletedAccountsDownload.path());
+    const deletedAccountsSheet = workbook.worksheets[0];
+    const archivedRow = deletedAccountsSheet.getSheetValues().find((row) => Array.isArray(row) && row[1] === testUserId) as unknown[] | undefined;
+    expect(archivedRow, `user_archive row for ${testUserId}`).toBeDefined();
+    expect(archivedRow?.[3]).toBe("CFT_IDAM");
+    expect(archivedRow?.[4]).toBe("VERIFIED");
   });
 
   test("system admin can cancel user deletion @nightly", async ({ page }) => {
