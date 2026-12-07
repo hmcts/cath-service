@@ -1,43 +1,26 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import Papa from "papaparse";
+import { type OgLocationCsvRow, splitOgList, toOgLocationCsvHeader } from "../src/og-reference-data/og-location-csv.js";
+import {
+  EMPLOYMENT_TRIBUNAL_SUB_JURISDICTION,
+  findDisagreements,
+  findDuplicateReferences,
+  normaliseRegionNames,
+  normaliseSubJurisdictionNames,
+  type ResolvedReference,
+  referenceKey,
+  resolveReferences,
+  toOgLocationId,
+  withEmploymentTribunal
+} from "../src/og-reference-data/og-location-rules.js";
 
 // Converts an OG CaTH (pip) location reference data export into the CSV format that
 // System Admin > Reference data upload accepts, keeping OG's location IDs.
 // Run it through convert-og-reference-data.ts.
 
-const VALID_PROVENANCES = ["SNL", "COMMON_PLATFORM", "CP_CATH", "PDDA"];
-const TYPE_MAP: Record<string, string> = {
-  venue: "VENUE",
-  "owning hearing location": "OWNING_HEARING_LOCATION",
-  national: "NATIONAL",
-  region: "REGION"
-};
-const REGION_MAP: Record<string, string[]> = {
-  "Nothern Ireland": ["Northern Ireland"],
-  "Wales and South West": ["Wales", "South West"],
-  "West Yorkshire": ["Yorkshire"]
-};
-const SUB_JURISDICTION_MAP: Record<string, string> = {
-  "First-Tier Tribunal (Lands Registration Tribunal)": "First-Tier Tribunal (Land Registration Tribunal)",
-  "Residential Property Tribunal": "First-tier Tribunal (Property Chamber) - Residential Property Division"
-};
-// OG gives some provenance references to more than one location, which AI CaTH's unique
-// (provenance, provenance_location_id) constraint rejects. The listed location keeps the
-// reference; every other location carrying it loses that reference.
-const REFERENCE_OWNER: Record<string, string> = {
-  "COMMON_PLATFORM::0": "9",
-  "CP_CATH::B16BG00": "178",
-  "CP_CATH::B10JQ00": "36"
-};
-// OG files courts such as Manchester Employment Tribunal under Civil and Family only, so the
-// AI CaTH employment tribunal list types (linked to this sub-jurisdiction) could not be
-// published to them. Adding it is a deliberate deviation from OG, listed in the report.
-const EMPLOYMENT_TRIBUNAL_SUB_JURISDICTION = "Employment Tribunal";
-const EMPLOYMENT_TRIBUNAL_NAME = /employment tribunal/i;
 // Taken from one row per location, so every row for that location must agree on them
-const LOCATION_FIELDS: (keyof OgRow)[] = ["COURT DESC", "WELSH COURT DESC", "EMAIL", "CONTACT NO"];
-const INTEGER_ID = /^\d+$/;
+const LOCATION_FIELDS: (keyof OgLocationCsvRow)[] = ["COURT DESC", "WELSH COURT DESC", "EMAIL", "CONTACT NO"];
 const OUTPUT_HEADERS = [
   "LOCATION_ID",
   "LOCATION_NAME",
@@ -58,29 +41,29 @@ export function convertOgReferenceData({ inputPath, outputPath, reportPath }: Co
   return `${conversion.ogLocationCount} OG locations -> ${conversion.rows.length} written to ${outputPath}, ${conversion.excluded.length} excluded`;
 }
 
-function readOgExport(filePath: string): OgRow[] {
-  const text = readFileSync(filePath, "utf8").replace(/^﻿/, "");
-  return Papa.parse<OgRow>(text, { header: true, skipEmptyLines: true }).data;
+function readOgExport(filePath: string): OgLocationCsvRow[] {
+  return Papa.parse<OgLocationCsvRow>(readFileSync(filePath, "utf8"), { header: true, skipEmptyLines: true, transformHeader: toOgLocationCsvHeader }).data;
 }
 
-function convert(ogRows: OgRow[]): Conversion {
-  const rowsById = new Map<string, OgRow[]>();
+function convert(ogRows: OgLocationCsvRow[]): Conversion {
+  const rowsById = new Map<number, OgLocationCsvRow[]>();
   for (const row of ogRows) {
-    const id = toLocationId(row["P&I ID"]);
+    const id = toOgLocationId(row["P&I ID"]);
     rowsById.set(id, [...(rowsById.get(id) ?? []), row]);
   }
   for (const [id, locationRows] of rowsById) assertRowsAgree(id, locationRows);
 
   const conversion: Conversion = { ogLocationCount: rowsById.size, rows: [], excluded: [], droppedReferences: [], employmentTribunalAdded: [] };
-  const sortedIds = [...rowsById.keys()].sort((a, b) => Number(a) - Number(b));
+  const kept: { locationId: number; references: ResolvedReference[] }[] = [];
+  const sortedIds = [...rowsById.keys()].sort((a, b) => a - b);
 
   for (const id of sortedIds) {
     const locationRows = rowsById.get(id) ?? [];
     const name = locationRows[0]["COURT DESC"].trim();
     const label = `${id} — ${name}`;
     const { references, dropped } = toReferences(id, label, locationRows);
-    const regions = unique(locationRows.flatMap((row) => splitList(row.REGION)).flatMap((region) => REGION_MAP[region] ?? [region]));
-    const ogSubJurisdictions = unique(locationRows.flatMap((row) => splitList(row["JURISDICTION TYPE"])).map((sub) => SUB_JURISDICTION_MAP[sub] ?? sub));
+    const regions = normaliseRegionNames(locationRows.flatMap((row) => splitOgList(row.REGION)));
+    const ogSubJurisdictions = normaliseSubJurisdictionNames(locationRows.flatMap((row) => splitOgList(row["JURISDICTION TYPE"])));
 
     const reasons = [
       references.length === 0 && "no valid reference",
@@ -93,14 +76,14 @@ function convert(ogRows: OgRow[]): Conversion {
     }
 
     conversion.droppedReferences.push(...dropped);
-    const needsEmploymentTribunal = EMPLOYMENT_TRIBUNAL_NAME.test(name) && !ogSubJurisdictions.includes(EMPLOYMENT_TRIBUNAL_SUB_JURISDICTION);
-    const subJurisdictions = needsEmploymentTribunal ? [...ogSubJurisdictions, EMPLOYMENT_TRIBUNAL_SUB_JURISDICTION] : ogSubJurisdictions;
-    if (needsEmploymentTribunal) {
+    const { subJurisdictions, isAdded } = withEmploymentTribunal(name, ogSubJurisdictions);
+    if (isAdded) {
       conversion.employmentTribunalAdded.push(`${label} (OG: ${ogSubJurisdictions.join("; ")})`);
     }
 
+    kept.push({ locationId: id, references });
     conversion.rows.push([
-      id,
+      String(id),
       name,
       locationRows[0]["WELSH COURT DESC"].trim(),
       locationRows[0].EMAIL.trim(),
@@ -109,74 +92,51 @@ function convert(ogRows: OgRow[]): Conversion {
       regions.join(";"),
       references.map((reference) => reference.provenance).join(";"),
       references.map((reference) => reference.provenanceLocationId).join(";"),
-      references.map((reference) => reference.type).join(";")
+      references.map((reference) => reference.provenanceLocationType).join(";")
     ]);
   }
 
-  assertUniqueReferences(conversion.rows);
+  assertUniqueReferences(kept);
   return conversion;
 }
 
-function toLocationId(rawId: string): string {
-  const id = rawId.trim();
-  if (!INTEGER_ID.test(id)) {
-    throw new Error(`OG location ID "${rawId}" is not an integer`);
-  }
-  return String(Number(id));
-}
-
-function assertRowsAgree(id: string, locationRows: OgRow[]): void {
-  for (const field of LOCATION_FIELDS) {
-    const values = unique(locationRows.map((row) => row[field].trim()));
-    if (values.length > 1) {
-      throw new Error(`OG location ${id}: rows disagree on ${field}: ${values.map((value) => `"${value}"`).join(", ")}`);
-    }
+function assertRowsAgree(id: number, locationRows: OgLocationCsvRow[]): void {
+  const [disagreement] = findDisagreements(locationRows, LOCATION_FIELDS);
+  if (disagreement) {
+    throw new Error(`OG location ${id}: rows disagree on ${disagreement.field}: ${disagreement.values.map(quote).join(", ")}`);
   }
 }
 
-function toReferences(id: string, label: string, locationRows: OgRow[]): { references: Reference[]; dropped: string[] } {
-  const dropped: string[] = [];
-  const references = locationRows.flatMap((row) => {
-    const provenance = row.PROVENANCE.trim();
-    const provenanceLocationId = row["PROVENANCE LOCATION ID"].trim();
-    const rawType = row["PROVENANCE LOCATION TYPE"].trim();
-    const key = `${provenance}::${provenanceLocationId}`;
+function quote(value: string): string {
+  return `"${value}"`;
+}
 
-    if (!VALID_PROVENANCES.includes(provenance) || !provenanceLocationId) {
-      dropped.push(`${label}: ${provenance || "(blank)"} "${provenanceLocationId}" (invalid provenance or blank ID)`);
-      return [];
-    }
-    if (REFERENCE_OWNER[key] && REFERENCE_OWNER[key] !== id) {
-      dropped.push(`${label}: ${key} (duplicate — kept on ${REFERENCE_OWNER[key]})`);
-      return [];
-    }
-    const type = TYPE_MAP[rawType.toLowerCase()];
-    if (!type) {
-      throw new Error(`${label}: unknown provenance location type "${rawType}"`);
-    }
-    return [{ provenance, provenanceLocationId, type }];
-  });
-  return { references, dropped };
+function toReferences(id: number, label: string, locationRows: OgLocationCsvRow[]): { references: ResolvedReference[]; dropped: string[] } {
+  const resolved = resolveReferences(
+    id,
+    locationRows.map((row) => ({
+      provenance: row.PROVENANCE,
+      provenanceLocationId: row["PROVENANCE LOCATION ID"],
+      provenanceLocationType: row["PROVENANCE LOCATION TYPE"]
+    }))
+  );
+  if (resolved.unknownTypes.length > 0) {
+    throw new Error(`${label}: unknown provenance location type "${resolved.unknownTypes[0]}"`);
+  }
+  const dropped = resolved.dropped.map((reference) =>
+    reference.reason === "invalid"
+      ? `${label}: ${reference.provenance || "(blank)"} "${reference.provenanceLocationId}" (invalid provenance or blank ID)`
+      : `${label}: ${referenceKey(reference)} (duplicate — kept on ${reference.ownerLocationId})`
+  );
+  return { references: resolved.references, dropped };
 }
 
 // A reference shared by two kept locations would fail the upload; name them so an owner can be
 // added to REFERENCE_OWNER rather than producing a CSV that cannot be loaded.
-function assertUniqueReferences(rows: string[][]): void {
-  const owners = new Map<string, string>();
-  const clashes: string[] = [];
-  for (const row of rows) {
-    const provenances = row[7].split(";");
-    const provenanceLocationIds = row[8].split(";");
-    for (const [index, provenance] of provenances.entries()) {
-      const key = `${provenance}::${provenanceLocationIds[index]}`;
-      const owner = owners.get(key);
-      if (owner) {
-        clashes.push(`${key} is on locations ${owner} and ${row[0]}`);
-      } else {
-        owners.set(key, row[0]);
-      }
-    }
-  }
+function assertUniqueReferences(kept: { locationId: number; references: ResolvedReference[] }[]): void {
+  const clashes = findDuplicateReferences(kept).map(
+    ({ key, firstLocationId, secondLocationId }) => `${key} is on locations ${firstLocationId} and ${secondLocationId}`
+  );
   if (clashes.length > 0) {
     throw new Error(`Duplicate provenance references, add an owner to REFERENCE_OWNER:\n${clashes.join("\n")}`);
   }
@@ -211,41 +171,10 @@ function listOrNone(items: string[]): string[] {
   return items.length > 0 ? items.map((item) => `- ${item}`) : ["None."];
 }
 
-function splitList(value: string | undefined): string[] {
-  return (value ?? "")
-    .split(";")
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-function unique(values: string[]): string[] {
-  return [...new Set(values)];
-}
-
-type OgRow = Record<
-  | "CONTACT NO"
-  | "COURT DESC"
-  | "EMAIL"
-  | "JURISDICTION TYPE"
-  | "P&I ID"
-  | "PROVENANCE"
-  | "PROVENANCE LOCATION ID"
-  | "PROVENANCE LOCATION TYPE"
-  | "REGION"
-  | "WELSH COURT DESC",
-  string
->;
-
 interface ConversionPaths {
   inputPath: string;
   outputPath: string;
   reportPath: string;
-}
-
-interface Reference {
-  provenance: string;
-  provenanceLocationId: string;
-  type: string;
 }
 
 interface Conversion {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { discardBody, readJsonBody, sendOutboundRequest } from "./outbound-request.js";
+import { discardBody, readJsonBody, readTextBody, sendOutboundRequest } from "./outbound-request.js";
 
 const fetchMock = vi.fn();
 
@@ -115,6 +115,75 @@ describe("outbound-request", () => {
       const response = { json: vi.fn().mockRejectedValue(new DOMException("timeout", "TimeoutError")) } as unknown as Response;
 
       const result = await readJsonBody(response);
+
+      expect(result).toEqual({ kind: "timeout" });
+    });
+  });
+
+  describe("readTextBody", () => {
+    it("should return the body as text", async () => {
+      const result = await readTextBody(new Response("a,b\n1,2\n"), 100);
+
+      expect(result).toEqual({ kind: "text", body: "a,b\n1,2\n" });
+    });
+
+    it("should strip a UTF-8 byte order mark", async () => {
+      const result = await readTextBody(new Response(new Uint8Array([0xef, 0xbb, 0xbf, 0x61])), 100);
+
+      expect(result).toEqual({ kind: "text", body: "a" });
+    });
+
+    it("should return an empty string for a response with no body", async () => {
+      const result = await readTextBody(new Response(null, { status: 204 }), 100);
+
+      expect(result).toEqual({ kind: "text", body: "" });
+    });
+
+    it("should return too-large without reading when the declared length exceeds the limit", async () => {
+      const response = new Response("x".repeat(20), { headers: { "Content-Length": "20" } });
+      const cancelSpy = vi.spyOn(response.body as ReadableStream, "cancel");
+
+      const result = await readTextBody(response, 10);
+
+      expect(result).toEqual({ kind: "too-large" });
+      expect(cancelSpy).toHaveBeenCalled();
+    });
+
+    it("should return too-large when the streamed body exceeds the limit", async () => {
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("12345"));
+          controller.enqueue(new TextEncoder().encode("67890"));
+          controller.enqueue(new TextEncoder().encode("abc"));
+          controller.close();
+        }
+      });
+
+      const result = await readTextBody(new Response(stream), 10);
+
+      expect(result).toEqual({ kind: "too-large" });
+    });
+
+    it("should accept a body exactly at the limit", async () => {
+      const result = await readTextBody(new Response("1234567890"), 10);
+
+      expect(result).toEqual({ kind: "text", body: "1234567890" });
+    });
+
+    it("should return invalid-body for bytes that are not UTF-8", async () => {
+      const result = await readTextBody(new Response(new Uint8Array([0xff, 0xfe, 0xfd])), 100);
+
+      expect(result).toEqual({ kind: "invalid-body" });
+    });
+
+    it("should return timeout when the body read times out", async () => {
+      const stream = new ReadableStream<Uint8Array>({
+        pull() {
+          throw new DOMException("timeout", "TimeoutError");
+        }
+      });
+
+      const result = await readTextBody(new Response(stream), 100);
 
       expect(result).toEqual({ kind: "timeout" });
     });
