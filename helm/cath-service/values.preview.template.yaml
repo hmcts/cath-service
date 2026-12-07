@@ -195,6 +195,12 @@ cath-postgres:
     ingressHost: "{{ .Release.Name }}-postgres.preview.platform.hmcts.net"
     environment:
       POSTGRES_DATABASE: "{{ .Release.Name }}"
+    # Preview DBs are throwaway and not an SDP source, and preview would otherwise mount cath-sdp-aat. Without SDP_USER
+    # and SDP_PASS, start.sh skips the SDP access step. Not "cath-sdp: null": Helm keeps a null key passed from the
+    # umbrella to a subchart, and the library chart's keyVaults loop then fails to render on it.
+    keyVaults:
+      cath-sdp:
+        disabled: true
     secrets:
       POSTGRES_HOST:
         secretRef: postgres
