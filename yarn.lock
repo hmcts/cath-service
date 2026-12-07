@@ -1840,6 +1840,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@hmcts/location-migration@workspace:*, @hmcts/location-migration@workspace:libs/location-migration":
+  version: 0.0.0-use.local
+  resolution: "@hmcts/location-migration@workspace:libs/location-migration"
+  dependencies:
+    "@hmcts/location": "workspace:*"
+    "@hmcts/pip-api-client": "workspace:*"
+    "@hmcts/postgres-prisma": "workspace:*"
+    "@types/papaparse": "npm:5.5.2"
+    exceljs: "npm:4.4.0"
+    papaparse: "npm:5.5.4"
+  peerDependencies:
+    "@prisma/client": "*"
+  languageName: unknown
+  linkType: soft
+
 "@hmcts/location@workspace:*, @hmcts/location@workspace:libs/location":
   version: 0.0.0-use.local
   resolution: "@hmcts/location@workspace:libs/location"
@@ -2002,6 +2017,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@hmcts/outbound-http@workspace:*, @hmcts/outbound-http@workspace:libs/outbound-http":
+  version: 0.0.0-use.local
+  resolution: "@hmcts/outbound-http@workspace:libs/outbound-http"
+  languageName: unknown
+  linkType: soft
+
 "@hmcts/pdda-html-upload@workspace:*, @hmcts/pdda-html-upload@workspace:libs/pdda-html-upload":
   version: 0.0.0-use.local
   resolution: "@hmcts/pdda-html-upload@workspace:libs/pdda-html-upload"
@@ -2051,7 +2072,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@hmcts/pip-api-client@workspace:libs/pip-api-client"
   dependencies:
-    "@hmcts/third-party-user": "workspace:*"
+    "@hmcts/outbound-http": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -2365,6 +2386,7 @@ __metadata:
     "@azure/identity": "npm:^4.2.1"
     "@azure/keyvault-secrets": "npm:^4.7.0"
     "@hmcts/list-types-common": "workspace:*"
+    "@hmcts/outbound-http": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
   peerDependencies:
     express: ^5.2.0
@@ -2608,6 +2630,7 @@ __metadata:
     "@hmcts/interim-applications-daily-cause-list": "workspace:*"
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/location": "workspace:*"
+    "@hmcts/location-migration": "workspace:*"
     "@hmcts/london-administrative-court-daily-cause-list": "workspace:*"
     "@hmcts/magistrates-adult-court-list": "workspace:*"
     "@hmcts/magistrates-public-adult-court-list": "workspace:*"
