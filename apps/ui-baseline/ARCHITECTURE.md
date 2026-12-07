@@ -180,7 +180,8 @@ sequenceDiagram
   a removal that fails partway leaves the courts for the next check to find the run by, and never
   stops that check. The audit entry is not named with the token: test-support cannot delete one, so
   every run reuses the test account's entry.
-- **Locally**, CaTH is seeded at the fixture courts themselves (`location-data.ts`), and the
+- **Locally**, CaTH is seeded at the fixture courts themselves (`location-data.ts`), which the seed
+  creates (or resets) at their own ids first, since locations are no longer seeded, and the
   publication is processed in this process, without notifications.
 
 ## The hosted check's runs
