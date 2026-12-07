@@ -60,7 +60,7 @@ export function reportMappedUser(source: SourceUser, plan: Extract<UserPlan, { k
   const preferences = written.preferences ?? { listTypeIds: [], listLanguage: [] };
   const addedListTypeIds = plan.listTypeIds.filter((id) => !preferences.listTypeIds.includes(id));
   const removedListTypeIds = preferences.listTypeIds.filter((id) => !plan.listTypeIds.includes(id));
-  const toNames = (ids: number[]) => ids.map((id) => written.listTypeNameById.get(id) ?? String(id)).sort();
+  const toNames = (ids: number[]) => ids.map((id) => written.listTypeNameById.get(id) ?? String(id)).sort((a, b) => a.localeCompare(b));
 
   return {
     ...emptyReport(source, plan.sourceId),
@@ -73,9 +73,9 @@ export function reportMappedUser(source: SourceUser, plan: Extract<UserPlan, { k
     subscriptionsFailed: plan.subscriptionFailures,
     subscriptionsRemoved: written.subscriptionsRemoved,
     listTypesAdded: toNames(addedListTypeIds),
-    listLanguagesAdded: plan.listLanguage.filter((language) => !preferences.listLanguage.includes(language)).sort(),
+    listLanguagesAdded: plan.listLanguage.filter((language) => !preferences.listLanguage.includes(language)).sort((a, b) => a.localeCompare(b)),
     listTypesRemoved: toNames(removedListTypeIds),
-    listLanguagesRemoved: preferences.listLanguage.filter((language) => !plan.listLanguage.includes(language)).sort(),
+    listLanguagesRemoved: preferences.listLanguage.filter((language) => !plan.listLanguage.includes(language)).sort((a, b) => a.localeCompare(b)),
     listTypesFailed: plan.failures.filter((failure) => failure.recordType === RECORD_TYPE.LIST_TYPE).length
   };
 }
