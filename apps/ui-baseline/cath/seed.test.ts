@@ -200,6 +200,23 @@ describe("cath seed script", () => {
     expect(console.log).toHaveBeenCalledWith(`wrote ${output}`);
   });
 
+  it("should create a local CaTH's fixture courts at their own ids before publishing to them", async () => {
+    // Act
+    await import("./seed.js");
+
+    // Assert
+    const courts = calls(`${API}/test-support/locations`);
+    expect(courts.map((init) => JSON.parse(init.body as string))).toEqual([
+      { locationId: 9, name: "Single Justice Procedure", welshName: "Gweithdrefn Un Ynad", regionIds: [1, 2, 3, 4, 5], subJurisdictionIds: [7] }
+    ]);
+    const courtCall = fetchMock.mock.calls.findIndex(([url, init]) => url === `${API}/test-support/locations` && init?.method === "POST");
+    const firstArtefactCall = fetchMock.mock.calls.findIndex(([url, init]) => url === `${API}/test-support/artefacts` && init?.method === "POST");
+    expect(courtCall).toBeLessThan(firstArtefactCall);
+    const result = JSON.parse(await readFile(output, "utf-8"));
+    expect(result.publications["json-list"].locationId).toBe(9);
+    expect(result.runToken).toBeUndefined();
+  });
+
   it("should remove the previous seed's artefacts and seed only the publications asked for", async () => {
     // Arrange
     process.argv = ["node", "seed.ts", "--only", "json-list,"];
@@ -322,7 +339,9 @@ describe("cath seed script", () => {
       expect(result.runToken).toMatch(/^uic[0-9a-z]{8,}$/);
       expect(result).toMatchObject({ environment: "aat", locations: { "9": 90001 } });
       expect(result.ingestion).toBe("publication API POST /publication, on courts of the run's own");
-      const [court] = calls(`${API}/test-support/locations`);
+      const courts = calls(`${API}/test-support/locations`);
+      expect(courts).toHaveLength(1);
+      const [court] = courts;
       expect(body(court)).toEqual({
         name: `${result.runToken} Single Justice Procedure`,
         welshName: `${result.runToken} Gweithdrefn Un Ynad`,

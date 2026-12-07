@@ -10,9 +10,9 @@ vi.mock("@hmcts/postgres-prisma", () => ({
 }));
 
 // Reference-data seeding is delegated to @hmcts/location (tested there).
-const mockSeedLocationData = vi.fn();
+const mockSeedReferenceData = vi.fn();
 vi.mock("@hmcts/location", () => ({
-  seedLocationData: mockSeedLocationData
+  seedReferenceData: mockSeedReferenceData
 }));
 
 describe("Seed Script", () => {
@@ -24,7 +24,7 @@ describe("Seed Script", () => {
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    mockSeedLocationData.mockResolvedValue(undefined);
+    mockSeedReferenceData.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -34,13 +34,13 @@ describe("Seed Script", () => {
   });
 
   describe("main", () => {
-    it("should delegate reference data seeding to seedLocationData", async () => {
+    it("should delegate reference data seeding to seedReferenceData", async () => {
       // Act
       await import("./seed.js");
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Assert
-      expect(mockSeedLocationData).toHaveBeenCalledTimes(1);
+      expect(mockSeedReferenceData).toHaveBeenCalledTimes(1);
     });
 
     it("should complete successfully and disconnect from database", async () => {
@@ -55,7 +55,7 @@ describe("Seed Script", () => {
 
     it("should handle errors and disconnect from database", async () => {
       // Arrange
-      mockSeedLocationData.mockRejectedValue(new Error("Database connection failed"));
+      mockSeedReferenceData.mockRejectedValue(new Error("Database connection failed"));
       const processExitSpy = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
 
       // Act
