@@ -18,6 +18,6 @@
     "lint:fix": "biome check --write ."
   },
   "dependencies": {
-    "@hmcts/third-party-user": "workspace:*"
+    "@hmcts/outbound-http": "workspace:*"
   }
 }
