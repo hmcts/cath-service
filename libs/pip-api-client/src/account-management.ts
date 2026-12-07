@@ -1,5 +1,6 @@
 import { readClientCredentials, toClientCredentialsScope } from "./client-credentials.js";
 import { getCachedAccessToken } from "./token-cache.js";
+import { stripTrailingSlashes } from "./trailing-slashes.js";
 
 const MIGRATION_USERS_PATH = "/migration-support/account";
 const FETCH_LIMITS = {
@@ -63,7 +64,7 @@ function readScope(): string | undefined {
 }
 
 function buildUrl(baseUrl: URL, filter: MigrationUsersFilter): URL {
-  const url = new URL(`${baseUrl.pathname.replace(/\/+$/, "")}${MIGRATION_USERS_PATH}`, baseUrl);
+  const url = new URL(`${stripTrailingSlashes(baseUrl.pathname)}${MIGRATION_USERS_PATH}`, baseUrl);
   if (filter.lastSignedInDateFrom) url.searchParams.set("lastSignedInDateFrom", filter.lastSignedInDateFrom);
   if (filter.lastSignedInDateTo) url.searchParams.set("lastSignedInDateTo", filter.lastSignedInDateTo);
   return url;

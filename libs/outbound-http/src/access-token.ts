@@ -1,4 +1,3 @@
-import type { OauthConfig } from "./oauth-config.js";
 import { discardBody, type RequestFailure, readJsonBody, sendOutboundRequest } from "./outbound-request.js";
 
 export async function requestAccessToken(config: TokenRequestConfig): Promise<AccessTokenResult> {
@@ -38,7 +37,12 @@ function extractAccessToken(body: unknown): string | undefined {
   return typeof body.access_token === "string" && body.access_token !== "" ? body.access_token : undefined;
 }
 
-export type TokenRequestConfig = Pick<OauthConfig, "tokenUrl" | "clientId" | "clientSecret" | "scope">;
+export interface TokenRequestConfig {
+  tokenUrl: string;
+  clientId: string;
+  clientSecret: string;
+  scope: string;
+}
 
 export type AccessTokenResult =
   | { kind: "token"; accessToken: string }

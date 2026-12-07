@@ -22,6 +22,9 @@ nodejs:
     # System admin > Migration > Users (#1483). Documents the AAT value: locally, set both in .env (apps/web/.env.example)
     PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.staging.platform.hmcts.net'
     MIGRATION_USER_SOURCE: 'http'
+    PIP_DATA_MANAGEMENT_URL: 'https://pip-data-management.staging.platform.hmcts.net'
+    # UUID of an OG CaTH staging system admin user, sent as x-requester-id to GET /locations/download/csv (#1839)
+    # PIP_REQUESTER_ID: '<UUID of an OG staging system admin user>'
   keyVaults:
     cath:
       secrets:
