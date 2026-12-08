@@ -3,7 +3,7 @@ import type { AstDailyHearingList } from "../models/types.js";
 import { extractCaseSummary, formatCaseSummaryForEmail } from "./summary-builder.js";
 
 describe("extractCaseSummary", () => {
-  it("should extract appellant, appealReferenceNumber and hearingTime fields", () => {
+  it("should extract appellant, appealReferenceNumber, hearingTime and tribunal fields", () => {
     const hearingList: AstDailyHearingList = [
       {
         appellant: "A Smith",
@@ -11,6 +11,7 @@ describe("extractCaseSummary", () => {
         caseType: "Section 4",
         hearingType: "Substantive",
         hearingTime: "10am",
+        tribunal: "Asylum Support Tribunal",
         additionalInformation: "Remote hearing"
       }
     ];
@@ -21,7 +22,8 @@ describe("extractCaseSummary", () => {
     expect(result[0]).toEqual([
       { label: "Appellant", value: "A Smith" },
       { label: "Appeal reference number", value: "AST/2025/001" },
-      { label: "Hearing time", value: "10am" }
+      { label: "Hearing time", value: "10am" },
+      { label: "Tribunal", value: "Asylum Support Tribunal" }
     ]);
   });
 
@@ -31,15 +33,29 @@ describe("extractCaseSummary", () => {
 
   it("should handle missing values with empty string", () => {
     const hearingList: AstDailyHearingList = [
-      { appellant: "", appealReferenceNumber: "", caseType: "", hearingType: "", hearingTime: "", additionalInformation: "" }
+      { appellant: "", appealReferenceNumber: "", caseType: "", hearingType: "", hearingTime: "", tribunal: "", additionalInformation: "" }
     ];
 
     const result = extractCaseSummary(hearingList);
     expect(result[0]).toEqual([
       { label: "Appellant", value: "" },
       { label: "Appeal reference number", value: "" },
-      { label: "Hearing time", value: "" }
+      { label: "Hearing time", value: "" },
+      { label: "Tribunal", value: "" }
     ]);
+  });
+
+  it("should give an empty tribunal value when a legacy hearing has no tribunal", () => {
+    // Arrange
+    const hearingList: AstDailyHearingList = [
+      { appellant: "A Smith", appealReferenceNumber: "AST/2025/001", caseType: "", hearingType: "", hearingTime: "10am", additionalInformation: "" }
+    ];
+
+    // Act
+    const result = extractCaseSummary(hearingList);
+
+    // Assert
+    expect(result[0][3]).toEqual({ label: "Tribunal", value: "" });
   });
 });
 
@@ -56,6 +72,7 @@ describe("formatCaseSummaryForEmail", () => {
         caseType: "Section 4",
         hearingType: "Substantive",
         hearingTime: "10am",
+        tribunal: "Asylum Support Tribunal",
         additionalInformation: ""
       }
     ];
@@ -64,6 +81,7 @@ describe("formatCaseSummaryForEmail", () => {
     expect(result).toContain("Appellant - A Smith");
     expect(result).toContain("Appeal reference number - AST/2025/001");
     expect(result).toContain("Hearing time - 10am");
+    expect(result).toContain("Tribunal - Asylum Support Tribunal");
   });
 
   it("should separate multiple cases with dividers", () => {
