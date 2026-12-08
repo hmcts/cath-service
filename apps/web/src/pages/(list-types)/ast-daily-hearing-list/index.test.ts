@@ -78,6 +78,7 @@ describe("AST Daily Hearing List page controller", () => {
           caseType: "Section 4",
           hearingType: "Substantive",
           hearingTime: "10am",
+          tribunal: "Asylum Support Tribunal",
           additionalInformation: "Remote hearing"
         }
       ];
@@ -96,6 +97,7 @@ describe("AST Daily Hearing List page controller", () => {
             caseType: "Section 4",
             hearingType: "Substantive",
             hearingTime: "10am",
+            tribunal: "Asylum Support Tribunal",
             additionalInformation: "Remote hearing"
           }
         ]
@@ -126,6 +128,45 @@ describe("AST Daily Hearing List page controller", () => {
         hearings: mockRenderedData.hearings,
         dataSource: "Manual Upload"
       });
+      expect(renderCall[1]).toMatchObject({ hearings: [expect.objectContaining({ tribunal: "Asylum Support Tribunal" })] });
+    });
+
+    it("should render a legacy artefact without tribunal using the real schema and renderer", async () => {
+      // Arrange
+      const { createJsonValidator } = await vi.importActual<typeof import("@hmcts/list-types-common")>("@hmcts/list-types-common");
+      const { schemaPath } = await import("@hmcts/ast-daily-hearing-list/config");
+      const actual = await vi.importActual<typeof import("@hmcts/ast-daily-hearing-list")>("@hmcts/ast-daily-hearing-list");
+      const legacyJsonData = [
+        {
+          appellant: "A Smith",
+          appealReferenceNumber: "AST/2026/001",
+          caseType: "Section 4",
+          hearingType: "Substantive",
+          hearingTime: "10am",
+          additionalInformation: "Remote hearing"
+        }
+      ];
+      req.query = { artefactId: "legacy-artefact" };
+      vi.mocked(getArtefactById).mockResolvedValue({
+        artefactId: "legacy-artefact",
+        locationId: "15",
+        listTypeId: 999,
+        contentDate: new Date("2026-01-01"),
+        lastReceivedDate: new Date("2026-01-01T12:00:00Z"),
+        provenance: "MANUAL_UPLOAD"
+      } as any);
+      vi.mocked(getPublicationJson).mockResolvedValue(legacyJsonData);
+      mockValidate.mockImplementation(createJsonValidator(schemaPath));
+      vi.mocked(renderAstDailyHearingListData).mockImplementation(actual.renderAstDailyHearingListData);
+
+      // Act
+      await GET(req as Request, res as Response);
+
+      // Assert
+      expect(res.status).not.toHaveBeenCalled();
+      const renderCall = vi.mocked(res.render!).mock.calls[0]!;
+      expect(renderCall[0]).toBe("ast-daily-hearing-list");
+      expect(renderCall[1]).toMatchObject({ hearings: [expect.objectContaining({ appellant: "A Smith", tribunal: "" })] });
     });
 
     it("should return 400 when artefactId is missing", async () => {
