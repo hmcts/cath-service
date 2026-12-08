@@ -8,6 +8,7 @@ const VALID_DATA = [
     caseType: "Asylum Support",
     hearingType: "Substantive",
     hearingTime: "10am",
+    tribunal: "Asylum Support Tribunal",
     additionalInformation: ""
   }
 ];
@@ -63,6 +64,32 @@ describe("validateAstDailyHearingList", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
     delete data[0].additionalInformation;
     const result = validateAstDailyHearingList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return valid when tribunal is absent from a legacy artefact", () => {
+    // Arrange
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data[0].tribunal;
+
+    // Act
+    const result = validateAstDailyHearingList(data);
+
+    // Assert
+    expect(result.isValid).toBe(true);
+    expect(result.errors).toHaveLength(0);
+  });
+
+  it("should return invalid when tribunal contains HTML tags", () => {
+    // Arrange
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    data[0].tribunal = "<script>alert(1)</script>";
+
+    // Act
+    const result = validateAstDailyHearingList(data);
+
+    // Assert
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);
   });
