@@ -589,7 +589,7 @@ describe("civil-daily-cause-list template", () => {
     it("should render a back-to-top link", () => {
       const { $ } = renderList([]);
 
-      const backToTop = $("a[href='#top']");
+      const backToTop = $("a.app-back-to-top__link[href='#main-content']");
       expect(backToTop.text()).toContain(en.linkToTop);
     });
   });
@@ -605,7 +605,7 @@ describe("civil-daily-cause-list template", () => {
         .get();
       expect(headers).toContain(cy.time);
       expect(headers).toContain(cy.caseName);
-      expect($("a[href='#top']").text()).toContain(cy.linkToTop);
+      expect($("a.app-back-to-top__link[href='#main-content']").text()).toContain(cy.linkToTop);
     });
   });
 
