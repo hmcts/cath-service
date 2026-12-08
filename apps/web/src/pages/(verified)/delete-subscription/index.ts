@@ -1,5 +1,6 @@
 import { blockUserAccess, buildVerifiedUserNavigation, requireAuth } from "@hmcts/auth";
 import { getSubscriptionById } from "@hmcts/subscriptions";
+import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -88,13 +89,13 @@ const postHandler = async (req: Request, res: Response) => {
     return res.redirect("/subscription-management");
   }
 
-  // If this is a direct POST from subscription-management (no confirmation yet)
-  if (!unsubscribeConfirm) {
-    // Redirect to GET to show confirmation page
+  // The subscription-management Remove button posts `subscriptionId`; the
+  // confirmation form posts `subscription`. Only the latter is validated.
+  const isConfirmationSubmission = Boolean(subscription);
+  if (!isConfirmationSubmission) {
     return res.redirect(`/delete-subscription?subscriptionId=${subscriptionId}`);
   }
 
-  // Handle confirmation page submission
   if (unsubscribeConfirm === "no") {
     return res.redirect("/subscription-management");
   }
@@ -105,7 +106,6 @@ const postHandler = async (req: Request, res: Response) => {
     return res.redirect("/unsubscribe-confirmation");
   }
 
-  // If we get here with an invalid choice, show error
   if (!res.locals.navigation) {
     res.locals.navigation = {};
   }
@@ -127,5 +127,5 @@ const postHandler = async (req: Request, res: Response) => {
   });
 };
 
-export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), getHandler];
-export const POST: RequestHandler[] = [requireAuth(), blockUserAccess(), postHandler];
+export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), noStore(), getHandler];
+export const POST: RequestHandler[] = [requireAuth(), blockUserAccess(), noStore(), postHandler];

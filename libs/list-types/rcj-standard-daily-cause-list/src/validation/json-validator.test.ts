@@ -8,7 +8,8 @@ const VALID_DATA = [
     time: "10am",
     caseNumber: "T20257890",
     caseDetails: "R v Smith",
-    hearingType: "Trial"
+    hearingType: "Trial",
+    additionalInformation: "None"
   }
 ];
 
@@ -62,6 +63,14 @@ describe("validateRcjStandardDailyCauseList", () => {
   it("should return invalid when hearingType is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
     delete data[0].hearingType;
+    const result = validateRcjStandardDailyCauseList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when additionalInformation is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data[0].additionalInformation;
     const result = validateRcjStandardDailyCauseList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);

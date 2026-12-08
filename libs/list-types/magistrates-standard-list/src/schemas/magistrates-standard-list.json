@@ -1,4 +1,5 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "address": {
       "title": "Address Details",
@@ -235,7 +236,7 @@
               "title": "Organisation Name",
               "type": "string",
               "examples": ["A & B Solicitors"],
-              "pattern": "^(?!.*(?:<\\s*\\/[^>]*>|<[^>]*\\/>|&lt;\\s*\\/[^&]*&gt;|&lt;[^&]*\\/&gt;)).*$"
+              "pattern": "^(?![\\s\\S]*(?:<\\s*\\/[^>]*>|<[^>]*\\/>|&lt;\\s*\\/[^&]*&gt;|&lt;[^&]*\\/&gt;))[\\s\\S]*$"
             },
             "organisationAddress": {
               "title": "Organisation Address",
@@ -252,7 +253,6 @@
       }
     }
   },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Root",
   "type": "object",
   "required": ["document", "venue", "courtLists"],

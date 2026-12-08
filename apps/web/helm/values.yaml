@@ -19,6 +19,27 @@ nodejs:
   additionalIngressHosts:
     - cath.{{ .Values.global.environment }}.platform.hmcts.net
   image: 'hmctsprod.azurecr.io/cath/cath-web:latest'
+  # Pods wait up to 100s on SIGTERM for in-flight publication work (10s delay + 90s drain in
+  # libs/web-core/src/shutdown/graceful-shutdown.ts); this must cover that, with headroom before SIGKILL
+  terminationGracePeriodSeconds: 120
+  # Chromium renders PDFs inside this pod (admin uploads). The chart default 25m request made the
+  # HPA's CPU target meaningless (80% of 25m is 20m) and starved PDF renders into timeouts
+  cpuRequests: 250m
+  cpuLimits: 1000m
+  memoryRequests: 512Mi
+  memoryLimits: 1Gi
+  # Every environment gets these replica counts: the chart reads them as-is, so they can't vary by environment here.
+  # replicas must equal minReplicas: the chart renders replicas on the Deployment even with the HPA on, so any
+  # other value makes each helm upgrade either reset the HPA's count or fail on a Helm 4 .spec.replicas conflict
+  replicas: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 4
+    cpu:
+      averageUtilization: 70
+    # Chromium memory spikes would scale the app without real load, as pip-frontend found
+    memory:
+      enabled: false
   environment:
     NODE_ENV: 'production'
     ENVIRONMENT: '{{ .Values.global.environment }}'
@@ -49,6 +70,12 @@ nodejs:
     # chart quotes the value before tpl, which would escape double quotes.
     B2C_CUSTOM_DOMAIN: 'sign-in.pip-frontend.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
     B2C_CUSTOM_DOMAIN_PATH: 'pip-frontend.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+    # OG CaTH data management, read by System Admin > Migration > Locations (#1839). Same environment names as B2C.
+    PIP_DATA_MANAGEMENT_URL: 'https://pip-data-management.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+    # OG CaTH system admin user sent as x-requester-id to GET /locations/download/csv (#1839). It differs per environment
+    # and is not known yet; until it is set the Locations migration reports "not configured". Not a Key Vault entry yet:
+    # listing a secret that does not exist in the vault fails the secrets mount and stops the pod starting.
+    # PIP_REQUESTER_ID: '<UUID of an OG system admin user in this environment>'
     # Source-payload size gates for publication output generation (KB). Keep in sync with apps/api/helm/values.yaml
     MAX_PDF_PAYLOAD_KB: 256 # 256 KB
     MAX_EXCEL_PAYLOAD_KB: 10240 # 10 MB
@@ -86,6 +113,11 @@ nodejs:
           alias: SSO_INTERNAL_ADMIN_LOCAL_GROUP_ID
         - name: cft-idam-client-secret
           alias: CFT_IDAM_CLIENT_SECRET
+        # Crime IDAM (CJSCP) client credentials
+        - name: crime-idam-client-id
+          alias: CRIME_IDAM_CLIENT_ID
+        - name: crime-idam-client-secret
+          alias: CRIME_IDAM_CLIENT_SECRET
         # Third-party push secrets (Courtel)
         - name: auto-pip-<ENV>-courtel-api
           alias: COURTEL_API_URL
@@ -106,8 +138,6 @@ nodejs:
         - name: b2c-<ENV>-client-secret
           alias: B2C_CLIENT_SECRET
         # Azure Blob Storage
-        - name: storageaccount-connection-string
-          alias: AZURE_STORAGE_CONNECTION_STRING
         - name: storageaccount-name
           alias: AZURE_STORAGE_ACCOUNT_NAME
         # PIP frontend's client for the system admin PIP connection check (#1482). It holds api.request.admin

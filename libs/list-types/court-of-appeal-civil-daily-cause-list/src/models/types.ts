@@ -13,6 +13,6 @@ export interface FutureJudgment extends StandardHearing {
 }
 
 export interface CourtOfAppealCivilData {
-  dailyHearings: StandardHearing[];
+  hearingList: StandardHearing[];
   futureJudgments: FutureJudgment[];
 }

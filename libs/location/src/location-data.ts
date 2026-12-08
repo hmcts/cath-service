@@ -1,5 +1,9 @@
 import type { Jurisdiction, Location, Region, SubJurisdiction } from "./repository/model.js";
 
+// `regions`, `jurisdictions` and `subJurisdictions` are seeded on every environment.
+// `locations` is NOT seeded: real locations come from OG CaTH through System Admin > Migration > Locations.
+// It stays as fixture data for the UI baseline and tests.
+
 export const locationData: {
   locations: SeedLocation[];
   regions: Region[];

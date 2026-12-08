@@ -4,6 +4,30 @@ nodejs:
   aadIdentityName: cath
   ingressHost: cath-api.{{ .Values.global.environment }}.platform.hmcts.net
   image: 'hmctsprod.azurecr.io/cath/cath-api:latest'
+  # Pods wait up to 100s on SIGTERM for in-flight publication work (10s delay + 90s drain in
+  # libs/web-core/src/shutdown/graceful-shutdown.ts); this must cover that, with headroom before SIGKILL
+  terminationGracePeriodSeconds: 120
+  # Chromium renders a PDF for every ingested publication inside this pod. The chart default 25m request made the
+  # HPA's CPU target meaningless (80% of 25m is 20m) and starved PDF renders into timeouts
+  cpuRequests: 500m
+  cpuLimits: 1500m
+  memoryRequests: 768Mi
+  memoryLimits: 1536Mi
+  # Every environment gets these replica counts: the chart reads them as-is, so they can't vary by environment here.
+  # replicas must equal minReplicas: the chart renders replicas on the Deployment even with the HPA on, so any
+  # other value makes each helm upgrade either reset the HPA's count or fail on a Helm 4 .spec.replicas conflict
+  replicas: 3
+  autoscaling:
+    minReplicas: 3
+    maxReplicas: 6
+    cpu:
+      averageUtilization: 70
+    # Chromium memory spikes would scale the app without real load, as pip-frontend found
+    memory:
+      enabled: false
+  # The chart default 50% rounds up to 2 of 3 pods, so a node drain could leave one api pod to take a publication burst
+  pdb:
+    maxUnavailable: 1
   environment:
     NODE_ENV: 'production'
     POSTGRES_DATABASE: cath
@@ -36,8 +60,11 @@ nodejs:
           alias: AWS_SECRET_ACCESS_KEY
         - name: govuk-notify-api-key
           alias: GOVUK_NOTIFY_API_KEY
+        # Third-party push secrets (Courtel)
+        - name: auto-pip-<ENV>-courtel-api
+          alias: COURTEL_API_URL
+        - name: courtel-certificate
+          alias: COURTEL_CERTIFICATE
         # Azure Blob Storage
-        - name: storageaccount-connection-string
-          alias: AZURE_STORAGE_CONNECTION_STRING
         - name: storageaccount-name
           alias: AZURE_STORAGE_ACCOUNT_NAME

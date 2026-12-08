@@ -66,7 +66,7 @@ test.describe("System Admin Dashboard", () => {
 
   test("dashboard is keyboard accessible @nightly", async ({ page }) => {
     const tileLinks = page.locator(".admin-tile").getByRole("link");
-    await expect(tileLinks).toHaveCount(11);
+    await expect(tileLinks).toHaveCount(12);
 
     // Tab to the first tile, then each further Tab moves to the next tile: one stop per tile
     let isFirstTileFocused = false;

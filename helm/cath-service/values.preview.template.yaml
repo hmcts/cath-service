@@ -31,6 +31,12 @@ cath-web:
   nodejs:
     image: "hmctsprod.azurecr.io/cath/cath-web:${WEB_IMAGE}"
     ingressHost: "{{ .Release.Name }}-web.preview.platform.hmcts.net"
+    # One pod per preview: the HPA takes .spec.replicas from Helm (Helm 4 SSA conflict on the next upgrade),
+    # and E2E fixtures held in process memory need every request on the same pod. replicas overrides the
+    # base values' count, which matches the HPA minimum used elsewhere
+    replicas: 1
+    autoscaling:
+      enabled: false
     environment:
       BASE_URL: "https://{{ .Release.Name }}-web.preview.platform.hmcts.net"
       CATH_API_URL: "https://{{ .Release.Name }}-api.preview.platform.hmcts.net"
@@ -52,12 +58,6 @@ cath-web:
       POSTGRES_PORT:
         secretRef: postgres
         key: PORT
-      AZURE_STORAGE_ACCOUNT_NAME:
-        secretRef: "storage-account-{{ .Release.Name }}-blobstorage"
-        key: storage_account_name
-      AZURE_STORAGE_ACCOUNT_KEY:
-        secretRef: "storage-secret-{{ .Release.Name }}-blobstorage"
-        key: accessKey
     # Restates apps/web/helm/values.yaml in full, because Helm replaces arrays rather
     # than merging them - overriding two entries here would drop the other twenty.
     # Only SSO_CLIENT_ID and SSO_CLIENT_SECRET differ; keep the rest in sync.
@@ -97,6 +97,11 @@ cath-web:
             alias: SSO_INTERNAL_ADMIN_LOCAL_GROUP_ID
           - name: cft-idam-client-secret
             alias: CFT_IDAM_CLIENT_SECRET
+          # Crime IDAM (CJSCP) client credentials
+          - name: crime-idam-client-id
+            alias: CRIME_IDAM_CLIENT_ID
+          - name: crime-idam-client-secret
+            alias: CRIME_IDAM_CLIENT_SECRET
           # Third-party push secrets (Courtel)
           - name: auto-pip-<ENV>-courtel-api
             alias: COURTEL_API_URL
@@ -117,8 +122,6 @@ cath-web:
           - name: b2c-<ENV>-client-secret
             alias: B2C_CLIENT_SECRET
           # Azure Blob Storage
-          - name: storageaccount-connection-string
-            alias: AZURE_STORAGE_CONNECTION_STRING
           - name: storageaccount-name
             alias: AZURE_STORAGE_ACCOUNT_NAME
           # PIP frontend's client for the system admin PIP connection check (#1482). It holds api.request.admin
@@ -139,6 +142,12 @@ cath-api:
   nodejs:
     image: "hmctsprod.azurecr.io/cath/cath-api:${API_IMAGE}"
     ingressHost: "{{ .Release.Name }}-api.preview.platform.hmcts.net"
+    # One pod per preview: the HPA takes .spec.replicas from Helm (Helm 4 SSA conflict on the next upgrade),
+    # and E2E fixtures held in process memory need every request on the same pod. replicas overrides the
+    # base values' count, which matches the HPA minimum used elsewhere
+    replicas: 1
+    autoscaling:
+      enabled: false
     environment:
       POSTGRES_DATABASE: "{{ .Release.Name }}"
       ENABLE_TEST_SUPPORT: "true"
@@ -155,12 +164,6 @@ cath-api:
       POSTGRES_PORT:
         secretRef: postgres
         key: PORT
-      AZURE_STORAGE_ACCOUNT_NAME:
-        secretRef: "storage-account-{{ .Release.Name }}-blobstorage"
-        key: storage_account_name
-      AZURE_STORAGE_ACCOUNT_KEY:
-        secretRef: "storage-secret-{{ .Release.Name }}-blobstorage"
-        key: accessKey
 
 # Crons application configuration
 cath-crons:

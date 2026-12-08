@@ -14,7 +14,7 @@ const VALID_DATA = {
                   {
                     hearing: [
                       {
-                        party: [{ partyRole: "ACCUSED" }],
+                        party: [{ partyRole: "ACCUSED", individualDetails: { individualSurname: "Smith" } }],
                         offence: [{ offenceTitle: "drink driving" }]
                       }
                     ]
@@ -127,6 +127,40 @@ describe("validateSjpPublicList", () => {
   it("should return invalid when offence[0].offenceTitle is missing", () => {
     const data = JSON.parse(JSON.stringify(VALID_DATA));
     delete data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].offence[0].offenceTitle;
+    const result = validateSjpPublicList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when an accused party has neither individualDetails nor organisationDetails", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    delete data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].party[0].individualDetails;
+    const result = validateSjpPublicList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return valid when an accused party is an organisation", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].party[0] = {
+      partyRole: "ACCUSED",
+      organisationDetails: { organisationName: "Acme Ltd" }
+    };
+    const result = validateSjpPublicList(data);
+    expect(result.isValid).toBe(true);
+  });
+
+  it("should return invalid when a prosecutor party has no organisationDetails", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].party.push({ partyRole: "PROSECUTOR" });
+    const result = validateSjpPublicList(data);
+    expect(result.isValid).toBe(false);
+    expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  it("should return invalid when organisationDetails.organisationName is missing", () => {
+    const data = JSON.parse(JSON.stringify(VALID_DATA));
+    data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].party.push({ partyRole: "PROSECUTOR", organisationDetails: {} });
     const result = validateSjpPublicList(data);
     expect(result.isValid).toBe(false);
     expect(result.errors.length).toBeGreaterThan(0);

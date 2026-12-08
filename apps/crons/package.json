@@ -14,11 +14,18 @@
     "lint:fix": "biome check --write --unsafe ."
   },
   "dependencies": {
-    "@hmcts-cft/cloud-native-platform": "2.3.0",
-    "config": "4.4.2"
+    "@hmcts-cft/cloud-native-platform": "2.3.2",
+    "@hmcts/account": "workspace:*",
+    "@hmcts/inactive-accounts": "workspace:*",
+    "@hmcts/postgres-prisma": "workspace:*",
+    "@hmcts/publication": "workspace:*",
+    "@hmcts/redis": "workspace:*",
+    "@hmcts/system-admin-pages": "workspace:*",
+    "config": "4.4.2",
+    "redis": "5.12.1"
   },
   "devDependencies": {
     "@types/config": "4.4.0",
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.4"
   }
 }
