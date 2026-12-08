@@ -6,6 +6,6 @@ export default async function displayFromSubscriptions() {
     const summary = await triggerDisplayFromSubscriptions();
     console.info("[SubscriptionSchedule] display-from run complete:", summary);
   } finally {
-    await closeConnections();
+    await closeConnections("[SubscriptionSchedule]");
   }
 }

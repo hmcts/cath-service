@@ -11,6 +11,7 @@ job:
     NODE_ENV: 'production'
     SCRIPT_NAME: 'example'
     POSTGRES_DATABASE: cath
+    ENV_NAME: "{{ .Values.global.environment }}"
     CATH_SERVICE_URL: https://cath.{{ .Values.global.environment }}.platform.hmcts.net
     MAX_SUMMARY_PAYLOAD_KB: 256
     # B2C account deletion by the inactive accounts cron stays off until release day (#1587)
@@ -27,6 +28,8 @@ job:
           alias: DATABASE_URL
         - name: govuk-notify-api-key
           alias: GOVUK_NOTIFY_API_KEY
+        - name: pip-team-email
+          alias: MEDIA_APPLICATION_REPORT_RECIPIENT_EMAIL
         - name: managed-redis-url
           alias: REDIS_URL
         - name: b2c-tenant-id
