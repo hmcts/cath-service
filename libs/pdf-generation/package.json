@@ -18,7 +18,7 @@
     "lint:fix": "biome check --write --unsafe ."
   },
   "dependencies": {
-    "puppeteer": "25.18.1"
+    "puppeteer": "25.19.0"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
