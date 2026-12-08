@@ -161,7 +161,7 @@ test.describe("User Management", () => {
 
     // Test validation - submit without selecting an option
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.locator(".govuk-error-message")).toContainText("Select yes or no to continue");
+    await expect(page.locator("#main-content .govuk-error-message")).toContainText("Select yes or no to continue");
     await page.locator(".govuk-error-summary").getByRole("link", { name: "Select yes or no to continue" }).click();
     await expect(deleteConfirmGroup.getByRole("radio").first()).toBeFocused();
 
