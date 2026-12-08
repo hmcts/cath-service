@@ -67,7 +67,7 @@ const postHandler = async (req: Request, res: Response) => {
   req.session.emailSubscriptions.caseSearchResults = results;
   req.session.emailSubscriptions.searchSource = "/case-name-search";
 
-  return res.redirect("/case-search-results");
+  return res.redirect(`/case-name-search-results?search=${encodeURIComponent(trimmed)}`);
 };
 
 export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), noStore(), getHandler];

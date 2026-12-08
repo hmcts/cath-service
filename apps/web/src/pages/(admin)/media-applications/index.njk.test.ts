@@ -61,11 +61,11 @@ describe("media-applications index template", () => {
 
       const viewLinks = $(".govuk-table__body a.govuk-link");
       expect(viewLinks).toHaveLength(2);
-      expect($(viewLinks[0]).attr("href")).toBe("/media-applications/app-1");
+      expect($(viewLinks[0]).attr("href")).toBe("/media-account-review?applicantId=app-1");
       expect($(viewLinks[0]).text().trim()).toBe("View application for John Smith");
       expect($(viewLinks[0]).find(".govuk-visually-hidden").text()).toBe(" application for John Smith");
       expect($(viewLinks[1]).text().trim()).toBe("View application for Jane Doe");
-      expect($(viewLinks[1]).attr("href")).toBe("/media-applications/app-2");
+      expect($(viewLinks[1]).attr("href")).toBe("/media-account-review?applicantId=app-2");
 
       assertNoErrors($);
     });

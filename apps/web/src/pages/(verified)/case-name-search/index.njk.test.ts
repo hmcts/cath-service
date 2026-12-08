@@ -26,7 +26,7 @@ describe("case-name-search template", () => {
 
       expect($("h1").text()).toContain(en.heading);
       expect($("#caseName-hint").text()).toContain(en.caseNameHint);
-      expect($(".govuk-back-link").attr("href")).toBe("/add-email-subscription");
+      expect($(".govuk-back-link").attr("href")).toBe("/subscription-add");
       expect($(".govuk-back-link").text()).toContain(en.back);
       expect($("button").text()).toContain(en.continueButton);
       assertNoErrors($);

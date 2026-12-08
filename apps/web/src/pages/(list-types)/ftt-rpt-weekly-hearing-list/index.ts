@@ -11,6 +11,15 @@ import type { Artefact } from "@hmcts/publication";
 import type { Response } from "express";
 import { createSimpleListTypeHandler, resolveDataSource } from "../list-type-handler.js";
 
+export const ROUTES = [
+  "/rpt-eastern-weekly-hearing-list",
+  "/rpt-london-weekly-hearing-list",
+  "/ftt-rpt-market-rents-weekly-hearing-list",
+  "/rpt-midlands-weekly-hearing-list",
+  "/rpt-northern-weekly-hearing-list",
+  "/rpt-southern-weekly-hearing-list"
+];
+
 const validate = createJsonValidator(schemaPath);
 
 const LIST_TYPE_CONFIG: Record<string, { enCourtName: string; cyCourtName: string; enTitle: string; cyTitle: string }> = {

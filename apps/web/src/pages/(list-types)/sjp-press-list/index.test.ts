@@ -53,7 +53,7 @@ import { CONTAINER, getBlobProperties } from "@hmcts/azure-blob";
 import { calculatePagination, determineListType, extractPressCases } from "@hmcts/list-types-common";
 import { prisma } from "@hmcts/postgres-prisma";
 import { canAccessPublicationData, getArtefactById, getPublicationJson } from "@hmcts/publication";
-import { validateSjpPressList } from "@hmcts/sjp-press-list";
+import { sjpPressListEn, validateSjpPressList } from "@hmcts/sjp-press-list";
 
 describe("SJP Press List Controller", () => {
   const getHandler = GET[1];
@@ -272,6 +272,37 @@ describe("SJP Press List Controller", () => {
       );
     });
 
+    it("should render the new cases title when served on the new cases path", async () => {
+      // Arrange
+      const req = mockRequest({ query: { artefactId: "test-123" }, path: "/sjp-press-list-new-cases" });
+      const res = mockResponse();
+      vi.mocked(getArtefactById).mockResolvedValue({
+        artefactId: "test-123",
+        locationId: "1",
+        contentDate: new Date("2025-01-20"),
+        provenance: "MANUAL_UPLOAD"
+      } as never);
+      vi.mocked(getPublicationJson).mockResolvedValue(mockJsonData);
+      vi.mocked(validateSjpPressList).mockReturnValue({ isValid: true, errors: [], schemaVersion: "1.0" });
+      vi.mocked(determineListType).mockReturnValue("press");
+      vi.mocked(extractPressCases).mockReturnValue(mockCases);
+      vi.mocked(calculatePagination).mockReturnValue({
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: 1,
+        itemsPerPage: 1000,
+        hasNext: false,
+        hasPrevious: false,
+        pageNumbers: [1]
+      });
+
+      // Act
+      await getHandler(req, res);
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ title: sjpPressListEn.SJP_DELTA_PRESS_LIST.title }));
+    });
+
     it("should apply filters from query parameters", async () => {
       const req = mockRequest({
         query: {
@@ -372,7 +403,7 @@ describe("SJP Press List Controller", () => {
         // Assert
         expect(res.render).toHaveBeenCalledWith(
           "sjp-press-list",
-          expect.objectContaining({ downloadDisclaimerUrl: `/sjp-press-list/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
+          expect.objectContaining({ downloadDisclaimerUrl: `/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
         );
         expect(getBlobProperties).toHaveBeenCalledWith(`${ARTEFACT_ID}.pdf`, CONTAINER.PUBLICATIONS);
         expect(getBlobProperties).toHaveBeenCalledWith(`${ARTEFACT_ID}.xlsx`, CONTAINER.PUBLICATIONS);

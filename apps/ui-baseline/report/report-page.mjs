@@ -9,12 +9,14 @@ export const APP_NAVIGATION = "<!-- ui-baseline: app navigation -->";
 
 // The report's sections, in order. The pages it captured are under one menu; a section's own pages
 // (a list, a page, a journey, a file) count as being in it. Comparison and Accessibility are only
-// written when there is a comparison of pages or accessibility checks, and each kind of file only
+// written when there is a comparison of pages or accessibility checks, URLs only when pip's URLs were
+// checked, and each kind of file only
 // when files of that kind were compared; a menu with nothing in it is left out.
 const SECTIONS = [
   { href: "index.html", text: "Overview" },
   { href: "comparison.html", text: "Comparison", needs: "comparison" },
   { href: "accessibility.html", text: "Accessibility", needs: "accessibility" },
+  { href: "urls.html", text: "URLs", needs: "urls" },
   {
     text: "Pages",
     items: [

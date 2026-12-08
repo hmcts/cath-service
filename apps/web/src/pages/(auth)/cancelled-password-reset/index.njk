@@ -1,0 +1,17 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">{{ heading }}</h1>
+    <p class="govuk-body">{{ bodyText }}</p>
+
+    {{ govukButton({
+      id: "buttonForSignIn",
+      text: buttonText,
+      href: "/b2c-login"
+    }) }}
+  </div>
+</div>
+{% endblock %}

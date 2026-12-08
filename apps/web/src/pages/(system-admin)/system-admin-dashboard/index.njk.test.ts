@@ -60,12 +60,12 @@ describe("system-admin-dashboard template", () => {
       expect($("a.admin-tile")).toHaveLength(0);
     });
 
-    it("should render the Download MI Report tile linking to /mi-report", () => {
+    it("should render the Download MI Report tile linking to /download-mi-report", () => {
       const data = { ...en, user: { id: "admin-1" } };
 
       const { $ } = render(env, TEMPLATE, data);
 
-      const link = $('a.admin-tile__link[href="/mi-report"]');
+      const link = $('a.admin-tile__link[href="/download-mi-report"]');
       expect(link).toHaveLength(1);
       expect(link.text()).toBe("Download MI Report");
     });

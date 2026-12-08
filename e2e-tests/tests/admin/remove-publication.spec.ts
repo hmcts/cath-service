@@ -58,7 +58,7 @@ test.describe("Remove Publication Flow", () => {
     await page.getByRole("button", { name: /continue/i }).click();
     await page.waitForURL(/manual-upload-summary/);
     await page.getByRole("button", { name: /confirm/i }).click();
-    await page.waitForURL(/manual-upload-success/);
+    await page.waitForURL(/manual-upload-confirmation/);
 
     await page.close();
   });

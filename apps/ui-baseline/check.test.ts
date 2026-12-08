@@ -1033,6 +1033,7 @@ describe("check", () => {
       expect(stages.map((stage) => stage.id)).toEqual([
         "seed",
         "sign-in",
+        "urls",
         "capture-lists",
         "capture-pages",
         "journeys",
@@ -1133,21 +1134,70 @@ describe("check", () => {
       });
     });
 
+    it("should request each pip URL on CaTH and put the results in the report", async () => {
+      // Arrange
+      const fetchImpl = vi.fn(
+        async (url: string | URL | Request) => new Response(`<html lang="${String(url).includes("lng=cy") ? "cy" : "en"}"></html>`, { status: 200 })
+      );
+      vi.stubGlobal("fetch", fetchImpl);
+
+      // Act
+      await runCheck(["--all"]);
+      vi.unstubAllGlobals();
+
+      // Assert
+      const urls = JSON.parse(readFileSync(path.join(out, "compare/urls/urls.json"), "utf-8")) as { totals: { urls: number }; results: { pip: string }[] };
+      expect(urls.totals.urls).toBeGreaterThan(0);
+      expect(fetchImpl.mock.calls.every(([url]) => String(url).startsWith(TARGET))).toBe(true);
+      expect(argAfter(reportArgs(), "--urls")).toBe(path.join(out, "compare/urls/urls.json"));
+      expect(logs.join("\n")).toMatch(/pip URLs do not work in CaTH/);
+    });
+
+    it("should capture a page that answers with an error on purpose, as the route map expects", async () => {
+      // Arrange
+      mocks.routeMap.routes = ROUTES.map((route) =>
+        route.pip === "/summary-of-publications" ? { ...route, urlExpect: { status: 404, reason: "the page-not-found page" } } : route
+      );
+
+      // Act
+      await runCheck(["--all", "--skip", "urls"]);
+
+      // Assert
+      const page = targetsIn("pages").find((target) => target.id === "page--summary-of-publications");
+      expect(page?.source.expectedStatus).toBe(404);
+      expect(targetsIn("pages").find((target) => target.id === "page--admin")?.source.expectedStatus).toBeUndefined();
+    });
+
+    it("should not request pip's URLs when they are left out", async () => {
+      // Arrange
+      const fetchImpl = vi.fn();
+      vi.stubGlobal("fetch", fetchImpl);
+
+      // Act
+      await runCheck(["--all", "--skip", "urls"]);
+      vi.unstubAllGlobals();
+
+      // Assert
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(existsSync(path.join(out, "compare/urls/urls.json"))).toBe(false);
+      expect(reportArgs()).not.toContain("--urls");
+    });
+
     it("should refuse a part of the check it does not know", async () => {
       // Act
       const { error } = await runCheck(["--all", "--skip", "screenshots"]);
 
       // Assert
-      expect(error?.message).toBe('--skip "screenshots" is not a part of a check (one of: lists, pages, journeys, files, downloads)');
+      expect(error?.message).toBe('--skip "screenshots" is not a part of a check (one of: lists, pages, journeys, files, downloads, urls)');
     });
 
     it("should exit with 2, saying why, when every part of the check is left out", async () => {
       // Act
-      const { code } = await runCheck(["--all", ...["lists", "pages", "journeys", "files", "downloads"].flatMap((part) => ["--skip", part])]);
+      const { code } = await runCheck(["--all", ...["lists", "pages", "journeys", "files", "downloads", "urls"].flatMap((part) => ["--skip", part])]);
 
       // Assert
       expect(code).toBe(2);
-      expect(logs.join("\n")).toContain("Nothing to check: everything in scope was left out (--skip lists, pages, journeys, files, downloads).");
+      expect(logs.join("\n")).toContain("Nothing to check: everything in scope was left out (--skip lists, pages, journeys, files, downloads, urls).");
       expect(mocks.spawnSync).not.toHaveBeenCalled();
     });
 

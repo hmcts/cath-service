@@ -51,8 +51,7 @@ const postHandler = async (req: Request, res: Response) => {
 
   try {
     await deleteLocationMetadata(session.locationMetadata.locationId);
-    session.locationMetadata.operation = "deleted";
-    res.redirect(`/location-metadata-success${language === "cy" ? "?lng=cy" : ""}`);
+    res.redirect(`/location-metadata-delete-confirmed${language === "cy" ? "?lng=cy" : ""}`);
   } catch (error) {
     const { locationName, locationWelshName } = session.locationMetadata;
     return res.render("location-metadata-delete-confirmation/index", {

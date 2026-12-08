@@ -31,7 +31,7 @@ test.describe("CFT IDAM Login Flow", () => {
     await assertAuthenticated(page);
   });
 
-  test("User with rejected role (citizen) is redirected to cft-rejected page @nightly", async ({ page }) => {
+  test("User with rejected role (citizen) is redirected to cft-rejected-login page @nightly", async ({ page }) => {
     // Note: The "invalid" account is actually valid but has a rejected role (citizen)
     await page.goto("/sign-in");
 
@@ -44,8 +44,8 @@ test.describe("CFT IDAM Login Flow", () => {
     // Login with account that has rejected role
     await loginWithCftIdam(page, process.env.CFT_INVALID_TEST_ACCOUNT!, process.env.CFT_INVALID_TEST_ACCOUNT_PASSWORD!);
 
-    // User should be redirected to cft-rejected page
-    await expect(page).toHaveURL(/\/cft-rejected/);
+    // User should be redirected to cft-rejected-login page
+    await expect(page).toHaveURL(/\/cft-rejected-login/);
 
     // Verify the rejection message is displayed
     await expect(page.getByText(/you have successfully signed into your myhmcts account/i)).toBeVisible();
@@ -79,7 +79,7 @@ test.describe("CFT IDAM Login Flow", () => {
     expect(currentUrl).toMatch(/ui_locales=cy/);
 
     // Test 3: CFT rejected page displays Welsh content correctly
-    await page.goto("/cft-rejected?lng=cy");
+    await page.goto("/cft-rejected-login?lng=cy");
 
     // Verify language toggle shows English
     const languageToggle = page.locator(".app-phase-banner__language");
@@ -221,7 +221,7 @@ test.describe("CFT IDAM Rejected Page", () => {
     // Enable when CFT_REJECTED_ROLE_ACCOUNT is available
 
     // Navigate to rejected page (normally after authentication)
-    await page.goto("/cft-rejected");
+    await page.goto("/cft-rejected-login");
 
     // Check message content
     await expect(page.getByText(/you have successfully signed into your myhmcts account/i)).toBeVisible();
@@ -239,7 +239,7 @@ test.describe("CFT IDAM Rejected Page", () => {
   });
 
   test("CFT rejected page supports keyboard navigation @nightly", async ({ page }) => {
-    await page.goto("/cft-rejected");
+    await page.goto("/cft-rejected-login");
 
     // Tab through interactive elements
     await page.keyboard.press("Tab");

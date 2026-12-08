@@ -106,7 +106,7 @@ vi.mock("@hmcts/system-admin-pages", () => ({
         shortenedFriendlyName: "CST Weekly Hearing List",
         welshFriendlyName: "Rhestr Wrandawiadau Wythnosol Tribiwnlys Safonau Gofal",
         isNonStrategic: true,
-        url: "/care-standards-tribunal-weekly-hearing-list"
+        url: "/cst-weekly-hearing-list"
       });
     return Promise.resolve(null);
   })
