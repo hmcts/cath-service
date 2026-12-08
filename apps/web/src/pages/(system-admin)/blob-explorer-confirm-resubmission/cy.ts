@@ -12,6 +12,7 @@ export const cy = {
   metadataContentDate: "Content Date",
   metadataDisplayFrom: "Display From",
   metadataDisplayTo: "Display To",
+  metadataTableCaption: "Publication details",
   actions: {
     resubmit: {
       title: "Confirm subscription re-submission",
