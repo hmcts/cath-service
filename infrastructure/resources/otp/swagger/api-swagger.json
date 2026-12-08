@@ -1,0 +1,157 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CaTH OTP API",
+    "version": "1.0.0",
+    "description": "Sends one-time password emails for the AI CaTH Azure AD B2C password reset journey. API Management validates the caller's Entra ID bearer token, which must carry the `api.request.b2c` role, and rejects a request without a non-empty `otp` with `400` before calling the backend.\n\nRequest a token for the CaTH service API audience (scope `api://<client-id>/.default`) from the CaTH tenant.",
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "tags": [
+    {
+      "name": "OTP",
+      "description": "One-time password emails."
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": ["OTP"],
+        "summary": "Welcome",
+        "description": "Health check passed through to the CaTH API.",
+        "operationId": "welcome",
+        "responses": {
+          "200": {
+            "description": "The CaTH API is available."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          }
+        }
+      }
+    },
+    "/notify/otp": {
+      "post": {
+        "tags": ["OTP"],
+        "summary": "Send a one-time password email",
+        "operationId": "sendOtpEmail",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpEmail"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The email was sent. The body is the GOV.UK Notify reference.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "example": "8f0e3b5a-6c1d-4f7e-9a2b-3c4d5e6f7a8b"
+              }
+            }
+          },
+          "400": {
+            "description": "`otp` is missing or empty, `email` is missing or invalid, or GOV.UK Notify rejected the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "message": "OTP must be present in the request body."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "413": {
+            "description": "The request body is too large."
+          },
+          "429": {
+            "description": "Too many requests for this recipient."
+          },
+          "500": {
+            "description": "Unexpected error."
+          },
+          "502": {
+            "description": "API Management authenticated the caller, but the CaTH API rejected API Management's token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 502,
+                  "message": "Authenticated by APIM, but the CaTH API rejected the request. Please try again."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Microsoft Entra ID bearer token for the CaTH service API audience with the `api.request.b2c` role. Send it as `Authorization: Bearer <token>`. A missing, malformed, expired or wrong-audience token, or one without the role, is rejected with `401`."
+      }
+    },
+    "responses": {
+      "Unauthorised": {
+        "description": "Missing, invalid or wrong-audience bearer token, or the token does not carry the required role."
+      }
+    },
+    "schemas": {
+      "OtpEmail": {
+        "type": "object",
+        "required": ["otp", "email"],
+        "properties": {
+          "otp": {
+            "type": "string",
+            "description": "The one-time password to send.",
+            "example": "123456"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "The recipient's email address.",
+            "example": "user@example.com"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["statusCode", "message"],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
