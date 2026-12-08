@@ -1,9 +1,9 @@
-import { getUserMigrationRun, migrationCy, migrationEn } from "@hmcts/migration";
+import { findMigratableDryRunOptions, getUserMigrationRun, migrationCy, migrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
-import { GET } from "./index.js";
+import { GET, POST } from "./index.js";
 
 vi.mock("@hmcts/auth", () => ({
   requireRole: vi.fn(() => "requireRole(SYSTEM_ADMIN)"),
@@ -12,6 +12,7 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@hmcts/migration")>()),
+  findMigratableDryRunOptions: vi.fn(),
   getUserMigrationRun: vi.fn()
 }));
 
@@ -41,8 +42,10 @@ function buildSection(overrides = {}) {
   };
 }
 
-function buildReport(overrides = {}, failureSections = [buildSection()]) {
+function buildReport(overrides = {}, failureSections = [buildSection()], userCount = 3) {
   return {
+    userCount,
+    existingUserChanges: { usersChanged: 2, detailsUpdated: 1, subscriptionsAdded: 3, subscriptionsRemoved: 4, listPreferencesChanged: 1 },
     run: {
       runId: RUN_ID,
       area: "USERS",
@@ -136,6 +139,93 @@ describe("migration-users-run page", () => {
       return detailRows.find((row) => [en.details.startedBy, cy.details.startedBy].includes(row.key.text))?.value.text;
     });
     expect(startedByValues).toEqual([migrationEn.triggers.SCHEDULED, migrationCy.triggers.SCHEDULED]);
+  });
+
+  it("should link to the users Excel for a finished run with users recorded, keeping the language", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
+    res.locals = { locale: "cy" };
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(rendered().hasUsersExcel).toBe(true);
+    expect(rendered().usersExcelHref).toBe(`${RUN_HREF}/users?lng=cy`);
+  });
+
+  it("should list the changes to existing users under the dry run heading", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(rendered().hasUserChanges).toBe(true);
+    expect(rendered().userChangesHeading).toBe(en.userChanges.dryRunHeading);
+    expect(rendered().userChangeRows).toEqual([
+      [{ text: en.userChanges.usersChanged }, { text: "2", format: "numeric" }],
+      [{ text: en.userChanges.detailsUpdated }, { text: "1", format: "numeric" }],
+      [{ text: en.userChanges.subscriptionsAdded }, { text: "3", format: "numeric" }],
+      [{ text: en.userChanges.subscriptionsRemoved }, { text: "4", format: "numeric" }],
+      [{ text: en.userChanges.listPreferencesChanged }, { text: "1", format: "numeric" }]
+    ]);
+  });
+
+  it("should head a migration's changes as made, and leave them out for a run with no users recorded", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun)
+      .mockResolvedValueOnce(buildReport({ mode: "MIGRATE", status: "COMPLETED" }) as never)
+      .mockResolvedValueOnce(buildReport({}, [buildSection()], 0) as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    const [migration, noUsers] = vi.mocked(res.render!).mock.calls.map(([, options]) => options as Record<string, unknown>);
+    expect(migration.userChangesHeading).toBe(en.userChanges.heading);
+    expect(noUsers.hasUserChanges).toBe(false);
+  });
+
+  it("should not link to the users Excel while the run is in progress or when it recorded no users", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun)
+      .mockResolvedValueOnce(buildReport({ status: "IN_PROGRESS" }) as never)
+      .mockResolvedValueOnce(buildReport({}, [buildSection()], 0) as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    const calls = vi.mocked(res.render!).mock.calls.map(([, options]) => (options as Record<string, unknown>).hasUsersExcel);
+    expect(calls).toEqual([false, false]);
+  });
+
+  it("should offer to start a migration from a finished dry run, posting back to the run in the page's language", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
+    res.locals = { locale: "cy" };
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(rendered().run.canStartMigration).toBe(true);
+    expect(rendered().startMigrationAction).toBe(`${RUN_HREF}?lng=cy`);
+  });
+
+  it("should not offer to start a migration from a migration run", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport({ mode: "MIGRATE" }) as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(rendered().run.canStartMigration).toBe(false);
   });
 
   it("should render why records were skipped, labelled in the page's language", async () => {
@@ -321,6 +411,58 @@ describe("migration-users-run page", () => {
     for (const key of ["details", "tallies", "skipReasonHeadings", "accordion", "paginationLabels"] as const) {
       expect(Object.keys(en[key]).sort()).toEqual(Object.keys(cy[key]).sort());
     }
+  });
+
+  describe("POST", () => {
+    const postHandler = POST[POST.length - 1];
+    const OPTIONS = { scope: "DATE_RANGE", lastSignedInFrom: "2026-01-01", lastSignedInTo: "2026-06-30" };
+
+    beforeEach(() => {
+      req = { params: { runId: RUN_ID }, query: {}, session: {} as Request["session"] };
+      res = { redirect: vi.fn(), locals: { locale: "en" } };
+    });
+
+    it("should require the system admin role", () => {
+      expect(POST).toEqual(["requireRole(SYSTEM_ADMIN)", expect.any(Function)]);
+    });
+
+    it("should send the dry run's users to the confirmation page, without auditing the redirect", async () => {
+      // Arrange
+      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(findMigratableDryRunOptions).toHaveBeenCalledWith(RUN_ID);
+      expect(req.session?.migrationUsers).toEqual({ pendingOptions: OPTIONS });
+      expect(req.auditMetadata).toEqual({ shouldLog: false });
+      expect(res.redirect).toHaveBeenCalledWith("/migration-users-confirm");
+    });
+
+    it("should keep the Welsh language on the redirect", async () => {
+      // Arrange
+      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      res.locals = { locale: "cy" };
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/migration-users-confirm?lng=cy");
+    });
+
+    it("should go back to the run, leaving the session alone, when the run cannot be migrated", async () => {
+      // Arrange
+      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(undefined);
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(req.session?.migrationUsers).toBeUndefined();
+      expect(res.redirect).toHaveBeenCalledWith(RUN_HREF);
+    });
   });
 });
 

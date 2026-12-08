@@ -29,6 +29,6 @@ export function renderAstDailyHearingListData(hearingList: AstDailyHearingList, 
       lastUpdatedDate,
       lastUpdatedTime
     },
-    hearings: hearingList.map((hearing) => ({ ...hearing, hearingTime: normalizeTime(hearing.hearingTime) }))
+    hearings: hearingList.map((hearing) => ({ ...hearing, hearingTime: normalizeTime(hearing.hearingTime), tribunal: hearing.tribunal ?? "" }))
   };
 }

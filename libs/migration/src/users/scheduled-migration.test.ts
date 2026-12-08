@@ -29,6 +29,7 @@ vi.mock("../run/run-queries.js", () => ({
   markRunInterrupted: vi.fn(),
   recordFailures: vi.fn(),
   recordHeartbeat: vi.fn(async () => true),
+  recordRunUsers: vi.fn(),
   setSourceTotals: vi.fn()
 }));
 
@@ -37,6 +38,7 @@ vi.mock("./source-factory.js", () => ({ createUserSource: vi.fn() }));
 vi.mock("./reference-data.js", () => ({ loadReferenceData: vi.fn() }));
 vi.mock("./target-queries.js", () => ({
   findExistingUsers: vi.fn(),
+  findListTypePreferences: vi.fn(async () => new Map()),
   findSubscriptionKeys: vi.fn(),
   writeMigratedUser: vi.fn()
 }));
@@ -318,7 +320,8 @@ function givenRunTable() {
 function givenAiCathTable() {
   vi.mocked(findExistingUsers).mockImplementation(async (provenanceIds) => ({
     userIdByProvenanceId: new Map(provenanceIds.flatMap((id) => (aiCath.has(id) ? [[id, aiCath.get(id)!.userId] as [string, string]] : []))),
-    takenUserIds: new Set([...aiCath.values()].map((entry) => entry.userId))
+    takenUserIds: new Set([...aiCath.values()].map((entry) => entry.userId)),
+    detailsByUserId: new Map()
   }));
   vi.mocked(findSubscriptionKeys).mockImplementation(async (userIds) => {
     const entries = [...aiCath.values()].filter((entry) => userIds.includes(entry.userId));
@@ -330,7 +333,7 @@ function givenAiCathTable() {
     const created = plan.subscriptions.filter((subscription) => !entry.keys.has(`${subscription.searchType}|${subscription.searchValue}`));
     for (const subscription of created) entry.keys.add(`${subscription.searchType}|${subscription.searchValue}`);
     aiCath.set(plan.user.userProvenanceId, entry);
-    return { kind: "written", userId: entry.userId, isUserCreated: !existing, subscriptionsCreated: created.length };
+    return { kind: "written", userId: entry.userId, isUserCreated: !existing, subscriptionsCreated: created.length, subscriptionsRemoved: 0 };
   });
 }
 

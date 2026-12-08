@@ -1,13 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { logRunFinished } from "../run/run-audit.js";
 import { acquireRun, stopActiveMigrationRuns } from "../run/run-lifecycle.js";
-import { findRunById, finishRun, incrementTallies, recordFailures, recordHeartbeat, type SkipCounts, setSourceTotals } from "../run/run-queries.js";
+import {
+  findRunById,
+  finishRun,
+  incrementTallies,
+  recordFailures,
+  recordHeartbeat,
+  recordRunUsers,
+  type SkipCounts,
+  setSourceTotals
+} from "../run/run-queries.js";
 import { addSkipCounts, addTallies, emptyTallies, sumSkipCounts, type UserTallies } from "./batch-tally.js";
 import { createFixtureUserSource } from "./fixture-source.js";
 import { loadReferenceData } from "./reference-data.js";
 import { SourceUnavailableError, type SourceUser } from "./source.js";
 import { createUserSource } from "./source-factory.js";
-import { findExistingUsers, findSubscriptionKeys, writeMigratedUser } from "./target-queries.js";
+import { findExistingUsers, findListTypePreferences, findSubscriptionKeys, writeMigratedUser } from "./target-queries.js";
 import { runUserMigration, startUserMigration } from "./user-migration.js";
 
 vi.mock("../run/run-queries.js", () => ({
@@ -16,6 +25,7 @@ vi.mock("../run/run-queries.js", () => ({
   incrementTallies: vi.fn(),
   recordFailures: vi.fn(),
   recordHeartbeat: vi.fn(async () => true),
+  recordRunUsers: vi.fn(),
   setSourceTotals: vi.fn()
 }));
 
@@ -29,6 +39,7 @@ vi.mock("./source-factory.js", () => ({ createUserSource: vi.fn() }));
 vi.mock("./reference-data.js", () => ({ loadReferenceData: vi.fn() }));
 vi.mock("./target-queries.js", () => ({
   findExistingUsers: vi.fn(),
+  findListTypePreferences: vi.fn(async () => new Map()),
   findSubscriptionKeys: vi.fn(),
   writeMigratedUser: vi.fn()
 }));
@@ -55,6 +66,10 @@ function finishedWith() {
 
 function totals() {
   return vi.mocked(logRunFinished).mock.calls[0][2];
+}
+
+function recordedUsers() {
+  return vi.mocked(recordRunUsers).mock.calls.flatMap(([, users]) => users);
 }
 
 function recordedFailures() {
@@ -88,7 +103,8 @@ async function givenEveryMappableUserMigrated() {
   const migrated = users.filter((user) => user.userProvenance !== "THIRD_PARTY" && user.roles !== "INTERNAL_SUPER_ADMIN_CTSC");
   vi.mocked(findExistingUsers).mockResolvedValue({
     userIdByProvenanceId: new Map(migrated.map((user) => [user.provenanceUserId, user.userId as string])),
-    takenUserIds: new Set(migrated.map((user) => user.userId as string))
+    takenUserIds: new Set(migrated.map((user) => user.userId as string)),
+    detailsByUserId: new Map()
   });
   vi.mocked(findSubscriptionKeys).mockResolvedValue(
     new Map(
@@ -101,7 +117,7 @@ async function givenEveryMappableUserMigrated() {
 }
 
 function nothingExists() {
-  vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set() });
+  vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set(), detailsByUserId: new Map() });
   vi.mocked(findSubscriptionKeys).mockResolvedValue(new Map());
 }
 
@@ -159,6 +175,118 @@ describe("runUserMigration", () => {
     expectSkipReasonsToAddUp();
     expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
     expect(logRunFinished).toHaveBeenCalledWith(expect.objectContaining({ runId: RUN_ID }), { status: "COMPLETED_WITH_ERRORS" }, expect.any(Object));
+  });
+
+  describe("recording each user for the users Excel", () => {
+    const VERIFIED_MEDIA = "e2e00000-0000-4000-8000-000000000001";
+    const VERIFIED_MEDIA_PROVENANCE_ID = "E2E_MIGRATION_verified-media";
+
+    it("should record one row per user, with outcomes matching the user tallies", async () => {
+      // Arrange
+      givenRun("DRY_RUN");
+
+      // Act
+      await runUserMigration(RUN_ID);
+
+      // Assert
+      const users = recordedUsers();
+      const outcomes = users.map((user) => user.outcome);
+      expect(users).toHaveLength(8);
+      expect(outcomes.filter((outcome) => outcome === "NEW")).toHaveLength(totals().USER.migrated);
+      expect(outcomes.filter((outcome) => outcome === "SKIPPED")).toHaveLength(totals().USER.skipped);
+      expect(outcomes.filter((outcome) => outcome === "FAILED")).toHaveLength(totals().USER.failed);
+      expect(users.find((user) => user.role === "GENERAL_THIRD_PARTY")).toEqual(expect.objectContaining({ outcome: "SKIPPED", reason: "THIRD_PARTY" }));
+      expect(users.find((user) => user.role === "INTERNAL_SUPER_ADMIN_CTSC")).toEqual(expect.objectContaining({ outcome: "FAILED", reason: "UNMAPPED_ROLE" }));
+    });
+
+    it("should record a new user with what a dry run would add, and no email or name", async () => {
+      // Arrange
+      givenRun("DRY_RUN", { scope: "INDIVIDUAL", query: VERIFIED_MEDIA });
+
+      // Act
+      await runUserMigration(RUN_ID);
+
+      // Assert
+      expect(recordRunUsers).toHaveBeenCalledWith(RUN_ID, [
+        expect.objectContaining({
+          ogUserId: VERIFIED_MEDIA,
+          aiUserId: VERIFIED_MEDIA,
+          outcome: "NEW",
+          subscriptionsAdded: 2,
+          subscriptionsInAi: 0,
+          listTypesAdded: ["CIVIL_DAILY_CAUSE_LIST"],
+          listLanguagesAdded: ["ENGLISH"]
+        })
+      ]);
+      const stored = JSON.stringify(recordedUsers());
+      expect(stored).not.toContain("e2e-migration-verified@test.hmcts.net");
+      expect(stored).not.toContain("Ellis");
+    });
+
+    it("should record an existing user's differing details and only the list types and subscriptions it lacks", async () => {
+      // Arrange
+      givenRun("DRY_RUN", { scope: "INDIVIDUAL", query: VERIFIED_MEDIA });
+      vi.mocked(findExistingUsers).mockResolvedValue({
+        userIdByProvenanceId: new Map([[VERIFIED_MEDIA_PROVENANCE_ID, "ai-user"]]),
+        takenUserIds: new Set(["ai-user"]),
+        detailsByUserId: new Map([["ai-user", { email: "different@example.com", firstName: "Ellis", surname: "Example", role: "VERIFIED" }]])
+      });
+      vi.mocked(findSubscriptionKeys).mockResolvedValue(new Map([["ai-user", new Set(["LOCATION_ID|9001"])]]));
+      vi.mocked(findListTypePreferences).mockResolvedValue(new Map([["ai-user", { listTypeIds: [11], listLanguage: [] }]]));
+
+      // Act
+      await runUserMigration(RUN_ID);
+
+      // Assert
+      expect(findListTypePreferences).toHaveBeenCalledWith(["ai-user"]);
+      expect(recordedUsers()).toEqual([
+        expect.objectContaining({
+          aiUserId: "ai-user",
+          outcome: "EXISTING",
+          differingFields: ["EMAIL"],
+          subscriptionsAdded: 1,
+          subscriptionsInAi: 1,
+          listTypesAdded: [],
+          listLanguagesAdded: ["ENGLISH"]
+        })
+      ]);
+    });
+
+    it("should record a migrated user as existing when the write found them already in AI CaTH", async () => {
+      // Arrange
+      givenRun("MIGRATE", { scope: "INDIVIDUAL", query: VERIFIED_MEDIA });
+      vi.mocked(writeMigratedUser).mockResolvedValue({ kind: "written", userId: "ai-user", isUserCreated: false, subscriptionsCreated: 1 });
+
+      // Act
+      await runUserMigration(RUN_ID);
+
+      // Assert
+      expect(recordedUsers()).toEqual([expect.objectContaining({ aiUserId: "ai-user", outcome: "EXISTING", subscriptionsAdded: 1, subscriptionsInAi: 1 })]);
+    });
+
+    it("should record a user that could not be written as failed", async () => {
+      // Arrange
+      givenRun("MIGRATE", { scope: "INDIVIDUAL", query: VERIFIED_MEDIA });
+      vi.mocked(writeMigratedUser).mockRejectedValue(new Error("database down"));
+
+      // Act
+      await runUserMigration(RUN_ID);
+
+      // Assert
+      expect(recordedUsers()).toEqual([expect.objectContaining({ outcome: "FAILED", reason: "WRITE_FAILED", aiUserId: null, subscriptionsSkipped: 2 })]);
+    });
+
+    it("should record a user whose user ID belongs to a different AI CaTH user as failed", async () => {
+      // Arrange
+      givenRun("DRY_RUN", { scope: "INDIVIDUAL", query: VERIFIED_MEDIA });
+      vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set([VERIFIED_MEDIA]), detailsByUserId: new Map() });
+
+      // Act
+      await runUserMigration(RUN_ID);
+
+      // Assert
+      expect(recordedUsers()).toEqual([expect.objectContaining({ outcome: "FAILED", reason: "USER_ID_CONFLICT" })]);
+    });
   });
 
   it("should migrate all users, writing each mappable user once, with the same counts as the dry run", async () => {
@@ -250,7 +378,11 @@ describe("runUserMigration", () => {
   it("should fail a user whose PIP user ID belongs to a different AI CaTH user, and write nothing for them", async () => {
     // Arrange
     givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
-    vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000001"]) });
+    vi.mocked(findExistingUsers).mockResolvedValue({
+      userIdByProvenanceId: new Map(),
+      takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000001"]),
+      detailsByUserId: new Map()
+    });
 
     // Act
     await runUserMigration(RUN_ID);
@@ -266,7 +398,11 @@ describe("runUserMigration", () => {
   it("should skip every subscription of a conflicting user as USER_NOT_MIGRATED, including ones that would skip or fail", async () => {
     // Arrange
     givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000002" });
-    vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000002"]) });
+    vi.mocked(findExistingUsers).mockResolvedValue({
+      userIdByProvenanceId: new Map(),
+      takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000002"]),
+      detailsByUserId: new Map()
+    });
 
     // Act
     await runUserMigration(RUN_ID);
@@ -624,7 +760,11 @@ describe("runUserMigration skip reasons", () => {
     {
       name: "a user ID conflict",
       arrange: async () => {
-        vi.mocked(findExistingUsers).mockResolvedValue({ userIdByProvenanceId: new Map(), takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000002"]) });
+        vi.mocked(findExistingUsers).mockResolvedValue({
+          userIdByProvenanceId: new Map(),
+          takenUserIds: new Set(["e2e00000-0000-4000-8000-000000000002"]),
+          detailsByUserId: new Map()
+        });
       }
     },
     { name: "a large batch of failing users", arrange: async () => givenSource(superAdmins(250)) }

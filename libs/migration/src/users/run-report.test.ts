@@ -2,16 +2,27 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
 import { findFailureSections } from "../run/failure-sections.js";
-import { findAllFailures, findRecentRuns, findRunById } from "../run/run-queries.js";
-import { buildUserMigrationFailureCsv, findRecentUserRuns, getUserMigrationRun, toUserRunView } from "./run-report.js";
+import { countRunUsers, findAllFailures, findRecentRuns, findRunById, findRunUsers } from "../run/run-queries.js";
+import {
+  buildUserMigrationFailureCsv,
+  buildUserMigrationWorkbook,
+  findMigratableDryRunOptions,
+  findRecentUserRuns,
+  getUserMigrationRun,
+  toUserRunView
+} from "./run-report.js";
+import { buildUserRunWorkbook } from "./run-workbook.js";
 
 vi.mock("../run/run-queries.js", () => ({
+  countRunUsers: vi.fn(async () => 0),
   findAllFailures: vi.fn(),
   findRecentRuns: vi.fn(),
-  findRunById: vi.fn()
+  findRunById: vi.fn(),
+  findRunUsers: vi.fn(async () => [])
 }));
 
 vi.mock("../run/failure-sections.js", () => ({ findFailureSections: vi.fn() }));
+vi.mock("./run-workbook.js", () => ({ buildUserRunWorkbook: vi.fn() }));
 
 vi.mock("./user-migration.js", () => ({ USER_MIGRATION_AREA: "USERS" }));
 
@@ -63,9 +74,11 @@ describe("run-report", () => {
   });
 
   describe("getUserMigrationRun", () => {
-    it("should return the run, its failure total and a labelled section per reason", async () => {
+    it("should return the run, its user count, its failure total and a labelled section per reason", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun());
+      vi.mocked(countRunUsers).mockResolvedValueOnce(3);
+      vi.mocked(findRunUsers).mockResolvedValueOnce([]);
       vi.mocked(findFailureSections).mockResolvedValue([
         buildSection("UNMAPPED_ROLE", { total: 1, hasDetail: true, failures: [ROLE_FAILURE] }),
         buildSection("LOCATION_NOT_FOUND", { total: 51, page: 2, totalPages: 2, isExpanded: true, failures: [FAILURE] })
@@ -75,8 +88,11 @@ describe("run-report", () => {
       const report = await getUserMigrationRun(RUN_ID, { reason: "LOCATION_NOT_FOUND", page: 2 }, 50, en);
 
       // Assert
+      expect(countRunUsers).toHaveBeenCalledWith(RUN_ID);
       expect(report).toEqual({
         run: buildRun(),
+        userCount: 3,
+        existingUserChanges: { usersChanged: 0, detailsUpdated: 0, subscriptionsAdded: 0, subscriptionsRemoved: 0, listPreferencesChanged: 0 },
         totalFailures: 52,
         failureSections: [
           {
@@ -121,6 +137,41 @@ describe("run-report", () => {
       });
     });
 
+    it("should sum what the run changes for its existing users to match OG CaTH", async () => {
+      // Arrange
+      const existing = (overrides = {}) => ({
+        differingFields: [],
+        subscriptionsAdded: 0,
+        subscriptionsRemoved: 0,
+        listTypesAdded: [],
+        listTypesRemoved: [],
+        listLanguagesAdded: [],
+        listLanguagesRemoved: [],
+        ...overrides
+      });
+      vi.mocked(findRunById).mockResolvedValue(buildRun());
+      vi.mocked(findFailureSections).mockResolvedValue([]);
+      vi.mocked(findRunUsers).mockResolvedValueOnce([
+        existing({ differingFields: ["ROLE"], subscriptionsRemoved: 2 }),
+        existing({ differingFields: ["EMAIL"], subscriptionsAdded: 1, listLanguagesRemoved: ["WELSH"] }),
+        existing({ differingFields: ["EMAIL"] }),
+        existing({ subscriptionsRemoved: 1, listTypesAdded: ["CIVIL_DAILY_CAUSE_LIST"] })
+      ] as never);
+
+      // Act
+      const report = await getUserMigrationRun(RUN_ID, { page: 1 }, 50, en);
+
+      // Assert
+      expect(findRunUsers).toHaveBeenCalledWith(RUN_ID, { outcome: "EXISTING" });
+      expect(report?.existingUserChanges).toEqual({
+        usersChanged: 3,
+        detailsUpdated: 1,
+        subscriptionsAdded: 1,
+        subscriptionsRemoved: 3,
+        listPreferencesChanged: 2
+      });
+    });
+
     it("should order the sections by the failure reason labels and pass the requested reason and page", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun());
@@ -136,7 +187,7 @@ describe("run-report", () => {
         page: 3,
         pageSize: 50
       });
-      expect(report).toEqual({ run: buildRun(), totalFailures: 0, failureSections: [] });
+      expect(report).toEqual(expect.objectContaining({ run: buildRun(), userCount: 0, totalFailures: 0, failureSections: [] }));
     });
 
     it("should label a reason it has no label for by its code, and use Welsh labels for Welsh", async () => {
@@ -253,8 +304,19 @@ describe("run-report", () => {
           { reason: en.skipReasons.THIRD_PARTY, users: 1, subscriptions: 1 },
           { reason: en.skipReasons.NON_EMAIL_CHANNEL, users: 0, subscriptions: 1 },
           { reason: en.skipReasons.USER_NOT_MIGRATED, users: 0, subscriptions: 1 }
-        ]
+        ],
+        canStartMigration: true
       });
+    });
+
+    it.each([
+      { mode: "DRY_RUN", status: "COMPLETED", canStartMigration: true },
+      { mode: "DRY_RUN", status: "COMPLETED_WITH_ERRORS", canStartMigration: true },
+      { mode: "DRY_RUN", status: "IN_PROGRESS", canStartMigration: false },
+      { mode: "DRY_RUN", status: "FAILED", canStartMigration: false },
+      { mode: "MIGRATE", status: "COMPLETED", canStartMigration: false }
+    ])("should offer to start a migration from a $status $mode run: $canStartMigration", ({ mode, status, canStartMigration }) => {
+      expect(toUserRunView(buildRun({ mode, status }), en).canStartMigration).toBe(canStartMigration);
     });
 
     it("should list every skip reason in a fixed order, leaving out reasons with nothing skipped", () => {
@@ -341,6 +403,120 @@ describe("run-report", () => {
       expect(toUserRunView(buildRun({ mode: "OTHER", status: "QUEUED", failureReason: "NEW_REASON" }), en)).toEqual(
         expect.objectContaining({ modeText: "OTHER", statusTag: { text: "QUEUED", classes: "govuk-tag--grey" }, reasonText: "NEW_REASON" })
       );
+    });
+  });
+
+  describe("buildUserMigrationWorkbook", () => {
+    const RUN_USER = {
+      ogUserId: "pip-1",
+      aiUserId: "pip-1",
+      userProvenance: "PI_AAD",
+      role: "VERIFIED",
+      outcome: "NEW",
+      reason: null,
+      differingFields: [],
+      subscriptionsAdded: 1,
+      subscriptionsInAi: 0,
+      subscriptionsSkipped: 0,
+      subscriptionsFailed: 0,
+      listTypesAdded: [],
+      listLanguagesAdded: [],
+      listTypesFailed: 0
+    };
+
+    it("should build the workbook from the run's users, as a dry run for a dry run", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue({ ...buildRun(), mode: "DRY_RUN" });
+      vi.mocked(findRunUsers).mockResolvedValue([RUN_USER]);
+      vi.mocked(buildUserRunWorkbook).mockResolvedValue(Buffer.from("xlsx"));
+
+      // Act
+      const workbook = await buildUserMigrationWorkbook(RUN_ID, cy);
+
+      // Assert
+      expect(workbook).toEqual(Buffer.from("xlsx"));
+      expect(buildUserRunWorkbook).toHaveBeenCalledWith([RUN_USER], { isDryRun: true }, cy);
+    });
+
+    it("should build a migration's workbook as not a dry run", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue({ ...buildRun(), mode: "MIGRATE" });
+      vi.mocked(findRunUsers).mockResolvedValue([RUN_USER]);
+
+      // Act
+      await buildUserMigrationWorkbook(RUN_ID, en);
+
+      // Assert
+      expect(buildUserRunWorkbook).toHaveBeenCalledWith([RUN_USER], { isDryRun: false }, en);
+    });
+
+    it("should not build a workbook for a run with no users recorded", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun());
+      vi.mocked(findRunUsers).mockResolvedValue([]);
+
+      // Act
+      const workbook = await buildUserMigrationWorkbook(RUN_ID, en);
+
+      // Assert
+      expect(workbook).toBeUndefined();
+      expect(buildUserRunWorkbook).not.toHaveBeenCalled();
+    });
+
+    it("should not build a workbook for another area's run or an invalid run ID", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue({ ...buildRun(), area: "PUBLICATIONS" });
+
+      // Act
+      const otherArea = await buildUserMigrationWorkbook(RUN_ID, en);
+      const invalidId = await buildUserMigrationWorkbook("not-a-uuid", en);
+
+      // Assert
+      expect(otherArea).toBeUndefined();
+      expect(invalidId).toBeUndefined();
+      expect(findRunUsers).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("findMigratableDryRunOptions", () => {
+    it("should return a finished dry run's options", async () => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(
+        buildRun({ status: "COMPLETED", options: { scope: "DATE_RANGE", lastSignedInFrom: "2026-01-01", lastSignedInTo: "2026-06-30" } })
+      );
+
+      // Act
+      const options = await findMigratableDryRunOptions(RUN_ID);
+
+      // Assert
+      expect(findRunById).toHaveBeenCalledWith(RUN_ID);
+      expect(options).toEqual({ scope: "DATE_RANGE", lastSignedInFrom: "2026-01-01", lastSignedInTo: "2026-06-30" });
+    });
+
+    it.each([
+      { case: "a dry run still in progress", run: { status: "IN_PROGRESS" } },
+      { case: "a dry run that failed", run: { status: "FAILED" } },
+      { case: "a migration", run: { mode: "MIGRATE", status: "COMPLETED" } },
+      { case: "another area's run", run: { area: "PUBLICATIONS" } },
+      { case: "a run whose options cannot be read", run: { options: { scope: "NOT_A_SCOPE" } } }
+    ])("should return nothing for $case", async ({ run }) => {
+      // Arrange
+      vi.mocked(findRunById).mockResolvedValue(buildRun(run));
+
+      // Act
+      const options = await findMigratableDryRunOptions(RUN_ID);
+
+      // Assert
+      expect(options).toBeUndefined();
+    });
+
+    it("should not look up an invalid run ID", async () => {
+      // Act
+      const options = await findMigratableDryRunOptions("not-a-uuid");
+
+      // Assert
+      expect(options).toBeUndefined();
+      expect(findRunById).not.toHaveBeenCalled();
     });
   });
 });

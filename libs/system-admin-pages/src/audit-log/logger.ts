@@ -21,6 +21,8 @@ export enum AuditLogAction {
   DELETE_USER = "Delete user",
   DOWNLOAD_MI_REPORT = "Download MI report",
   HIDE_LIST_TYPE = "Hide list type",
+  LOCATION_MIGRATION = "Location migration",
+  LOCATION_MIGRATION_DRY_RUN = "Location migration dry run",
   MANUAL_UPLOAD = "Manual upload",
   MIGRATE_USERS = "Migrate users",
   MIGRATE_USERS_DRY_RUN = "Migrate users dry run",

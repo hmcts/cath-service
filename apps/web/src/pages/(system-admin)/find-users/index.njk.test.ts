@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
+import { cy as webCoreCy, en as webCoreEn } from "@hmcts/web-core";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
 import { cy } from "./cy.js";
@@ -47,6 +48,25 @@ describe("find-users template", () => {
   });
 
   describe("English content", () => {
+    it("should give every column header visible text", () => {
+      const { $ } = render(env, TEMPLATE, { ...baseData });
+
+      const headers = $("thead th")
+        .map((_, el) => $(el).text().trim())
+        .get();
+      expect(headers).toEqual([en.tableHeadEmail, en.tableHeadRole, en.tableHeadProvenance, en.tableHeadManage]);
+      expect(headers.every((text) => text !== "")).toBe(true);
+    });
+
+    it("should render a visually hidden table caption", () => {
+      const { $ } = render(env, TEMPLATE, { ...baseData });
+
+      const caption = $("table caption");
+      expect(caption).toHaveLength(1);
+      expect(caption.text().trim()).toBe(en.tableCaption);
+      expect(caption.hasClass("govuk-visually-hidden")).toBe(true);
+    });
+
     it("should render the page heading", () => {
       const data = { ...baseData };
 
@@ -198,6 +218,25 @@ describe("find-users template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertErrorSummary($, [cy.noResultsError]);
+    });
+  });
+
+  describe("Filter panel order", () => {
+    it("should render the filter hint first and the apply button last in the filter options", () => {
+      const { $ } = render(env, TEMPLATE, { ...baseData, filterPanel: webCoreEn.filterPanel });
+      const options = $(".moj-filter__options").children();
+
+      expect(options.first().attr("id")).toBe("filter-hint");
+      expect(options.first().text().trim()).toBe(webCoreEn.filterPanel.hint);
+      expect(options.last().is("button.govuk-button")).toBe(true);
+      expect(options.last().attr("aria-describedby")).toBe("filter-hint");
+      expect($(".moj-filter__options > button.govuk-button")).toHaveLength(1);
+    });
+
+    it("should render the Welsh filter hint", () => {
+      const { $ } = render(env, TEMPLATE, { ...baseData, ...cy, filterPanel: webCoreCy.filterPanel });
+
+      expect($("#filter-hint").text().trim()).toBe(webCoreCy.filterPanel.hint);
     });
   });
 });

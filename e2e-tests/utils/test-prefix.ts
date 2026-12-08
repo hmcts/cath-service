@@ -19,12 +19,6 @@ export function getTestPrefix(): string {
   return fs.readFileSync(PREFIX_FILE, "utf-8").trim();
 }
 
-// The prefix is E2E_<epoch ms>_, set when global-setup starts the run
-export function getTestRunStartedAt(): Date {
-  const match = /^E2E_(\d+)_$/.exec(getTestPrefix());
-  return match ? new Date(Number(match[1])) : new Date();
-}
-
 export function clearTestPrefix(): void {
   if (fs.existsSync(PREFIX_FILE)) {
     fs.unlinkSync(PREFIX_FILE);

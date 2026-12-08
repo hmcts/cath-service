@@ -73,11 +73,8 @@ test.describe("Remove Publication Flow", () => {
 
   test("complete remove publication journey with validation, Welsh, and accessibility", async ({ page }) => {
     // STEP 1: Verify remove tab on dashboard
-    const removeLink = page.locator('a[href="/remove-list-search"]');
-    await expect(removeLink).toBeVisible();
-
-    const removeHeading = removeLink.locator('h2:has-text("Remove")');
-    await expect(removeHeading).toBeVisible();
+    const removeLink = page.getByRole("heading", { level: 2, name: "Remove", exact: true }).getByRole("link");
+    await expect(removeLink).toHaveAttribute("href", "/remove-list-search");
 
     // STEP 2: Navigate to find content page
     await page.goto("/remove-list-search");
@@ -92,10 +89,10 @@ test.describe("Remove Publication Flow", () => {
     const autocompleteInput = page.getByRole("combobox", { name: /search by court or tribunal name/i });
     await autocompleteInput.waitFor({ state: "visible", timeout: 10000 });
     await expect(autocompleteInput).toBeVisible();
-    await expect(page.locator('button:has-text("Continue")')).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
 
     // STEP 3: Test validation - empty submission
-    await page.click('button:has-text("Continue")');
+    await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.locator(".govuk-error-summary")).toBeVisible();
     await expect(page.locator(".govuk-error-summary")).toContainText("Court or tribunal name must be 3 characters or more");
 
@@ -107,14 +104,15 @@ test.describe("Remove Publication Flow", () => {
     await page.goto("/remove-list-search?lng=cy");
     await page.waitForLoadState("networkidle");
     await expect(page.locator("h1")).toContainText("Canfod cynnwys i'w dynnu");
-    await expect(page.locator('button:has-text("Parhau")')).toBeVisible();
+    await expect(page.getByRole("button", { name: "Parhau" })).toBeVisible();
 
     // STEP 6: Navigate back to English and select location
-    await page.goto("/remove-list-search");
+    // The locale is persisted in the session, so English must be requested explicitly
+    await page.goto("/remove-list-search?lng=en");
     if (page.url().includes("login.microsoftonline.com")) {
       await loginWithSSO(page, process.env.SSO_TEST_LOCAL_ADMIN_EMAIL!, process.env.SSO_TEST_LOCAL_ADMIN_PASSWORD!);
       await page.waitForURL("/admin-dashboard");
-      await page.goto("/remove-list-search");
+      await page.goto("/remove-list-search?lng=en");
     }
 
     const courtInput = page.getByRole("combobox", { name: /search by court or tribunal name/i });
@@ -126,10 +124,34 @@ test.describe("Remove Publication Flow", () => {
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
 
-    await page.click('button:has-text("Continue")');
+    await page.getByRole("button", { name: "Continue" }).click();
 
     // STEP 7: Should redirect to search results page
     await expect(page).toHaveURL(/\/remove-list-search-results/);
+    await expect(page.locator("table caption")).toHaveText("Select content to remove");
+
+    // STEP 8: Sort controls are buttons, sorting happens in place and keeps focus and selections
+    const resultsUrl = page.url();
+    const firstCheckbox = page.locator('input[name="artefacts"]').first();
+    await firstCheckbox.check();
+
+    const contentDateSortButton = page.getByRole("button", { name: "Content Date" });
+    await expect(contentDateSortButton).toBeVisible();
+    const contentDateHeader = page.getByRole("columnheader", { name: "Content Date" });
+    await expect(contentDateHeader).toHaveAttribute("aria-sort", "descending");
+    await expect(page.getByRole("button", { name: "List Type" })).toBeVisible();
+
+    await contentDateSortButton.focus();
+    await page.keyboard.press("Enter");
+
+    await expect(contentDateHeader).toHaveAttribute("aria-sort", "ascending");
+    await expect(contentDateSortButton).toBeFocused();
+    await expect(firstCheckbox).toBeChecked();
+    expect(page.url()).toBe(resultsUrl);
+
+    // STEP 9: Test accessibility on the results page after sorting
+    const resultsAccessibilityScan = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+    expect(resultsAccessibilityScan.violations).toEqual([]);
   });
 
   test("Local Admin can access remove publication from dashboard @nightly", async ({ page }) => {

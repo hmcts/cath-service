@@ -23,7 +23,7 @@ describe("closeConnections", () => {
 
   it("should close Redis and disconnect Prisma", async () => {
     // Act
-    await closeConnections();
+    await closeConnections("[TestCron]");
 
     // Assert
     expect(closeRedisClient).toHaveBeenCalledTimes(1);
@@ -36,12 +36,12 @@ describe("closeConnections", () => {
     vi.mocked(closeRedisClient).mockRejectedValue(new Error("Socket closed unexpectedly"));
 
     // Act
-    const result = closeConnections();
+    const result = closeConnections("[TestCron]");
 
     // Assert
     await expect(result).resolves.toBeUndefined();
     expect(prisma.$disconnect).toHaveBeenCalledTimes(1);
-    expect(consoleErrorSpy).toHaveBeenCalledWith("[SubscriptionSchedule] Failed to close connection:", {
+    expect(consoleErrorSpy).toHaveBeenCalledWith("[TestCron] Failed to close connection:", {
       error: "Socket closed unexpectedly"
     });
   });
@@ -51,12 +51,12 @@ describe("closeConnections", () => {
     vi.mocked(prisma.$disconnect).mockRejectedValue("connection reset");
 
     // Act
-    const result = closeConnections();
+    const result = closeConnections("[TestCron]");
 
     // Assert
     await expect(result).resolves.toBeUndefined();
     expect(closeRedisClient).toHaveBeenCalledTimes(1);
-    expect(consoleErrorSpy).toHaveBeenCalledWith("[SubscriptionSchedule] Failed to close connection:", {
+    expect(consoleErrorSpy).toHaveBeenCalledWith("[TestCron] Failed to close connection:", {
       error: "connection reset"
     });
   });

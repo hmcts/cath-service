@@ -41,8 +41,6 @@ cath-web:
       BASE_URL: "https://{{ .Release.Name }}-web.preview.platform.hmcts.net"
       CATH_API_URL: "https://{{ .Release.Name }}-api.preview.platform.hmcts.net"
       ENABLE_TEST_SUPPORT: "true"
-      # Deterministic OG CaTH users for the migration-users E2E spec (#1483); never set outside preview
-      MIGRATION_USER_SOURCE: "fixture"
       CFT_IDAM_URL: "https://hmcts-access.aat.platform.hmcts.net"
       SSO_ALLOW_HTTP_REDIRECT: 'true'
       REDIS_URL: "redis://{{ .Release.Name }}-redis-master:6379"
@@ -197,6 +195,12 @@ cath-postgres:
     ingressHost: "{{ .Release.Name }}-postgres.preview.platform.hmcts.net"
     environment:
       POSTGRES_DATABASE: "{{ .Release.Name }}"
+    # Preview DBs are throwaway and not an SDP source, and preview would otherwise mount cath-sdp-aat. Without SDP_USER
+    # and SDP_PASS, start.sh skips the SDP access step. Not "cath-sdp: null": Helm keeps a null key passed from the
+    # umbrella to a subchart, and the library chart's keyVaults loop then fails to render on it.
+    keyVaults:
+      cath-sdp:
+        disabled: true
     secrets:
       POSTGRES_HOST:
         secretRef: postgres

@@ -20,6 +20,7 @@
 @use "./search-autocomplete.scss";
 @use "./filter-panel.scss";
 @use "./back-to-top.scss";
+@use "./session-timeout.scss";
 @use "./button-as-link.scss";
 @use "./admin-pages.scss" as admin;
 @use "./dashboard.scss";
@@ -73,22 +74,6 @@
   background-color: #fd0;
   box-shadow: 0 -2px #fd0, 0 4px #0b0c0c;
   text-decoration: none;
-}
-
-// "Version" table header with an information icon, vertically centred on the
-// same line — mirrors the legacy CaTH subscription preview layout.
-.app-version-header {
-  display: flex;
-  align-items: center;
-}
-
-.app-version-header__info {
-  display: inline-flex;
-  align-items: center;
-}
-
-.app-version-header__icon {
-  color: #1d70b8;
 }
 
 // Fixed diagonal "AI version" ribbon shown on every page so this

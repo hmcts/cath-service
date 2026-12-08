@@ -1,5 +1,6 @@
 {% extends "layouts/base-template.njk" %}
 {% from "govuk/components/accordion/macro.njk" import govukAccordion %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
@@ -21,6 +22,13 @@
     </p>
     {% if run.reasonText %}
       <p class="govuk-body" id="run-reason">{{ run.reasonText }}</p>
+    {% endif %}
+
+    {% if run.canStartMigration %}
+      <form method="post" action="{{ startMigrationAction }}" id="start-migration-form" novalidate>
+        <p class="govuk-body" id="start-migration-hint">{{ startMigrationHint }}</p>
+        {{ govukButton({ text: startMigrationButton, preventDoubleClick: true, attributes: { id: "start-migration" } }) }}
+      </form>
     {% endif %}
 
     {# No meta refresh, so the page never changes under the admin (WCAG 2.2.1) #}
@@ -89,6 +97,28 @@
         ],
         rows: skipReasonRows
       }) }}
+    {% endif %}
+
+    {% if hasUserChanges %}
+      <h2 class="govuk-heading-m" id="run-user-changes-heading">{{ userChangesHeading }}</h2>
+      <p class="govuk-body" id="run-user-changes-hint">{{ userChanges.hint }}</p>
+      {{ govukTable({
+        caption: userChangesHeading,
+        captionClasses: "govuk-visually-hidden",
+        firstCellIsHeader: true,
+        attributes: { id: "run-user-changes" },
+        head: [
+          { text: userChanges.change },
+          { text: userChanges.count, format: "numeric" }
+        ],
+        rows: userChangeRows
+      }) }}
+    {% endif %}
+
+    {% if hasUsersExcel %}
+      <h2 class="govuk-heading-m" id="run-users-heading">{{ usersHeading }}</h2>
+      <p class="govuk-body">{{ usersHint }}</p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ usersExcelHref }}" id="download-users-excel" download>{{ downloadUsersExcel }}</a></p>
     {% endif %}
 
     <h2 class="govuk-heading-m">{{ failuresHeading }}</h2>

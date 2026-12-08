@@ -6,6 +6,6 @@ export default async function clearAudit() {
     const { cutoff, deleted } = await deleteExpiredAuditLogs();
     console.info(`[ClearAudit] Deleted ${deleted} audit log rows with timestamp before ${cutoff.toISOString()}`);
   } finally {
-    await closeConnections();
+    await closeConnections("[ClearAudit]");
   }
 }

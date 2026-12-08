@@ -31,8 +31,9 @@
     "nunjucks": "3.2.4"
   },
   "devDependencies": {
+    "@hmcts/test-support": "workspace:*",
     "@types/luxon": "3.7.6",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "exceljs": "4.4.0",
     "typescript": "6.0.3",
     "vitest": "4.1.12"

@@ -1,4 +1,4 @@
-import type { NewFailure, SkipCounts, TallyCounts } from "../run/run-queries.js";
+import type { NewFailure, NewRunUser, SkipCounts, TallyCounts } from "../run/run-queries.js";
 import { RECORD_TYPE, type SkipReason } from "./mapping.js";
 
 export const USER_RECORD_TYPES = [RECORD_TYPE.USER, RECORD_TYPE.SUBSCRIPTION];
@@ -70,5 +70,6 @@ export interface SubscriptionOutcome {
 
 export interface BatchResult extends UserCounts {
   failures: NewFailure[];
+  users: NewRunUser[];
   processed: number;
 }
