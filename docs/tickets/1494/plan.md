@@ -9,16 +9,21 @@ While OG CaTH (PIP) and AI CaTH run side by side, each outbound channel in AI Ca
 ### Architecture decisions
 
 1. **New shared lib `@hmcts/feature-flags`** (`libs/feature-flags`). Move the LaunchDarkly helper out of `libs/system-admin-pages/src/feature-flags/launch-darkly.ts` into it. `system-admin-pages` then depends on it like the sending libs do. The LaunchDarkly SDK dependency moves with it and is pinned (`9.13.1`, the version currently resolved from `^9.7.0`).
-2. **Four channels, one flag each.** Each flag is checked inside the lib that owns the channel:
+2. **Five channels, one flag each.** Each flag is checked inside the lib that owns the channel:
 
    | Flag | Channel | Gated functions |
    |---|---|---|
    | `cath-send-subscription-emails` | GOV.UK Notify subscriber emails | `sendLocationAndCaseSubscriptionNotifications`, `sendListTypePublicationNotifications`, `sendSubscriptionDeletedNotification` (`libs/notifications/src/notification/notification-service.ts`) |
    | `cath-send-third-party-publications` | OAuth third-party subscriber pushes | `sendPublicationToThirdParties`, `sendPublicationDeletionToThirdParties` (`libs/third-party-subscription-fulfilment/src/fulfilment/service.ts`) |
    | `cath-send-courtel` | Legacy Courtel push | `sendThirdPartyPublications`, `sendThirdPartyDeletion` (`libs/legacy-third-party-fulfilment/src/service.ts`) |
-   | `cath-send-account-emails` | Media account emails | `sendMediaRejectionEmail`, `sendMediaNewAccountEmail`, `sendMediaDuplicateAccountEmail` (`libs/notification/src/govuk-notify-service.ts`) |
+   | `cath-send-media-application-emails` | Media application emails | `sendMediaRejectionEmail`, `sendMediaNewAccountEmail`, `sendMediaDuplicateAccountEmail` (`libs/notification/src/govuk-notify-service.ts`); the media application report in `runMediaApplicationReport` (`libs/media-reporting/src/media-application-report/report-service.ts`) |
+   | `cath-send-inactive-account-emails` | Inactive-account verification, sign-in and deletion emails | `processInactiveAccounts` (`libs/inactive-accounts/src/inactive-accounts/service.ts`), checked once per run |
 
-   **The account-emails flag works differently from the other three.** Media account emails are only sent when an admin acts in AI CaTH. OG CaTH never sees that action, so these emails are not duplicates. The flag is there so the channel can be turned off if needed, not to stop duplicates during the parallel run. Its fallback is therefore fixed at `true` (send), and it does not read `OUTBOUND_FLAG_DEFAULT`. Otherwise a LaunchDarkly outage, or a missing key, would mean a media applicant never hears that they were approved or rejected, from either system. The approve and reject pages keep their current behaviour (`extractNotifyError`). A suppressed email is treated like a successful send, so the admin action still completes.
+   **The media-application-emails flag works differently from the others.** Media application emails are only sent when an admin acts in AI CaTH. OG CaTH never sees that action, so these emails are not duplicates. The flag is there so the channel can be turned off if needed, not to stop duplicates during the parallel run. Its fallback is therefore fixed at `true` (send), and it does not read `OUTBOUND_FLAG_DEFAULT`. Otherwise a LaunchDarkly outage, or a missing key, would mean a media applicant never hears that they were approved or rejected, from either system. The approve and reject pages keep their current behaviour (`extractNotifyError`). A suppressed email is treated like a successful send, so the admin action still completes.
+
+   The media application report is under the same flag: it covers only AI CaTH's applications, which are not migrated, so it is not a duplicate of OG CaTH's report. When suppressed, the run returns before the CSV is built and **does not delete** any applications, so the next run still has them.
+
+   **`cath-send-inactive-account-emails` is duplicate-prone, so it follows `OUTBOUND_FLAG_DEFAULT`.** OG CaTH's `pip-account-management-inactive-verification-cron` runs in production (`sds-flux-config`, daily at 08:01 across the two clusters) and sends the same three emails to the same migrated users. It is a separate flag from `cath-send-media-application-emails` because the two need opposite values during the parallel run: media application emails on, inactive-account emails off. The check is made lazily, once per run, only when a step has a user to email. When suppressed, the verification and sign-in emails are skipped, and the media-deletion step is skipped too, so the account is kept: that step emails before it deletes, and deleting without the warning cannot be undone. Admin and IDAM deletions send no email and still run. This flag was added after the original plan: the inactive-accounts cron (#351) was merged after #1494 was written. The flag key was originally `cath-send-account-emails`; it was renamed to `cath-send-media-application-emails` so it can't be confused with the inactive-account emails.
 
    `sendSystemAdminNotification` (delete-court notifications to other system admins) is not gated. It is an internal admin email triggered in AI CaTH, not an account email.
 
@@ -41,7 +46,7 @@ While OG CaTH (PIP) and AI CaTH run side by side, each outbound channel in AI Ca
   - the flag doesn't exist in LaunchDarkly
 
   The existing caller keeps `false`.
-- The three duplicate-prone channels (subscription emails, third-party, Courtel) take their fallback from a single env var, `OUTBOUND_FLAG_DEFAULT` (`on` or `off`). It defaults to `off` when unset. Refinement agreed that all three share this one default. `cath-send-account-emails` always falls back to `true` (see Architecture decision 2).
+- The three duplicate-prone channels (subscription emails, third-party, Courtel) take their fallback from a single env var, `OUTBOUND_FLAG_DEFAULT` (`on` or `off`). It defaults to `off` when unset. Refinement agreed that all three share this one default. `cath-send-media-application-emails` always falls back to `true` (see Architecture decision 2).
   - Until cut-over, outbound sends fail to "not send", which is what the ticket suggests.
   - After cut-over, the default is flipped to `on` by changing a helm value. No code change is needed.
   - The same variable lets local dev and the Playwright `webServer` (which have no LaunchDarkly key) keep sending to the Notify test key, so the existing notification E2E specs keep passing.
@@ -62,7 +67,7 @@ While OG CaTH (PIP) and AI CaTH run side by side, each outbound channel in AI Ca
 | Courtel and OAuth deletion | `remove-list-confirmation`; delete-court (`libs/system-admin-pages/src/delete-court/service.ts`) for OAuth only | none | none |
 | Subscription-deleted email | delete-court | none | none |
 | System-admin email (not gated) | delete-court | none | none |
-| Media account emails (`cath-send-account-emails`) | `media-applications/[id]/approve.ts`, `reject.ts` | none | none |
+| Media account emails (`cath-send-media-application-emails`) | `media-applications/[id]/approve.ts`, `reject.ts` | none | none |
 
 **Dependency on PR #1306 (open, not merged).** #1306 (#1272) adds `apps/crons/src/display-from-subscriptions.ts` and `scheduled-list-type-subscriptions.ts`. Both send subscription emails, and display-from also sends Courtel pushes, through the same lib functions. It also adds `COURTEL_API_URL` and `COURTEL_CERTIFICATE` to the api and crons helm values. Because the gates live in the libs, those crons are covered with no extra code. Whichever PR merges second has to:
 - rebase `apps/crons/src/index.ts` and `apps/crons/helm/values.yaml`, keeping both sets of secrets
@@ -98,7 +103,7 @@ export const OUTBOUND_CHANNEL = {
   SUBSCRIPTION_EMAILS: "cath-send-subscription-emails",
   THIRD_PARTY_PUBLICATIONS: "cath-send-third-party-publications",
   COURTEL: "cath-send-courtel",
-  ACCOUNT_EMAILS: "cath-send-account-emails"
+  MEDIA_APPLICATION_EMAILS: "cath-send-media-application-emails"
 } as const;
 
 // Returns false, and logs "[OutboundSuppressed]", when the channel is off or LD is unavailable and the fallback is off
@@ -124,7 +129,7 @@ The suppression log is a single `console.warn`. App Insights already collects co
 | `libs/notifications/src/notification/notification-service.ts` | Gate the three subscriber functions. When suppressed, return `{ totalSubscriptions: n, sent: 0, failed: 0, skipped: n, errors: [], notifiedUserIds: [] }`. `sendSubscriptionDeletedNotification` just returns. |
 | `libs/third-party-subscription-fulfilment/src/fulfilment/service.ts` | Gate after `findSubscribers`, before `buildContentPart` or `deliverToSubscriber` |
 | `libs/legacy-third-party-fulfilment/src/service.ts` | Gate after `findSubscribersByListType`, before `buildPushHeaders` or `pushWithRetry`. Write no `legacy_third_party_push_log` row when suppressed. |
-| `libs/notification/src/govuk-notify-service.ts` | Gate the three media account email functions with `cath-send-account-emails`. When suppressed, return without calling Notify. |
+| `libs/notification/src/govuk-notify-service.ts` | Gate the three media account email functions with `cath-send-media-application-emails`. When suppressed, return without calling Notify. |
 | `package.json` for `notifications`, `notification`, `third-party-subscription-fulfilment`, `legacy-third-party-fulfilment` and `apps/crons` | Add `@hmcts/feature-flags: workspace:*` |
 | `tsconfig.json` (root) | Add the path `"@hmcts/feature-flags": ["libs/feature-flags/src"]` |
 | `apps/crons/src/index.ts` | Call `closeFeatureFlags()` in `finally`. This is composition only. |
@@ -156,16 +161,17 @@ The Key Vault secret is `cath-ld-sdk-key`, in the `cath` vault (confirmed in ref
 
 ### LaunchDarkly flag setup (manual, out of repo)
 
-The code only reads flags. The four flags have to be created by hand in the LaunchDarkly project (dashboard → Flags → Create flag, boolean), and their value set in each LaunchDarkly environment. Nothing in this repo does this: there is no Terraform or script for LaunchDarkly. The only flag so far, `third-party-subscriptions-radio-buttons` (#301), was also created by hand.
+The code only reads flags. The five flags have to be created by hand in the LaunchDarkly project (dashboard → Flags → Create flag, boolean), and their value set in each LaunchDarkly environment. Nothing in this repo does this: there is no Terraform or script for LaunchDarkly. The only flag so far, `third-party-subscriptions-radio-buttons` (#301), was also created by hand.
 
 | Flag | Value until cut-over | Value after cut-over |
 |---|---|---|
 | `cath-send-subscription-emails` | off | on |
 | `cath-send-third-party-publications` | off | on |
 | `cath-send-courtel` | off | on |
-| `cath-send-account-emails` | on | on |
+| `cath-send-media-application-emails` | on | on |
+| `cath-send-inactive-account-emails` | off (on in LaunchDarkly Test) | on, in the same window as suspending OG CaTH's `pip-account-management-inactive-verification-cron` on both production clusters |
 
-This list goes in the PR description and the cut-over runbook. If a flag is never created, the code treats it as unavailable and uses the fallback, so the first three are safe by default.
+This list goes in the PR description and the cut-over runbook. If a flag is never created, the code treats it as unavailable and uses the fallback, so the duplicate-prone ones are safe by default.
 
 ### No database schema changes
 
@@ -217,7 +223,7 @@ All are Vitest unit tests, in AAA style and co-located with the code.
 8. With the flag off, it returns false and logs `[OutboundSuppressed]` with `reason: "flag-off"` and the given context.
 9. When LaunchDarkly is unavailable and `OUTBOUND_FLAG_DEFAULT` is unset, it returns false and logs `reason: "flag-unavailable"`.
 10. When LaunchDarkly is unavailable and `OUTBOUND_FLAG_DEFAULT=on`, it returns true.
-10a. For `ACCOUNT_EMAILS`, when LaunchDarkly is unavailable, it returns true whatever `OUTBOUND_FLAG_DEFAULT` is set to.
+10a. For `MEDIA_APPLICATION_EMAILS`, when LaunchDarkly is unavailable, it returns true whatever `OUTBOUND_FLAG_DEFAULT` is set to.
 
 **Sending points** (each mocks `@hmcts/feature-flags` `canSendOnChannel`). Every gated function gets three cases: flag on (sent), flag off (not sent, suppression requested), and no recipients (flag not asked). The "LaunchDarkly unavailable" case is covered once in scenarios 9 and 10. At the call sites it looks the same as `false`, so repeating it there would test the mock.
 
@@ -244,10 +250,10 @@ All are Vitest unit tests, in AAA style and co-located with the code.
 
 ## 6. Refinement decisions
 
-1. **Account emails** get their own flag, `cath-send-account-emails`, covering the three media account emails. Its fallback is always "send". System-admin notifications are not gated.
-2. **Fallback:** subscription emails, third-party and Courtel share `OUTBOUND_FLAG_DEFAULT`, which is `off` until cut-over.
+1. **Media application emails** get their own flag, `cath-send-media-application-emails`, covering the three media account emails and the media application report. Its fallback is always "send". System-admin notifications are not gated.
+2. **Fallback:** subscription emails, third-party, Courtel and inactive-account emails share `OUTBOUND_FLAG_DEFAULT`, which is `off` until cut-over.
 3. **Audit:** App Insights logs only, with no database writes (see "No database schema changes").
-4. **Flag keys:** `cath-send-subscription-emails`, `cath-send-third-party-publications`, `cath-send-courtel` and `cath-send-account-emails`. They are created by hand in LaunchDarkly (see "LaunchDarkly flag setup").
+4. **Flag keys:** `cath-send-subscription-emails`, `cath-send-third-party-publications`, `cath-send-courtel`, `cath-send-media-application-emails` and `cath-send-inactive-account-emails`. They are created by hand in LaunchDarkly (see "LaunchDarkly flag setup").
 5. **Key Vault secret:** `cath-ld-sdk-key`, loaded as `CATH_LD_KEY`.
 6. **Courtel from the API:** PR #1306 adds the Courtel secrets to the api and crons helm values. Nothing more is needed here beyond the rebase note under "Who runs each sending point".
 7. **Deletions** use the same flag as publications.
@@ -256,7 +262,7 @@ All are Vitest unit tests, in AAA style and co-located with the code.
 
 - **#1484 (publication migration).** The kill switches won't protect a bulk migration. Once a channel is switched on in AI CaTH, any artefact that #1484 creates through `processPublication` would send subscription emails, third-party pushes and Courtel pushes for publications that OG CaTH already sent. #1484 has to write artefacts without calling `processPublication`, or pass `skipNotifications` and `skipThirdPartyPush`. This is noted here only. Nothing has been added to #1484.
 
-- **Cut-over runbook step: flip `OUTBOUND_FLAG_DEFAULT` to `on`.** Once OG CaTH has stopped sending on all three channels, change `OUTBOUND_FLAG_DEFAULT` to `on` in the web, api and crons helm values. Until then, a LaunchDarkly outage or a missing key stops subscription, third-party and Courtel messages in AI CaTH, and with OG CaTH already off, nothing is sent from either system. This is a named step in the cut-over runbook, not a later tidy-up. The switch is one variable for all three channels, so flip it only after OG CaTH is off for every one of them. If channels are cut over at different times, leave it `off` and rely on the LaunchDarkly flags being on until the last channel has moved. `cath-send-account-emails` is not affected, because it always falls back to send.
+- **Cut-over runbook step: flip `OUTBOUND_FLAG_DEFAULT` to `on`.** Once OG CaTH has stopped sending on all four duplicate-prone channels, change `OUTBOUND_FLAG_DEFAULT` to `on` in the web, api and crons helm values. Until then, a LaunchDarkly outage or a missing key stops subscription, third-party and Courtel messages in AI CaTH, and with OG CaTH already off, nothing is sent from either system. This is a named step in the cut-over runbook, not a later tidy-up. The switch is one variable for all four channels, so flip it only after OG CaTH is off for every one of them. If channels are cut over at different times, leave it `off` and rely on the LaunchDarkly flags being on until the last channel has moved. `cath-send-media-application-emails` is not affected, because it always falls back to send.
 
 ## 8. CLARIFICATIONS NEEDED
 

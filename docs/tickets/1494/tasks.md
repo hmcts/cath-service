@@ -17,8 +17,8 @@
   - catch errors thrown by `variation`
   - add `closeFeatureFlags()`
 - [x] Add `libs/feature-flags/src/outbound-channel.ts` with:
-  - the `OUTBOUND_CHANNEL` constants (`cath-send-subscription-emails`, `cath-send-third-party-publications`, `cath-send-courtel`, `cath-send-account-emails`)
-  - the `OUTBOUND_FLAG_DEFAULT` fallback (`on` or `off`, with unset or invalid treated as `off`) for the first three channels; `cath-send-account-emails` always falls back to `true`
+  - the `OUTBOUND_CHANNEL` constants (`cath-send-subscription-emails`, `cath-send-third-party-publications`, `cath-send-courtel`, `cath-send-media-application-emails`)
+  - the `OUTBOUND_FLAG_DEFAULT` fallback (`on` or `off`, with unset or invalid treated as `off`) for the first three channels; `cath-send-media-application-emails` always falls back to `true`
   - `canSendOnChannel(channel, logContext)`, which uses the `{ kind: "service", key: "cath-service" }` context and logs `[OutboundSuppressed]` with `reason: "flag-off" | "flag-unavailable"`
 - [x] Export `isFeatureEnabled`, `closeFeatureFlags`, `OUTBOUND_CHANNEL` and `canSendOnChannel` from `src/index.ts`.
 - [x] Write `launch-darkly.test.ts`, scenarios 1 to 6: no key, flag value, init timeout reuses the client, concurrent init, `variation` throws, close and re-init.
@@ -43,7 +43,7 @@
 - [x] Write unit tests in `src/service.test.ts`, scenarios 16 and 17: flag on, flag off (no `pushWithRetry`, no push log) and no subscribers.
 - [x] Add a `vi.mock("@hmcts/feature-flags")` returning `true` to the existing suites that now reach the gates: `libs/publication` processing tests, `libs/system-admin-pages/src/delete-court`, and the `apps/web` remove-list and upload-summary tests if they don't already mock the sending libs.
   - Not needed: every one of these suites already mocks the sending libs (`@hmcts/notifications`, `@hmcts/third-party-subscription-fulfilment`, `@hmcts/legacy-third-party-fulfilment`, `@hmcts/notification`), so none reach the real gate. All pass unchanged.
-- [x] In `libs/notification`, add the dependency and gate `sendMediaRejectionEmail`, `sendMediaNewAccountEmail` and `sendMediaDuplicateAccountEmail` with `cath-send-account-emails`. Return without calling Notify when suppressed. Leave `sendSystemAdminNotification` ungated.
+- [x] In `libs/notification`, add the dependency and gate `sendMediaRejectionEmail`, `sendMediaNewAccountEmail` and `sendMediaDuplicateAccountEmail` with `cath-send-media-application-emails`. Return without calling Notify when suppressed. Leave `sendSystemAdminNotification` ungated.
 - [x] Write unit tests in `govuk-notify-service.test.ts` (scenario 17a): flag on calls Notify, flag off doesn't and resolves without throwing. Mock `@hmcts/feature-flags` as `true` in the existing media-applications approve/reject tests if they reach the real lib.
   - The approve/reject tests mock `@hmcts/notification`, so no extra mock was needed.
 
@@ -60,7 +60,12 @@
 
 ### Out-of-repo prerequisites (track, not code)
 - [ ] Check that the Flux overlays in `cnp-flux-config` don't override the new helm values.
-- [ ] Create the four boolean flags by hand in the LaunchDarkly project, and set each environment's value: the first three off until cut-over, `cath-send-account-emails` on. List them in the PR description and the cut-over runbook (see plan, "LaunchDarkly flag setup").
+- [ ] Create the four boolean flags by hand in the LaunchDarkly project, and set each environment's value: the first three off until cut-over, `cath-send-media-application-emails` on. List them in the PR description and the cut-over runbook (see plan, "LaunchDarkly flag setup").
+- [x] Gate the inactive-account emails in `processInactiveAccounts` with a new `cath-send-inactive-account-emails` channel that follows `OUTBOUND_FLAG_DEFAULT`. Check once per run, only when a step has a user to email. When suppressed, skip the email steps and media-deletion (keep the account); admin and IDAM deletions still run.
+- [x] Gate the media application report in `runMediaApplicationReport` with `cath-send-media-application-emails`. When suppressed, neither send the report nor delete applications.
+- [x] Rename the `cath-send-account-emails` flag key to `cath-send-media-application-emails` (`ACCOUNT_EMAILS` to `MEDIA_APPLICATION_EMAILS`).
+- [ ] In LaunchDarkly, create `cath-send-media-application-emails` (Test on, Production on) and `cath-send-inactive-account-emails` (Test on, Production off). Archive `cath-send-account-emails` once no deployed code reads it.
+- [ ] Cut-over runbook: suspend `pip-account-management-inactive-verification-cron` on both production clusters in `sds-flux-config` in the same window as turning `cath-send-inactive-account-emails` on.
 
 ### Verify
 - [ ] Run `yarn lint:fix`, `yarn test`, and `yarn test:e2e` (the notification specs still pass with `OUTBOUND_FLAG_DEFAULT=on`).

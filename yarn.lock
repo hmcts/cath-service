@@ -1787,6 +1787,7 @@ __metadata:
     "@hmcts/account": "workspace:*"
     "@hmcts/auth": "workspace:*"
     "@hmcts/email-rate-limit": "workspace:*"
+    "@hmcts/feature-flags": "workspace:*"
     "@hmcts/govuk-notify": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     typescript: "npm:6.0.3"
@@ -1968,6 +1969,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@hmcts/media-reporting@workspace:libs/media-reporting"
   dependencies:
+    "@hmcts/feature-flags": "workspace:*"
     "@hmcts/notification": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/node": "npm:24.19.4"

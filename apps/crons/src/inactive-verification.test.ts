@@ -32,6 +32,12 @@ vi.mock("@hmcts/redis", () => ({
   closeRedisClient: vi.fn()
 }));
 
+// The log redaction tests need the real sends to run, so the inactive account emails channel is on
+vi.mock("@hmcts/feature-flags", () => ({
+  canSendOnChannel: vi.fn().mockResolvedValue(true),
+  OUTBOUND_CHANNEL: { INACTIVE_ACCOUNT_EMAILS: "cath-send-inactive-account-emails" }
+}));
+
 const EMPTY_STEP = { succeeded: 0, skipped: 0, failed: 0 };
 
 function buildSummary(overrides = {}) {

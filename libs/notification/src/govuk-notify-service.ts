@@ -27,7 +27,7 @@ export async function sendMediaRejectionEmail(data: MediaApplicationRejectionEma
     throw new Error("GOV Notify API key not configured");
   }
 
-  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.ACCOUNT_EMAILS, { operation: "media-rejection" }))) {
+  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.MEDIA_APPLICATION_EMAILS, { operation: "media-rejection" }))) {
     return;
   }
 
@@ -53,7 +53,7 @@ export async function sendMediaNewAccountEmail(data: MediaAccountEmailData): Pro
     throw new Error("MEDIA_PASSWORD_RESET_LINK environment variable is not configured");
   }
 
-  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.ACCOUNT_EMAILS, { operation: "media-new-account" }))) {
+  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.MEDIA_APPLICATION_EMAILS, { operation: "media-new-account" }))) {
     return;
   }
 
@@ -78,7 +78,7 @@ export async function sendMediaDuplicateAccountEmail(data: MediaAccountEmailData
     throw new Error("MEDIA_SIGN_IN_LINK environment variable is not configured");
   }
 
-  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.ACCOUNT_EMAILS, { operation: "media-duplicate-account" }))) {
+  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.MEDIA_APPLICATION_EMAILS, { operation: "media-duplicate-account" }))) {
     return;
   }
 

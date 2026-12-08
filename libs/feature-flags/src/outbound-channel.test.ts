@@ -95,16 +95,34 @@ describe("canSendOnChannel", () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
-  it("should always fall back to sending account emails whatever OUTBOUND_FLAG_DEFAULT is", async () => {
+  it("should always fall back to sending media application emails whatever OUTBOUND_FLAG_DEFAULT is", async () => {
     // Arrange
     vi.stubEnv("OUTBOUND_FLAG_DEFAULT", "off");
     vi.mocked(evaluateFlag).mockImplementation(async (_key, _context, fallback) => ({ value: fallback, isFallback: true }));
 
     // Act
-    const result = await canSendOnChannel(OUTBOUND_CHANNEL.ACCOUNT_EMAILS, { operation: "media-rejection" });
+    const result = await canSendOnChannel(OUTBOUND_CHANNEL.MEDIA_APPLICATION_EMAILS, { operation: "media-rejection" });
 
     // Assert
     expect(result).toBe(true);
-    expect(evaluateFlag).toHaveBeenCalledWith("cath-send-account-emails", SERVICE_CONTEXT, true);
+    expect(evaluateFlag).toHaveBeenCalledWith("cath-send-media-application-emails", SERVICE_CONTEXT, true);
+  });
+
+  it("should follow OUTBOUND_FLAG_DEFAULT for inactive account emails when LaunchDarkly is unavailable", async () => {
+    // Arrange
+    vi.stubEnv("OUTBOUND_FLAG_DEFAULT", "off");
+    vi.mocked(evaluateFlag).mockImplementation(async (_key, _context, fallback) => ({ value: fallback, isFallback: true }));
+
+    // Act
+    const result = await canSendOnChannel(OUTBOUND_CHANNEL.INACTIVE_ACCOUNT_EMAILS, { operation: "inactive-accounts" });
+
+    // Assert
+    expect(result).toBe(false);
+    expect(evaluateFlag).toHaveBeenCalledWith("cath-send-inactive-account-emails", SERVICE_CONTEXT, false);
+    expect(warnSpy).toHaveBeenCalledWith("[OutboundSuppressed]", {
+      operation: "inactive-accounts",
+      channel: "cath-send-inactive-account-emails",
+      reason: "flag-unavailable"
+    });
   });
 });

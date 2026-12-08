@@ -4,7 +4,8 @@ export const OUTBOUND_CHANNEL = {
   SUBSCRIPTION_EMAILS: "cath-send-subscription-emails",
   THIRD_PARTY_PUBLICATIONS: "cath-send-third-party-publications",
   COURTEL: "cath-send-courtel",
-  ACCOUNT_EMAILS: "cath-send-account-emails"
+  MEDIA_APPLICATION_EMAILS: "cath-send-media-application-emails",
+  INACTIVE_ACCOUNT_EMAILS: "cath-send-inactive-account-emails"
 } as const;
 
 const SERVICE_CONTEXT = { kind: "service", key: "cath-service" };
@@ -20,8 +21,8 @@ export async function canSendOnChannel(channel: OutboundChannel, logContext: Rec
 }
 
 function resolveFallback(channel: OutboundChannel): boolean {
-  // Account emails are only triggered in AI CaTH, so they are never duplicates and must still send during an outage
-  if (channel === OUTBOUND_CHANNEL.ACCOUNT_EMAILS) {
+  // Media application emails are only triggered in AI CaTH, as applications are not migrated, so they are never duplicates and must still send during an outage
+  if (channel === OUTBOUND_CHANNEL.MEDIA_APPLICATION_EMAILS) {
     return true;
   }
   return process.env.OUTBOUND_FLAG_DEFAULT === "on";

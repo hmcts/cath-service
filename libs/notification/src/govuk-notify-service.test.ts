@@ -25,7 +25,7 @@ const mockCanSendOnChannel = vi.fn();
 
 vi.mock("@hmcts/feature-flags", () => ({
   canSendOnChannel: mockCanSendOnChannel,
-  OUTBOUND_CHANNEL: { ACCOUNT_EMAILS: "cath-send-account-emails" }
+  OUTBOUND_CHANNEL: { MEDIA_APPLICATION_EMAILS: "cath-send-media-application-emails" }
 }));
 
 // Import after mocking
@@ -221,7 +221,7 @@ describe("GOV Notify Service", () => {
     });
   });
 
-  describe("account emails outbound channel gate", () => {
+  describe("media application emails outbound channel gate", () => {
     const rejectionData = {
       fullName: "John Smith",
       email: "john@example.com",
@@ -242,7 +242,7 @@ describe("GOV Notify Service", () => {
       await send();
 
       // Assert
-      expect(mockCanSendOnChannel).toHaveBeenCalledWith("cath-send-account-emails", { operation });
+      expect(mockCanSendOnChannel).toHaveBeenCalledWith("cath-send-media-application-emails", { operation });
       expect(mockSendEmail).toHaveBeenCalledTimes(1);
     });
 
