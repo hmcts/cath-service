@@ -94,6 +94,17 @@ SQL
 echo "Running database migrations..."
 ../../node_modules/.bin/prisma migrate deploy --config=./prisma.config.ts
 
+# SDP read-only access. Must run in every environment where the SDP secrets are mounted, prod included, whether or
+# not seeding runs. Keep it outside any future environment guard on the seed step.
+if [ -n "${SDP_USER:-}" ] && [ -n "${SDP_PASS:-}" ]; then
+  echo "Applying SDP read-only access..."
+  (umask 077 && ../../node_modules/.bin/tsx prisma/generate-sdp-access-sql.ts > /tmp/sdp-access.sql)
+  ../../node_modules/.bin/prisma db execute --file /tmp/sdp-access.sql --config=./prisma.config.ts
+  rm -f /tmp/sdp-access.sql
+else
+  echo "SDP credentials not mounted; skipping SDP access"
+fi
+
 echo "Generating Prisma client for seed..."
 ../../node_modules/.bin/prisma generate --config=./prisma.config.ts
 
