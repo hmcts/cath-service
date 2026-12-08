@@ -91,7 +91,8 @@ test.describe("Location Metadata Management", () => {
     await page.goto("/location-metadata-manage?lng=cy");
     await page.getByRole("button", { name: "Creu" }).click();
     await expect(errorSummary.getByRole("link")).toHaveText(["Rhowch o leiaf un neges", ...englishMessages.slice(1)]);
-    await expect(page.locator(".govuk-error-message")).toHaveCount(4);
+    // Scoped to main: the session timeout dialog after it has its own hidden error message
+    await expect(page.locator("main .govuk-error-message")).toHaveCount(4);
 
     accessibilityScanResults = await axeCheck(page).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);

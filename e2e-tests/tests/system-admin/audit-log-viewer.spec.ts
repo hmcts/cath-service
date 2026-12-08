@@ -48,19 +48,16 @@ test.describe("Audit Log Viewer", () => {
     await emailInput.fill(process.env.SSO_TEST_SYSTEM_ADMIN_EMAIL!);
 
     // Apply is after the last filter option and described by the hint at the top of the panel,
-    // so keyboard users reach it by tabbing forwards from the filters
+    // so keyboard users reach it by tabbing forwards from the filters. The Actions checkboxes come
+    // from the audit log, so their number grows; one Tab from the last option checks the order
     const hint = "Select one or more filters and then select the apply filters button";
     await expect(page.locator(".moj-filter__options #filter-hint")).toHaveText(hint);
     const applyButton = page.getByRole("button", { name: "Apply filters", exact: true });
     await expect(applyButton).toHaveAccessibleDescription(hint);
     await expect(page.locator(".moj-filter__options > button.govuk-button").last()).toHaveText("Apply filters");
-    await emailInput.focus();
-    let isApplyFocused = false;
-    for (let i = 0; i < 40 && !isApplyFocused; i++) {
-      await page.keyboard.press("Tab");
-      isApplyFocused = await applyButton.evaluate((el) => el === document.activeElement);
-    }
-    expect(isApplyFocused).toBe(true);
+    await page.locator(".moj-filter__options input").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(applyButton).toBeFocused();
     await page.keyboard.press("Enter");
     await page.waitForURL(/.*email=.*/);
 
