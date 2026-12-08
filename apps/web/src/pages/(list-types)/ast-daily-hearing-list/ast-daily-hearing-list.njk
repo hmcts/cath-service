@@ -54,6 +54,7 @@
             <th scope="col" class="govuk-table__header">{{ t.tableHeaders.caseType }}</th>
             <th scope="col" class="govuk-table__header">{{ t.tableHeaders.hearingType }}</th>
             <th scope="col" class="govuk-table__header">{{ t.tableHeaders.hearingTime }}</th>
+            <th scope="col" class="govuk-table__header">{{ t.tableHeaders.tribunal }}</th>
             <th scope="col" class="govuk-table__header">{{ t.tableHeaders.additionalInformation }}</th>
           </tr>
         </thead>
@@ -65,6 +66,7 @@
               <td class="govuk-table__cell">{{ hearing.caseType }}</td>
               <td class="govuk-table__cell">{{ hearing.hearingType }}</td>
               <td class="govuk-table__cell">{{ hearing.hearingTime }}</td>
+              <td class="govuk-table__cell">{{ hearing.tribunal }}</td>
               <td class="govuk-table__cell">{{ hearing.additionalInformation }}</td>
             </tr>
           {% endfor %}
