@@ -37,7 +37,7 @@ describe("expiredArtefacts", () => {
     expect(consoleInfoSpy).toHaveBeenCalledWith("[ExpiredArtefacts] Archived 3 artefacts with display_to before 2026-06-02T01:00:00.000Z");
     expect(consoleInfoSpy).toHaveBeenCalledWith("[ExpiredArtefacts] Deleted 5 artefact_archive rows archived on or before 2026-03-02T01:00:00.000Z");
     expect(consoleErrorSpy).not.toHaveBeenCalled();
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[ExpiredArtefacts]");
   });
 
   it("should log each failure, still run the purge, then throw and close connections", async () => {
@@ -62,7 +62,7 @@ describe("expiredArtefacts", () => {
     );
     expect(purgeArtefactArchive).toHaveBeenCalledTimes(1);
     expect(consoleInfoSpy).toHaveBeenCalledWith("[ExpiredArtefacts] Deleted 5 artefact_archive rows archived on or before 2026-03-02T01:00:00.000Z");
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[ExpiredArtefacts]");
   });
 
   it("should propagate a purge failure and still close connections", async () => {
@@ -75,7 +75,7 @@ describe("expiredArtefacts", () => {
 
     // Assert
     await expect(result).rejects.toThrow("Database unavailable");
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[ExpiredArtefacts]");
   });
 
   it("should propagate an archive failure without purging and still close connections", async () => {
@@ -88,6 +88,6 @@ describe("expiredArtefacts", () => {
     // Assert
     await expect(result).rejects.toThrow("Database unavailable");
     expect(purgeArtefactArchive).not.toHaveBeenCalled();
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[ExpiredArtefacts]");
   });
 });
