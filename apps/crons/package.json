@@ -23,7 +23,7 @@
     "@hmcts/redis": "workspace:*",
     "@hmcts/system-admin-pages": "workspace:*",
     "config": "4.4.2",
-    "redis": "5.12.1"
+    "redis": "5.12.5"
   },
   "devDependencies": {
     "@types/config": "4.4.0",
