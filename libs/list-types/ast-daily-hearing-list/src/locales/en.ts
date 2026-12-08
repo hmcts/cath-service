@@ -25,6 +25,7 @@ export const en = {
     caseType: "Case type",
     hearingType: "Hearing type",
     hearingTime: "Hearing time",
+    tribunal: "Tribunal",
     additionalInformation: "Additional information"
   },
   dataSource: "Data Source",
