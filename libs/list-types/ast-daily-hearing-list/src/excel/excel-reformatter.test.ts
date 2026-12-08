@@ -187,16 +187,16 @@ describe("AST Daily Hearing List Excel conversion", () => {
     await expect(result).rejects.toThrow("Invalid content in 'Tribunal' in row 2: HTML tags are not allowed");
   });
 
-  it("should reject an empty Tribunal cell", async () => {
+  it("should store an empty Tribunal cell as an empty string", async () => {
     // Arrange
     const row = [...HEARING_ROWS[0]];
     row[tribunalIndex] = "";
     const upload = await buildSingleSheetUpload([UPLOADED_HEADER, row]);
 
     // Act
-    const result = convertExcelForListTypeName(LIST_TYPE_NAME, upload);
+    const result = await convertExcelForListTypeName(LIST_TYPE_NAME, upload);
 
     // Assert
-    await expect(result).rejects.toThrow("Missing required field 'Tribunal' in row 2");
+    expect(result[0].tribunal).toBe("");
   });
 });
