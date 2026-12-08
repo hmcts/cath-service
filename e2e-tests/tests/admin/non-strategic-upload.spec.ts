@@ -495,7 +495,8 @@ test.describe("Non-Strategic Upload", () => {
 
     const values = page.locator(".govuk-summary-list__value");
     await expect(values.nth(1)).toContainText("test-hearing-list.xlsx");
-    await expect(values.nth(2)).toContainText("Care Standards Tribunal Weekly Hearing List");
+    // The summary shows the shortened name when the list type has one, as the list type dropdown does
+    await expect(values.nth(2)).toContainText(cstListTypeLabel);
     await expect(values.nth(3)).toContainText("23 October 2025");
     await expect(values.nth(4)).toContainText("Public");
     await expect(values.nth(5)).toContainText("English");
