@@ -772,7 +772,7 @@ test.describe("Non-Strategic Upload", () => {
     await expect(page).toHaveURL(/\/non-strategic-upload/);
     const errorSummary = page.locator(".govuk-error-summary");
     await expect(errorSummary).toBeVisible();
-    await expect(errorSummary.getByRole("link", { name: /Missing: Tribunal/ })).toBeVisible();
+    await expect(errorSummary.getByRole("link", { name: /Missing columns: Tribunal/ })).toBeVisible();
     expect((await axeCheck(page).disableRules(["target-size", "link-name"]).analyze()).violations).toEqual([]);
 
     // STEP 2: The new template with Tribunal uploads through summary and success, with accessibility checks
