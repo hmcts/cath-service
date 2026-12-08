@@ -35,7 +35,7 @@ export const AST_EXCEL_CONFIG: ExcelConverterConfig = {
     {
       header: "Tribunal",
       fieldName: "tribunal",
-      required: true,
+      required: false,
       validators: [(value, rowNumber) => validateNoHtmlTags(value, "Tribunal", rowNumber)]
     },
     {
