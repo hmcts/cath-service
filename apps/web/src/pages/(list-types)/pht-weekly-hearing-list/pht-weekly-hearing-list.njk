@@ -22,9 +22,8 @@
       <div class="govuk-details__text">
         <p class="govuk-body">{{ t.importantInformationText }}</p>
         <p class="govuk-body">
-          <a href="{{ t.importantInformationLinkUrl }}" class="govuk-link">
-            {{ t.importantInformationLinkText }}
-          </a>
+          {{ t.importantInformationLinkPrefix }}
+          <a href="{{ t.importantInformationLinkUrl }}" class="govuk-link" target="_blank" rel="noopener noreferrer">{{ t.importantInformationLinkText }} {{ opensInNewTab }}</a>.
         </p>
       </div>
     </details>

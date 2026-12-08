@@ -172,6 +172,30 @@ describe("ast-daily-hearing-list template", () => {
       expect(guidanceLink.text()).toContain(en.importantInformationLinkText);
       expect($("details.govuk-details .govuk-details__text").text()).toContain(en.importantInformationLinkPrefix);
     });
+
+    it("should open the guidance link in a new tab with the English new-tab text", () => {
+      const { $ } = renderList([], { opensInNewTab: "(opens in new tab)" });
+
+      const guidanceLink = $(`details.govuk-details a[href="${en.importantInformationLinkUrl}"]`);
+      expect(guidanceLink).toHaveLength(1);
+      expect(guidanceLink.attr("target")).toBe("_blank");
+      expect(guidanceLink.attr("rel")).toBe("noopener noreferrer");
+      expect(guidanceLink.text().trim()).toBe(`${en.importantInformationLinkText} (opens in new tab)`);
+      expect(guidanceLink.parent().text()).toContain(en.importantInformationLinkPrefix);
+      expect(guidanceLink.parent().text()).toContain(`${en.importantInformationLinkText} (opens in new tab).`);
+    });
+
+    it("should open the guidance link in a new tab with the Welsh new-tab text when the cy locale is used", () => {
+      const { $ } = renderList([], { opensInNewTab: "(yn agor mewn tab newydd)" }, cy);
+
+      const guidanceLink = $(`details.govuk-details a[href="${cy.importantInformationLinkUrl}"]`);
+      expect(guidanceLink).toHaveLength(1);
+      expect(guidanceLink.attr("target")).toBe("_blank");
+      expect(guidanceLink.attr("rel")).toBe("noopener noreferrer");
+      expect(guidanceLink.text().trim()).toBe(`${cy.importantInformationLinkText} (yn agor mewn tab newydd)`);
+      expect(guidanceLink.parent().text()).toContain(cy.importantInformationLinkPrefix);
+      expect(guidanceLink.parent().text()).toContain(`${cy.importantInformationLinkText} (yn agor mewn tab newydd).`);
+    });
   });
 
   describe("Search section", () => {
