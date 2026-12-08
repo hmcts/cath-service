@@ -1,0 +1,60 @@
+<policies>
+  <!-- Loaded with file(), not templatefile(): never add a Terraform placeholder here. -->
+  <inbound>
+    <!-- base first: the caller's token is checked before the body, so no token is always 401. -->
+    <base />
+    <!-- An empty, non-JSON or array body becomes {} so it is rejected with 400, not 500. -->
+    <set-variable name="otpRequest" value="@{
+      JObject body = null;
+      try { body = context.Request.Body.As&lt;JObject&gt;(preserveContent: true); } catch { }
+      return body ?? new JObject();
+    }" />
+    <set-variable name="otpStatus" value="@{
+      var otp = ((JObject)context.Variables[&quot;otpRequest&quot;])[&quot;otp&quot;];
+      if (otp == null || otp.Type == JTokenType.Null) { return &quot;missing&quot;; }
+      return string.IsNullOrWhiteSpace(otp.ToString()) ? &quot;empty&quot; : &quot;valid&quot;;
+    }" />
+    <choose>
+      <when condition="@((string)context.Variables[&quot;otpStatus&quot;] == &quot;missing&quot;)">
+        <return-response>
+          <set-status code="400" reason="Bad Request" />
+          <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+          </set-header>
+          <set-body>{"statusCode":400,"message":"OTP must be present in the request body."}</set-body>
+        </return-response>
+      </when>
+      <when condition="@((string)context.Variables[&quot;otpStatus&quot;] == &quot;empty&quot;)">
+        <return-response>
+          <set-status code="400" reason="Bad Request" />
+          <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+          </set-header>
+          <set-body>{"statusCode":400,"message":"OTP value must not be empty."}</set-body>
+        </return-response>
+      </when>
+    </choose>
+    <!-- Forward only otp and email. The backend validates email. -->
+    <set-header name="Content-Type" exists-action="override">
+      <value>application/json</value>
+    </set-header>
+    <set-body>@{
+      var body = (JObject)context.Variables["otpRequest"];
+      return new JObject(
+        new JProperty("otp", body["otp"]),
+        new JProperty("email", body["email"])
+      ).ToString();
+    }</set-body>
+    <!-- Drops any query string the caller sends. -->
+    <rewrite-uri template="/notify/otp" copy-unmatched-params="false" />
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>
