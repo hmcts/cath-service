@@ -30,7 +30,7 @@ describe("scheduledListTypeSubscriptions", () => {
     // Assert
     expect(triggerScheduledListTypeSubscriptions).toHaveBeenCalledTimes(1);
     expect(consoleInfoSpy).toHaveBeenCalledWith("[SubscriptionSchedule] scheduled list type run complete:", summary);
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[SubscriptionSchedule]");
   });
 
   it("should propagate a trigger failure and still close connections", async () => {
@@ -43,6 +43,6 @@ describe("scheduledListTypeSubscriptions", () => {
     // Assert
     await expect(result).rejects.toThrow("Database unavailable");
     expect(consoleInfoSpy).not.toHaveBeenCalled();
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[SubscriptionSchedule]");
   });
 });
