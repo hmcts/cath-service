@@ -70,6 +70,11 @@ nodejs:
     # chart quotes the value before tpl, which would escape double quotes.
     B2C_CUSTOM_DOMAIN: 'sign-in.pip-frontend.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
     B2C_CUSTOM_DOMAIN_PATH: 'pip-frontend.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+    # OG CaTH's account management API, the source for System admin > Migration > Users (#1483). Same PIP
+    # environment-name mapping as B2C_CUSTOM_DOMAIN. PROD has no environment segment:
+    # https://pip-account-management.platform.hmcts.net
+    PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
+    MIGRATION_USER_SOURCE: 'http'
     # OG CaTH data management, read by System Admin > Migration > Locations (#1839). Same environment names as B2C.
     PIP_DATA_MANAGEMENT_URL: 'https://pip-data-management.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
     # OG CaTH system admin user sent as x-requester-id to GET /locations/download/csv (#1839). It differs per environment
