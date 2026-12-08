@@ -30,7 +30,7 @@ describe("displayFromSubscriptions", () => {
     // Assert
     expect(triggerDisplayFromSubscriptions).toHaveBeenCalledTimes(1);
     expect(consoleInfoSpy).toHaveBeenCalledWith("[SubscriptionSchedule] display-from run complete:", summary);
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[SubscriptionSchedule]");
   });
 
   it("should propagate a trigger failure and still close connections", async () => {
@@ -43,6 +43,6 @@ describe("displayFromSubscriptions", () => {
     // Assert
     await expect(result).rejects.toThrow("Database unavailable");
     expect(consoleInfoSpy).not.toHaveBeenCalled();
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[SubscriptionSchedule]");
   });
 });

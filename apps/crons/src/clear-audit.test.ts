@@ -29,7 +29,7 @@ describe("clearAudit", () => {
     // Assert
     expect(deleteExpiredAuditLogs).toHaveBeenCalledTimes(1);
     expect(consoleInfoSpy).toHaveBeenCalledWith("[ClearAudit] Deleted 12 audit log rows with timestamp before 2026-03-04T01:00:00.000Z");
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[ClearAudit]");
   });
 
   it("should propagate a deletion failure and still close connections", async () => {
@@ -42,6 +42,6 @@ describe("clearAudit", () => {
     // Assert
     await expect(result).rejects.toThrow("Database unavailable");
     expect(consoleInfoSpy).not.toHaveBeenCalled();
-    expect(closeConnections).toHaveBeenCalledTimes(1);
+    expect(closeConnections).toHaveBeenCalledExactlyOnceWith("[ClearAudit]");
   });
 });
