@@ -167,6 +167,60 @@ export const cy = {
   },
   sourceUnreachable: "[WELSH TRANSLATION REQUIRED: 'OG CaTH could not be reached. Try again later.']",
   notConfigured: "[WELSH TRANSLATION REQUIRED: 'Migration from OG CaTH is not configured in this environment.']",
+  userWorkbook: {
+    headings: {
+      status: "[WELSH TRANSLATION REQUIRED: 'Status']",
+      change: "[WELSH TRANSLATION REQUIRED: 'Change']",
+      ogUserId: "[WELSH TRANSLATION REQUIRED: 'OG CaTH user ID']",
+      aiUserId: "[WELSH TRANSLATION REQUIRED: 'AI CaTH user ID']",
+      userProvenance: "[WELSH TRANSLATION REQUIRED: 'Sign-in provider']",
+      role: "[WELSH TRANSLATION REQUIRED: 'OG CaTH role']",
+      reason: "[WELSH TRANSLATION REQUIRED: 'Reason']",
+      detailsUpdated: "[WELSH TRANSLATION REQUIRED: 'User details updated']",
+      differingFields: "[WELSH TRANSLATION REQUIRED: 'User details that differ in AI CaTH (not updated)']",
+      subscriptionsAdded: "[WELSH TRANSLATION REQUIRED: 'Subscriptions added']",
+      subscriptionsRemoved: "[WELSH TRANSLATION REQUIRED: 'Subscriptions removed']",
+      subscriptionsInAi: "[WELSH TRANSLATION REQUIRED: 'Subscriptions already in AI CaTH']",
+      subscriptionsSkipped: "[WELSH TRANSLATION REQUIRED: 'Subscriptions skipped']",
+      subscriptionsFailed: "[WELSH TRANSLATION REQUIRED: 'Subscriptions failed']",
+      listTypesAdded: "[WELSH TRANSLATION REQUIRED: 'List types added']",
+      listTypesRemoved: "[WELSH TRANSLATION REQUIRED: 'List types removed']",
+      listLanguagesAdded: "[WELSH TRANSLATION REQUIRED: 'List languages added']",
+      listLanguagesRemoved: "[WELSH TRANSLATION REQUIRED: 'List languages removed']",
+      listTypesFailed: "[WELSH TRANSLATION REQUIRED: 'List type preferences failed']"
+    },
+    dryRunHeadings: {
+      detailsUpdated: "[WELSH TRANSLATION REQUIRED: 'User details to be updated']",
+      subscriptionsAdded: "[WELSH TRANSLATION REQUIRED: 'Subscriptions to be added']",
+      subscriptionsRemoved: "[WELSH TRANSLATION REQUIRED: 'Subscriptions to be removed']",
+      listTypesAdded: "[WELSH TRANSLATION REQUIRED: 'List types to be added']",
+      listTypesRemoved: "[WELSH TRANSLATION REQUIRED: 'List types to be removed']",
+      listLanguagesAdded: "[WELSH TRANSLATION REQUIRED: 'List languages to be added']",
+      listLanguagesRemoved: "[WELSH TRANSLATION REQUIRED: 'List languages to be removed']"
+    },
+    changes: {
+      CREATED: "[WELSH TRANSLATION REQUIRED: 'Created']",
+      UPDATED: "[WELSH TRANSLATION REQUIRED: 'Updated']",
+      NO_CHANGE: "[WELSH TRANSLATION REQUIRED: 'No change']"
+    },
+    dryRunChanges: {
+      CREATED: "[WELSH TRANSLATION REQUIRED: 'To be created']",
+      UPDATED: "[WELSH TRANSLATION REQUIRED: 'To be updated']",
+      NO_CHANGE: "[WELSH TRANSLATION REQUIRED: 'No change']"
+    },
+    outcomes: {
+      NEW: "[WELSH TRANSLATION REQUIRED: 'New user']",
+      EXISTING: "[WELSH TRANSLATION REQUIRED: 'Existing user']",
+      SKIPPED: "[WELSH TRANSLATION REQUIRED: 'Skipped']",
+      FAILED: "[WELSH TRANSLATION REQUIRED: 'Failed']"
+    },
+    differingFields: {
+      EMAIL: "[WELSH TRANSLATION REQUIRED: 'Email']",
+      FIRST_NAME: "[WELSH TRANSLATION REQUIRED: 'First name']",
+      SURNAME: "[WELSH TRANSLATION REQUIRED: 'Surname']",
+      ROLE: "[WELSH TRANSLATION REQUIRED: 'Role']"
+    }
+  },
   alreadyRunning: (area: string, email: string, startedAt: string) =>
     `[WELSH TRANSLATION REQUIRED: 'A migration of ${cy.areaInProgress[area.toUpperCase() as keyof typeof cy.areaInProgress] ?? area.toLowerCase()} is already in progress, started by ${email} at ${startedAt}.']`,
   dateRange: (from: string, to: string) => `${from} i ${to}`,

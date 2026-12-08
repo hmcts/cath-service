@@ -12,6 +12,7 @@ import {
   type RunOutcome,
   recordFailures,
   recordHeartbeat,
+  recordRunUsers,
   setSourceTotals
 } from "./run-queries.js";
 import { RunStoppedError } from "./run-stopped-error.js";
@@ -67,6 +68,7 @@ export async function executeRun<T>(runId: string, pipeline: RunPipeline<T>): Pr
 
       await incrementTallies(runId, result.tallies, result.skips);
       await recordFailures(runId, result.failures);
+      await recordRunUsers(runId, result.users ?? []);
       totals = addTallies(totals, result.tallies);
       hasFailures = hasFailures || result.failures.length > 0;
       processedUsers += result.processed;

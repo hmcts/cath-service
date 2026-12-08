@@ -1,4 +1,4 @@
-import type { NewFailure, SkipCounts, TallyCounts } from "./run-queries.js";
+import type { NewFailure, NewRunUser, SkipCounts, TallyCounts } from "./run-queries.js";
 
 // Both areas tally users and subscriptions; the other record types only label failure rows
 export const RECORD_TYPE = {
@@ -76,5 +76,6 @@ export interface SubscriptionOutcome {
 
 export interface BatchResult extends UserCounts {
   failures: NewFailure[];
+  users?: NewRunUser[];
   processed: number;
 }

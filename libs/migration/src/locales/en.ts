@@ -169,6 +169,60 @@ export const en = {
   },
   sourceUnreachable: "OG CaTH could not be reached. Try again later.",
   notConfigured: "Migration from OG CaTH is not configured in this environment.",
+  userWorkbook: {
+    headings: {
+      status: "Status",
+      change: "Change",
+      ogUserId: "OG CaTH user ID",
+      aiUserId: "AI CaTH user ID",
+      userProvenance: "Sign-in provider",
+      role: "OG CaTH role",
+      reason: "Reason",
+      detailsUpdated: "User details updated",
+      differingFields: "User details that differ in AI CaTH (not updated)",
+      subscriptionsAdded: "Subscriptions added",
+      subscriptionsRemoved: "Subscriptions removed",
+      subscriptionsInAi: "Subscriptions already in AI CaTH",
+      subscriptionsSkipped: "Subscriptions skipped",
+      subscriptionsFailed: "Subscriptions failed",
+      listTypesAdded: "List types added",
+      listTypesRemoved: "List types removed",
+      listLanguagesAdded: "List languages added",
+      listLanguagesRemoved: "List languages removed",
+      listTypesFailed: "List type preferences failed"
+    },
+    dryRunHeadings: {
+      detailsUpdated: "User details to be updated",
+      subscriptionsAdded: "Subscriptions to be added",
+      subscriptionsRemoved: "Subscriptions to be removed",
+      listTypesAdded: "List types to be added",
+      listTypesRemoved: "List types to be removed",
+      listLanguagesAdded: "List languages to be added",
+      listLanguagesRemoved: "List languages to be removed"
+    },
+    changes: {
+      CREATED: "Created",
+      UPDATED: "Updated",
+      NO_CHANGE: "No change"
+    },
+    dryRunChanges: {
+      CREATED: "To be created",
+      UPDATED: "To be updated",
+      NO_CHANGE: "No change"
+    },
+    outcomes: {
+      NEW: "New user",
+      EXISTING: "Existing user",
+      SKIPPED: "Skipped",
+      FAILED: "Failed"
+    },
+    differingFields: {
+      EMAIL: "Email",
+      FIRST_NAME: "First name",
+      SURNAME: "Surname",
+      ROLE: "Role"
+    }
+  },
   // Takes an area code or label; areaInProgress keeps "OG CaTH" in capitals
   alreadyRunning: (area: string, email: string, startedAt: string) =>
     `A migration of ${en.areaInProgress[area.toUpperCase() as keyof typeof en.areaInProgress] ?? area.toLowerCase()} is already in progress, started by ${email} at ${startedAt}.`,

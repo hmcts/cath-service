@@ -26,6 +26,7 @@
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/system-admin-pages": "workspace:*",
     "@hmcts/web-core": "workspace:*",
+    "exceljs": "4.4.0",
     "papaparse": "5.5.4"
   },
   "devDependencies": {

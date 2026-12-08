@@ -19,7 +19,7 @@ export { type AreaLabels, type MigrationArea, runPagePath } from "./run/migratio
 export { describeRunStartForAudit } from "./run/run-audit.js";
 export { RUN_MODE, RUN_STATUS, type RunMode, recoverStaleRuns, STOP_REASON, stopActiveMigrationRuns, toRunActor } from "./run/run-lifecycle.js";
 export type { ActiveRun, MigrationRunRecord, RunActor } from "./run/run-queries.js";
-export type { FailureSectionReport, RunView, RunView as UserRunView } from "./run/run-report.js";
+export type { FailureSectionReport, RunView } from "./run/run-report.js";
 export {
   buildAreaFailureCsv,
   findRecentAreaRuns,
@@ -39,11 +39,16 @@ export {
 } from "./run/run-views.js";
 export {
   buildUserMigrationFailureCsv,
+  buildUserMigrationWorkbook,
   describeUserMigrationOptions,
+  type ExistingUserChanges,
+  findMigratableDryRunOptions,
   findRecentUserRuns,
   getUserMigrationRun,
   toUserRunView,
-  USERS_AREA
+  USERS_AREA,
+  type UserMigrationRunReport,
+  type UserRunView
 } from "./users/area.js";
 export {
   type DatePart,

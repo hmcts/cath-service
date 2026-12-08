@@ -27,7 +27,7 @@ Taken from the pip-account-management OpenAPI spec (`/v3/api-docs`, checked loca
    - `users/`: the user and subscription pipeline (source interface, pure mapping, target writes, runner).
    The pages live in `apps/web/src/pages/(system-admin)/`. Shared status and reason labels live in `libs/migration/src/locales/`.
 
-2. **The source sits behind a one-method interface (`UserSource`)** that mirrors the contract above. It's an interface so that tests, local dev and E2E can use a fixture:
+2. **The source sits behind a one-method interface (`UserSource`)** that mirrors the contract above. It's an interface so that tests and local dev can use a fixture:
    ```ts
    interface UserSource {
      fetchUsers(filter: { lastSignedInFrom?: string; lastSignedInTo?: string }): Promise<SourceUser[]>; // subscriptions embedded
@@ -36,7 +36,7 @@ Taken from the pip-account-management OpenAPI spec (`/v3/api-docs`, checked loca
    - Everything else is pure functions over the returned array, in `users/source-selection.ts`:
      - `countSource(users)`: users plus subscriptions
      - `findSourceUser(users, query)`: case-insensitive email match, or exact `userId`
-   - `fixture-source.ts` (in `libs/migration`) returns static, deterministic data in the contract's shape. It is used by unit tests, local dev and E2E. It is selected only when `MIGRATION_USER_SOURCE=fixture`, and is refused when `NODE_ENV=production` unless `ENABLE_TEST_SUPPORT=true`, the same guard `apps/web/src/app.ts` uses for test-support routes.
+   - `fixture-source.ts` (in `libs/migration`) returns static, deterministic data in the contract's shape. It is used by unit tests and local dev. It is selected only when `MIGRATION_USER_SOURCE=fixture`, and is refused when `NODE_ENV=production` unless `ENABLE_TEST_SUPPORT=true`, the same guard `apps/web/src/app.ts` uses for test-support routes.
    - `http-source.ts` (in `libs/migration`) adapts `getMigrationUsers(filter)`, added to `@hmcts/pip-api-client` (`account-management.ts`), which calls `GET /migration-support/account`. `pip-api-client` must not depend on `migration`, so there is no cycle. The contract is known, so this part is no longer blocked. It still has to be proven against AAT.
    - `createUserSource()` returns `undefined` when the source isn't configured. The page then shows a "not configured" state (the same approach as `isConfigured()` in `migration-connection-check`). The http source counts as configured only when `PIP_ACCOUNT_MANAGEMENT_URL`, `PIP_ACCOUNT_MANAGEMENT_SCOPE`, `PIP_API_CLIENT_ID`, `PIP_API_CLIENT_SECRET` and `AZURE_TENANT_ID` are all set (see Configuration in section 2).
 
@@ -149,9 +149,6 @@ apps/web/src/pages/(system-admin)/
 apps/web/src/server.ts           # SIGTERM/SIGINT: await stopActiveMigrationRuns() before server.close
 apps/web/package.json            # + "@hmcts/migration": "workspace:*"
 tsconfig.json (root)             # + "@hmcts/migration": ["libs/migration/src"]
-e2e-tests/tests/system-admin/migration-users.spec.ts
-libs/test-support/src/routes/test-support/migration-runs.ts   # DELETE runs/users created from fixture (E2E cleanup)
-helm/cath-service/values.preview.template.yaml                # MIGRATION_USER_SOURCE=fixture for preview E2E only
 apps/web/helm/values.yaml, values.dev.yaml                    # PIP_ACCOUNT_MANAGEMENT_URL, MIGRATION_USER_SOURCE=http
 apps/web/.env.example                                         # PIP_ACCOUNT_MANAGEMENT_URL=http://localhost:6969, MIGRATION_USER_SOURCE
 ```
@@ -269,9 +266,9 @@ model MigrationFailure {
 ```
 
 - `options` is `Json`, so #1484 can add source systems and "include expired" without a migration. Each area parses it with its own function in TypeScript.
-- `migration_run_skip` is added by its own migration, `20261130143629_add_migration_run_skip`. Each batch upserts its reason counts with `increment` in the same transaction as the tally increment (`run-queries.ts` `incrementTallies`), so the stored counts always add up. It is generic in `run/`, so #1484 can record its own reason codes. Deleting a run cascades to it, so the E2E cleanup route still removes everything.
+- `migration_run_skip` is added by its own migration, `20261130143629_add_migration_run_skip`. Each batch upserts its reason counts with `increment` in the same transaction as the tally increment (`run-queries.ts` `incrementTallies`), so the stored counts always add up. It is generic in `run/`, so #1484 can record its own reason codes. Deleting a run cascades to it.
 - The migration is generated with `yarn db:migrate:dev` into `apps/postgres/prisma/migrations/`. There are no changes to `user`, `subscription` or `subscription_list_type`.
-- There's no `updated` column, because existing users are never updated (Decision 6).
+- There's no `updated` column, because changes to existing users are recorded per user instead (Decision 6). Subscription and list type changes are recorded per user in `migration_run_user`.
 - `migration_failure` stores **no migrated-user email or name** (Decision 14). It holds only the OG user ID, the subscription's search type and value, and the reason. The on-screen failures table and the CSV show the same. Admins look a user up by ID through the individual-user search. The admin who started the run is still stored on `migration_run` (`started_by_email`), as other system admin actions are.
 
 ### Mapping (agreed, against the `/migration-support/account` contract)
@@ -322,13 +319,13 @@ PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.glo
 ```
 
 - **`getMigrationUsers` reads `PIP_ACCOUNT_MANAGEMENT_SCOPE` directly.** It doesn't look the scope up through `getPipApiScope(host)`. The host allowlist in `pip-apis.ts` protects against SSRF from URLs typed into the form, which doesn't apply to a URL set in config. The host lookup would also reject `localhost:6969`.
-- **Local dev needs real tokens.** pip-account-management validates the bearer token, so a local run against `localhost:6969` uses the same credentials and scope as AAT. These are already loaded from the `cath-aat` Key Vault when `LOCAL_DEV=true`, so only the URL and `MIGRATION_USER_SOURCE=http` are added to `.env`. Local pip-account-management is configured for AAT/staging, so it accepts these tokens (confirmed 2026-11-30). No scope override is needed. Local E2E keeps `MIGRATION_USER_SOURCE=fixture`, so it doesn't need PIP running.
+- **Local dev needs real tokens.** pip-account-management validates the bearer token, so a local run against `localhost:6969` uses the same credentials and scope as AAT. These are already loaded from the `cath-aat` Key Vault when `LOCAL_DEV=true`, so only the URL and `MIGRATION_USER_SOURCE=http` are added to `.env`. Local pip-account-management is configured for AAT/staging, so it accepts these tokens (confirmed 2026-11-30). No scope override is needed.
 - **The endpoint's app-role requirement is unconfirmed.** If PIP restricts `/migration-support/account` to an app role, PIP frontend's client needs it, or the call returns 403 even with a valid token. The connection check doesn't prove this. The first AAT dry run does.
 - **The PROD host has no environment segment:** `https://pip-account-management.platform.hmcts.net` (confirmed 2026-11-30). The template drops the segment for `prod`, as `CATH_API_URL` does.
 
 ### API endpoints
 
-There are no new public API endpoints. The only new route is a test-support API route (`migration-runs.ts`, non-production only) for E2E cleanup.
+There are no new API endpoints.
 
 ## 3. Error Handling & Edge Cases
 
@@ -394,6 +391,8 @@ There are no new public API endpoints. The only new route is a test-support API 
 
 ## 5. Test Scenarios
 
+**E2E tests are not written for this ticket (decided 2026-12-07).** The migration is an admin-only task, so it is covered by unit, controller and template tests only. Any E2E column or journey below is historical.
+
 There is one scenario per user journey. Each has a matching task in `tasks.md` (marked `[S#]`). Unit tests live in `libs/migration`, controller tests and `.njk.test.ts` template tests (`createTestEnvironment` / `render` from `@hmcts/test-support`, Cheerio structure assertions, en/cy key parity) live in `apps/web`, and E2E lives in `e2e-tests/tests/system-admin/migration-users.spec.ts`.
 
 | # | Journey | Unit | Template | E2E |
@@ -439,7 +438,7 @@ There is one scenario per user journey. Each has a matching task in `tasks.md` (
 3. **Alerting:** a GOV.UK notification banner on `/migration-users` for the latest run when it's Failed or Completed with errors, plus a structured `console.error` (run ID, status, counts, no PII) that App Insights collects. No email and no App Insights alert rule.
 4. **Source contract:** `GET /migration-support/account` on pip-account-management (section 1). No pagination, counts or search, so CaTH fetches and filters.
 5. **Identity:** keep PIP frontend's credentials (`pip-frontend-id`) in every environment, PROD included.
-6. **Re-runs:** never overwrite an existing AI CaTH user's fields. Count them as skipped and only add missing subscriptions and list types.
+6. **Re-runs (revised 2026-12-07):** OG CaTH is the source of truth for subscriptions and list type preferences. A re-run makes an existing AI CaTH user's EMAIL-channel LOCATION_ID, CASE_NUMBER and CASE_NAME subscriptions, list types and languages match OG CaTH, adding what is missing and removing what OG CaTH no longer has. Subscriptions of other search types (CASE_ID, CASE_URN) are left alone. A subscription that fails to map is never removed while OG CaTH still has it. Names and role are updated to OG CaTH's too. The email is never overwritten, because the user signs in to AI CaTH with it. Differences are reported by field name only (Decision 14).
 7. **Roles and provenance:**
    - a. `INTERNAL_SUPER_ADMIN_*`: fail and report (`UNMAPPED_ROLE`).
    - b. Third-party users: skipped (counted).

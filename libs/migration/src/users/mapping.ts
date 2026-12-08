@@ -63,6 +63,9 @@ const SEARCH_TYPE_MAP: Record<string, string> = {
   CASE_NAME: "CASE_NAME"
 };
 
+// The subscriptions a re-run keeps in step with OG CaTH; other AI CaTH search types (CASE_ID, CASE_URN) never come from it
+export const MIGRATED_SEARCH_TYPES: string[] = Object.values(SEARCH_TYPE_MAP);
+
 // AI CaTH's subscription has no channel column, so only email subscriptions move (Decision 8b)
 const MIGRATED_CHANNELS = new Set(["EMAIL"]);
 
@@ -134,6 +137,7 @@ export function planUser(source: SourceUser, reference: ReferenceData): UserPlan
     sourceId,
     user: user.user,
     subscriptions: mappedSubscriptions,
+    ogSubscriptionKeys: findOgSubscriptionKeys(subscriptions),
     subscriptionSkips,
     subscriptionFailures: failures.filter((failure) => failure.recordType === RECORD_TYPE.SUBSCRIPTION).length,
     failures,
@@ -244,6 +248,19 @@ export function subscriptionKey(subscription: Pick<TargetSubscription, "searchTy
   return `${subscription.searchType}|${subscription.searchValue}`;
 }
 
+// Every OG CaTH email subscription an AI CaTH one could match, including those that fail to map (a location missing
+// from AI CaTH), so a re-run never removes an AI CaTH subscription that OG CaTH still has
+function findOgSubscriptionKeys(subscriptions: SourceSubscription[]): string[] {
+  const keys = subscriptions.flatMap((subscription) => {
+    const searchType = SEARCH_TYPE_MAP[subscription.searchType];
+    const searchValue = subscription.searchValue?.trim() ?? "";
+    if (!MIGRATED_CHANNELS.has(subscription.channel) || !searchType || !searchValue) return [];
+    const value = searchType === "LOCATION_ID" && LOCATION_ID.test(searchValue) ? String(Number(searchValue)) : searchValue;
+    return [subscriptionKey({ searchType, searchValue: value })];
+  });
+  return [...new Set(keys)];
+}
+
 function sourceIdOf(source: SourceUser): string {
   return (source.userId || source.provenanceUserId || "").slice(0, MAX_COLUMN_LENGTH);
 }
@@ -304,6 +321,7 @@ export type UserPlan =
       sourceId: string;
       user: TargetUser;
       subscriptions: TargetSubscription[];
+      ogSubscriptionKeys: string[];
       subscriptionSkips: SkipCounts;
       subscriptionFailures: number;
       failures: NewFailure[];

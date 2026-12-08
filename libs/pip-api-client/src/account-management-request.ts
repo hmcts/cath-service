@@ -1,5 +1,6 @@
 import { readClientCredentials, toClientCredentialsScope } from "./client-credentials.js";
 import { getCachedAccessToken } from "./token-cache.js";
+import { stripTrailingSlashes } from "./trailing-slashes.js";
 
 const BACKOFF_BASE_MS = 1_000;
 const MAX_RETRY_AFTER_MS = 30_000;
@@ -67,7 +68,7 @@ function readScope(): string | undefined {
 }
 
 function buildUrl(baseUrl: URL, request: AccountManagementRequest): URL {
-  const url = new URL(`${baseUrl.pathname.replace(/\/+$/, "")}${request.path}`, baseUrl);
+  const url = new URL(`${stripTrailingSlashes(baseUrl.pathname)}${request.path}`, baseUrl);
   for (const [name, value] of Object.entries(request.query ?? {})) {
     if (value) url.searchParams.set(name, value);
   }

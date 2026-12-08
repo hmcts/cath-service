@@ -5,6 +5,25 @@ export const MIGRATION_LOCK = "MIGRATION";
 const FAILURE_SELECT = { recordType: true, sourceId: true, parentSourceId: true, reason: true, detail: true } satisfies Prisma.MigrationFailureSelect;
 // failure_id breaks ties, because a batch's failures share one created_at
 const FAILURE_ORDER = [{ createdAt: "asc" }, { failureId: "asc" }] satisfies Prisma.MigrationFailureOrderByWithRelationInput[];
+const RUN_USER_SELECT = {
+  ogUserId: true,
+  aiUserId: true,
+  userProvenance: true,
+  role: true,
+  outcome: true,
+  reason: true,
+  differingFields: true,
+  subscriptionsAdded: true,
+  subscriptionsInAi: true,
+  subscriptionsSkipped: true,
+  subscriptionsFailed: true,
+  subscriptionsRemoved: true,
+  listTypesAdded: true,
+  listLanguagesAdded: true,
+  listTypesRemoved: true,
+  listLanguagesRemoved: true,
+  listTypesFailed: true
+} satisfies Prisma.MigrationRunUserSelect;
 
 const RUN_SELECT = {
   runId: true,
@@ -88,6 +107,11 @@ export async function recordFailures(runId: string, failures: NewFailure[]): Pro
 }
 
 // Conditional on the lock, so a run already marked interrupted by recoverStaleRuns is not overwritten
+export async function recordRunUsers(runId: string, users: NewRunUser[]): Promise<void> {
+  if (users.length === 0) return;
+  await prisma.migrationRunUser.createMany({ data: users.map((user) => ({ ...user, runId })) });
+}
+
 export async function finishRun(runId: string, outcome: RunOutcome): Promise<boolean> {
   const result = await prisma.migrationRun.updateMany({
     where: { runId, activeLock: { not: null } },
@@ -170,6 +194,18 @@ export async function findAllFailures(runId: string, reason?: string): Promise<F
   return prisma.migrationFailure.findMany({ where: { runId, ...(reason ? { reason } : {}) }, orderBy: FAILURE_ORDER, select: FAILURE_SELECT });
 }
 
+export async function countRunUsers(runId: string): Promise<number> {
+  return prisma.migrationRunUser.count({ where: { runId } });
+}
+
+export async function findRunUsers(runId: string, filter: { outcome?: string } = {}): Promise<RunUserRecord[]> {
+  return prisma.migrationRunUser.findMany({
+    where: { runId, ...(filter.outcome ? { outcome: filter.outcome } : {}) },
+    select: RUN_USER_SELECT,
+    orderBy: [{ createdAt: "asc" }, { ogUserId: "asc" }]
+  });
+}
+
 export interface RunActor {
   userId: string;
   email: string;
@@ -215,6 +251,8 @@ export interface RunOutcome {
 
 export type MigrationRunRecord = Prisma.MigrationRunGetPayload<{ select: typeof RUN_SELECT }>;
 export type FailureRecord = Prisma.MigrationFailureGetPayload<{ select: typeof FAILURE_SELECT }>;
+export type RunUserRecord = Prisma.MigrationRunUserGetPayload<{ select: typeof RUN_USER_SELECT }>;
+export type NewRunUser = RunUserRecord;
 
 interface StaleRun {
   runId: string;

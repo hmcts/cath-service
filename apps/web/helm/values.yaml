@@ -75,6 +75,12 @@ nodejs:
     # https://pip-account-management.platform.hmcts.net
     PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
     MIGRATION_USER_SOURCE: 'http'
+    # OG CaTH data management, read by System Admin > Migration > Locations (#1839). Same environment names as B2C.
+    PIP_DATA_MANAGEMENT_URL: 'https://pip-data-management.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+    # OG CaTH system admin user sent as x-requester-id to GET /locations/download/csv (#1839). It differs per environment
+    # and is not known yet; until it is set the Locations migration reports "not configured". Not a Key Vault entry yet:
+    # listing a secret that does not exist in the vault fails the secrets mount and stops the pod starting.
+    # PIP_REQUESTER_ID: '<UUID of an OG system admin user in this environment>'
     # Where System admin > Migration > Reverse users writes (#1492): OG CaTH over HTTP in every non-prod environment,
     # and empty in prod, which means not configured. PROD is enabled only by a config change agreed with the PIP team
     # at cut-over. values.yaml.test.ts fails if this becomes a plain 'http'.
@@ -116,6 +122,11 @@ nodejs:
           alias: SSO_INTERNAL_ADMIN_LOCAL_GROUP_ID
         - name: cft-idam-client-secret
           alias: CFT_IDAM_CLIENT_SECRET
+        # Crime IDAM (CJSCP) client credentials
+        - name: crime-idam-client-id
+          alias: CRIME_IDAM_CLIENT_ID
+        - name: crime-idam-client-secret
+          alias: CRIME_IDAM_CLIENT_SECRET
         # Third-party push secrets (Courtel)
         - name: auto-pip-<ENV>-courtel-api
           alias: COURTEL_API_URL

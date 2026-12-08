@@ -1,4 +1,4 @@
-import { type AccessTokenResult, requestAccessToken, type TokenRequestConfig } from "@hmcts/third-party-user";
+import { type AccessTokenResult, requestAccessToken, type TokenRequestConfig } from "@hmcts/outbound-http";
 
 const REFRESH_BEFORE_EXPIRY_MS = 60_000;
 // Used when the token is not a JWT with an exp claim; Entra ID tokens last at least an hour

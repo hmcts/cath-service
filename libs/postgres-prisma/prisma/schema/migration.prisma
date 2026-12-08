@@ -21,6 +21,7 @@ model MigrationRun {
   tallies  MigrationRunTally[]
   skips    MigrationRunSkip[]
   failures MigrationFailure[]
+  users    MigrationRunUser[]
 
   @@index([area, startedAt])
   @@map("migration_run")
@@ -72,4 +73,37 @@ model MigrationFailure {
   // The run page counts failures by reason and pages each reason in created order
   @@index([runId, reason, createdAt])
   @@map("migration_failure")
+}
+
+// One row per OG CaTH user a run looked at, for the run's users Excel. Like migration_failure it holds no email or
+// name (Decision 14): differing_fields names the user details that differ from the AI CaTH user, never their values
+model MigrationRunUser {
+  id                   String   @id @default(uuid()) @db.Uuid
+  runId                String   @map("run_id") @db.Uuid
+  ogUserId             String   @map("og_user_id") @db.VarChar(255)
+  aiUserId             String?  @map("ai_user_id") @db.VarChar(255)
+  userProvenance       String?  @map("user_provenance") @db.VarChar(50)
+  role                 String?  @db.VarChar(50)
+  // NEW, EXISTING, SKIPPED or FAILED
+  outcome              String   @db.VarChar(20)
+  reason               String?  @db.VarChar(50)
+  differingFields      String[] @map("differing_fields")
+  // DRY_RUN: would be added
+  subscriptionsAdded   Int      @default(0) @map("subscriptions_added")
+  subscriptionsInAi    Int      @default(0) @map("subscriptions_in_ai")
+  subscriptionsSkipped Int      @default(0) @map("subscriptions_skipped")
+  subscriptionsFailed  Int      @default(0) @map("subscriptions_failed")
+  // In AI CaTH but no longer in OG CaTH, so removed (DRY_RUN: would be removed)
+  subscriptionsRemoved Int      @default(0) @map("subscriptions_removed")
+  listTypesAdded       String[] @map("list_types_added")
+  listLanguagesAdded   String[] @map("list_languages_added")
+  listTypesRemoved     String[] @map("list_types_removed")
+  listLanguagesRemoved String[] @map("list_languages_removed")
+  listTypesFailed      Int      @default(0) @map("list_types_failed")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  run MigrationRun @relation(fields: [runId], references: [runId], onDelete: Cascade)
+
+  @@index([runId, createdAt])
+  @@map("migration_run_user")
 }

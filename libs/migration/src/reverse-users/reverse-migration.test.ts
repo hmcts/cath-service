@@ -16,6 +16,7 @@ vi.mock("../run/run-queries.js", () => ({
   finishRun: vi.fn(),
   incrementTallies: vi.fn(),
   recordFailures: vi.fn(),
+  recordRunUsers: vi.fn(),
   recordHeartbeat: vi.fn(async () => true),
   setSourceTotals: vi.fn()
 }));

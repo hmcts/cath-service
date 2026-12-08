@@ -25,10 +25,6 @@ export function isOgCathTargetConfigured(): boolean {
   return createOgCathTarget() !== undefined;
 }
 
-export function isFixtureTargetActive(): boolean {
-  return readTargetSetting() === REVERSE_TARGET.FIXTURE && isFixtureAllowed();
-}
-
 function readTargetSetting(): string {
   return process.env.MIGRATION_REVERSE_TARGET?.trim().toLowerCase() ?? "";
 }

@@ -2,6 +2,7 @@ import { prisma } from "@hmcts/postgres-prisma";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   countFailuresByReason,
+  countRunUsers,
   createRun,
   findActiveRun,
   findAllFailures,
@@ -9,6 +10,7 @@ import {
   findLatestRun,
   findRecentRuns,
   findRunById,
+  findRunUsers,
   findStaleRuns,
   finishRun,
   hasRunStartedSince,
@@ -16,6 +18,7 @@ import {
   markRunInterrupted,
   recordFailures,
   recordHeartbeat,
+  recordRunUsers,
   setSourceTotals
 } from "./run-queries.js";
 
@@ -25,7 +28,8 @@ vi.mock("@hmcts/postgres-prisma", () => ({
     migrationRun: { create: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     migrationRunTally: { update: vi.fn() },
     migrationRunSkip: { upsert: vi.fn() },
-    migrationFailure: { createMany: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() }
+    migrationFailure: { createMany: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() },
+    migrationRunUser: { createMany: vi.fn(), count: vi.fn(), findMany: vi.fn() }
   }
 }));
 
@@ -327,5 +331,77 @@ describe("run-queries", () => {
       expect.objectContaining({ where: { runId: RUN_ID, reason: "UNMAPPED_ROLE" }, orderBy: order })
     );
     expect(prisma.migrationFailure.findMany).not.toHaveBeenCalledWith(expect.objectContaining({ skip: expect.anything() }));
+  });
+
+  describe("run users", () => {
+    const RUN_USER = {
+      ogUserId: "pip-1",
+      aiUserId: null,
+      userProvenance: "PI_AAD",
+      role: "VERIFIED",
+      outcome: "NEW",
+      reason: null,
+      differingFields: [],
+      subscriptionsAdded: 1,
+      subscriptionsInAi: 0,
+      subscriptionsSkipped: 0,
+      subscriptionsFailed: 0,
+      listTypesAdded: [],
+      listLanguagesAdded: [],
+      listTypesFailed: 0
+    };
+
+    it("should record a batch's users against the run", async () => {
+      // Act
+      await recordRunUsers(RUN_ID, [RUN_USER]);
+
+      // Assert
+      expect(prisma.migrationRunUser.createMany).toHaveBeenCalledWith({ data: [{ ...RUN_USER, runId: RUN_ID }] });
+    });
+
+    it("should not write when a batch has no users", async () => {
+      // Act
+      await recordRunUsers(RUN_ID, []);
+
+      // Assert
+      expect(prisma.migrationRunUser.createMany).not.toHaveBeenCalled();
+    });
+
+    it("should count the run's users", async () => {
+      // Arrange
+      vi.mocked(prisma.migrationRunUser.count).mockResolvedValue(4);
+
+      // Act
+      const count = await countRunUsers(RUN_ID);
+
+      // Assert
+      expect(count).toBe(4);
+      expect(prisma.migrationRunUser.count).toHaveBeenCalledWith({ where: { runId: RUN_ID } });
+    });
+
+    it("should find the run's users in the order they were recorded", async () => {
+      // Arrange
+      vi.mocked(prisma.migrationRunUser.findMany).mockResolvedValue([RUN_USER] as never);
+
+      // Act
+      const users = await findRunUsers(RUN_ID);
+
+      // Assert
+      expect(users).toEqual([RUN_USER]);
+      expect(prisma.migrationRunUser.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { runId: RUN_ID }, orderBy: [{ createdAt: "asc" }, { ogUserId: "asc" }] })
+      );
+    });
+
+    it("should find only the run's users with an outcome when one is given", async () => {
+      // Arrange
+      vi.mocked(prisma.migrationRunUser.findMany).mockResolvedValue([] as never);
+
+      // Act
+      await findRunUsers(RUN_ID, { outcome: "EXISTING" });
+
+      // Assert
+      expect(prisma.migrationRunUser.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { runId: RUN_ID, outcome: "EXISTING" } }));
+    });
   });
 });

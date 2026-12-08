@@ -4,7 +4,7 @@ import { PipUnavailableError } from "./pip-unavailable-error.js";
 import { logRunFinished } from "./run-audit.js";
 import { executeRun, type PipelineBatchResult, type RunPipeline, startRun, toStopReason } from "./run-executor.js";
 import { acquireRun, stopActiveMigrationRuns } from "./run-lifecycle.js";
-import { findRunById, finishRun, incrementTallies, recordFailures, recordHeartbeat, setSourceTotals } from "./run-queries.js";
+import { findRunById, finishRun, incrementTallies, recordFailures, recordHeartbeat, recordRunUsers, setSourceTotals } from "./run-queries.js";
 import { RunStoppedError } from "./run-stopped-error.js";
 
 vi.mock("./run-queries.js", () => ({
@@ -13,6 +13,7 @@ vi.mock("./run-queries.js", () => ({
   incrementTallies: vi.fn(),
   recordFailures: vi.fn(),
   recordHeartbeat: vi.fn(async () => true),
+  recordRunUsers: vi.fn(),
   setSourceTotals: vi.fn()
 }));
 
@@ -89,6 +90,19 @@ describe("executeRun", () => {
       { status: "COMPLETED" },
       expect.objectContaining({ USER: { migrated: 3, skipped: 0, failed: 0 } })
     );
+  });
+
+  it("should record the users a batch reports, and none for a batch that reports no users", async () => {
+    // Arrange
+    const user = { ogUserId: "og-1", outcome: "NEW" } as never;
+    const pipeline = pipelineOf([["a"], ["b"]], async (batch) => (batch[0] === "a" ? { ...migrated(1), users: [user] } : migrated(1)));
+
+    // Act
+    await executeRun(RUN_ID, pipeline);
+
+    // Assert
+    expect(recordRunUsers).toHaveBeenNthCalledWith(1, RUN_ID, [user]);
+    expect(recordRunUsers).toHaveBeenNthCalledWith(2, RUN_ID, []);
   });
 
   it("should tell the pipeline a dry run is a dry run", async () => {

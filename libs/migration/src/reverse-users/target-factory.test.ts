@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createOgCathTarget, isFixtureTargetActive, isOgCathTargetConfigured } from "./target-factory.js";
+import { createOgCathTarget, isOgCathTargetConfigured } from "./target-factory.js";
 
 vi.mock("./http-target.js", () => ({ createHttpOgCathTarget: vi.fn(() => ({ kind: "http" })) }));
 vi.mock("./fixture-target.js", () => ({ createFixtureOgCathTarget: vi.fn(() => ({ kind: "fixture" })) }));
@@ -34,7 +34,6 @@ describe("createOgCathTarget", () => {
     // Act & Assert
     expect(createOgCathTarget()).toEqual({ kind: "http" });
     expect(isOgCathTargetConfigured()).toBe(true);
-    expect(isFixtureTargetActive()).toBe(false);
   });
 
   it.each(Object.keys(CREDENTIALS))("should not be configured for http when %s is missing", (name) => {
@@ -52,7 +51,6 @@ describe("createOgCathTarget", () => {
 
     // Act & Assert
     expect(createOgCathTarget()).toEqual({ kind: "fixture" });
-    expect(isFixtureTargetActive()).toBe(true);
   });
 
   it("should allow the fixture in a production build with test support enabled, as preview runs", () => {
@@ -72,7 +70,6 @@ describe("createOgCathTarget", () => {
 
     // Act & Assert
     expect(createOgCathTarget()).toBeUndefined();
-    expect(isFixtureTargetActive()).toBe(false);
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining("refused in production"));
   });
 

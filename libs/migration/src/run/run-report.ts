@@ -81,7 +81,7 @@ export function toAreaRunView(area: MigrationArea, run: MigrationRunRecord, t: M
   };
 }
 
-async function findAreaRun(area: MigrationArea, runId: string): Promise<MigrationRunRecord | undefined> {
+export async function findAreaRun(area: MigrationArea, runId: string): Promise<MigrationRunRecord | undefined> {
   if (!UUID.test(runId)) return undefined;
   const run = await findRunById(runId);
   return run && run.area === area.code ? run : undefined;

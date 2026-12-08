@@ -583,10 +583,12 @@ The "1 hour" in `gate.DRY_RUN_TOO_OLD` is written in the copy and not built from
 
 ## 5. Test Scenarios
 
+**E2E tests are not written for this ticket (decided 2026-12-08)**, as for #1483: the migration is an admin-only task, so it is covered by unit, controller and template tests only. Any E2E journey below is historical.
+
 There's one scenario per user journey or failure path. Each has tasks in `tasks.md` tagged `[S#]`.
 - Unit tests are co-located in `libs/migration` and `libs/pip-api-client`.
 - Controller and template tests are in `apps/web`. Template tests use `createTestEnvironment([pageDir, libs/web-core/src/views, libs/migration/src/views])` and `render` from `@hmcts/test-support`, with Cheerio structure assertions, `toHaveLength`, en/cy key parity and a Welsh render.
-- E2E is in `e2e-tests/tests/system-admin/migration-reverse-users.spec.ts`.
+- E2E: none (see above).
 
 | # | Journey | Unit | Template | E2E |
 |---|---|---|---|---|

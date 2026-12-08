@@ -46,19 +46,6 @@ export const POST = async (req: Request, res: Response) => {
       });
     }
 
-    const createdDate = toOptionalDate(input.createdDate);
-    const lastSignedInDate = toOptionalDate(input.lastSignedInDate);
-    const lastVerifiedDate = toOptionalDate(input.lastVerifiedDate);
-    if (createdDate === null || lastSignedInDate === null || lastVerifiedDate === null) {
-      return res.status(400).json({ error: "createdDate, lastSignedInDate and lastVerifiedDate must be ISO dates" });
-    }
-
-    const listTypeIds = await findListTypeIds(input.listTypeNames);
-    if (!listTypeIds) {
-      return res.status(400).json({ error: "listTypeNames must be existing list type names" });
-    }
-    const hasListTypes = listTypeIds.length > 0 || (input.listLanguage?.length ?? 0) > 0;
-
     const user = await prisma.user.create({
       data: {
         email: input.email,
@@ -66,11 +53,7 @@ export const POST = async (req: Request, res: Response) => {
         surname: input.surname,
         userProvenance: input.userProvenance || "PI_AAD",
         userProvenanceId: input.userProvenanceId || `test-${Date.now()}`,
-        role: input.role || "VERIFIED",
-        ...(createdDate ? { createdDate } : {}),
-        ...(lastSignedInDate ? { lastSignedInDate } : {}),
-        ...(lastVerifiedDate ? { lastVerifiedDate } : {}),
-        ...(hasListTypes ? { subscriptionListTypes: { create: { listTypeIds, listLanguage: input.listLanguage ?? [] } } } : {})
+        role: input.role || "VERIFIED"
       }
     });
 
@@ -104,17 +87,3 @@ export const DELETE = async (req: Request, res: Response) => {
     return res.status(500).json({ error: "Failed to delete test users" });
   }
 };
-
-// undefined when not given, null when given but not a date
-function toOptionalDate(value: unknown): Date | undefined | null {
-  if (value === undefined) return undefined;
-  const date = typeof value === "string" ? new Date(value) : new Date(Number.NaN);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-// undefined when a name has no list type
-async function findListTypeIds(names: string[] | undefined): Promise<number[] | undefined> {
-  if (!names || names.length === 0) return [];
-  const listTypes = await prisma.listType.findMany({ where: { name: { in: names } }, select: { id: true, name: true } });
-  return names.every((name) => listTypes.some((listType) => listType.name === name)) ? listTypes.map(({ id }) => id) : undefined;
-}

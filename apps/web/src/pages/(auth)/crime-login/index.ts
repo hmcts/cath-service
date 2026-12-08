@@ -11,7 +11,7 @@ export const GET = (req: Request, res: Response) => {
   const config = getCrimeIdamConfig();
   const locale = (req.query.lng as string) || res.locals.locale || "en";
 
-  // Store language preference in session to preserve it after Crime IDAM redirect
+  // Crime IDAM rejects ui_locales, so the language is restored from the session on return
   req.session.lng = locale;
 
   const state = randomUUID();
@@ -22,8 +22,7 @@ export const GET = (req: Request, res: Response) => {
     response_type: "code",
     redirect_uri: config.redirectUri,
     scope: config.scope,
-    state,
-    ui_locales: locale
+    state
   });
 
   const authorizationUrl = `${config.authorizationEndpoint}?${params.toString()}`;

@@ -147,7 +147,9 @@ Everything unmarked can be built and tested now against the fixture target. Do P
 - [x] `apps/web/.env.example`: `MIGRATION_REVERSE_TARGET=fixture`, with the warning that `http` locally writes to OG CaTH staging [S15]
   - Also documented as `fixture` in `apps/web/helm/values.dev.yaml`. `helm` is not installed here, so the condition was checked by the values test, not by `helm template`.
 
-### Phase 6: Test support and E2E
+### Phase 6: Test support and E2E (removed 2026-12-08)
+The migration is an admin-only task, so it has no E2E tests, as #1483 decided. The spec, its `migration-lock` helper, the reverse helpers in `e2e-tests/utils/test-support-api.ts`, the `libs/test-support` seeding options, the `migration-fixture-target` test-support route and the teardown reset were removed when master was merged in. Preview keeps `MIGRATION_REVERSE_TARGET=fixture` so it never writes to OG CaTH staging. The items below record what was there.
+
 - [x] `libs/test-support` changes, with unit tests [S14, S15]:
   - optional `createdDate`/`lastSignedInDate`/`lastVerifiedDate` on `POST /test-support/users`
   - optional `dateAdded`/`caseName`/`caseNumber` on `POST /test-support/subscriptions`

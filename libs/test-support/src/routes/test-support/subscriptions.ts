@@ -30,19 +30,11 @@ export const POST = async (req: Request, res: Response) => {
       });
     }
 
-    const dateAdded = input.dateAdded === undefined ? undefined : new Date(input.dateAdded);
-    if (dateAdded && Number.isNaN(dateAdded.getTime())) {
-      return res.status(400).json({ error: "dateAdded must be an ISO date" });
-    }
-
     const subscription = await prisma.subscription.create({
       data: {
         userId: input.userId,
         searchType: input.searchType,
-        searchValue: input.searchValue,
-        ...(dateAdded ? { dateAdded } : {}),
-        ...(input.caseName ? { caseName: input.caseName } : {}),
-        ...(input.caseNumber ? { caseNumber: input.caseNumber } : {})
+        searchValue: input.searchValue
       }
     });
 
