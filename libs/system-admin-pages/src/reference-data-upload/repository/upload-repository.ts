@@ -1,6 +1,17 @@
-import type { PrismaClient } from "@hmcts/postgres-prisma";
-import { prisma } from "@hmcts/postgres-prisma";
+import { type LocationWrite, parseLocationType, writeLocation } from "@hmcts/location";
+import { type Prisma, prisma } from "@hmcts/postgres-prisma";
 import type { ParsedLocationData } from "../model.js";
+
+export async function upsertLocations(data: ParsedLocationData[]): Promise<void> {
+  const mergedData = mergeByLocationId(data);
+  await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    for (const row of mergedData) {
+      const write = await toLocationWrite(tx, row);
+      // Each location is several dependent statements on the transaction's single connection, so rows are written one at a time
+      await writeLocation(tx, write); // NOSONAR
+    }
+  });
+}
 
 function mergeByLocationId(data: ParsedLocationData[]): ParsedLocationData[] {
   const merged = new Map<number, ParsedLocationData>();
@@ -17,106 +28,27 @@ function mergeByLocationId(data: ParsedLocationData[]): ParsedLocationData[] {
   return [...merged.values()];
 }
 
-export async function upsertLocations(data: ParsedLocationData[]): Promise<void> {
-  const mergedData = mergeByLocationId(data);
-  await prisma.$transaction(async (tx: Omit<PrismaClient, "$connect" | "$disconnect" | "$on" | "$transaction" | "$extends">) => {
-    for (const row of mergedData) {
-      // Get sub-jurisdiction IDs from names
-      const subJurisdictions = await tx.subJurisdiction.findMany({
-        where: {
-          name: {
-            in: row.subJurisdictionNames
-          }
-        },
-        select: {
-          subJurisdictionId: true
-        }
-      });
-
-      const subJurisdictionIds = subJurisdictions.map((sj: { subJurisdictionId: number }) => sj.subJurisdictionId);
-
-      // Get region IDs from names
-      const regions = await tx.region.findMany({
-        where: {
-          name: {
-            in: row.regionNames
-          }
-        },
-        select: {
-          regionId: true
-        }
-      });
-
-      const regionIds = regions.map((r: { regionId: number }) => r.regionId);
-
-      // Upsert location
-      await tx.location.upsert({
-        where: {
-          locationId: row.locationId
-        },
-        create: {
-          locationId: row.locationId,
-          name: row.locationName,
-          welshName: row.welshLocationName,
-          email: row.email || null,
-          contactNo: row.contactNo || null
-        },
-        update: {
-          name: row.locationName,
-          welshName: row.welshLocationName,
-          email: row.email || null,
-          contactNo: row.contactNo || null
-        }
-      });
-
-      // Delete existing junction records
-      await tx.locationSubJurisdiction.deleteMany({
-        where: {
-          locationId: row.locationId
-        }
-      });
-
-      await tx.locationRegion.deleteMany({
-        where: {
-          locationId: row.locationId
-        }
-      });
-
-      // Create new junction records
-      if (subJurisdictionIds.length > 0) {
-        await tx.locationSubJurisdiction.createMany({
-          data: subJurisdictionIds.map((subJurisdictionId: number) => ({
-            locationId: row.locationId,
-            subJurisdictionId
-          }))
-        });
-      }
-
-      if (regionIds.length > 0) {
-        await tx.locationRegion.createMany({
-          data: regionIds.map((regionId: number) => ({
-            locationId: row.locationId,
-            regionId
-          }))
-        });
-      }
-
-      await tx.locationReference.deleteMany({
-        where: {
-          locationId: row.locationId
-        }
-      });
-
-      if (row.locationReferences.length > 0) {
-        await tx.locationReference.createMany({
-          data: row.locationReferences.map((ref) => ({
-            locationId: row.locationId,
-            provenance: ref.provenance,
-            provenanceLocationId: ref.provenanceLocationId,
-            provenanceLocationType: ref.provenanceLocationType
-          }))
-        });
-      }
-    }
+async function toLocationWrite(tx: Prisma.TransactionClient, row: ParsedLocationData): Promise<LocationWrite> {
+  const subJurisdictions = await tx.subJurisdiction.findMany({
+    where: { name: { in: row.subJurisdictionNames } },
+    select: { subJurisdictionId: true }
   });
+  const regions = await tx.region.findMany({
+    where: { name: { in: row.regionNames } },
+    select: { regionId: true }
+  });
+
+  return {
+    locationId: row.locationId,
+    name: row.locationName,
+    welshName: row.welshLocationName,
+    email: row.email || null,
+    contactNo: row.contactNo || null,
+    // As OG CaTH does, the location's type is the type of its first provenance reference. A row with
+    // no usable type leaves the stored one, such as a migrated value, in place
+    locationType: parseLocationType(row.locationReferences[0]?.provenanceLocationType) ?? undefined,
+    regionIds: regions.map((region: { regionId: number }) => region.regionId),
+    subJurisdictionIds: subJurisdictions.map((subJurisdiction: { subJurisdictionId: number }) => subJurisdiction.subJurisdictionId),
+    references: row.locationReferences
+  };
 }

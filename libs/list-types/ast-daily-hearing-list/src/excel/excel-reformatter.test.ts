@@ -10,11 +10,20 @@ import { reformatAstDailyHearingListExcel } from "./excel-reformatter.js";
 
 const LIST_TYPE_NAME = "AST_DAILY_HEARING_LIST";
 const SHEET_NAME = "AST hearings";
-const FIELD_ORDER = ["appellant", "appealReferenceNumber", "caseType", "hearingType", "hearingTime", "additionalInformation"] as const;
-const UPLOADED_HEADER = ["Appellant", "Appeal reference number", "Case type", "Hearing type", "Hearing time", "Additional information", "Internal notes"];
+const FIELD_ORDER = ["appellant", "appealReferenceNumber", "caseType", "hearingType", "hearingTime", "tribunal", "additionalInformation"] as const;
+const UPLOADED_HEADER = [
+  "Appellant",
+  "Appeal reference number",
+  "Case type",
+  "Hearing type",
+  "Hearing time",
+  "Tribunal",
+  "Additional information",
+  "Internal notes"
+];
 const HEARING_ROWS = [
-  ["AB", "AS/2025/001", "Section 95", "Oral", "10.30am", "Interpreter required", "Vulnerable party"],
-  ["CD", "AS/2025/002", "Section 4", "Paper", "2pm", "None", "Do not publish"]
+  ["AB", "AS/2025/001", "Section 95", "Oral", "10.30am", "Asylum Support Tribunal", "Interpreter required", "Vulnerable party"],
+  ["CD", "AS/2025/002", "Section 4", "Paper", "2pm", "First-tier Tribunal", "None", "Do not publish"]
 ];
 
 async function buildUpload(): Promise<Buffer> {
@@ -25,8 +34,21 @@ async function buildUpload(): Promise<Buffer> {
   }
   const workingCopy = workbook.addWorksheet("Working copy", { state: "hidden" });
   workingCopy.addRow(UPLOADED_HEADER);
-  workingCopy.addRow(["Draft", "Draft", "Draft", "Draft", "9am", "Draft", "Draft"]);
+  workingCopy.addRow(["Draft", "Draft", "Draft", "Draft", "9am", "Draft", "Draft", "Draft"]);
   return Buffer.from(await workbook.xlsx.writeBuffer());
+}
+
+async function buildSingleSheetUpload(rows: string[][]): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  const hearings = workbook.addWorksheet(SHEET_NAME);
+  for (const row of rows) {
+    hearings.addRow(row);
+  }
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+}
+
+function withoutColumn(row: string[], index: number): string[] {
+  return row.filter((_, column) => column !== index);
 }
 
 async function load(buffer: Buffer): Promise<ExcelJS.Workbook> {
@@ -123,5 +145,58 @@ describe("reformatAstDailyHearingListExcel", () => {
     expect(worksheet.columnCount).toBe(FIELD_ORDER.length);
     expect([...rowValues(worksheet, 1), ...rowValues(worksheet, 2), ...rowValues(worksheet, 3)]).not.toContain("Vulnerable party");
     expect(rowValues(worksheet, 1)).not.toContain("Internal notes");
+  });
+});
+
+describe("AST Daily Hearing List Excel conversion", () => {
+  const tribunalIndex = UPLOADED_HEADER.indexOf("Tribunal");
+
+  it("should place Tribunal between Hearing time and Additional information in the converted fields", async () => {
+    // Arrange
+    const upload = await buildUpload();
+
+    // Act
+    const converted = (await convertExcelForListTypeName(LIST_TYPE_NAME, upload)) as unknown as AstDailyHearingList;
+
+    // Assert
+    expect(Object.keys(converted[0])).toEqual([...FIELD_ORDER]);
+    expect(converted.map((hearing) => hearing.tribunal)).toEqual(["Asylum Support Tribunal", "First-tier Tribunal"]);
+  });
+
+  it("should reject an upload without a Tribunal column", async () => {
+    // Arrange
+    const upload = await buildSingleSheetUpload([UPLOADED_HEADER, ...HEARING_ROWS].map((row) => withoutColumn(row, tribunalIndex)));
+
+    // Act
+    const result = convertExcelForListTypeName(LIST_TYPE_NAME, upload);
+
+    // Assert
+    await expect(result).rejects.toThrow(/Excel file must contain columns: .*Tribunal.*\. Missing: Tribunal$/);
+  });
+
+  it("should reject a Tribunal cell containing HTML with the row number", async () => {
+    // Arrange
+    const row = [...HEARING_ROWS[0]];
+    row[tribunalIndex] = "<b>Tribunal</b>";
+    const upload = await buildSingleSheetUpload([UPLOADED_HEADER, row]);
+
+    // Act
+    const result = convertExcelForListTypeName(LIST_TYPE_NAME, upload);
+
+    // Assert
+    await expect(result).rejects.toThrow("Invalid content in 'Tribunal' in row 2: HTML tags are not allowed");
+  });
+
+  it("should store an empty Tribunal cell as an empty string", async () => {
+    // Arrange
+    const row = [...HEARING_ROWS[0]];
+    row[tribunalIndex] = "";
+    const upload = await buildSingleSheetUpload([UPLOADED_HEADER, row]);
+
+    // Act
+    const result = await convertExcelForListTypeName(LIST_TYPE_NAME, upload);
+
+    // Assert
+    expect(result[0].tribunal).toBe("");
   });
 });

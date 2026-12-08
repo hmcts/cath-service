@@ -18,6 +18,7 @@ interface HearingOverrides {
   caseType?: string;
   hearingType?: string;
   hearingTime?: string;
+  tribunal?: string;
   additionalInformation?: string;
 }
 
@@ -30,6 +31,7 @@ function buildHearing(overrides: HearingOverrides = {}) {
     caseType: "Section 95",
     hearingType: "Remote - Video",
     hearingTime: "10:00am",
+    tribunal: "Asylum Support Tribunal",
     additionalInformation: "Interpreter required",
     ...overrides
   };
@@ -58,7 +60,7 @@ function renderList(hearings: unknown[], overrides: Record<string, unknown> = {}
 }
 
 // The rendered hearings table columns, in order.
-const COLUMN = { appellant: 0, appealReference: 1, caseType: 2, hearingType: 3, hearingTime: 4, additionalInformation: 5 } as const;
+const COLUMN = { appellant: 0, appealReference: 1, caseType: 2, hearingType: 3, hearingTime: 4, tribunal: 5, additionalInformation: 6 } as const;
 
 function firstDataRowCells($: CheerioAPI) {
   return $("tbody.govuk-table__body tr")
@@ -207,7 +209,7 @@ describe("ast-daily-hearing-list template", () => {
       expect(table.attr("aria-label")).toBe(en.pageTitle);
     });
 
-    it("should render all six column headers in order with scope=col", () => {
+    it("should render all seven column headers in order with scope=col", () => {
       const { $ } = renderList([]);
 
       const headers = $("thead th[scope='col']")
@@ -219,6 +221,7 @@ describe("ast-daily-hearing-list template", () => {
         en.tableHeaders.caseType,
         en.tableHeaders.hearingType,
         en.tableHeaders.hearingTime,
+        en.tableHeaders.tribunal,
         en.tableHeaders.additionalInformation
       ]);
     });
@@ -233,6 +236,7 @@ describe("ast-daily-hearing-list template", () => {
           caseType: "Section 95",
           hearingType: "Remote - Video",
           hearingTime: "10:00am",
+          tribunal: "Asylum Support Tribunal",
           additionalInformation: "Interpreter required"
         })
       ]);
@@ -243,6 +247,16 @@ describe("ast-daily-hearing-list template", () => {
       expect(cells[COLUMN.caseType]).toBe("Section 95");
       expect(cells[COLUMN.hearingType]).toBe("Remote - Video");
       expect(cells[COLUMN.hearingTime]).toBe("10:00am");
+      expect(cells[COLUMN.tribunal]).toBe("Asylum Support Tribunal");
+      expect(cells[COLUMN.additionalInformation]).toBe("Interpreter required");
+    });
+
+    it("should render an empty tribunal cell without collapsing columns", () => {
+      const { $ } = renderList([buildHearing({ tribunal: "", additionalInformation: "Interpreter required" })]);
+
+      const cells = firstDataRowCells($);
+      expect(cells).toHaveLength(7);
+      expect(cells[COLUMN.tribunal]).toBe("");
       expect(cells[COLUMN.additionalInformation]).toBe("Interpreter required");
     });
 
@@ -264,7 +278,7 @@ describe("ast-daily-hearing-list template", () => {
       const { $ } = renderList([buildHearing({ appellant: "Jane Doe", additionalInformation: "" })]);
 
       const cells = firstDataRowCells($);
-      expect(cells).toHaveLength(6);
+      expect(cells).toHaveLength(7);
       expect(cells[COLUMN.appellant]).toBe("Jane Doe");
       expect(cells[COLUMN.additionalInformation]).toBe("");
     });
@@ -290,10 +304,10 @@ describe("ast-daily-hearing-list template", () => {
       expect(footer.text()).toContain("Manual Upload");
     });
 
-    it("should render a back-to-top link pointing at the top anchor", () => {
+    it("should render a back-to-top link pointing at the main content", () => {
       const { $ } = renderList([]);
 
-      const backToTop = $(".back-to-top a[href='#top']");
+      const backToTop = $("a.app-back-to-top__link[href='#main-content']");
       expect(backToTop).toHaveLength(1);
       expect(backToTop.text()).toContain(en.backToTop);
     });
@@ -324,8 +338,9 @@ describe("ast-daily-hearing-list template", () => {
         .map((_, el) => $(el).text().trim())
         .get();
       expect(headers).toContain(cy.tableHeaders.appellant);
+      expect(headers[COLUMN.tribunal]).toBe("Tribiwnlys");
       expect($("p.govuk-body-s").text()).toContain(cy.dataSource);
-      expect($(".back-to-top a").text()).toContain(cy.backToTop);
+      expect($("a.app-back-to-top__link").text()).toContain(cy.backToTop);
     });
 
     it("should render the Welsh venue address lines", () => {
@@ -358,7 +373,7 @@ describe("ast-daily-hearing-list template", () => {
 
       expect($("table.govuk-table thead")).toHaveLength(1);
       expect($("table.govuk-table tbody")).toHaveLength(1);
-      expect($("th[scope='col']")).toHaveLength(6);
+      expect($("th[scope='col']")).toHaveLength(7);
       expect($("label[for='case-search-input']")).toHaveLength(1);
       expect($("input.govuk-input#case-search-input")).toHaveLength(1);
     });

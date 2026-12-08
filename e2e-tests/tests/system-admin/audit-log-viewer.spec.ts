@@ -26,7 +26,17 @@ test.describe("Audit Log Viewer", () => {
     await expect(page.locator("th:has-text('Timestamp')")).toBeVisible();
     await expect(page.locator("th:has-text('Email')")).toBeVisible();
     await expect(page.locator("th:has-text('Action')")).toBeVisible();
-    await expect(page.locator("th:has-text('View')")).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "View" })).toBeVisible();
+
+    // Date error summary link moves focus to the day input
+    await page.locator('input[name="day"]').fill("21");
+    await page.locator('button:has-text("Apply filters")').click();
+    await page.waitForURL(/.*day=21.*/);
+    const dateErrorLink = page.locator(".govuk-error-summary").getByRole("link", { name: "Enter a valid date" });
+    await expect(dateErrorLink).toHaveAttribute("href", "#date-day");
+    await dateErrorLink.click();
+    await expect(page.locator("#date-day")).toBeFocused();
+    await page.goto("/audit-log-list");
 
     // Verify filter panel
     const filterHeading = page.getByRole("heading", { level: 2, name: "Filter", exact: true });
@@ -37,8 +47,18 @@ test.describe("Audit Log Viewer", () => {
     await expect(emailInput).toBeVisible();
     await emailInput.fill(process.env.SSO_TEST_SYSTEM_ADMIN_EMAIL!);
 
-    const applyButton = page.locator('button:has-text("Apply filters")');
-    await applyButton.click();
+    // Apply is after the last filter option and described by the hint at the top of the panel,
+    // so keyboard users reach it by tabbing forwards from the filters. The Actions checkboxes come
+    // from the audit log, so their number grows; one Tab from the last option checks the order
+    const hint = "Select one or more filters and then select the apply filters button";
+    await expect(page.locator(".moj-filter__options #filter-hint")).toHaveText(hint);
+    const applyButton = page.getByRole("button", { name: "Apply filters", exact: true });
+    await expect(applyButton).toHaveAccessibleDescription(hint);
+    await expect(page.locator(".moj-filter__options > button.govuk-button").last()).toHaveText("Apply filters");
+    await page.locator(".moj-filter__options input").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(applyButton).toBeFocused();
+    await page.keyboard.press("Enter");
     await page.waitForURL(/.*email=.*/);
 
     const emailParam = new URL(page.url()).searchParams.get("email");
@@ -75,6 +95,8 @@ test.describe("Audit Log Viewer", () => {
     // Verify Welsh filter labels
     await expect(page.getByRole("heading", { level: 2, name: "Hidlo", exact: true })).toBeVisible();
     await expect(page.locator('button:has-text("Cymhwyso hidlyddion")')).toBeVisible();
+    await expect(page.locator(".moj-filter__options").locator("#filter-hint")).toBeVisible();
+    await expect(page.locator(".moj-filter__options > button.govuk-button").last()).toHaveText("Cymhwyso hidlyddion");
 
     // Accessibility check in Welsh
     const accessibilityScanResults = await axeCheck(page).analyze();

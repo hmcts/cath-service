@@ -23,6 +23,8 @@
     {% if metadata %}
 
       {{ govukTable({
+        caption: metadataTableCaption,
+        captionClasses: "govuk-visually-hidden",
         rows: [
           [
             {

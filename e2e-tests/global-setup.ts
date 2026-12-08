@@ -1,7 +1,7 @@
 import type { FullConfig } from "@playwright/test";
 import { warnInCi } from "./utils/ci-warning.js";
 import { seedListTypes } from "./utils/seed-list-types.js";
-import { seedLocationData } from "./utils/seed-location-data.js";
+import { seedLocationData, seedSjpLocation } from "./utils/seed-location-data.js";
 import { seedAllReferenceData } from "./utils/seed-reference-data.js";
 import { generateTestPrefix, setTestPrefix } from "./utils/test-prefix.js";
 import { checkTestSupportHealth, cleanupStaleTestRuns, ensureListSearchConfig } from "./utils/test-support-api.js";
@@ -69,6 +69,7 @@ async function globalSetup(_config: FullConfig) {
     // Step 5: Seed location data with test prefix
     console.log("Seeding test location data...");
     await seedLocationData(testPrefix);
+    await seedSjpLocation();
 
     // Step 6: Case subscription tests need case search data extracted from CIVIL_DAILY_CAUSE_LIST uploads
     console.log("Ensuring list search config for CIVIL_DAILY_CAUSE_LIST...");
