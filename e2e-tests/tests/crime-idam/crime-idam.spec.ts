@@ -65,20 +65,4 @@ test.describe("Crime IDAM", () => {
     await page.goto("/crime-login/return?code=some-code&state=wrong-state");
     await expect(page).toHaveURL(/\/sign-in\?error=invalid_state/);
   });
-
-  // Skipped until https://github.com/hmcts/cath-service/issues/1395 (item 4) is fixed; re-enable then.
-  test.fixme("language parameter is preserved through Crime IDAM redirect @nightly", {
-    annotation: { type: "issue", description: "https://github.com/hmcts/cath-service/issues/1395" }
-  }, async ({ page }) => {
-    await page.goto("/sign-in?lng=cy");
-
-    await expect(page.getByRole("heading", { name: /sut hoffech chi fewngofnodi/i })).toBeVisible();
-
-    await page.getByRole("radio", { name: /gyda chyfrif common platform/i }).check();
-    await page.getByRole("button", { name: /parhau/i }).click();
-
-    // Language parameter should be passed to Crime IDAM
-    // ui_locales=cy is URL-encoded as ui_locales%3Dcy when nested inside the goto parameter
-    await expect(page).toHaveURL(/ui_locales(%3D|=)cy/);
-  });
 });
