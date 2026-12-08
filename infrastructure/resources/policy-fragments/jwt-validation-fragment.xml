@@ -1,0 +1,13 @@
+<fragment>
+  <!-- Rendered with templatefile(): never use C# $"..." interpolation here. -->
+  <validate-azure-ad-token tenant-id="${tenant_id}" header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Access denied due to invalid OAuth information">
+    <audiences>
+      <audience>${client_id}</audience>
+    </audiences>
+    <required-claims>
+      <claim name="roles" match="any">
+        <value>api.request.b2c</value>
+      </claim>
+    </required-claims>
+  </validate-azure-ad-token>
+</fragment>
