@@ -189,7 +189,7 @@ function toSummaryView(summary: PublicationMigrationSummary, check: NewDataCheck
   const { ogCath, aiCath, lastRun } = summary;
   const og = (count: number | undefined) => (count === undefined ? t.notCountedYet : String(count));
   const lastRunView = lastRun ? toPublicationRunView(lastRun, p) : undefined;
-  const provenances = [...new Set([...Object.keys(ogCath?.byProvenance ?? {}), ...Object.keys(aiCath.byProvenance)])].sort();
+  const provenances = [...new Set([...Object.keys(ogCath?.byProvenance ?? {}), ...Object.keys(aiCath.byProvenance)])].sort((a, b) => a.localeCompare(b));
 
   return {
     countRows: [

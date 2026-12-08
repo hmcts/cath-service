@@ -82,8 +82,9 @@ function fromErrorString(value: string): SchemaError {
   return { instancePath: field === "root" ? "" : `/${field.replaceAll(".", "/")}`, message: value.slice(separator + 2) };
 }
 
+// An integrity check, not a security one: Azure Blob Storage only accepts and returns MD5 as a blob's Content-MD5
 export function md5(buffer: Buffer): Buffer {
-  return createHash("md5").update(buffer).digest();
+  return createHash("md5").update(buffer).digest(); // NOSONAR
 }
 
 function sha256(buffer: Buffer): string {

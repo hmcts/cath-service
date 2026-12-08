@@ -63,7 +63,7 @@ function addLocationsSheet(workbook: ExcelJS.Workbook, publications: RunPublicat
   const byLocation = Map.groupBy(publications, ({ locationId }) => locationId);
 
   for (const [locationId, rows] of byLocation) {
-    const listTypes = [...new Set(rows.map((row) => row.listTypeFriendlyName || row.listTypeName))].sort();
+    const listTypes = [...new Set(rows.map((row) => row.listTypeFriendlyName || row.listTypeName))].sort((a, b) => a.localeCompare(b));
     sheet.addRow([locationId, rows[0].locationName, rows.length, listTypes.join("; ")]);
   }
 }
