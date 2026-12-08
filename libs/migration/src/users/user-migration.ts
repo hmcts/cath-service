@@ -17,9 +17,11 @@ import {
   incrementTallies,
   type MigrationRunRecord,
   type NewFailure,
+  type NewRunUser,
   type RunActor,
   recordFailures,
   recordHeartbeat,
+  recordRunUsers,
   setSourceTotals
 } from "../run/run-queries.js";
 import {
@@ -35,13 +37,21 @@ import {
   type UserCounts,
   type UserTallies
 } from "./batch-tally.js";
-import { FAILURE_REASON, planUser, RECORD_TYPE, SKIP_REASON, subscriptionKey, type UserPlan } from "./mapping.js";
+import { FAILURE_REASON, MIGRATED_SEARCH_TYPES, planUser, RECORD_TYPE, SKIP_REASON, subscriptionKey, type UserPlan } from "./mapping.js";
 import { parseUserMigrationOptions, toSourceFilter, type UserMigrationOptions } from "./options-validation.js";
 import { loadReferenceData, type ReferenceData } from "./reference-data.js";
+import { reportFailedWrite, reportMappedUser, reportUnmappedUser } from "./run-user-report.js";
 import { SourceUnavailableError, type SourceUser } from "./source.js";
 import { createUserSource } from "./source-factory.js";
 import { countSource, findSourceUser } from "./source-selection.js";
-import { type ExistingUsers, findExistingUsers, findSubscriptionKeys, writeMigratedUser } from "./target-queries.js";
+import {
+  type ExistingUsers,
+  findExistingUsers,
+  findListTypePreferences,
+  findSubscriptionKeys,
+  type ListTypePreferences,
+  writeMigratedUser
+} from "./target-queries.js";
 
 export const USER_MIGRATION_AREA = "USERS";
 
@@ -107,6 +117,7 @@ export async function runUserMigration(runId: string): Promise<void> {
 
       await incrementTallies(runId, result.tallies, result.skips);
       await recordFailures(runId, result.failures);
+      await recordRunUsers(runId, result.users);
       totals = addTallies(totals, result.tallies);
       hasFailures = hasFailures || result.failures.length > 0;
       processedUsers += result.processed;
@@ -152,35 +163,48 @@ async function migrateBatch(batch: SourceUser[], reference: ReferenceData, isDry
     mapped.map((plan) => plan.user.userProvenanceId),
     mapped.map((plan) => plan.user.userId)
   );
-  const subscriptionKeys = await findSubscriptionKeys([...existing.userIdByProvenanceId.values()]);
+  const existingUserIds = [...existing.userIdByProvenanceId.values()];
+  const [subscriptionKeys, preferences] = await Promise.all([findSubscriptionKeys(existingUserIds), findListTypePreferences(existingUserIds)]);
+  const context: PlanContext = { existing, subscriptionKeys, preferences, listTypeNameById: invert(reference.listTypeIdByName), isDryRun };
 
   let counts = emptyCounts();
   const failures: NewFailure[] = [];
+  const users: NewRunUser[] = [];
   let processed = 0;
 
-  for (const plan of plans) {
+  for (const [index, plan] of plans.entries()) {
     if (shouldStop()) break;
-    const outcome = await applyPlan(plan, { existing, subscriptionKeys, isDryRun });
+    const outcome = await applyPlan(batch[index], plan, context);
     counts = addCounts(counts, outcome);
     failures.push(...outcome.failures);
+    users.push(outcome.user);
     processed++;
   }
 
-  return { ...counts, failures, processed };
+  return { ...counts, failures, users, processed };
 }
 
-async function applyPlan(plan: UserPlan, context: PlanContext): Promise<UserCounts & { failures: NewFailure[] }> {
+async function applyPlan(source: SourceUser, plan: UserPlan, context: PlanContext): Promise<PlanOutcome> {
   if (plan.kind === "skip") {
-    return { ...countUser({ kind: "skipped", reason: plan.reason }, { skips: { [plan.reason]: plan.subscriptionCount } }), failures: [] };
+    return {
+      ...countUser({ kind: "skipped", reason: plan.reason }, { skips: { [plan.reason]: plan.subscriptionCount } }),
+      failures: [],
+      user: reportUnmappedUser(source, plan)
+    };
   }
   if (plan.kind === "fail") {
-    return { ...countUser({ kind: "failed" }, { skips: { [SKIP_REASON.USER_NOT_MIGRATED]: plan.subscriptionCount } }), failures: [plan.failure] };
+    return {
+      ...countUser({ kind: "failed" }, { skips: { [SKIP_REASON.USER_NOT_MIGRATED]: plan.subscriptionCount } }),
+      failures: [plan.failure],
+      user: reportUnmappedUser(source, plan)
+    };
   }
 
   const subscriptionCount = plan.subscriptions.length + sumSkipCounts(plan.subscriptionSkips) + plan.subscriptionFailures;
   const userFailure = (reason: string) => ({
     ...countUser({ kind: "failed" }, { skips: { [SKIP_REASON.USER_NOT_MIGRATED]: subscriptionCount } }),
-    failures: [{ recordType: RECORD_TYPE.USER, sourceId: plan.sourceId, reason }]
+    failures: [{ recordType: RECORD_TYPE.USER, sourceId: plan.sourceId, reason }],
+    user: reportFailedWrite(source, plan, reason)
   });
 
   const existingUserId = context.existing.userIdByProvenanceId.get(plan.user.userProvenanceId);
@@ -191,18 +215,27 @@ async function applyPlan(plan: UserPlan, context: PlanContext): Promise<UserCoun
   const knownKeys = existingUserId ? (context.subscriptionKeys.get(existingUserId) ?? new Set<string>()) : new Set<string>();
   const newSubscriptions = plan.subscriptions.filter((subscription) => !knownKeys.has(subscriptionKey(subscription)));
   // A mapped subscription not created was already in AI CaTH: its key was known, or createMany skipped it as a duplicate
-  const counted = (isUserCreated: boolean, created: number) => ({
+  const counted = (aiUserId: string, isUserCreated: boolean, created: number, removed: number) => ({
     ...countUser(isUserCreated ? { kind: "migrated" } : { kind: "skipped", reason: SKIP_REASON.ALREADY_IN_AI_CATH }, {
       migrated: created,
       failed: plan.subscriptionFailures,
       skips: addSkipCounts(plan.subscriptionSkips, { [SKIP_REASON.ALREADY_IN_AI_CATH]: plan.subscriptions.length - created })
     }),
-    failures: plan.failures
+    failures: plan.failures,
+    user: reportMappedUser(source, plan, {
+      aiUserId,
+      isUserCreated,
+      subscriptionsAdded: created,
+      subscriptionsRemoved: removed,
+      details: context.existing.detailsByUserId.get(aiUserId),
+      preferences: context.preferences.get(aiUserId),
+      listTypeNameById: context.listTypeNameById
+    })
   });
 
   // A dry run maps and plans every record exactly as a migration would, then writes nothing
   if (context.isDryRun) {
-    return counted(!existingUserId, newSubscriptions.length);
+    return counted(existingUserId ?? plan.user.userId, !existingUserId, newSubscriptions.length, countRemovedSubscriptions(knownKeys, plan.ogSubscriptionKeys));
   }
 
   try {
@@ -210,11 +243,12 @@ async function applyPlan(plan: UserPlan, context: PlanContext): Promise<UserCoun
       user: plan.user,
       existingUserId,
       subscriptions: newSubscriptions,
+      ogSubscriptionKeys: plan.ogSubscriptionKeys,
       listTypeIds: plan.listTypeIds,
       listLanguage: plan.listLanguage
     });
     if (result.kind === "user-id-conflict") return userFailure(FAILURE_REASON.USER_ID_CONFLICT);
-    return counted(result.isUserCreated, result.subscriptionsCreated);
+    return counted(result.userId, result.isUserCreated, result.subscriptionsCreated, result.subscriptionsRemoved);
   } catch (error) {
     console.error(`Migrate users could not write a user: sourceId=${plan.sourceId} error=${errorName(error)}`);
     return userFailure(FAILURE_REASON.WRITE_FAILED);
@@ -252,8 +286,22 @@ function errorName(error: unknown): string {
   return error instanceof Error ? error.name : typeof error;
 }
 
+// The AI CaTH subscriptions a migration would remove because OG CaTH no longer has them, as writeMigratedUser does
+function countRemovedSubscriptions(aiKeys: Set<string>, ogKeys: string[]): number {
+  const kept = new Set(ogKeys);
+  return [...aiKeys].filter((key) => MIGRATED_SEARCH_TYPES.includes(key.split("|")[0]) && !kept.has(key)).length;
+}
+
+function invert(idByName: Map<string, number>): Map<number, string> {
+  return new Map([...idByName].map(([name, id]) => [id, name]));
+}
+
 interface PlanContext {
   existing: ExistingUsers;
   subscriptionKeys: Map<string, Set<string>>;
+  preferences: Map<string, ListTypePreferences>;
+  listTypeNameById: Map<number, string>;
   isDryRun: boolean;
 }
+
+type PlanOutcome = UserCounts & { failures: NewFailure[]; user: NewRunUser };

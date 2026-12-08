@@ -59,7 +59,7 @@ describe("migration page", () => {
         tiles: [
           expect.objectContaining({ href: "/migration-connection-check?lng=cy" }),
           expect.objectContaining({ title: cy.tiles[1].title, href: "/migration-locations?lng=cy" }),
-          expect.objectContaining({ href: "/migration-users?lng=cy" }),
+          expect.objectContaining({ title: cy.tiles[2].title, href: "/migration-users?lng=cy" }),
           expect.objectContaining({ href: "/migration-publications?lng=cy" })
         ]
       })

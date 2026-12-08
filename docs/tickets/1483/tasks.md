@@ -28,7 +28,7 @@ The source contract is `GET /migration-support/account` (plan.md section 1), and
 - [x] `users/source-factory.ts` with the `MIGRATION_USER_SOURCE` and production guard, plus unit tests (http, fixture, refused in production, not configured, and http with any of the URL, scope, client ID, secret or tenant missing) [S9]
 - [x] `users/options-validation.ts`: scope, last-signed-in date range (`lastSignedInFrom`/`lastSignedInTo`, `parseDate` from web-core: required, partial, unreal, future, From after To, output `yyyy-mm-dd`) and individual query (email via `validateEmail`, or UUID). Add unit tests [S4, S5]
 - [x] `users/reference-data.ts`: location ID set and list type name-to-ID map (non-deleted), with unit tests [S13]
-- [x] `users/mapping.ts`: the plan.md section 2 tables (super admin fails, third party skipped, SSO admin migrated, `LIST_TYPE` fails, `API_COURTEL` skipped, hidden list types included, `created_date` left to the default), `mapUser` and `mapSubscription`, with table-driven unit tests [S13]
+- [x] `users/mapping.ts`: the plan.md section 2 tables (super admin fails, third party skipped, SSO admin migrated, `LIST_TYPE` fails, `API_COURTEL` skipped, hidden list types included, OG CaTH's `createdDate` and `lastVerifiedDate` carried over), `mapUser` and `mapSubscription`, with table-driven unit tests [S13]
 - [x] `users/target-queries.ts`: find by provenance IDs and IDs, `writeMigratedUser` interactive transaction (user, then `createMany` with `skipDuplicates`, then list type union upsert), and P2002 race retry. Add unit tests [S7, S13]
 - [x] `users/user-migration.ts`: `runUserMigration(runId)` with one `fetchUsers` call, batches of 100, batch tallies, heartbeat, threshold, stop signal, `SourceUnavailableError` leading to `FAILED`, and `DRY_RUN` skipping writes. Add unit tests for each outcome [S2, S3, S7, S9, S11, S12]
 - [x] ~~`users/new-data-check.ts` (`CHECK` mode) with unit tests [S6]~~ Removed 2026-11-30 (Phase 6c)
@@ -45,7 +45,9 @@ The source contract is `GET /migration-support/account` (plan.md section 1), and
 - [x] `/migration-users-run/[runId]/failures` CSV download and `failures.test.ts` [S8]
 - [x] Set `req.auditMetadata` on every start POST (dry run, migrate; check removed in Phase 6c). Assert it in the controller tests [S8]
 
-### Phase 5: E2E
+### Phase 5: E2E (removed 2026-12-07)
+The migration is an admin-only task, so it has no E2E tests. The spec, its test-support cleanup route, the global-teardown hook and the `MIGRATION_USER_SOURCE=fixture` settings for E2E and preview were removed. The items below record what was there.
+
 - [x] Add a test-support route `libs/test-support/src/routes/test-support/migration-runs.ts` (delete fixture-created users, subscriptions and runs) and hook it into `afterAll` and `global-teardown.ts`
 - [x] Set `MIGRATION_USER_SOURCE=fixture` for local E2E and in `helm/cath-service/values.preview.template.yaml`
 - [x] `e2e-tests/tests/system-admin/migration-users.spec.ts`, serial, journey A: validation errors, Welsh, axe, dry run counts and failure, CSV, ~~check for new data~~ New data available from the dry run and out of date after the migration (Phase 6c), migrate all, re-run with no duplicates, audit log viewer [S2, S3, S4, S6, S7, S8, S13, S14]

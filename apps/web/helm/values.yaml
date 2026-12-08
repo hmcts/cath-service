@@ -82,6 +82,10 @@ nodejs:
     # OG CaTH's data management API, the source for System admin > Migration > Locations (#1839) and Publications
     # (#1484). The same mapping; the PROD host is assumed to have no environment segment too (to be confirmed with SDS)
     PIP_DATA_MANAGEMENT_URL: 'https://pip-data-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
+    # OG CaTH system admin user sent as x-requester-id to GET /locations/download/csv (#1839). It differs per environment
+    # and is not known yet; until it is set the Locations migration reports "not configured". Not a Key Vault entry yet:
+    # listing a secret that does not exist in the vault fails the secrets mount and stops the pod starting.
+    # PIP_REQUESTER_ID: '<UUID of an OG system admin user in this environment>'
     MIGRATION_PUBLICATION_SOURCE: 'http'
     # Source-payload size gates for publication output generation (KB). Keep in sync with apps/api/helm/values.yaml
     MAX_PDF_PAYLOAD_KB: 256 # 256 KB
@@ -120,6 +124,11 @@ nodejs:
           alias: SSO_INTERNAL_ADMIN_LOCAL_GROUP_ID
         - name: cft-idam-client-secret
           alias: CFT_IDAM_CLIENT_SECRET
+        # Crime IDAM (CJSCP) client credentials
+        - name: crime-idam-client-id
+          alias: CRIME_IDAM_CLIENT_ID
+        - name: crime-idam-client-secret
+          alias: CRIME_IDAM_CLIENT_SECRET
         # Third-party push secrets (Courtel)
         - name: auto-pip-<ENV>-courtel-api
           alias: COURTEL_API_URL

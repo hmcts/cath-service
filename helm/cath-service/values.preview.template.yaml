@@ -41,8 +41,6 @@ cath-web:
       BASE_URL: "https://{{ .Release.Name }}-web.preview.platform.hmcts.net"
       CATH_API_URL: "https://{{ .Release.Name }}-api.preview.platform.hmcts.net"
       ENABLE_TEST_SUPPORT: "true"
-      # Deterministic OG CaTH users for the migration-users E2E spec (#1483); never set outside preview
-      MIGRATION_USER_SOURCE: "fixture"
       # Deterministic OG CaTH publications for the migration-publications E2E spec (#1484); never set outside preview
       MIGRATION_PUBLICATION_SOURCE: "fixture"
       CFT_IDAM_URL: "https://hmcts-access.aat.platform.hmcts.net"
@@ -101,6 +99,11 @@ cath-web:
             alias: SSO_INTERNAL_ADMIN_LOCAL_GROUP_ID
           - name: cft-idam-client-secret
             alias: CFT_IDAM_CLIENT_SECRET
+          # Crime IDAM (CJSCP) client credentials
+          - name: crime-idam-client-id
+            alias: CRIME_IDAM_CLIENT_ID
+          - name: crime-idam-client-secret
+            alias: CRIME_IDAM_CLIENT_SECRET
           # Third-party push secrets (Courtel)
           - name: auto-pip-<ENV>-courtel-api
             alias: COURTEL_API_URL

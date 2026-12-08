@@ -1,4 +1,4 @@
-import { findMigratableDryRunOptions, getPublicationMigrationRun, previewPublicationMigration } from "@hmcts/migration";
+import { findMigratablePublicationDryRunOptions, getPublicationMigrationRun, previewPublicationMigration } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "./cy.js";
@@ -13,7 +13,7 @@ vi.mock("@hmcts/auth", () => ({
 vi.mock("@hmcts/migration", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@hmcts/migration")>()),
   getPublicationMigrationRun: vi.fn(),
-  findMigratableDryRunOptions: vi.fn(),
+  findMigratablePublicationDryRunOptions: vi.fn(),
   previewPublicationMigration: vi.fn()
 }));
 
@@ -383,14 +383,14 @@ describe("migration-publications-run page", () => {
 
     it("should count OG CaTH for the dry run's options and go to the confirmation page", async () => {
       // Arrange
-      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      vi.mocked(findMigratablePublicationDryRunOptions).mockResolvedValue(OPTIONS as never);
       vi.mocked(previewPublicationMigration).mockResolvedValue({ kind: "ready", counts: COUNTS });
 
       // Act
       await postHandler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(findMigratableDryRunOptions).toHaveBeenCalledWith(RUN_ID);
+      expect(findMigratablePublicationDryRunOptions).toHaveBeenCalledWith(RUN_ID);
       expect(previewPublicationMigration).toHaveBeenCalledWith(OPTIONS);
       expect(req.session?.migrationPublications?.pendingConfirmation).toEqual({
         options: OPTIONS,
@@ -405,7 +405,7 @@ describe("migration-publications-run page", () => {
     it("should keep the Welsh language on the way to the confirmation page", async () => {
       // Arrange
       res.locals = { locale: "cy" };
-      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      vi.mocked(findMigratablePublicationDryRunOptions).mockResolvedValue(OPTIONS as never);
       vi.mocked(previewPublicationMigration).mockResolvedValue({ kind: "ready", counts: COUNTS });
 
       // Act
@@ -417,7 +417,7 @@ describe("migration-publications-run page", () => {
 
     it("should go back to Migration > Publications when the run cannot be migrated", async () => {
       // Arrange
-      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(undefined);
+      vi.mocked(findMigratablePublicationDryRunOptions).mockResolvedValue(undefined);
 
       // Act
       await postHandler(req as Request, res as Response, vi.fn());
@@ -430,7 +430,7 @@ describe("migration-publications-run page", () => {
 
     it("should go back to Migration > Publications when OG CaTH is not configured", async () => {
       // Arrange
-      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      vi.mocked(findMigratablePublicationDryRunOptions).mockResolvedValue(OPTIONS as never);
       vi.mocked(previewPublicationMigration).mockResolvedValue({ kind: "not-configured" });
 
       // Act
@@ -447,7 +447,7 @@ describe("migration-publications-run page", () => {
     ])("should show the run again with an error when %s", async (_label, preview, message) => {
       // Arrange
       const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
+      vi.mocked(findMigratablePublicationDryRunOptions).mockResolvedValue(OPTIONS as never);
       vi.mocked(previewPublicationMigration).mockResolvedValue(preview as never);
       givenReport();
 

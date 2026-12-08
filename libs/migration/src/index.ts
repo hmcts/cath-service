@@ -36,7 +36,7 @@ export {
   buildPublicationMigrationFailureCsv,
   buildPublicationMigrationNoteCsv,
   describePublicationMigrationOptions,
-  findMigratableDryRunOptions,
+  findMigratablePublicationDryRunOptions,
   findRecentPublicationRuns,
   getPublicationMigrationRun,
   type PublicationFailureSectionReport,
@@ -78,8 +78,10 @@ export {
 export { type PreviewResult, type PreviewSubscription, type PreviewUser, previewUserMigration } from "./users/preview.js";
 export {
   buildUserMigrationFailureCsv,
+  buildUserMigrationWorkbook,
   describeUserMigrationOptions,
   type FailureSectionReport,
+  findMigratableDryRunOptions,
   findRecentUserRuns,
   getUserMigrationRun,
   toUserRunView,

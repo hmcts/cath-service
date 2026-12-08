@@ -119,7 +119,7 @@ export async function buildPublicationMigrationNoteCsv(
 }
 
 // A dry run that finished without a failure can be followed by a migration with the same options
-export async function findMigratableDryRunOptions(runId: string): Promise<PublicationMigrationOptions | undefined> {
+export async function findMigratablePublicationDryRunOptions(runId: string): Promise<PublicationMigrationOptions | undefined> {
   const run = await findPublicationRun(runId);
   return run && isMigratable(run) ? parsePublicationMigrationOptions(run.options) : undefined;
 }

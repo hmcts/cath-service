@@ -10,7 +10,7 @@ import {
   buildPublicationMigrationFailureCsv,
   buildPublicationMigrationNoteCsv,
   describePublicationMigrationOptions,
-  findMigratableDryRunOptions,
+  findMigratablePublicationDryRunOptions,
   findRecentPublicationRuns,
   getPublicationMigrationRun,
   toPublicationRunView
@@ -387,13 +387,13 @@ describe("run-report", () => {
     });
   });
 
-  describe("findMigratableDryRunOptions", () => {
+  describe("findMigratablePublicationDryRunOptions", () => {
     it("should return the options of a dry run that completed without a failure", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun({ status: "COMPLETED" }) as never);
 
       // Act
-      const options = await findMigratableDryRunOptions(RUN_ID);
+      const options = await findMigratablePublicationDryRunOptions(RUN_ID);
 
       // Assert
       expect(options).toEqual({ scope: "ALL", sourceSystems: ["SNL", "PDDA"], includeExpired: true });
@@ -410,7 +410,7 @@ describe("run-report", () => {
       vi.mocked(findRunById).mockResolvedValue(buildRun(overrides) as never);
 
       // Act
-      const options = await findMigratableDryRunOptions(RUN_ID);
+      const options = await findMigratablePublicationDryRunOptions(RUN_ID);
 
       // Assert
       expect(options).toBeUndefined();
@@ -418,7 +418,7 @@ describe("run-report", () => {
 
     it("should return nothing for a run ID that is not a UUID, without looking it up", async () => {
       // Act
-      const options = await findMigratableDryRunOptions("not-a-uuid");
+      const options = await findMigratablePublicationDryRunOptions("not-a-uuid");
 
       // Assert
       expect(options).toBeUndefined();

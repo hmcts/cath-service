@@ -133,6 +133,8 @@ export interface UserWithSubscriptions {
   roles?: string;
   forenames?: string;
   surname?: string;
+  // Returned although PIP hides it from its OpenAPI spec (@Schema(hidden = true) on PiUser)
+  createdDate?: string;
   lastVerifiedDate?: string;
   lastSignedInDate?: string;
   subscriptions?: MigrationSubscription[] | null;

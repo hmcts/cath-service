@@ -29,6 +29,24 @@ export const cy = {
     users: "[WELSH TRANSLATION REQUIRED: 'Users']",
     subscriptions: "[WELSH TRANSLATION REQUIRED: 'Subscriptions']"
   },
+  userChanges: {
+    heading: "[WELSH TRANSLATION REQUIRED: 'Changes made to existing users']",
+    dryRunHeading: "[WELSH TRANSLATION REQUIRED: 'Changes the migration would make to existing users']",
+    hint: "[WELSH TRANSLATION REQUIRED: 'Users already in AI CaTH are counted as skipped above, but are updated to match OG CaTH. Their email is not changed.']",
+    change: "[WELSH TRANSLATION REQUIRED: 'Change']",
+    count: "[WELSH TRANSLATION REQUIRED: 'Count']",
+    usersChanged: "[WELSH TRANSLATION REQUIRED: 'Users with any change']",
+    detailsUpdated: "[WELSH TRANSLATION REQUIRED: 'Users whose name or role is updated']",
+    subscriptionsAdded: "[WELSH TRANSLATION REQUIRED: 'Subscriptions added']",
+    subscriptionsRemoved: "[WELSH TRANSLATION REQUIRED: 'Subscriptions removed']",
+    listPreferencesChanged: "[WELSH TRANSLATION REQUIRED: 'Users whose list types or languages change']"
+  },
+  startMigrationHint: "[WELSH TRANSLATION REQUIRED: 'Migrate the same users as this dry run. You can check the users and counts before the migration starts.']",
+  startMigrationButton: "[WELSH TRANSLATION REQUIRED: 'Start migration']",
+  usersHeading: "[WELSH TRANSLATION REQUIRED: 'Users in this run']",
+  usersHint:
+    "[WELSH TRANSLATION REQUIRED: 'The spreadsheet lists each OG CaTH user in this run and what happens to them. Names, roles, subscriptions, list types and languages are updated, added or removed to match OG CaTH, and are highlighted. An email that differs in AI CaTH is highlighted but is not updated.']",
+  downloadUsersExcel: "[WELSH TRANSLATION REQUIRED: 'Download users (Excel)']",
   failuresHeading: "[WELSH TRANSLATION REQUIRED: 'Failed records']",
   noFailures: "[WELSH TRANSLATION REQUIRED: 'No records failed.']",
   downloadAllCsv: "[WELSH TRANSLATION REQUIRED: 'Download all failures as CSV']",

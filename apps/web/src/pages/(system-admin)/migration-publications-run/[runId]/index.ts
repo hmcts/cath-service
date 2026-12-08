@@ -1,6 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import {
-  findMigratableDryRunOptions,
+  findMigratablePublicationDryRunOptions,
   getPublicationMigrationRun,
   PUBLICATION_NOTE_KIND,
   type PublicationNoteSectionReport,
@@ -26,7 +26,7 @@ const postHandler = async (req: Request, res: Response) => {
   const runId = getParam(req.params, "runId") ?? "";
   req.auditMetadata = { shouldLog: false };
 
-  const options = await findMigratableDryRunOptions(runId);
+  const options = await findMigratablePublicationDryRunOptions(runId);
   if (!options) return res.redirect(`/migration-publications${lngParam}`);
 
   const preview = await previewPublicationMigration(options);

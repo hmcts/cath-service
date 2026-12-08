@@ -1,17 +1,22 @@
 import { en } from "../locales/en.js";
 import { buildFailureCsv, type FailureRow, type MigrationLocale, toFailureRow } from "../run/failure-csv.js";
 import { type FailureSection, findFailureSections } from "../run/failure-sections.js";
-import { RUN_MODE } from "../run/run-lifecycle.js";
-import { findAllFailures, findRecentRuns, findRunById, type MigrationRunRecord } from "../run/run-queries.js";
+import { RUN_MODE, RUN_STATUS } from "../run/run-lifecycle.js";
+import { countRunUsers, findAllFailures, findRecentRuns, findRunById, findRunUsers, type MigrationRunRecord, type RunUserRecord } from "../run/run-queries.js";
 import { USER_RECORD_TYPES } from "./batch-tally.js";
 import { RECORD_TYPE, SKIP_REASON } from "./mapping.js";
-import { parseUserMigrationOptions } from "./options-validation.js";
+import { parseUserMigrationOptions, type UserMigrationOptions } from "./options-validation.js";
+import { hasDetailsUpdated, hasListPreferencesChanged, isExistingUserChanged, RUN_USER_OUTCOME } from "./run-user-report.js";
+import { buildUserRunWorkbook } from "./run-workbook.js";
 import { USER_MIGRATION_AREA } from "./user-migration.js";
 
 const HISTORY_SIZE = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SKIP_REASON_ORDER: string[] = Object.values(SKIP_REASON);
 const FAILURE_REASON_ORDER: string[] = Object.keys(en.failureReasons);
+
+// A dry run that stopped part way did not plan every user, so only a finished one can be migrated
+const MIGRATABLE_DRY_RUN_STATUSES: string[] = [RUN_STATUS.COMPLETED, RUN_STATUS.COMPLETED_WITH_ERRORS];
 
 const STATUS_TAG_CLASSES: Record<string, string> = {
   COMPLETED: "govuk-tag--green",
@@ -33,10 +38,16 @@ export async function getUserMigrationRun(
 ): Promise<UserMigrationRunReport | undefined> {
   const run = await findUserRun(runId);
   if (!run) return undefined;
-  const sections = await findFailureSections(runId, { reasonOrder: FAILURE_REASON_ORDER, ...requested, pageSize });
+  const [sections, userCount, existingUsers] = await Promise.all([
+    findFailureSections(runId, { reasonOrder: FAILURE_REASON_ORDER, ...requested, pageSize }),
+    countRunUsers(runId),
+    findRunUsers(runId, { outcome: RUN_USER_OUTCOME.EXISTING })
+  ]);
 
   return {
     run,
+    userCount,
+    existingUserChanges: summariseExistingUserChanges(existingUsers),
     totalFailures: sections.reduce((sum, section) => sum + section.total, 0),
     failureSections: sections.map(({ failures, ...section }) => ({
       ...section,
@@ -46,12 +57,38 @@ export async function getUserMigrationRun(
   };
 }
 
+// Existing users are counted as skipped in the tallies, so what a run changes for them to match OG CaTH is summed here
+function summariseExistingUserChanges(users: RunUserRecord[]): ExistingUserChanges {
+  return {
+    usersChanged: users.filter(isExistingUserChanged).length,
+    detailsUpdated: users.filter(hasDetailsUpdated).length,
+    subscriptionsAdded: users.reduce((sum, user) => sum + user.subscriptionsAdded, 0),
+    subscriptionsRemoved: users.reduce((sum, user) => sum + user.subscriptionsRemoved, 0),
+    listPreferencesChanged: users.filter(hasListPreferencesChanged).length
+  };
+}
+
 // With a reason, only that reason's failures; a reason with none in the run is treated as not found
 export async function buildUserMigrationFailureCsv(runId: string, t: MigrationLocale, reason?: string): Promise<string | undefined> {
   if (!(await findUserRun(runId))) return undefined;
   const failures = await findAllFailures(runId, reason);
   if (reason && failures.length === 0) return undefined;
   return buildFailureCsv(failures, t);
+}
+
+// Runs from before users were recorded have none, so they have no workbook and are treated as not found
+export async function buildUserMigrationWorkbook(runId: string, t: MigrationLocale): Promise<Buffer | undefined> {
+  const run = await findUserRun(runId);
+  if (!run) return undefined;
+  const users = await findRunUsers(runId);
+  if (users.length === 0) return undefined;
+  return buildUserRunWorkbook(users, { isDryRun: run.mode === RUN_MODE.DRY_RUN }, t);
+}
+
+// The options of a finished dry run, so its run page can start a migration of the same users
+export async function findMigratableDryRunOptions(runId: string): Promise<UserMigrationOptions | undefined> {
+  const run = await findUserRun(runId);
+  return run && isMigratableDryRun(run) ? parseUserMigrationOptions(run.options) : undefined;
 }
 
 export function toUserRunView(run: MigrationRunRecord, t: MigrationLocale): UserRunView {
@@ -79,7 +116,8 @@ export function toUserRunView(run: MigrationRunRecord, t: MigrationLocale): User
         failed: tally?.failed ?? 0
       };
     }),
-    skipReasons: toSkipReasonRows(run.skips, t)
+    skipReasons: toSkipReasonRows(run.skips, t),
+    canStartMigration: isMigratableDryRun(run)
   };
 }
 
@@ -90,6 +128,10 @@ export function describeUserMigrationOptions(value: unknown, t: MigrationLocale)
     return `${t.scopes.DATE_RANGE}: ${t.dateRange(t.formatDate(options.lastSignedInFrom), t.formatDate(options.lastSignedInTo))}`;
   if (options.scope === "INDIVIDUAL") return `${t.scopes.INDIVIDUAL}: ${options.query}`;
   return t.scopes.ALL;
+}
+
+function isMigratableDryRun(run: MigrationRunRecord): boolean {
+  return run.mode === RUN_MODE.DRY_RUN && MIGRATABLE_DRY_RUN_STATUSES.includes(run.status);
 }
 
 async function findUserRun(runId: string): Promise<MigrationRunRecord | undefined> {
@@ -114,8 +156,18 @@ function toSkipReasonRows(skips: MigrationRunRecord["skips"], t: MigrationLocale
 
 export interface UserMigrationRunReport {
   run: MigrationRunRecord;
+  userCount: number;
+  existingUserChanges: ExistingUserChanges;
   totalFailures: number;
   failureSections: FailureSectionReport[];
+}
+
+export interface ExistingUserChanges {
+  usersChanged: number;
+  detailsUpdated: number;
+  subscriptionsAdded: number;
+  subscriptionsRemoved: number;
+  listPreferencesChanged: number;
 }
 
 export interface FailureSectionReport extends Omit<FailureSection, "failures"> {
@@ -136,6 +188,7 @@ export interface UserRunView {
   optionsText: string;
   tallies: { recordType: string; sourceTotal?: number; migrated: number; skipped: number; failed: number }[];
   skipReasons: SkipReasonRow[];
+  canStartMigration: boolean;
 }
 
 export interface SkipReasonRow {
