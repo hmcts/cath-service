@@ -12,7 +12,7 @@ const COURTEL_CERTIFICATE_ENV = "COURTEL_CERTIFICATE";
 const COURTEL_MAX_PDF_BYTES = 2_000_000;
 
 export async function sendThirdPartyPublications(params: ThirdPartyPushParams): Promise<ThirdPartyPushOutcome> {
-  const { artefactId, listTypeId, isUpdate, jsonData, loadArtefactFields, loadFiles, logPrefix = "[ThirdParty]" } = params;
+  const { artefactId, listTypeId, isUpdate, jsonData, loadArtefactFields, loadFiles, logPrefix = "[ThirdParty]", maxAttempts } = params;
 
   const secrets = resolveCourtelSecrets(logPrefix);
   if (!secrets) return "skipped";
@@ -36,7 +36,7 @@ export async function sendThirdPartyPublications(params: ThirdPartyPushParams): 
     return "failed";
   }
 
-  const target: PushTarget = { ...secrets, artefactId, listTypeId, logPrefix };
+  const target: PushTarget = { ...secrets, artefactId, listTypeId, logPrefix, maxAttempts };
   const logType = isUpdate ? "UPDATE" : "CREATE";
 
   if (files.flatFile) {
@@ -120,10 +120,10 @@ async function sendRequest(
   logType: string,
   requestName: string
 ): Promise<{ statusCode: number; success: boolean }> {
-  const { url, certPem, artefactId, listTypeId, logPrefix } = target;
+  const { url, certPem, artefactId, listTypeId, logPrefix, maxAttempts } = target;
 
   console.info(`${logPrefix} Sending third-party ${requestName} request for artefactId ${artefactId} to ${url}`);
-  const result = await pushWithRetry(url, certPem, headers, body, logPrefix);
+  const result = await pushWithRetry(url, certPem, headers, body, logPrefix, maxAttempts);
   if (!result.success) {
     console.error(`${logPrefix} Third-party ${requestName} request failed for artefactId ${artefactId} (status ${result.statusCode})`);
   }
@@ -187,6 +187,7 @@ export interface ThirdPartyPushParams extends Omit<ThirdPartyDeletionParams, key
   loadArtefactFields: () => Promise<ArtefactPushFields | null>;
   // Resolves null when a file the publication needs is missing, which fails the push rather than sending it empty.
   loadFiles?: () => Promise<PushFiles | null>;
+  maxAttempts?: number;
 }
 
 export interface ArtefactPushFields {
@@ -202,4 +203,5 @@ interface PushTarget {
   artefactId: string;
   listTypeId: number;
   logPrefix: string;
+  maxAttempts?: number;
 }

@@ -1,0 +1,149 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block pageTitle %}
+  {% if errors %}{{ errorPrefix }} {% endif %}{{ pageTitle }} - {{ serviceName }} - {{ govUk }}
+{% endblock %}
+
+{% block backLink %}
+  <a href="/migration{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+    <p class="govuk-body">{{ intro }}</p>
+
+    {{ govukSummaryList({ rows: summaryRows, attributes: { id: "location-migration-summary" } }) }}
+
+    {% if outcome %}
+      {% set outcomeHtml %}
+        <h2 class="govuk-notification-banner__heading">{{ outcome.title }}</h2>
+        {% if outcome.kind == "inProgress" %}
+          <p class="govuk-body">{{ outcomeText.inProgressText }}</p>
+        {% elif outcome.kind == "failed" %}
+          <p class="govuk-body">{{ outcome.reason }}</p>
+        {% else %}
+          <ul class="govuk-list" id="outcome-counts">
+            {% for count in outcome.counts %}
+              <li>{{ count.label }}: {{ count.value }}</li>
+            {% endfor %}
+          </ul>
+          {% if outcome.kind == "dryRun" %}
+            <p class="govuk-body">{{ outcomeText.nothingWritten }}</p>
+          {% endif %}
+        {% endif %}
+        {% if outcome.downloadHref %}
+          <p class="govuk-body"><a class="govuk-notification-banner__link" href="{{ outcome.downloadHref }}">{{ outcomeText.download }}</a></p>
+        {% endif %}
+      {% endset %}
+      {{ govukNotificationBanner({
+        html: outcomeHtml,
+        type: "success" if outcome.kind == "dryRun" or outcome.kind == "migration" else undefined,
+        attributes: { id: "latest-outcome" }
+      }) }}
+
+      {% if outcome.isBlocked %}
+        {{ govukWarningText({ text: outcomeText.blocked, attributes: { id: "blocked-warning" } }) }}
+      {% endif %}
+    {% endif %}
+
+    <form method="post" novalidate>
+      <div class="govuk-button-group">
+        {{ govukButton({
+          text: dryRunButton,
+          preventDoubleClick: true,
+          attributes: { id: "dry-run" }
+        }) }}
+        {% if startMigrationHref %}
+          {{ govukButton({
+            text: startMigrationButton,
+            href: startMigrationHref,
+            classes: "govuk-button--secondary",
+            attributes: { id: "start-migration" }
+          }) }}
+        {% endif %}
+      </div>
+    </form>
+
+    {% if not startMigrationHref %}
+      {{ govukInsetText({ text: dryRunFirst, attributes: { id: "dry-run-first" } }) }}
+    {% endif %}
+
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    {% if runs | length %}
+      {% set historyRows = [] %}
+      {% for run in runs %}
+        {% set typeHtml %}{% if run.isDryRun %}{{ govukTag({ text: history.dryRun, classes: "govuk-tag--grey" }) }}{% else %}{{ history.migration }}{% endif %}{% endset %}
+        {% set statusHtml %}{{ govukTag({ text: run.statusText, classes: run.statusClass }) }}{% if run.reason %}<p class="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-0">{{ run.reason }}</p>{% endif %}{% endset %}
+        {% set fileHtml %}{% if run.downloadHref %}<a class="govuk-link" href="{{ run.downloadHref }}">{{ history.download }}<span class="govuk-visually-hidden"> {{ history.downloadContext }} {{ run.started }}</span></a>{% else %}{{ history.noFile }}{% endif %}{% endset %}
+        {% set runByHtml = run.runBy | escape | replace("@", "@<wbr>") | replace(".", ".<wbr>") | replace("_", "_<wbr>") %}
+        {% set cells = [{ text: run.started }, { html: runByHtml }, { html: typeHtml }, { html: statusHtml }] %}
+        {% for count in run.counts %}
+          {% set cells = (cells.push({ text: count, format: "numeric" }), cells) %}
+        {% endfor %}
+        {% set cells = (cells.push({ html: fileHtml }), cells) %}
+        {% set historyRows = (historyRows.push(cells), historyRows) %}
+      {% endfor %}
+      {{ govukTable({
+        caption: history.caption,
+        captionClasses: "govuk-table__caption--m",
+        classes: "govuk-table--small-text-until-tablet",
+        attributes: { id: "run-history" },
+        head: [
+          { text: history.started },
+          { text: history.runBy },
+          { text: history.type },
+          { text: history.status },
+          { text: counts.added, format: "numeric" },
+          { text: counts.changed, format: "numeric" },
+          { text: counts.idChanged, format: "numeric" },
+          { text: counts.removed, format: "numeric" },
+          { text: counts.unchanged, format: "numeric" },
+          { text: counts.notRemoved, format: "numeric" },
+          { text: history.file }
+        ],
+        rows: historyRows
+      }) }}
+    {% else %}
+      <h2 class="govuk-heading-m">{{ history.caption }}</h2>
+      <p class="govuk-body" id="no-runs">{{ history.noRuns }}</p>
+    {% endif %}
+
+    {% if notRemoved | length %}
+      {% set notRemovedRows = [] %}
+      {% for location in notRemoved %}
+        {% set notRemovedRows = (notRemovedRows.push([{ text: location.locationId }, { text: location.name }, { text: location.reason }]), notRemovedRows) %}
+      {% endfor %}
+      <p class="govuk-body">{{ notRemovedText.hint }}</p>
+      {{ govukTable({
+        caption: notRemovedText.caption,
+        captionClasses: "govuk-table__caption--m",
+        attributes: { id: "not-removed" },
+        head: [{ text: notRemovedText.locationId }, { text: notRemovedText.name }, { text: notRemovedText.reason }],
+        rows: notRemovedRows
+      }) }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

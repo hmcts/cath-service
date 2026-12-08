@@ -10,11 +10,13 @@ import "@hmcts/business-and-property-division-rolls-building-daily-cause-list"; 
 import "@hmcts/interim-applications-daily-cause-list"; // Register Interim Applications converter
 import {
   deletePendingFile,
+  formatExcelValidationErrors,
   LANGUAGE_LABELS,
   retainPendingFile,
   SENSITIVITY_LABELS,
   storeNonStrategicUpload,
   type UploadFormData,
+  type ValidationError,
   validateNonStrategicUploadForm
 } from "@hmcts/admin-pages";
 import { requireRole, USER_ROLES } from "@hmcts/auth";
@@ -162,21 +164,26 @@ const postHandler = async (req: Request, res: Response) => {
   const isExcelFile = file!.originalname?.endsWith(".xlsx") || file!.originalname?.endsWith(".xls");
 
   if (selectedListType?.isNonStrategic && isExcelFile) {
+    const { hasConverterForListTypeName, isExcelFileReadError, isExcelValidationError, validateNonStrategicExcel } = await import("@hmcts/list-types-common");
     try {
-      const { convertExcelForListTypeName, hasConverterForListTypeName } = await import("@hmcts/list-types-common");
       const listTypeName = selectedListType.name;
 
       if (listTypeName && hasConverterForListTypeName(listTypeName)) {
-        await convertExcelForListTypeName(listTypeName, file!.buffer);
+        await validateNonStrategicExcel(listTypeName, file!.buffer);
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Invalid Excel file format";
-      errors = [{ text: errorMessage, href: "#file" }];
       await discardPendingFile(req);
-      req.session.nonStrategicUploadErrors = errors;
-      req.session.nonStrategicUploadForm = formData;
-      await saveSession(req.session);
-      return res.redirect("/non-strategic-upload");
+      if (isExcelValidationError(error)) {
+        return redirectWithErrors(req, res, formatExcelValidationErrors(error.issues), formData);
+      }
+      if (isExcelFileReadError(error)) {
+        console.warn("[Non-Strategic Upload] Excel file could not be read", {
+          error: error.cause instanceof Error ? error.cause.message : String(error.cause)
+        });
+        return redirectWithErrors(req, res, [{ text: t.errorMessages.uploadFailed, href: "#file" }], formData);
+      }
+      console.error("[Non-Strategic Upload] Excel validation failed", { error: error instanceof Error ? error.message : String(error) });
+      return redirectWithErrors(req, res, [{ text: t.errorMessages.uploadFailed, href: "#file" }], formData);
     }
   }
 
@@ -207,6 +214,13 @@ async function discardPendingFile(req: Request) {
     await deletePendingFile(PENDING_FILE_PREFIX, reference.id);
     delete req.session.nonStrategicUploadPendingFile;
   }
+}
+
+async function redirectWithErrors(req: Request, res: Response, errors: ValidationError[], formData: UploadFormData) {
+  req.session.nonStrategicUploadErrors = errors;
+  req.session.nonStrategicUploadForm = formData;
+  await saveSession(req.session);
+  return res.redirect("/non-strategic-upload");
 }
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN, USER_ROLES.INTERNAL_ADMIN_CTSC, USER_ROLES.INTERNAL_ADMIN_LOCAL]), getHandler];

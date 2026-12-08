@@ -7,18 +7,15 @@ import { type ListTypeData, listTypeData } from "@hmcts/list-types-common/list-t
 import { assertValidProvenances } from "@hmcts/list-types-common/list-type-provenance";
 import { locationData } from "@hmcts/location/location-data";
 
-const LOCATION_REFERENCE_PROVENANCE = "SNL";
-const DEFAULT_PROVENANCE_LOCATION_TYPE = "VENUE";
-
 // Deploy-time reference-data seed. Emits idempotent INSERT ... ON CONFLICT SQL from
 // the TypeScript source of truth so it can be applied with `prisma db execute`. Unlike
 // Prisma's non-atomic upsert (SELECT-then-INSERT in application code), ON CONFLICT is
 // resolved atomically inside Postgres, so concurrent seeders across any number of pods
 // converge without racing on a UniqueConstraintViolation.
-export function generateSeedSql(data: typeof locationData, listTypes: ListTypeData[]): string {
+export function generateSeedSql(data: ReferenceData, listTypes: ListTypeData[]): string {
   return [
     "BEGIN;",
-    // Realign first: region/jurisdiction/sub_jurisdiction/location each have UNIQUE(name) and
+    // Realign first: region/jurisdiction/sub_jurisdiction each have UNIQUE(name) and
     // UNIQUE(welsh_name) in addition to their id primary key. ON CONFLICT can arbitrate only the
     // id, so if an environment already holds one of the seed's names/welsh_names at a *different*
     // id (e.g. a value renamed or moved to a new id in a past release that never seeded cleanly),
@@ -43,20 +40,9 @@ export function generateSeedSql(data: typeof locationData, listTypes: ListTypeDa
       data.subJurisdictions.map((sj) => sj.name),
       data.subJurisdictions.map((sj) => sj.welshName)
     ),
-    generateRealignSql(
-      "location",
-      "location_id",
-      data.locations.map((l) => l.name),
-      data.locations.map((l) => l.welshName)
-    ),
     generateRegionsSql(data.regions),
     generateJurisdictionsSql(data.jurisdictions),
     generateSubJurisdictionsSql(data.subJurisdictions),
-    generateLocationsSql(data.locations),
-    generateLocationReferencesSql(data.locations),
-    generateLocationRegionsSql(data.locations),
-    generateLocationSubJurisdictionsSql(data.locations),
-    generateLocationMetadataSql(data.locations),
     generateListTypesSql(listTypes),
     generateListTypeSubJurisdictionsSql(listTypes),
     generateSoftDeleteReconciliationSql(listTypes),
@@ -75,71 +61,19 @@ function generateRealignSql(table: string, idColumn: string, names: string[], we
   return `UPDATE ${table} SET\n  name = '__realign_' || ${idColumn},\n  welsh_name = '__realign_w_' || ${idColumn}\nWHERE name IN (${nameList}) OR welsh_name IN (${welshList});`;
 }
 
-function generateRegionsSql(regions: typeof locationData.regions): string {
+function generateRegionsSql(regions: ReferenceData["regions"]): string {
   const values = regions.map((r) => `  (${r.regionId}, ${sqlStr(r.name)}, ${sqlStr(r.welshName)})`).join(",\n");
   return `INSERT INTO region (region_id, name, welsh_name) VALUES\n${values}\nON CONFLICT (region_id) DO UPDATE SET\n  name = EXCLUDED.name, welsh_name = EXCLUDED.welsh_name;`;
 }
 
-function generateJurisdictionsSql(jurisdictions: typeof locationData.jurisdictions): string {
+function generateJurisdictionsSql(jurisdictions: ReferenceData["jurisdictions"]): string {
   const values = jurisdictions.map((j) => `  (${j.jurisdictionId}, ${sqlStr(j.name)}, ${sqlStr(j.welshName)})`).join(",\n");
   return `INSERT INTO jurisdiction (jurisdiction_id, name, welsh_name) VALUES\n${values}\nON CONFLICT (jurisdiction_id) DO UPDATE SET\n  name = EXCLUDED.name, welsh_name = EXCLUDED.welsh_name;`;
 }
 
-function generateSubJurisdictionsSql(subJurisdictions: typeof locationData.subJurisdictions): string {
+function generateSubJurisdictionsSql(subJurisdictions: ReferenceData["subJurisdictions"]): string {
   const values = subJurisdictions.map((sj) => `  (${sj.subJurisdictionId}, ${sqlStr(sj.name)}, ${sqlStr(sj.welshName)}, ${sj.jurisdictionId})`).join(",\n");
   return `INSERT INTO sub_jurisdiction (sub_jurisdiction_id, name, welsh_name, jurisdiction_id) VALUES\n${values}\nON CONFLICT (sub_jurisdiction_id) DO UPDATE SET\n  name = EXCLUDED.name, welsh_name = EXCLUDED.welsh_name, jurisdiction_id = EXCLUDED.jurisdiction_id;`;
-}
-
-function generateLocationsSql(locations: typeof locationData.locations): string {
-  const values = locations.map((l) => `  (${l.locationId}, ${sqlStr(l.name)}, ${sqlStr(l.welshName)}, NULL, NULL)`).join(",\n");
-  // Only name/welsh_name are updated on conflict, matching the previous seed's update block.
-  return `INSERT INTO location (location_id, name, welsh_name, email, contact_no) VALUES\n${values}\nON CONFLICT (location_id) DO UPDATE SET\n  name = EXCLUDED.name, welsh_name = EXCLUDED.welsh_name;`;
-}
-
-function generateLocationReferencesSql(locations: typeof locationData.locations): string {
-  // location_reference_id has no database default (the cuid() default is Prisma
-  // application-level only), so a raw INSERT must supply it. A deterministic id keeps
-  // re-runs stable and lets ON CONFLICT target the same row every time.
-  const values = locations
-    .map((l) => {
-      const referenceId = `seedref_${l.locationId}`;
-      const provenanceLocationId = String(l.locationId + 100);
-      const provenanceLocationType = l.provenanceLocationType ?? DEFAULT_PROVENANCE_LOCATION_TYPE;
-      return `  (${sqlStr(referenceId)}, ${l.locationId}, ${sqlStr(LOCATION_REFERENCE_PROVENANCE)}, ${sqlStr(provenanceLocationId)}, ${sqlStr(provenanceLocationType)})`;
-    })
-    .join(",\n");
-  return `INSERT INTO location_reference (location_reference_id, location_id, provenance, provenance_location_id, provenance_location_type) VALUES\n${values}\nON CONFLICT (provenance, provenance_location_id) DO UPDATE SET\n  location_id = EXCLUDED.location_id, provenance_location_type = EXCLUDED.provenance_location_type;`;
-}
-
-function generateLocationRegionsSql(locations: typeof locationData.locations): string {
-  const rows = locations.flatMap((l) => l.regions.map((regionId) => `  (${l.locationId}, ${regionId})`));
-  if (rows.length === 0) {
-    return "-- no location_region rows";
-  }
-  return `INSERT INTO location_region (location_id, region_id) VALUES\n${rows.join(",\n")}\nON CONFLICT (location_id, region_id) DO NOTHING;`;
-}
-
-function generateLocationSubJurisdictionsSql(locations: typeof locationData.locations): string {
-  const rows = locations.flatMap((l) => l.subJurisdictions.map((subJurisdictionId) => `  (${l.locationId}, ${subJurisdictionId})`));
-  if (rows.length === 0) {
-    return "-- no location_sub_jurisdiction rows";
-  }
-  return `INSERT INTO location_sub_jurisdiction (location_id, sub_jurisdiction_id) VALUES\n${rows.join(",\n")}\nON CONFLICT (location_id, sub_jurisdiction_id) DO NOTHING;`;
-}
-
-function generateLocationMetadataSql(locations: typeof locationData.locations): string {
-  const rows = locations
-    .filter((l) => l.cautionMessage || l.welshCautionMessage)
-    .map(
-      (l) =>
-        `  (${sqlStr(`seedmeta_${l.locationId}`)}, ${l.locationId}, ${sqlStrOrNull(l.cautionMessage ?? null)}, ${sqlStrOrNull(l.welshCautionMessage ?? null)}, NOW(), NOW())`
-    );
-  if (rows.length === 0) {
-    return "-- no location_metadata rows";
-  }
-  // DO NOTHING rather than DO UPDATE: once a metadata row exists it is owned by admins via
-  // location-metadata-manage, so a redeploy must never overwrite their edits.
-  return `INSERT INTO location_metadata (location_metadata_id, location_id, caution_message, welsh_caution_message, created_at, updated_at) VALUES\n${rows.join(",\n")}\nON CONFLICT (location_id) DO NOTHING;`;
 }
 
 function generateListTypesSql(listTypes: ListTypeData[]): string {
@@ -190,6 +124,8 @@ function sqlStrOrNull(value: string | null): string {
 function sqlBool(value: boolean): string {
   return value ? "TRUE" : "FALSE";
 }
+
+type ReferenceData = Pick<typeof locationData, "regions" | "jurisdictions" | "subJurisdictions">;
 
 // Emit the SQL to stdout when run directly (piped into `prisma db execute --stdin`).
 if (import.meta.url === `file://${process.argv[1]}`) {

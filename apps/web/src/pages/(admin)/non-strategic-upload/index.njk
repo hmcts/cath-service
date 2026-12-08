@@ -1,6 +1,5 @@
 {% extends "layouts/base-template.njk" %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
-{% from "govuk/components/file-upload/macro.njk" import govukFileUpload %}
 {% from "govuk/components/input/macro.njk" import govukInput %}
 {% from "govuk/components/select/macro.njk" import govukSelect %}
 {% from "govuk/components/date-input/macro.njk" import govukDateInput %}
@@ -45,15 +44,24 @@
 
     <form method="post" enctype="multipart/form-data" novalidate data-list-type-sensitivity="{{ listTypeSensitivityMap }}">
 
-      {% set fileErrorText = getError(errors, "#file") %}
+      {% set fileErrors = [] %}
+      {% for error in errors or [] %}
+        {% if error.href == "#file" %}{% set _ = fileErrors.push(error.text) %}{% endif %}
+      {% endfor %}
+      {% set hasFileError = fileErrors | length > 0 %}
       <div class="govuk-inset-text">
-        {{ govukFileUpload({
-            id: "file",
-            name: "file",
-            label: { text: fileUploadLabel },
-            errorMessage: { text: fileErrorText } if (fileErrorText and fileErrorText | length > 0),
-            attributes: { "data-pending-file-url": pendingFileUrl, "data-pending-file-name": pendingFileName, accept: ".xlsx" } if pendingFileUrl else { accept: ".xlsx" }
-        }) }}
+        <div class="govuk-form-group{% if hasFileError %} govuk-form-group--error{% endif %}">
+          <label class="govuk-label" for="file">
+            {{ fileUploadLabel }}
+          </label>
+          {% if hasFileError %}
+            <p class="govuk-error-message" id="file-error">
+              <span class="govuk-visually-hidden">Error:</span>
+              {% for fileError in fileErrors %}{{ fileError }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+            </p>
+          {% endif %}
+          <input class="govuk-file-upload{% if hasFileError %} govuk-file-upload--error{% endif %}" id="file" name="file" type="file" accept=".xlsx"{% if pendingFileUrl %} data-pending-file-url="{{ pendingFileUrl }}" data-pending-file-name="{{ pendingFileName }}"{% endif %}{% if hasFileError %} aria-describedby="file-error"{% endif %} />
+        </div>
       </div>
 
       {% set courtErrorText = getError(errors, "#court") %}

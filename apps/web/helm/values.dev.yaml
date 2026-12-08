@@ -19,6 +19,9 @@ nodejs:
     ENABLE_B2C: 'true'
     B2C_CUSTOM_DOMAIN: 'sign-in.pip-frontend.staging.platform.hmcts.net'
     B2C_CUSTOM_DOMAIN_PATH: 'pip-frontend.staging.platform.hmcts.net'
+    PIP_DATA_MANAGEMENT_URL: 'https://pip-data-management.staging.platform.hmcts.net'
+    # UUID of an OG CaTH staging system admin user, sent as x-requester-id to GET /locations/download/csv (#1839)
+    # PIP_REQUESTER_ID: '<UUID of an OG staging system admin user>'
   keyVaults:
     cath:
       secrets:
@@ -38,6 +41,11 @@ nodejs:
         # CFT IDAM secret for local development
         - name: cft-idam-client-secret
           alias: CFT_IDAM_CLIENT_SECRET
+        # Crime IDAM (CJSCP SIT) client for local development
+        - name: crime-idam-client-id-dev
+          alias: CRIME_IDAM_CLIENT_ID
+        - name: crime-idam-client-secret-dev
+          alias: CRIME_IDAM_CLIENT_SECRET
         # GOV.UK Notify - test key by default; a live key in .env overrides it and sends real emails
         - name: gov-uk-notify-test-api-key
           alias: GOVUK_NOTIFY_API_KEY
@@ -56,7 +64,7 @@ nodejs:
         - name: b2c-aat-client-secret
           alias: B2C_CLIENT_SECRET
         # Third-party push secrets (Courtel)
-        - name: auto-pip-stg-courtel-api
+        - name: auto-pip-aat-courtel-api
           alias: COURTEL_API_URL
         - name: courtel-certificate
           alias: COURTEL_CERTIFICATE
