@@ -4,6 +4,7 @@
   "workspaces": [
     "apps/*",
     "e2e-tests",
+    "perf-tests",
     "libs/*",
     "libs/list-types/*"
   ],
