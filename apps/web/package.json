@@ -81,7 +81,7 @@
     "nunjucks": "3.2.4",
     "passport": "0.7.0",
     "pg": "8.21.0",
-    "redis": "5.12.1"
+    "redis": "5.12.5"
   },
   "devDependencies": {
     "@types/config": "4.4.0",
