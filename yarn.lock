@@ -1198,7 +1198,7 @@ __metadata:
     "@hmcts/web-core": "workspace:*"
     "@types/luxon": "npm:3.7.6"
     "@types/multer": "npm:2.3.0"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
   peerDependencies:
@@ -1214,7 +1214,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1272,7 +1272,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1341,7 +1341,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1360,7 +1360,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1379,7 +1379,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1399,7 +1399,7 @@ __metadata:
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/test-support": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1419,7 +1419,7 @@ __metadata:
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/test-support": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1445,7 +1445,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1464,7 +1464,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1488,7 +1488,7 @@ __metadata:
     "@hmcts/redis": "workspace:*"
     "@hmcts/system-admin-pages": "workspace:*"
     "@types/config": "npm:4.4.0"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     config: "npm:4.4.2"
     redis: "npm:5.12.1"
   languageName: unknown
@@ -1502,7 +1502,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
@@ -1522,7 +1522,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
@@ -1542,7 +1542,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
@@ -1562,7 +1562,7 @@ __metadata:
     "@hmcts/location": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     typescript: "npm:6.0.3"
@@ -1589,7 +1589,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1609,7 +1609,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1627,7 +1627,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/location": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     luxon: "npm:3.7.2"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
@@ -1640,7 +1640,7 @@ __metadata:
   dependencies:
     "@hmcts/azure-blob": "workspace:*"
     "@hmcts/list-types-common": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
@@ -1656,7 +1656,7 @@ __metadata:
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/test-support": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1674,7 +1674,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1692,7 +1692,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1710,7 +1710,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1726,7 +1726,7 @@ __metadata:
   resolution: "@hmcts/govuk-notify@workspace:libs/govuk-notify"
   dependencies:
     "@hmcts/email-rate-limit": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     notifications-node-client: "npm:8.4.0"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
@@ -1741,7 +1741,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1760,7 +1760,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
     typescript: "npm:6.0.3"
@@ -1791,7 +1791,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1832,7 +1832,7 @@ __metadata:
     "@hmcts/azure-blob": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     ajv: "npm:8.20.0"
     exceljs: "npm:4.4.0"
     nunjucks: "npm:3.2.4"
@@ -1879,7 +1879,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -1897,7 +1897,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     nunjucks: "npm:3.2.4"
     typescript: "npm:6.0.3"
@@ -1914,7 +1914,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     nunjucks: "npm:3.2.4"
     typescript: "npm:6.0.3"
@@ -1931,7 +1931,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     exceljs: "npm:4.4.0"
     nunjucks: "npm:3.2.4"
@@ -1959,11 +1959,26 @@ __metadata:
   dependencies:
     "@hmcts/notification": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
-    "@types/node": "npm:24.10.4"
+    "@types/node": "npm:24.19.4"
     "@types/papaparse": "npm:5.5.2"
     papaparse: "npm:5.5.4"
     typescript: "npm:6.0.3"
-    vitest: "npm:4.1.10"
+    vitest: "npm:4.1.12"
+  languageName: unknown
+  linkType: soft
+
+"@hmcts/migration@workspace:*, @hmcts/migration@workspace:libs/migration":
+  version: 0.0.0-use.local
+  resolution: "@hmcts/migration@workspace:libs/migration"
+  dependencies:
+    "@hmcts/pip-api-client": "workspace:*"
+    "@hmcts/postgres-prisma": "workspace:*"
+    "@hmcts/system-admin-pages": "workspace:*"
+    "@hmcts/web-core": "workspace:*"
+    "@types/express-session": "npm:1.19.0"
+    "@types/papaparse": "npm:5.5.2"
+    exceljs: "npm:4.4.0"
+    papaparse: "npm:5.5.4"
   languageName: unknown
   linkType: soft
 
@@ -1972,7 +1987,7 @@ __metadata:
   resolution: "@hmcts/notification@workspace:libs/notification"
   dependencies:
     "@hmcts/govuk-notify": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     notifications-node-client: "npm:^8.2.1"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
@@ -2046,7 +2061,7 @@ __metadata:
     "@aws-sdk/node-http-handler": "npm:3.374.0"
     "@types/express": "npm:5.0.6"
     "@types/multer": "npm:2.3.0"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
   peerDependencies:
@@ -2058,8 +2073,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@hmcts/pdf-generation@workspace:libs/pdf-generation"
   dependencies:
-    "@types/node": "npm:24.19.2"
-    puppeteer: "npm:25.18.1"
+    "@types/node": "npm:24.19.4"
+    puppeteer: "npm:25.19.0"
     typescript: "npm:6.0.3"
   languageName: unknown
   linkType: soft
@@ -2072,7 +2087,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -2111,7 +2126,7 @@ __metadata:
     "@hmcts/location": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@prisma/client": "npm:7.8.0"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     http-proxy: "npm:1.18.1"
     prisma: "npm:7.8.0"
     tsx: "npm:4.22.4"
@@ -2206,7 +2221,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -2222,7 +2237,7 @@ __metadata:
   resolution: "@hmcts/redis@workspace:libs/redis"
   dependencies:
     "@azure/identity": "npm:4.10.0"
-    "@redis/entraid": "npm:5.12.4"
+    "@redis/entraid": "npm:5.12.5"
     typescript: "npm:6.0.3"
   peerDependencies:
     redis: ^4.0.0 || ^5.0.0
@@ -2237,7 +2252,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -2255,7 +2270,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -2273,7 +2288,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     ajv: "npm:8.20.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -2291,7 +2306,7 @@ __metadata:
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     ajv: "npm:8.20.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -2310,7 +2325,7 @@ __metadata:
     "@hmcts/location": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     nunjucks: "npm:3.2.4"
     typescript: "npm:6.0.3"
@@ -2465,7 +2480,7 @@ __metadata:
     "@hmcts/utiac-statutory-appeal-daily-hearing-list": "workspace:*"
     "@hmcts/wpafcc-weekly-hearing-list": "workspace:*"
     "@types/express": "npm:5.0.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"
     "@types/supertest": "npm:7.2.1"
     exceljs: "npm:4.4.0"
@@ -2491,7 +2506,7 @@ __metadata:
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/upper-tribunal-common": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     luxon: "npm:3.7.2"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
@@ -2507,7 +2522,7 @@ __metadata:
     "@hmcts/azure-blob": "workspace:*"
     "@hmcts/list-types-common": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     nunjucks: "npm:3.2.4"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
@@ -2523,7 +2538,7 @@ __metadata:
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/upper-tribunal-common": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     luxon: "npm:3.7.2"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
@@ -2541,7 +2556,7 @@ __metadata:
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/upper-tribunal-common": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     luxon: "npm:3.7.2"
     typescript: "npm:6.0.3"
     vitest: "npm:4.1.12"
@@ -2558,7 +2573,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
     typescript: "npm:6.0.3"
@@ -2576,7 +2591,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
     typescript: "npm:6.0.3"
@@ -2651,6 +2666,7 @@ __metadata:
     "@hmcts/magistrates-public-adult-court-list": "workspace:*"
     "@hmcts/magistrates-public-list": "workspace:*"
     "@hmcts/magistrates-standard-list": "workspace:*"
+    "@hmcts/migration": "workspace:*"
     "@hmcts/pht-weekly-hearing-list": "workspace:*"
     "@hmcts/pip-api-client": "workspace:*"
     "@hmcts/public-pages": "workspace:*"
@@ -2708,7 +2724,7 @@ __metadata:
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@types/luxon": "npm:3.7.6"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     exceljs: "npm:4.4.0"
     luxon: "npm:3.7.2"
     nunjucks: "npm:3.2.4"
@@ -4082,9 +4098,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@puppeteer/browsers@npm:3.2.7":
-  version: 3.2.7
-  resolution: "@puppeteer/browsers@npm:3.2.7"
+"@puppeteer/browsers@npm:3.3.0":
+  version: 3.3.0
+  resolution: "@puppeteer/browsers@npm:3.3.0"
   dependencies:
     modern-tar: "npm:^0.8.6"
     yargs: "npm:^18.0.0"
@@ -4098,7 +4114,7 @@ __metadata:
       optional: true
   bin:
     browsers: lib/main-cli.js
-  checksum: 10c0/c40882ed30cfd9cb92b6238eb35f26f99259c8a9cb9c70e712255c0e055d7d87eaba04c654996ef4944c45eda4697fc7a9200aa6065ed225cf34a797bfe45303
+  checksum: 10c0/57777ab902568b55f2f823eaa882ee9b635ed96af5c3b2840b2b2c5ba0c8950b443bf8aa78a2005e4acb475d076d7b0d68f43afb33f7ab0ec2944253a29458f9
   languageName: node
   linkType: hard
 
@@ -4247,15 +4263,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@redis/entraid@npm:5.12.4":
-  version: 5.12.4
-  resolution: "@redis/entraid@npm:5.12.4"
+"@redis/entraid@npm:5.12.5":
+  version: 5.12.5
+  resolution: "@redis/entraid@npm:5.12.5"
   dependencies:
     "@azure/identity": "npm:^4.7.0"
     "@azure/msal-node": "npm:^2.16.1"
   peerDependencies:
-    "@redis/client": ^5.12.4
-  checksum: 10c0/17e42a2780f5b104e677e5548da970c6a1124fba0f232747f34ba66f1493e1ca3aad014d54ea3523618a164335629c2b39a304d0dc206272c57ca7cec4838718
+    "@redis/client": ^5.12.5
+  checksum: 10c0/ee9fc73365713dc3746475ac88af8aa05984d7252c234177842c30029875bf8cc01b8e17bdd012c46581e488c5884791f15fa2d08005c95c76882c46cbac14a5
   languageName: node
   linkType: hard
 
@@ -4842,21 +4858,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:24.10.4":
-  version: 24.10.4
-  resolution: "@types/node@npm:24.10.4"
-  dependencies:
-    undici-types: "npm:~7.16.0"
-  checksum: 10c0/069639cb7233ee747df1897b5e784f6b6c5da765c96c94773c580aac888fa1a585048d2a6e95eb8302d89c7a9df75801c8b5a0b7d0221d4249059cf09a5f4228
-  languageName: node
-  linkType: hard
-
-"@types/node@npm:24.19.2":
-  version: 24.19.2
-  resolution: "@types/node@npm:24.19.2"
+"@types/node@npm:24.19.4":
+  version: 24.19.4
+  resolution: "@types/node@npm:24.19.4"
   dependencies:
     undici-types: "npm:>=7.24.0 <7.24.7"
-  checksum: 10c0/b51a7f8854007ad579dffdd0633d8addbfeb2c97cceb380f2eba0ed163638ec52e17565385a6cc04d54ac4ff99c70c64aee68a4ca45b6128c035e828794e29c5
+  checksum: 10c0/3fce002ce5d6baa78be1b03f24ef676a12d14ef22a600ad07e78308d10ae62fb10d8ac18a67bcdcdd631a6f1de2129cb9e0c1d2badab85e36fc075d319191d99
   languageName: node
   linkType: hard
 
@@ -5045,20 +5052,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/expect@npm:4.1.10":
-  version: 4.1.10
-  resolution: "@vitest/expect@npm:4.1.10"
-  dependencies:
-    "@standard-schema/spec": "npm:^1.1.0"
-    "@types/chai": "npm:^5.2.2"
-    "@vitest/spy": "npm:4.1.10"
-    "@vitest/utils": "npm:4.1.10"
-    chai: "npm:^6.2.2"
-    tinyrainbow: "npm:^3.1.0"
-  checksum: 10c0/a817ad0d9bd6a039776a7228d54fb8319c17e4af15917407f5566ac61781a8511f591d302519d6999217399915bc3c0290028189fc73f5c38f80cb01b6f19c8d
-  languageName: node
-  linkType: hard
-
 "@vitest/expect@npm:4.1.12":
   version: 4.1.12
   resolution: "@vitest/expect@npm:4.1.12"
@@ -5070,25 +5063,6 @@ __metadata:
     chai: "npm:^6.2.2"
     tinyrainbow: "npm:^3.1.0"
   checksum: 10c0/386bbb6b7aadbfbfe8a5c7fc9d0a875a6da24a36edb3af519755e2d658359a0211bc4188a8dc38a1a34317c752624c4db58616752861323dcae475e3f1e6a975
-  languageName: node
-  linkType: hard
-
-"@vitest/mocker@npm:4.1.10":
-  version: 4.1.10
-  resolution: "@vitest/mocker@npm:4.1.10"
-  dependencies:
-    "@vitest/spy": "npm:4.1.10"
-    estree-walker: "npm:^3.0.3"
-    magic-string: "npm:^0.30.21"
-  peerDependencies:
-    msw: ^2.4.9
-    vite: ^6.0.0 || ^7.0.0 || ^8.0.0
-  peerDependenciesMeta:
-    msw:
-      optional: true
-    vite:
-      optional: true
-  checksum: 10c0/4aa70b0df58681652e2e28093437fb2e8f4d02a6d03f5619abc266ac1c5ae5f43326148061d13ae6e071e0f6cfcf7634659af63644de8ce098a7c98949a3d1ad
   languageName: node
   linkType: hard
 
@@ -5111,31 +5085,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/pretty-format@npm:4.1.10":
-  version: 4.1.10
-  resolution: "@vitest/pretty-format@npm:4.1.10"
-  dependencies:
-    tinyrainbow: "npm:^3.1.0"
-  checksum: 10c0/1a5daba730ffe23f2000bff484b4b2842f3b178d93663cb487b215516b8d3b62caa3e2bb2a3c63307b61a9fe58fb9bfff38559bc0c5e49d8aa403d6803a1d918
-  languageName: node
-  linkType: hard
-
 "@vitest/pretty-format@npm:4.1.12":
   version: 4.1.12
   resolution: "@vitest/pretty-format@npm:4.1.12"
   dependencies:
     tinyrainbow: "npm:^3.1.0"
   checksum: 10c0/b3d3635a49e7f328afdb0a627a537ba66c16609e3082dc58adca4c32881007afdeff88975697a21c740eced31751369e1ad06e134f4194e573ac9a758d6016ea
-  languageName: node
-  linkType: hard
-
-"@vitest/runner@npm:4.1.10":
-  version: 4.1.10
-  resolution: "@vitest/runner@npm:4.1.10"
-  dependencies:
-    "@vitest/utils": "npm:4.1.10"
-    pathe: "npm:^2.0.3"
-  checksum: 10c0/554b72639de9694271b99be8ae273fe12ec793093ec91cce143816cd1187d40b7138a4d9d4de4f456cfca9567de986825bff97e107c05b9eb4abc130e854286d
   languageName: node
   linkType: hard
 
@@ -5149,18 +5104,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/snapshot@npm:4.1.10":
-  version: 4.1.10
-  resolution: "@vitest/snapshot@npm:4.1.10"
-  dependencies:
-    "@vitest/pretty-format": "npm:4.1.10"
-    "@vitest/utils": "npm:4.1.10"
-    magic-string: "npm:^0.30.21"
-    pathe: "npm:^2.0.3"
-  checksum: 10c0/e71398725f51af5fd0c07bb4b957d0f987daf9b4c564ac24cb2a4d1afde1a6939f535ac17761a32dcc41b0a1e6d4088af66dc44df89fdebebb92aabed1a92b5f
-  languageName: node
-  linkType: hard
-
 "@vitest/snapshot@npm:4.1.12":
   version: 4.1.12
   resolution: "@vitest/snapshot@npm:4.1.12"
@@ -5170,13 +5113,6 @@ __metadata:
     magic-string: "npm:^0.30.21"
     pathe: "npm:^2.0.3"
   checksum: 10c0/c309ae2966b9cda46ca018540467872a91a5d641b150b82362c9ea4b21b493669ebcbf284729c1216f178c08af5a3884d3a434a01091a8edc90da77d207bb985
-  languageName: node
-  linkType: hard
-
-"@vitest/spy@npm:4.1.10":
-  version: 4.1.10
-  resolution: "@vitest/spy@npm:4.1.10"
-  checksum: 10c0/e5c08012560af6727fd66741c5cda25560d7c5442103d0c83e4276a9b0dd90b9da6cdf823a461195229a16c6ff87768ce788a68d0fa29dea73ee285618668178
   languageName: node
   linkType: hard
 
@@ -5201,17 +5137,6 @@ __metadata:
   peerDependencies:
     vitest: 4.1.12
   checksum: 10c0/05c2c56030cf55d87a120cc7a61f934d33b154cea7552ebe42e4d3557fc77a762ea6cfee8feeb51b5a7d16f3f8f578471bd48723ad86a55cdae23ae56430f15c
-  languageName: node
-  linkType: hard
-
-"@vitest/utils@npm:4.1.10":
-  version: 4.1.10
-  resolution: "@vitest/utils@npm:4.1.10"
-  dependencies:
-    "@vitest/pretty-format": "npm:4.1.10"
-    convert-source-map: "npm:^2.0.0"
-    tinyrainbow: "npm:^3.1.0"
-  checksum: 10c0/05b0ecec6997ec22fc08377e57dbd8fa37992e05961f3a7a916d98b1ab56d15c2a87dbd83d392b628242bdc156b1705e7fa60a3bf0c54bdb51158c153e05fc5d
   languageName: node
   linkType: hard
 
@@ -5782,7 +5707,7 @@ __metadata:
     "@biomejs/cli-linux-arm64": "npm:^2.3.6"
     "@microsoft/microsoft-graph-client": "npm:3.0.7"
     "@types/jsonwebtoken": "npm:9.0.10"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.4"
     "@types/passport": "npm:1.0.17"
     "@types/supertest": "npm:7.2.1"
     "@vitest/coverage-v8": "npm:4.1.12"
@@ -6328,10 +6253,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"devtools-protocol@npm:0.0.1717327":
-  version: 0.0.1717327
-  resolution: "devtools-protocol@npm:0.0.1717327"
-  checksum: 10c0/723a93feb5f7d9e1addc011aa76a3de99a67abce94a02eb4cab6f9eaab60a6c5fadd66bfc93c157303ddd76d030c38facd4e7a80187e67dc7d9765ae95bb07e2
+"devtools-protocol@npm:0.0.1724436":
+  version: 0.0.1724436
+  resolution: "devtools-protocol@npm:0.0.1724436"
+  checksum: 10c0/9624cff6cafd097e903cfca016d3fb4b6eaa60b0af4d7f43893a8acafe20f0871dfc952db4cf57af5708e2233c9e942ff06f7de52b080809bd5a936fd3f06584
   languageName: node
   linkType: hard
 
@@ -7888,7 +7813,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lilconfig@npm:^3.1.4":
+"lilconfig@npm:^3.1.5":
   version: 3.1.5
   resolution: "lilconfig@npm:3.1.5"
   checksum: 10c0/9e5790297b6be79f674c216781ba283f692df321c3818964aa22f85f342a66f40858c68056f4ced197a586e8880d35c997f0a2ee1a263baaa81359981d75047d
@@ -9005,33 +8930,33 @@ __metadata:
   languageName: node
   linkType: hard
 
-"puppeteer-core@npm:25.18.1":
-  version: 25.18.1
-  resolution: "puppeteer-core@npm:25.18.1"
+"puppeteer-core@npm:25.19.0":
+  version: 25.19.0
+  resolution: "puppeteer-core@npm:25.19.0"
   dependencies:
-    "@puppeteer/browsers": "npm:3.2.7"
+    "@puppeteer/browsers": "npm:3.3.0"
     chromium-bidi: "npm:157.0.8090-0"
-    devtools-protocol: "npm:0.0.1717327"
+    devtools-protocol: "npm:0.0.1724436"
     typed-query-selector: "npm:^2.12.3"
     webdriver-bidi-protocol: "npm:1.0.2"
-    ws: "npm:^8.22.1"
-  checksum: 10c0/c2473be4d128e807815ddaa1ebaa9b17985546ced815c4256c15b8cef0e478de55dd769af95653a9c6772bf73d2315beb8e50daa4b0c3707d711a182380b1c3d
+    ws: "npm:^8.23.0"
+  checksum: 10c0/c91db3ac0500c23dbe06a401980f2ed44c9fce41cb14480fdb119e5b3df3024a3c8250696a0972ab0f1836898dc21e4bdf49b0b51a495bfa20ed2df182f6d575
   languageName: node
   linkType: hard
 
-"puppeteer@npm:25.18.1":
-  version: 25.18.1
-  resolution: "puppeteer@npm:25.18.1"
+"puppeteer@npm:25.19.0":
+  version: 25.19.0
+  resolution: "puppeteer@npm:25.19.0"
   dependencies:
-    "@puppeteer/browsers": "npm:3.2.7"
+    "@puppeteer/browsers": "npm:3.3.0"
     chromium-bidi: "npm:157.0.8090-0"
-    devtools-protocol: "npm:0.0.1717327"
-    lilconfig: "npm:^3.1.4"
-    puppeteer-core: "npm:25.18.1"
+    devtools-protocol: "npm:0.0.1724436"
+    lilconfig: "npm:^3.1.5"
+    puppeteer-core: "npm:25.19.0"
     typed-query-selector: "npm:^2.12.3"
   bin:
     puppeteer: lib/puppeteer/node/cli.js
-  checksum: 10c0/74e77eba6b6c95fedacc1a4638f97d4d4b74ff1596f7e74e7f9be375a6b6662d6e5598c7913a22f70d0793d125cadd5b429e5a5981ed7c5d321649e2f67c4dd5
+  checksum: 10c0/88138ad7fb4041ce193cf1977342ff0dad87c291fe14c6ad8ccad5eeec1c4a6112d77917e0e21165a8a1d1f9429e3df683a756b70fff10ade6cd81bd0981de2e
   languageName: node
   linkType: hard
 
@@ -10007,13 +9932,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"undici-types@npm:~7.16.0":
-  version: 7.16.0
-  resolution: "undici-types@npm:7.16.0"
-  checksum: 10c0/3033e2f2b5c9f1504bdc5934646cb54e37ecaca0f9249c983f7b1fc2e87c6d18399ebb05dc7fd5419e02b2e915f734d872a65da2e3eeed1813951c427d33cc9a
-  languageName: node
-  linkType: hard
-
 "undici-types@npm:~8.3.0":
   version: 8.3.0
   resolution: "undici-types@npm:8.3.0"
@@ -10161,74 +10079,6 @@ __metadata:
   bin:
     vite: bin/vite.js
   checksum: 10c0/c6d359f84ad362f5c97ff7988b77c90add04162c60cdf6059375a7d9e3217848c53a8cb6b6c48517bef84b6bba4c9bc85319a889b5236acb7d5a2bc8cb7b9a8d
-  languageName: node
-  linkType: hard
-
-"vitest@npm:4.1.10":
-  version: 4.1.10
-  resolution: "vitest@npm:4.1.10"
-  dependencies:
-    "@vitest/expect": "npm:4.1.10"
-    "@vitest/mocker": "npm:4.1.10"
-    "@vitest/pretty-format": "npm:4.1.10"
-    "@vitest/runner": "npm:4.1.10"
-    "@vitest/snapshot": "npm:4.1.10"
-    "@vitest/spy": "npm:4.1.10"
-    "@vitest/utils": "npm:4.1.10"
-    es-module-lexer: "npm:^2.0.0"
-    expect-type: "npm:^1.3.0"
-    magic-string: "npm:^0.30.21"
-    obug: "npm:^2.1.1"
-    pathe: "npm:^2.0.3"
-    picomatch: "npm:^4.0.3"
-    std-env: "npm:^4.0.0-rc.1"
-    tinybench: "npm:^2.9.0"
-    tinyexec: "npm:^1.0.2"
-    tinyglobby: "npm:^0.2.15"
-    tinyrainbow: "npm:^3.1.0"
-    vite: "npm:^6.0.0 || ^7.0.0 || ^8.0.0"
-    why-is-node-running: "npm:^2.3.0"
-  peerDependencies:
-    "@edge-runtime/vm": "*"
-    "@opentelemetry/api": ^1.9.0
-    "@types/node": ^20.0.0 || ^22.0.0 || >=24.0.0
-    "@vitest/browser-playwright": 4.1.10
-    "@vitest/browser-preview": 4.1.10
-    "@vitest/browser-webdriverio": 4.1.10
-    "@vitest/coverage-istanbul": 4.1.10
-    "@vitest/coverage-v8": 4.1.10
-    "@vitest/ui": 4.1.10
-    happy-dom: "*"
-    jsdom: "*"
-    vite: ^6.0.0 || ^7.0.0 || ^8.0.0
-  peerDependenciesMeta:
-    "@edge-runtime/vm":
-      optional: true
-    "@opentelemetry/api":
-      optional: true
-    "@types/node":
-      optional: true
-    "@vitest/browser-playwright":
-      optional: true
-    "@vitest/browser-preview":
-      optional: true
-    "@vitest/browser-webdriverio":
-      optional: true
-    "@vitest/coverage-istanbul":
-      optional: true
-    "@vitest/coverage-v8":
-      optional: true
-    "@vitest/ui":
-      optional: true
-    happy-dom:
-      optional: true
-    jsdom:
-      optional: true
-    vite:
-      optional: false
-  bin:
-    vitest: ./vitest.mjs
-  checksum: 10c0/ff07294a57f9c62f3b503f7cf88a52ee0753ed26389a49cda430387a3898f39d80af47180b0af19e27acab5bd11ae95706bd4b44ce8befc97d3ae49af6ca4fc1
   languageName: node
   linkType: hard
 
@@ -10404,7 +10254,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:^8.21.0, ws@npm:^8.22.1":
+"ws@npm:^8.21.0":
   version: 8.23.0
   resolution: "ws@npm:8.23.0"
   peerDependencies:
@@ -10416,6 +10266,21 @@ __metadata:
     utf-8-validate:
       optional: true
   checksum: 10c0/1de9b70701c03cdb1b22abd17a1488dc6d22b4dc36a8c32b173d955356ea3634e78aea8ec734a78201dbb34f5a402d9603df32ef267bd477228cd54ae158e2f8
+  languageName: node
+  linkType: hard
+
+"ws@npm:^8.23.0":
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
+  peerDependencies:
+    bufferutil: ^4.0.1
+    utf-8-validate: ">=5.0.2"
+  peerDependenciesMeta:
+    bufferutil:
+      optional: true
+    utf-8-validate:
+      optional: true
+  checksum: 10c0/32af99bf5f81d55a76446de997d4335e4a2597f2d70ed6e1955fad2df397f48ed076ccc26595980890b71da68e72bfa87f7a99f7a8d2e8f65f2a998ea32b8c68
   languageName: node
   linkType: hard
 

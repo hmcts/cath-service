@@ -27,6 +27,6 @@
   },
   "devDependencies": {
     "@types/config": "4.4.0",
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.4"
   }
 }
