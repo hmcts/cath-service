@@ -73,7 +73,7 @@
     "nunjucks": "3.2.4",
     "pdfjs-dist": "6.4.299",
     "playwright": "1.62.1",
-    "redis": "5.12.1",
+    "redis": "5.12.5",
     "tsx": "4.22.4"
   },
   "devDependencies": {
