@@ -7,6 +7,7 @@ export function extractCaseSummary(jsonData: AstDailyHearingList): CaseSummary[]
   return jsonData.map((hearing) => [
     { label: "Appellant", value: hearing.appellant || "" },
     { label: "Appeal reference number", value: hearing.appealReferenceNumber || "" },
-    { label: "Hearing time", value: hearing.hearingTime || "" }
+    { label: "Hearing time", value: hearing.hearingTime || "" },
+    { label: "Tribunal", value: hearing.tribunal || "" }
   ]);
 }
