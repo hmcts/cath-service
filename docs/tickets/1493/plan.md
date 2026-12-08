@@ -70,7 +70,7 @@ So "users created since the last run" and "subscriptions added since the last ru
 
 Both already exist in #1483 and are reused as they are:
 
-- A user matches on `user_provenance_id` (`@unique`). An existing user is never overwritten (#1483 Decision 6), and only their missing subscriptions and list types are added.
+- A user matches on `user_provenance_id` (`@unique`). An existing user is brought in line with OG CaTH (decision 10): first name, surname and role are updated (email is not), missing subscriptions are added, subscriptions no longer in OG CaTH are removed, and list type preferences are replaced, or removed if OG CaTH has none.
 - Subscriptions are de-duplicated by `subscriptionKey` and by `createMany({ skipDuplicates: true })`.
 - `writeMigratedUser` runs one transaction per user and creates the user before their subscriptions. A user that fails is never half-written, and their subscriptions are counted as skipped (`USER_NOT_MIGRATED`).
 
@@ -318,9 +318,9 @@ Making the actor columns nullable widens this PR beyond `libs/migration`. Every 
 | Two scheduled runs at once | Prevented by `concurrencyPolicy: Forbid`, the odd/even schedules and `active_lock`. Only one can insert the lock row |
 | Clock skew between CaTH, Postgres and PIP | The window works in whole London days, reaches back 1 day before the watermark, and includes today. Skew of less than a day can't drop records |
 | Long sign-in session spanning the run | The 1-day overlap covers sessions up to about 24 hours long. Longer ones rely on the clarification 1 assumption |
-| New subscription for a user migrated earlier | The user is in the window because they signed in. They match on `user_provenance_id`, and only the missing subscription is added. Counted as user skipped `ALREADY_IN_AI_CATH` and subscription migrated |
+| New subscription for a user migrated earlier | The user is in the window because they signed in. They match on `user_provenance_id`, the missing subscription is added, and any no longer in OG CaTH is removed. Counted as user skipped `ALREADY_IN_AI_CATH` and subscription migrated |
 | Subscription whose user failed or is a third-party user | Counted as skipped (`USER_NOT_MIGRATED` / third-party skip). The user is created before their subscriptions, so no orphan subscriptions |
-| User updated in OG CaTH (email, role, name) | **Not synced.** Existing AI CaTH users are never overwritten (#1483 Decision 6). Deleted OG subscriptions are not removed from AI CaTH. Out of scope (decision 10) |
+| User updated in OG CaTH (email, role, name) | **Synced, except email.** Name and role are updated, subscriptions deleted in OG CaTH are removed from AI CaTH, and list type preferences are replaced. Only users in the window (signed in since the watermark) are touched (decision 10) |
 | User created in AI CaTH and reverse-migrated to OG CaTH (#1492), then picked up here | Matches on `user_provenance_id` and is skipped. No duplicate |
 | Job suspended or removed for weeks, then re-enabled | The watermark is the last successful run, so the window covers the whole gap in one run. The release sets `activeDeadlineSeconds: 21600` (6 hours, not the chart's 3600) so a catch-up can finish. If runs keep ending `INTERRUPTED`, a manual "All users" migration resets the watermark (`flux-config.md`, "Time limit and catching up") |
 | Audit write fails | Logged. It does not stop the run (existing `logRunFinished` behaviour). The start entry is handled the same way |
@@ -379,5 +379,5 @@ One scenario per behaviour. Unit tests use Vitest and AAA. `libs/migration` test
 7. ~~**Secrets scope:**~~ Resolved 2026-12-03: mount the PIP secrets on this job's Flux HelmRelease only, restating the full `keyVaults` list there. See sections 2.5 and 2.6.
 8. ~~**Schedule:**~~ Resolved 2026-12-08: 02:00 UTC, on the #918 odd/even-day split across the `00`/`01` clusters (`0 2 1-31/2 * *` / `0 2 2-30/2 * *`). aat first; other environments, and when prod is switched on, are still to be agreed.
 9. ~~**Failed records between runs:**~~ Resolved 2026-12-03: a `COMPLETED_WITH_ERRORS` run moves the watermark. Recording failures is enough: each failure is stored in `migration_failure` (OG CaTH source ID, reason, detail) and shown on the run page, the run shows "Completed with errors" in run history, and the structured warning log carries the failure count. Admins re-migrate failed users with #1483's "Individual user" scope. Nothing prompts anyone to look until the infrastructure alert ticket lands (decision 2).
-10. ~~**Updates and deletes:**~~ Resolved 2026-12-03: out of scope. Changes to existing OG CaTH users and deleted OG subscriptions are not synced, consistent with #1483 Decision 6.
+10. ~~**Updates and deletes:**~~ Resolved 2026-12-03 as out of scope; superseded 2026-12-08. Master's #1483 runner now updates existing users (name and role, not email), removes subscriptions no longer in OG CaTH and replaces list type preferences, so the scheduled job does the same every day for users in its window. Agreed to keep this rather than diverge from the manual migration.
 11. ~~**Dependency timing:**~~ Resolved 2026-12-03: branch from `feat/1483-migration-users` now. See section 0.
