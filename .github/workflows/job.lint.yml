@@ -42,6 +42,16 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      # Packages with no image build (perf-tests) opt in with a type-check script. `gatling build` is not used:
+      # it downloads Gatling's ~400 MB JVM bundle on every run.
+      - name: Type-check changed packages
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            npx turbo type-check --filter="...[origin/${{ github.base_ref }}]"
+          else
+            npx turbo type-check
+          fi
+
       - name: Run lint for changed packages
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
