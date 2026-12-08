@@ -1,0 +1,30 @@
+{
+  "name": "perf-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Gatling performance tests for CaTH",
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "bundle": "gatling build --typescript",
+    "prepare-run": "tsx --env-file-if-exists=../.env scripts/prepare.ts",
+    "perf": "gatling run --typescript --simulation publication-ingestion",
+    "cleanup": "tsx --env-file-if-exists=../.env scripts/cleanup.ts",
+    "courtel-stub": "tsx courtel-stub/server.ts",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "format": "biome format --write .",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@gatling.io/cli": "3.16.102",
+    "@gatling.io/core": "3.16.102",
+    "@gatling.io/http": "3.16.102"
+  },
+  "devDependencies": {
+    "@hmcts/civil-and-family-daily-cause-list": "workspace:*",
+    "@hmcts/crown-firm-list": "workspace:*",
+    "@hmcts/magistrates-public-list": "workspace:*"
+  }
+}
