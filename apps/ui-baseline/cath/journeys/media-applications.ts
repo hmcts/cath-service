@@ -42,7 +42,7 @@ export const mediaApplications: Journey = {
 
     try {
       await goto("/admin-dashboard");
-      await act("media applications card", () => page.locator('main a.admin-tile[href="/media-applications"]').click());
+      await act("media applications card", () => page.locator('main a.admin-tile__link[href="/media-applications"]').click());
       await checkpoint("media-applications");
 
       await act("view the application to approve", () => review(toApprove).click());

@@ -69,7 +69,7 @@ test.describe("Courts and Tribunals List Page", () => {
 
       // Back to top moves keyboard focus to the main content, in English and Welsh
       await expectBackToTopMovesFocusToMain(page, "Back to top");
-      await page.goto("/courts-tribunals-list?lng=cy");
+      await page.goto("/alphabetical-search?lng=cy");
       await expectBackToTopMovesFocusToMain(page, "Yn ôl i frig y dudalen");
     });
   });
@@ -328,7 +328,7 @@ test.describe("Courts and Tribunals List Page", () => {
       await expect(filterTag.first()).toBeVisible();
 
       // Welsh: hint still first, Apply still last
-      await page.goto("/courts-tribunals-list?lng=cy");
+      await page.goto("/alphabetical-search?lng=cy");
       await expect(options.locator("#filter-hint")).toBeVisible();
       await expect(options.locator(":scope > button.govuk-button").last()).toHaveAttribute("aria-describedby", "filter-hint");
     });
