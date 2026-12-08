@@ -1,7 +1,7 @@
-# #1493 cnp-flux-config changes (DRAFT)
+# #1493 cnp-flux-config changes
 
-> **DRAFT. The schedule hour is TO BE AGREED with SDS (clarification 8).** The `0 2` below is a placeholder only.
-> Do not raise the Flux PR until SDS have agreed an off-peak hour and the environments are confirmed.
+> Schedule: 02:00 UTC daily, alternating clusters (clarification 8, decided 2026-12-08). aat only to begin with;
+> add other environments once agreed.
 
 PR: not raised yet. Merge order: hmcts/cath-service#1784 (#1483), then this ticket's PR, then a promoted
 `cath-crons` image that contains `dist/migrate-users-scheduled.js`, then the Flux PR.
@@ -20,7 +20,7 @@ Each cluster runs on alternate days so the job runs once a day. Whatever happens
 `active_lock` (#1483) lets only one migration run at a time; a run that finds it held exits 0 and the next day's window
 covers the gap.
 
-| Cluster | Schedule (PLACEHOLDER, TO BE AGREED) | Runs |
+| Cluster | Schedule | Runs |
 |---|---|---|
 | `00` | `0 2 1-31/2 * *` | 02:00 UTC on odd days of the month |
 | `01` | `0 2 2-30/2 * *` | 02:00 UTC on even days of the month |
@@ -129,7 +129,7 @@ metadata:
 spec:
   values:
     job:
-      schedule: "0 2 1-31/2 * *" # PLACEHOLDER: hour TO BE AGREED with SDS (clarification 8)
+      schedule: "0 2 1-31/2 * *"
 ```
 
 ## Time limit and catching up

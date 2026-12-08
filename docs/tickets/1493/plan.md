@@ -277,7 +277,7 @@ prisma.migrationRun.findFirst({
 
 - Add `apps/cath/cath-crons-migrate-users-scheduled/`, following `docs/tickets/918/flux-config.md`:
   - the base HelmRelease (chart and image `cath-crons`, `releaseNameOverride`, `SCRIPT_NAME: migrate-users-scheduled`);
-  - per-env `00.yaml`/`01.yaml` files with odd/even-day schedules at the agreed hour (clarification 8);
+  - per-env `00.yaml`/`01.yaml` files with odd/even-day schedules at 02:00 UTC (clarification 8);
   - in the base HelmRelease's `values.job`: `MIGRATION_USER_SOURCE: 'http'`, `PIP_ACCOUNT_MANAGEMENT_URL` (the same template as `apps/web/helm/values.yaml` on the #1483 branch), and the **full** `keyVaults.cath.secrets` list. Helm replaces lists rather than merging them, so the release restates every chart secret (Postgres, App Insights and so on) plus the four PIP ones: `app-tenant-id` as `AZURE_TENANT_ID`, `pip-frontend-id` as `PIP_API_CLIENT_ID`, `pip-frontend-pwd` as `PIP_API_CLIENT_SECRET`, `pip-account-management-scope` as `PIP_ACCOUNT_MANAGEMENT_SCOPE` (decision 7). Any secret later added to the chart must also be added here.
 - List the HelmRelease in `apps/cath/<env>/base/kustomization.yaml` only for the environments agreed (aat first). Prod doesn't list it until cut-over planning says otherwise.
 - Document the off switch in `flux-config.md`: remove the HelmRelease from an environment's kustomization to stop it permanently, or set `job.suspend: true` in its values to pause it.
@@ -377,7 +377,7 @@ One scenario per behaviour. Unit tests use Vitest and AAA. `libs/migration` test
 5. ~~**First run with no watermark:**~~ Resolved 2026-12-03: refuse to run and exit 1 until a manual "All users" migration has completed.
 6. ~~**Audit and history actor:**~~ Resolved 2026-12-03: no fixed actor. The `audit_log` and `migration_run` actor columns become nullable, and scheduled runs leave them null (sections 2.4 and 2.7).
 7. ~~**Secrets scope:**~~ Resolved 2026-12-03: mount the PIP secrets on this job's Flux HelmRelease only, restating the full `keyVaults` list there. See sections 2.5 and 2.6.
-8. **Schedule (deferred, does not block code):** which hour (UTC), agreed with SDS as off-peak (#1482 clarification 4)? Which environments get it, and when is prod switched on? The plan assumes aat first. Only the Flux PR waits on this.
+8. ~~**Schedule:**~~ Resolved 2026-12-08: 02:00 UTC, on the #918 odd/even-day split across the `00`/`01` clusters (`0 2 1-31/2 * *` / `0 2 2-30/2 * *`). aat first; other environments, and when prod is switched on, are still to be agreed.
 9. ~~**Failed records between runs:**~~ Resolved 2026-12-03: a `COMPLETED_WITH_ERRORS` run moves the watermark. Recording failures is enough: each failure is stored in `migration_failure` (OG CaTH source ID, reason, detail) and shown on the run page, the run shows "Completed with errors" in run history, and the structured warning log carries the failure count. Admins re-migrate failed users with #1483's "Individual user" scope. Nothing prompts anyone to look until the infrastructure alert ticket lands (decision 2).
 10. ~~**Updates and deletes:**~~ Resolved 2026-12-03: out of scope. Changes to existing OG CaTH users and deleted OG subscriptions are not synced, consistent with #1483 Decision 6.
 11. ~~**Dependency timing:**~~ Resolved 2026-12-03: branch from `feat/1483-migration-users` now. See section 0.

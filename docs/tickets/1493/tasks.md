@@ -7,7 +7,8 @@
 - [ ] Rebase onto `origin/feat/1483-migration-users` whenever it moves, and onto `master` once PR #1784 merges
 - [ ] Open the PR as a draft against `feat/1483-migration-users`, then retarget it to `master` after #1784 merges
 - [x] Clarifications 7, 9 and 10 resolved (secrets on this job's release only; failures recorded, watermark moves; updates and deletes out of scope)
-- [ ] Agree the schedule hour with SDS and the environments (clarification 8). Blocks only the Flux PR
+- [x] Agree the schedule hour (clarification 8): 02:00 UTC, decided 2026-12-08
+- [ ] Agree which environments beyond aat get the job, and when prod is switched on
 - [ ] Ask SDS for written confirmation of the sign-in assumption (clarification 1). This doesn't block the work. If they say no, change `buildScheduledOptions` to always return `ALL`
 
 ### Schema
@@ -61,7 +62,7 @@
 - [ ] `yarn lint:fix`, `yarn test`, and a crons Docker build to check that `dist/migrate-users-scheduled.js` is present
 
 ### Deployment (separate `hmcts/cnp-flux-config` PR, after a crons image containing the script is promoted)
-- [x] Draft `docs/tickets/1493/flux-config.md`: the `cath-crons-migrate-users-scheduled` HelmRelease, `SCRIPT_NAME`, `00`/`01` odd/even-day schedules at the agreed hour (clarification 8), the full `keyVaults` list plus the four PIP secrets, `MIGRATION_USER_SOURCE` and `PIP_ACCOUNT_MANAGEMENT_URL` on this release only (decision 7), and the off switch (remove from the kustomization, or `suspend: true`)
+- [x] Draft `docs/tickets/1493/flux-config.md`: the `cath-crons-migrate-users-scheduled` HelmRelease, `SCRIPT_NAME`, `00`/`01` odd/even-day schedules at 02:00 UTC (clarification 8), the full `keyVaults` list plus the four PIP secrets, `MIGRATION_USER_SOURCE` and `PIP_ACCOUNT_MANAGEMENT_URL` on this release only (decision 7), and the off switch (remove from the kustomization, or `suspend: true`)
 - [ ] Raise the Flux PR, listing the HelmRelease in the aat kustomization only to begin with
 - [ ] Make sure a manual "All users" migration has completed on aat before the first scheduled run
 - [ ] Raise a separate infrastructure ticket for a Log Analytics scheduled query rule and action group that alert on `FAILED` scheduled runs (clarification 2)
