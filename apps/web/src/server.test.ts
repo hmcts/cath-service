@@ -9,7 +9,8 @@ const mockServer = vi.hoisted(() => ({
 }));
 
 vi.mock("@hmcts/web-core", () => ({
-  registerGracefulShutdown: vi.fn()
+  registerGracefulShutdown: vi.fn(),
+  trackBackgroundTask: vi.fn()
 }));
 
 beforeAll(() => {
@@ -29,6 +30,10 @@ vi.mock("node:fs", async () => {
     readFileSync: vi.fn()
   };
 });
+
+vi.mock("@hmcts/migration", () => ({
+  stopActiveMigrationRuns: vi.fn(async () => {})
+}));
 
 // Mock the app creation to avoid actually starting a server
 vi.mock("./app.js", () => ({
@@ -76,4 +81,29 @@ describe("Web Server", () => {
     const { registerGracefulShutdown } = await import("@hmcts/web-core");
     expect(registerGracefulShutdown).toHaveBeenCalledWith(mockServer);
   });
+
+  it.each(["SIGTERM", "SIGINT"] as const)(
+    "should track stopping active migration runs on %s, registered before graceful shutdown drains tasks",
+    async (signal) => {
+      // Arrange
+      vi.resetModules();
+      const onSpy = vi.spyOn(process, "on");
+      const existingListeners = process.listeners(signal).length;
+      await import("./server.js");
+      const { registerGracefulShutdown, trackBackgroundTask } = await import("@hmcts/web-core");
+      const { stopActiveMigrationRuns } = await import("@hmcts/migration");
+      const migrationListeners = process.listeners(signal).slice(existingListeners);
+
+      // Act
+      for (const listener of migrationListeners) listener(signal);
+
+      // Assert
+      expect(stopActiveMigrationRuns).toHaveBeenCalledTimes(1);
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "stop OG CaTH migration runs");
+      const registeredAt = onSpy.mock.calls.findIndex(([event]) => event === signal);
+      expect(onSpy.mock.invocationCallOrder[registeredAt]).toBeLessThan(vi.mocked(registerGracefulShutdown).mock.invocationCallOrder[0]);
+      onSpy.mockRestore();
+      for (const listener of migrationListeners) process.off(signal, listener);
+    }
+  );
 });
