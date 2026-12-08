@@ -51,6 +51,10 @@ resource "azurerm_key_vault_secret" "sdp_connection" {
   key_vault_id    = module.sdp_key_vault.key_vault_id
   expiration_date = local.secret_expiry
   tags            = merge(local.common_tags, { source = "Terraform" })
+
+  # key_vault_id is known once the vault exists, before the module's access policies are in place, so without this
+  # the secrets are written while CI still has no access and most writes fail with 403
+  depends_on = [module.sdp_key_vault]
 }
 
 # Separate from the map above, so the for_each collection holds no sensitive value (Terraform rejects sensitive for_each).
@@ -61,4 +65,6 @@ resource "azurerm_key_vault_secret" "sdp_pass" {
   key_vault_id    = module.sdp_key_vault.key_vault_id
   expiration_date = local.secret_expiry
   tags            = merge(local.common_tags, { source = "Terraform" })
+
+  depends_on = [module.sdp_key_vault]
 }
