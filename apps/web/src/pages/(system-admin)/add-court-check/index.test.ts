@@ -28,7 +28,7 @@ describe("add-court-check page", () => {
     expect(POST[0]).toBe(roleGuard);
   });
 
-  it("should redirect a deep link without journey state to /add-court-details", async () => {
+  it("should send a submit without journey state to the success page, which handles a missing result", async () => {
     // Arrange
     const res = { locals: { locale: "en" }, redirect: vi.fn(), render: vi.fn() } as unknown as Response;
 
@@ -36,7 +36,7 @@ describe("add-court-check page", () => {
     await lastHandler(POST)({ session: {}, query: {}, body: {} } as unknown as Request, res);
 
     // Assert
-    expect(res.redirect).toHaveBeenCalledWith("/add-court-details");
+    expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-success");
     expect(res.render).not.toHaveBeenCalled();
   });
 

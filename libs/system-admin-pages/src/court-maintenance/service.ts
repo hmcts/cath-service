@@ -104,14 +104,14 @@ export async function validateCourt(state: CourtJourneyState, mode: CourtJourney
 export async function createCourt(state: CourtJourneyState): Promise<CourtSaveOutcome> {
   const errors = await validateCourt(state, "add");
   if (errors.length > 0) {
-    return toAddFailureUnlessAlreadySaved(state, errors);
+    return { ok: false, errors };
   }
 
   const data = toRecordData(state);
   try {
     await createCourtRecord(data);
   } catch (error) {
-    return toAddFailureUnlessAlreadySaved(state, await mapSaveError(error, state, "add"));
+    return { ok: false, errors: await mapSaveError(error, state, "add") };
   }
 
   return { ok: true, result: toAddResult(data) };
@@ -192,18 +192,6 @@ function toRecordData(state: CourtJourneyState) {
   };
 }
 
-// Without JavaScript, preventDoubleClick cannot stop a second submit, so the same add can run twice. The second run
-// finds the court the first has just created; reporting that as a clash would tell the admin their own save failed
-async function toAddFailureUnlessAlreadySaved(state: CourtJourneyState, errors: CourtFieldError[]): Promise<CourtSaveOutcome> {
-  if (state.locationId === undefined || !errors.some((error) => error.key === "locationIdInUse")) {
-    return { ok: false, errors };
-  }
-
-  const existing = await findLocationById(state.locationId);
-  const isSameCourt = existing?.name === state.name && existing?.welshName === state.welshName;
-  return isSameCourt ? { ok: true, result: toAddResult(toRecordData(state)), isAlreadySaved: true } : { ok: false, errors };
-}
-
 function toAddResult(data: ReturnType<typeof toRecordData>): CourtSaveResult {
   return { mode: "add", locationId: data.locationId, name: data.name, welshName: data.welshName, hasReference: data.newReference !== null };
 }
@@ -228,4 +216,4 @@ export interface CourtExistingReference extends CourtReferenceInput {
   locationReferenceId: string;
 }
 
-export type CourtSaveOutcome = { ok: true; result: CourtSaveResult; isAlreadySaved?: boolean } | { ok: false; errors: CourtFieldError[] };
+export type CourtSaveOutcome = { ok: true; result: CourtSaveResult } | { ok: false; errors: CourtFieldError[] };

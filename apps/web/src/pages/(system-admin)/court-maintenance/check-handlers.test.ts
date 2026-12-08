@@ -50,6 +50,7 @@ function lastHandler(handlers: RequestHandler[]) {
 }
 
 function buildRequest(session: Record<string, unknown> = {}, overrides: Partial<Request> = {}) {
+  Object.defineProperty(session, "save", { value: vi.fn((callback: (error?: Error) => void) => callback()), enumerable: false });
   return { session, query: {}, body: {}, ...overrides } as unknown as Request & { auditMetadata?: unknown };
 }
 
@@ -134,21 +135,21 @@ describe("court check handlers", () => {
       expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-success");
     });
 
-    it("should show the confirmation without a second audit entry when the save had already happened", async () => {
+    it("should take the journey out of the stored session before saving so a second submit cannot save again", async () => {
       // Arrange
-      vi.mocked(createCourt).mockResolvedValue({ ok: true, result: SAVE_RESULT, isAlreadySaved: true });
       const session = { addCourt: COMPLETE_STATE() } as Record<string, unknown>;
       const req = buildRequest(session);
-      const res = buildResponse();
+      vi.mocked(createCourt).mockImplementation(async () => {
+        expect(session.addCourt).toBeUndefined();
+        expect(req.session.save).toHaveBeenCalled();
+        return { ok: true, result: SAVE_RESULT };
+      });
 
       // Act
-      await lastHandler(POST)(req, res);
+      await lastHandler(POST)(req, buildResponse());
 
       // Assert
-      expect(req.auditMetadata).toBeUndefined();
-      expect(session.addCourt).toBeUndefined();
-      expect(session.addCourtSuccess).toEqual(SAVE_RESULT);
-      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-success");
+      expect(createCourt).toHaveBeenCalledOnce();
     });
 
     it("should send the admin back to the page with a clash and keep every answer", async () => {
@@ -187,16 +188,30 @@ describe("court check handlers", () => {
       consoleError.mockRestore();
     });
 
-    it("should not save again once the journey has been cleared", async () => {
+    it("should send a second submit to the success page without saving or auditing again", async () => {
+      // Arrange
+      const req = buildRequest({ addCourtSuccess: SAVE_RESULT });
+      const res = buildResponse("cy");
+
+      // Act
+      await lastHandler(POST)(req, res);
+
+      // Assert
+      expect(createCourt).not.toHaveBeenCalled();
+      expect(req.auditMetadata).toEqual({ shouldLog: false });
+      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-success?lng=cy");
+    });
+
+    it("should still send an incomplete journey to the first incomplete step on submit", async () => {
       // Arrange
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest({ addCourtSuccess: SAVE_RESULT }), res);
+      await lastHandler(POST)(buildRequest({ addCourt: { completedSteps: ["details"] } }), res);
 
       // Assert
       expect(createCourt).not.toHaveBeenCalled();
-      expect(res.redirect).toHaveBeenCalledWith("/add-court-details");
+      expect(res.redirect).toHaveBeenCalledWith("/add-court-regions");
     });
   });
 
@@ -250,15 +265,17 @@ describe("court check handlers", () => {
       // Arrange
       vi.mocked(updateCourt).mockResolvedValue({ ok: false, errors: [{ field: "court", key: "courtNotFound" }] });
       const session = { updateCourt: updateState() } as Record<string, unknown>;
+      const req = buildRequest(session);
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest(session), res);
+      await lastHandler(POST)(req, res);
 
       // Assert
       expect(res.status).toHaveBeenCalledWith(404);
       expect(res.render).toHaveBeenCalledWith("update-court-search/court-not-found", expect.anything());
       expect(session.updateCourt).toBeUndefined();
+      expect(req.auditMetadata).toEqual({ shouldLog: false });
     });
 
     it("should render court not found on GET when the court has gone", async () => {

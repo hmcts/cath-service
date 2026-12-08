@@ -39,7 +39,15 @@ export function isChangingAnswer(req: Request): boolean {
   return req.query.change === "true" || req.body?.change === "true";
 }
 
+// Written to the session store straight away, not at the end of the request, so a second submit already in flight
+// reads the change instead of the copy this request started with
+export function saveSessionNow(req: Request): Promise<void> {
+  return new Promise((resolve, reject) => req.session.save((error) => (error ? reject(error) : resolve())));
+}
+
+// Nothing was saved, so the audit middleware must not record the request as a completed action
 export function renderCourtNotFound(req: Request, res: Response): void {
+  req.auditMetadata = { shouldLog: false };
   clearJourneyState(req, "update");
   const t = getLocale(res) === "cy" ? courtMaintenanceCy : courtMaintenanceEn;
   res.status(404).render(COURT_NOT_FOUND_TEMPLATE, {

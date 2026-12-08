@@ -1,6 +1,5 @@
 import type { CourtJourneyMode } from "./journey.js";
-
-const WHOLE_NUMBER_REGEX = /^\d+$/;
+import { parseLocationId } from "./validation.js";
 
 export function normaliseText(value: unknown): string {
   return String(value ?? "")
@@ -8,10 +7,11 @@ export function normaliseText(value: unknown): string {
     .replace(/\s+/g, " ");
 }
 
-// A non-numeric ID is kept as NaN so validation rejects the tampered value instead of silently dropping it
+// A non-numeric or out-of-range ID is kept as NaN so validation rejects the tampered value instead of silently dropping
+// it. Region and sub-jurisdiction IDs share the int4 range of location IDs, and a larger value would overflow the query
 export function toIdArray(value: unknown): number[] {
   const values = toStringArray(value);
-  const ids = values.map((item) => (WHOLE_NUMBER_REGEX.test(item) ? Number(item) : Number.NaN));
+  const ids = values.map((item) => parseLocationId(item) ?? Number.NaN);
   return [...new Set(ids)];
 }
 

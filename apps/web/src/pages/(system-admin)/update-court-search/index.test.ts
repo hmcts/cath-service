@@ -88,20 +88,24 @@ describe("update-court-search page", () => {
     expect(res.redirect).toHaveBeenCalledWith("/update-court-search?lng=cy");
   });
 
-  it("should say there are no results for free text or an unknown court", async () => {
+  it("should say there are no results for free text, an out-of-range ID or an unknown court", async () => {
     // Arrange
     vi.mocked(loadCourtForUpdate).mockResolvedValue(null);
     const freeText: Record<string, unknown> = {};
+    const outOfRange: Record<string, unknown> = {};
     const unknown: Record<string, unknown> = {};
 
     // Act
     await lastHandler(POST)(buildRequest(freeText, { locationId: "Newport" }), buildResponse());
+    await lastHandler(POST)(buildRequest(outOfRange, { locationId: "99999999999" }), buildResponse());
     await lastHandler(POST)(buildRequest(unknown, { locationId: "99999" }), buildResponse());
 
     // Assert
     expect(loadCourtForUpdate).toHaveBeenCalledTimes(1);
-    expect(freeText.updateCourtSearchErrors).toEqual([{ text: en.locationNotFound, href: "#location-search" }]);
-    expect(unknown.updateCourtSearchErrors).toEqual([{ text: en.locationNotFound, href: "#location-search" }]);
+    expect(loadCourtForUpdate).toHaveBeenCalledWith(99999);
+    for (const session of [freeText, outOfRange, unknown]) {
+      expect(session.updateCourtSearchErrors).toEqual([{ text: en.locationNotFound, href: "#location-search" }]);
+    }
   });
 
   it("should load the court into a fresh update journey and go to its details", async () => {

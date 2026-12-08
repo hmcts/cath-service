@@ -56,16 +56,18 @@ describe("court journey session", () => {
     expect(isChangingAnswer({ query: { change: "https://evil.example" }, body: undefined } as unknown as Request)).toBe(false);
   });
 
-  it("should render court not found with 404 in the current language and clear the update journey", () => {
+  it("should render court not found with 404 in the current language, clear the update journey and skip the audit entry", () => {
     // Arrange
     const session: Record<string, unknown> = { updateCourt: { completedSteps: [] } };
     const res = { locals: { locale: "cy" }, status: vi.fn(), render: vi.fn() } as unknown as Response;
     vi.mocked(res.status).mockReturnValue(res);
+    const req = { session } as unknown as Request;
 
     // Act
-    renderCourtNotFound({ session } as unknown as Request, res);
+    renderCourtNotFound(req, res);
 
     // Assert
+    expect(req.auditMetadata).toEqual({ shouldLog: false });
     expect(session.updateCourt).toBeUndefined();
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.render).toHaveBeenCalledWith("update-court-search/court-not-found", {

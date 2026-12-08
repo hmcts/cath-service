@@ -385,40 +385,7 @@ describe("court maintenance service", () => {
       expect(buildErrorSummary(errors, en).errorList[0].text).toBe("This location ID is already used by another court or tribunal");
     });
 
-    it("should report a duplicate submit of this court as already saved instead of a clash", async () => {
-      // Arrange
-      vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd" });
-
-      // Act
-      const outcome = await createCourt(ADD_STATE);
-
-      // Assert
-      expect(outcome).toEqual({
-        ok: true,
-        isAlreadySaved: true,
-        result: { mode: "add", locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd", hasReference: false }
-      });
-      expect(queries.createCourtRecord).not.toHaveBeenCalled();
-    });
-
-    it("should report a duplicate submit that loses the race in the transaction as already saved", async () => {
-      // Arrange
-      vi.mocked(queries.createCourtRecord).mockRejectedValue({
-        code: "P2002",
-        meta: { modelName: "Location", driverAdapterError: { cause: { constraint: { fields: ["location_id"] } } } }
-      });
-      vi.mocked(queries.findLocationById)
-        .mockResolvedValueOnce(null)
-        .mockResolvedValue({ locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd" });
-
-      // Act
-      const outcome = await createCourt({ ...ADD_STATE, addReference: true, newReference: REFERENCE });
-
-      // Assert
-      expect(outcome).toMatchObject({ ok: true, isAlreadySaved: true, result: { locationId: 390, hasReference: true } });
-    });
-
-    it("should still report a clash when the court holding the ID has a different Welsh name", async () => {
+    it("should report a clash when another court already holds the location ID", async () => {
       // Arrange
       vi.mocked(queries.findLocationById).mockResolvedValue({ locationId: 390, name: "Newport Court", welshName: "Llys Arall" });
 

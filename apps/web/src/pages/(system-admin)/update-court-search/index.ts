@@ -1,12 +1,11 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { COURT_JOURNEY_PATHS, loadCourtForUpdate, withLocale } from "@hmcts/system-admin-pages";
+import { COURT_JOURNEY_PATHS, loadCourtForUpdate, parseLocationId, withLocale } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
 import { clearSaveResult, getLocale, setJourneyState } from "../court-maintenance/court-journey-session.js";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const MIN_SEARCH_LENGTH = 3;
-const WHOLE_NUMBER_REGEX = /^\d+$/;
 
 const getHandler = async (req: Request, res: Response) => {
   const t = getLocale(res) === "cy" ? cy : en;
@@ -30,11 +29,8 @@ const postHandler = async (req: Request, res: Response) => {
   if (locationIdInput === "") {
     return redirectWithError(displayValue.length >= MIN_SEARCH_LENGTH ? t.locationNotFound : t.locationNameRequired);
   }
-  if (!WHOLE_NUMBER_REGEX.test(locationIdInput)) {
-    return redirectWithError(t.locationNotFound);
-  }
-
-  const state = await loadCourtForUpdate(Number(locationIdInput));
+  const locationId = parseLocationId(locationIdInput);
+  const state = locationId === null ? null : await loadCourtForUpdate(locationId);
   if (!state) {
     return redirectWithError(t.locationNotFound);
   }

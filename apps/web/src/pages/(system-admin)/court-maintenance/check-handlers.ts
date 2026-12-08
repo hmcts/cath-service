@@ -17,7 +17,7 @@ import {
   withLocale
 } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { clearJourneyState, getJourneyState, getLocale, renderCourtNotFound, setJourneyState, setSaveResult } from "./court-journey-session.js";
+import { clearJourneyState, getJourneyState, getLocale, renderCourtNotFound, saveSessionNow, setJourneyState, setSaveResult } from "./court-journey-session.js";
 import type { CourtStepPageContent, PageContent } from "./details-handlers.js";
 
 const TEMPLATE = "add-court-check/index";
@@ -48,11 +48,19 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
   const postHandler = async (req: Request, res: Response) => {
     const locale = getLocale(res);
     const state = getJourneyState(req, mode);
+    // Without JavaScript, preventDoubleClick cannot stop a second submit. The first submit has already taken the journey,
+    // so the second shows the success page for the first one's save instead of saving again
+    if (!state) {
+      req.auditMetadata = { shouldLog: false };
+      return res.redirect(303, withLocale(COURT_JOURNEY_PATHS[mode].success, locale));
+    }
     const redirect = getJourneyGuardRedirect(mode, state, "check");
-    if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, locale));
+    if (redirect) {
+      return res.redirect(withLocale(redirect, locale));
     }
 
+    clearJourneyState(req, mode);
+    await saveSessionNow(req);
     const outcome = await saveCourt(state);
 
     if (!outcome.ok) {
@@ -61,6 +69,7 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
       }
       const errorStep = getFirstErrorStep(outcome.errors);
       if (!errorStep || errorStep === "check") {
+        setJourneyState(req, mode, state);
         return renderPage(res, state, (await loadExistingReferences(state)) ?? [], outcome.errors);
       }
       setJourneyState(req, mode, { ...state, pendingErrors: outcome.errors });
@@ -68,16 +77,12 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
     }
 
     const { result } = outcome;
-    // A duplicate submit of a save that has already happened: the first request has already audited it
-    if (!outcome.isAlreadySaved) {
-      req.auditMetadata = {
-        shouldLog: true,
-        action: mode === "add" ? AuditLogAction.ADD_COURT : AuditLogAction.UPDATE_COURT,
-        entityInfo: `Name: ${result.name}, Location ID: ${result.locationId}`
-      };
-    }
+    req.auditMetadata = {
+      shouldLog: true,
+      action: mode === "add" ? AuditLogAction.ADD_COURT : AuditLogAction.UPDATE_COURT,
+      entityInfo: `Name: ${result.name}, Location ID: ${result.locationId}`
+    };
     setSaveResult(req, mode, result);
-    clearJourneyState(req, mode);
 
     res.redirect(303, withLocale(COURT_JOURNEY_PATHS[mode].success, locale));
   };

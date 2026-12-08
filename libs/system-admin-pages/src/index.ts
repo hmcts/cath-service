@@ -57,6 +57,7 @@ export {
   validateSubJurisdictionsStep
 } from "./court-maintenance/service.js";
 export type { CourtErrorKey, CourtField, CourtFieldError } from "./court-maintenance/validation.js";
+export { parseLocationId } from "./court-maintenance/validation.js";
 export {
   buildCheckAnswerRows,
   buildCourtRegionItems,

@@ -32,6 +32,15 @@ describe("court form input", () => {
       expect(toIdArray(["1", "2", "1"])).toEqual([1, 2]);
     });
 
+    it("should keep an ID outside the int4 range as NaN so it is rejected rather than overflowing the query", () => {
+      // Act
+      const result = toIdArray(["2147483647", "2147483648", "0"]);
+
+      // Assert
+      expect(result[0]).toBe(2147483647);
+      expect(result.slice(1).every(Number.isNaN)).toBe(true);
+    });
+
     it("should keep a non-numeric value as NaN so it can be rejected", () => {
       // Act
       const result = toIdArray(["1", "abc", "1.5"]);
