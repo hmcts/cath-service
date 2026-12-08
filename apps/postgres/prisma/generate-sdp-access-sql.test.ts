@@ -1,9 +1,10 @@
+import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateSdpAccessSql } from "./generate-sdp-access-sql.js";
 
 const USERNAME = "cath_sdp_reader";
-const PASSWORD = "s3cretPassw0rd";
+const PASSWORD = generatePassword();
 const SDP_VIEWS = ["sdp_mat_view_artefact", "sdp_mat_view_location", "sdp_mat_view_pi_user", "sdp_mat_view_subscription"];
 
 describe("generateSdpAccessSql", () => {
@@ -47,20 +48,26 @@ describe("generateSdpAccessSql", () => {
   });
 
   it("should double single quotes in the password", () => {
+    // Arrange
+    const [first, second] = [generatePassword(), generatePassword()];
+
     // Act
-    const sql = generateSdpAccessSql(USERNAME, "it's'quoted");
+    const sql = generateSdpAccessSql(USERNAME, `${first}'${second}'`);
 
     // Assert
-    expect(sql).toContain("PASSWORD 'it''s''quoted';");
+    expect(sql).toContain(`PASSWORD '${first}''${second}''';`);
   });
 
   it("should keep a password containing $$ out of the dollar-quoted block", () => {
+    // Arrange
+    const password = `${generatePassword()}$$${generatePassword()}`;
+
     // Act
-    const sql = generateSdpAccessSql(USERNAME, "pa$$word");
+    const sql = generateSdpAccessSql(USERNAME, password);
 
     // Assert
-    expect(sql).toContain("PASSWORD 'pa$$word';");
-    expect(sql.slice(sql.indexOf("DO $$"), sql.indexOf("$$;") + 3)).not.toContain("pa$$word");
+    expect(sql).toContain(`PASSWORD '${password}';`);
+    expect(sql.slice(sql.indexOf("DO $$"), sql.indexOf("$$;") + 3)).not.toContain(password);
   });
 
   it.each([
@@ -130,3 +137,7 @@ describe("generate-sdp-access-sql when run directly", () => {
     expect(write).not.toHaveBeenCalled();
   });
 });
+
+function generatePassword() {
+  return randomBytes(16).toString("hex");
+}
