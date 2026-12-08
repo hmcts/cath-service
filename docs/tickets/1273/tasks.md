@@ -37,9 +37,9 @@
 - [x] Export `refreshSdpViews` from `libs/publication/src/index.ts`
 - [x] Create `apps/crons/src/refresh-views.ts`: `[RefreshViews]` logs, throw if any view failed, `closeConnections()` in `finally`
 - [x] Create `apps/crons/src/refresh-views.test.ts` with tests T18-T19
-- [ ] T21 manual check with #630's migration applied locally: `SCRIPT_NAME=refresh-views yarn workspace @hmcts/crons dev` succeeds and a new artefact appears in `sdp_mat_view_artefact`
-  - Not done: #630's views do not exist yet and are not created here. Sanity check only: against the local DB without the views, the script logged a `relation ... does not exist` failure for each of the four views, threw `4 view(s) failed to refresh`, and exited 1 cleanly.
-- [ ] Comment on #630 (left for the user; GitHub issues not edited here): its artefact view omits the `artefact_archive` union / `is_archived` that legacy V1.19 has, and its location view columns differ from legacy V1.7
+- [x] T21 manual check with #630's migration applied locally: `SCRIPT_NAME=refresh-views yarn workspace @hmcts/crons dev` succeeds and a new artefact appears in `sdp_mat_view_artefact`
+  - Done 2026-12-08 after #630 merged (PR #1901): all four views refreshed, and an artefact inserted before the run appeared in `sdp_mat_view_artefact` after it (`list_type` resolved, `is_archived = false`).
+- [x] ~~Comment on #630 about the view definitions~~ No longer needed: the merged artefact view includes the `artefact_archive` union / `is_archived` and the location view follows legacy's columns
 
 ### 4. Helm / config
 - [x] Keep `SCRIPT_NAME: 'example'` and the placeholder schedule in `apps/crons/helm/values.yaml`

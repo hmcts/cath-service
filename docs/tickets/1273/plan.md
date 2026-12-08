@@ -35,7 +35,7 @@ TEMPLATE SOURCE: n/a
   - `prisma.$queryRaw` (`libs/publication/src/repository/queries.ts:332`)
   - batch `$transaction([...])` (`libs/publication/src/artefact-archive/queries.ts:31`)
 - The CaTH Terraform (`infrastructure/postgres.tf`) has **no SDP role or grant**. In legacy, `pip-data-management/infrastructure/tf-db-flexible.tf:41-60` creates an SDP login role and grants it `SELECT` on exactly these two views. The views exist only so the Secure Data Platform (SDP) can read them.
-- **Issue #630 (open) owns creating the views and the SDP access.** It adds four materialised views (`sdp_mat_view_artefact`, `sdp_mat_view_location`, `sdp_mat_view_pi_user`, `sdp_mat_view_subscription`) in a Prisma migration, plus the SDP role, `GRANT SELECT` and the SDP Key Vault secrets. Its "Out of scope" section says: *"Refreshing materialised views on a schedule (can be addressed in a follow-up if SDP requires it)"*. That follow-up is this ticket. So **this ticket must not create the views**; it only refreshes them, and depends on #630.
+- **#630 (merged in PR #1901, 2026-12-08) owns creating the views and the SDP access.** It adds four materialised views (`sdp_mat_view_artefact`, `sdp_mat_view_location`, `sdp_mat_view_pi_user`, `sdp_mat_view_subscription`) in the migration `20261204120000_add_sdp_materialised_views`. The SDP role and its `GRANT SELECT` are applied by `apps/postgres/start.sh`, and the SDP secrets live in the `cath-sdp-{env}` Key Vault. Its "Out of scope" section says: *"Refreshing materialised views on a schedule (can be addressed in a follow-up if SDP requires it)"*. That follow-up is this ticket. So **this ticket must not create the views**; it only refreshes them, and depends on #630.
 
 ### Legacy behaviour (parity target)
 
@@ -170,9 +170,12 @@ There are no page, template or locale files. The email is sent only to the inter
 
 None. The four materialised views are created by #630. This ticket depends on #630 for `refresh-views` only.
 
-Things to check against #630 when it lands (not changes for this ticket):
-- `REFRESH MATERIALIZED VIEW` must be run by the view owner. The crons release connects with the `postgres-url` secret; confirm it is the same role the migration pod uses to create the views.
-- #630's proposed definitions differ from legacy's latest ones. Its artefact view has no `artefact_archive` union or `is_archived` (legacy V1.19 has both, and CaTH does have an `artefact_archive` table, contrary to #630's note). Its location view uses different columns from legacy V1.7. Raise this on #630, not here.
+Checked against #630 after it merged (PR #1901), with no changes needed on this branch:
+- **View names:** `SDP_VIEWS` in `libs/publication/src/sdp-views/queries.ts` matches the four views the migration creates.
+- **Owner:** `REFRESH MATERIALIZED VIEW` must be run by the view owner. The postgres pod (which runs the migration) and the crons release both connect with the `postgres-url` secret, so they use the same role.
+- **Populated on create:** the views are created without `WITH NO DATA`, so the first refresh works.
+- **SDP grants:** a refresh keeps the view's grants, and `start.sh` re-applies them on every postgres pod start.
+- **View definitions:** the merged artefact view includes the `artefact_archive` union and `is_archived` (legacy V1.19), and the location view follows legacy's columns, so the earlier concern no longer applies.
 
 ## 3. Error Handling & Edge Cases
 
@@ -254,7 +257,7 @@ Checked against legacy pip and decided with the user on 2026-12-03.
 - **Scope of the refresh:** all four views. #355 (the parent) only names the artefact and location views, and #630 defers refresh, so nothing else covers the user and subscription views. Amend AC2 on #1273 to list all four.
 - **Jobs and schedules:** two CronJobs, daily at 01:00 UTC (NoMatch) and 02:00 UTC (refresh).
 
-- **Release order with #630:** cath-service changes first; flux later. #630 (https://github.com/hmcts/cath-service/issues/630) is an open, unassigned issue with no PR yet, so the `refresh-views` CronJob must not be added to flux until #630's migration is live in that environment.
+- **Release order with #630:** cath-service changes first; flux later. #630 is merged (PR #1901), but the `refresh-views` CronJob must not be added to flux until #630's migration is deployed in that environment.
 - **Recipient mount:** reuse #1182's existing `pip-team-email` mount, renamed to `PI_TEAM_EMAIL` on this branch; do not add a second mount.
 - **Notify template:** `1b69b2a0-33e0-4cce-9e9e-1f612b1ddd35` (chosen by the user; legacy used `BAD_BLOB_EMAIL` `0fbd150f-ff5b-49f0-aa34-6a6273901ceb`).
 
