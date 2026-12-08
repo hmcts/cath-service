@@ -25,6 +25,7 @@ export const cy = {
     caseType: "Math o achos",
     hearingType: "Math o wrandawiad",
     hearingTime: "Amser y gwrandawiad",
+    tribunal: "Tribiwnlys",
     additionalInformation: "Gwybodaeth ychwanegol"
   },
   dataSource: "Ffynhonnell Data",
