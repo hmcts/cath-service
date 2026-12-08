@@ -115,7 +115,7 @@ describe("audit-log-detail template", () => {
   describe("Entries written by scheduled jobs", () => {
     const ROW = { userId: 0, email: 1, role: 2, provenance: 3 };
     const scheduledLog = { ...log, userId: null, userEmail: null, userRole: null, userProvenance: null };
-    const valueCell = ($: ReturnType<typeof render>["$"], row: number) => $(".govuk-table tbody tr").eq(row).find("td").eq(1).text().trim();
+    const valueCell = ($: ReturnType<typeof render>["$"], row: number) => $(".govuk-table tbody tr").eq(row).find("td").text().trim();
 
     it("should show the scheduled job label for the email and not applicable for the other actor rows", () => {
       const data = { ...buildData(en), log: scheduledLog };
