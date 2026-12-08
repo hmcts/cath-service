@@ -23,9 +23,9 @@ describe("location-metadata-create-confirmed template", () => {
   });
 
   it("should render the English panel, next steps and search link", () => {
-    const { $ } = render(env, TEMPLATE, { ...en, lng: "" });
+    const { $ } = render(env, TEMPLATE, { ...en, pageTitle: en.pageTitleCreated, lng: "" });
 
-    expect($(".govuk-panel__title").text().trim()).toBe(en.pageTitle);
+    expect($(".govuk-panel__title").text().trim()).toBe(en.pageTitleCreated);
     expect($("p.govuk-body.govuk-\\!-font-weight-bold").text().trim()).toBe(en.nextStepsTitle);
     const searchLink = $('a[href="/location-metadata-search"]');
     expect(searchLink).toHaveLength(1);
@@ -33,9 +33,9 @@ describe("location-metadata-create-confirmed template", () => {
   });
 
   it("should render the Welsh panel and a Welsh search link", () => {
-    const { $ } = render(env, TEMPLATE, { ...cy, lng: "cy" });
+    const { $ } = render(env, TEMPLATE, { ...cy, pageTitle: cy.pageTitleCreated, lng: "cy" });
 
-    expect($(".govuk-panel__title").text().trim()).toBe(cy.pageTitle);
+    expect($(".govuk-panel__title").text().trim()).toBe(cy.pageTitleCreated);
     const searchLink = $('a[href="/location-metadata-search?lng=cy"]');
     expect(searchLink).toHaveLength(1);
     expect(searchLink.text().trim()).toBe(cy.searchLocationMetadataLink);

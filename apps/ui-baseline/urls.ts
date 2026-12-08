@@ -182,7 +182,7 @@ export interface UrlRouteEntry {
   cath: string | null;
   pipCategory?: string;
   pipRole: string | null;
-  decision?: "build" | "drop";
+  decision?: "build" | "drop" | "renamed";
   redirectTo?: string;
   reason?: string;
   // An answer other than the page, and why it is right

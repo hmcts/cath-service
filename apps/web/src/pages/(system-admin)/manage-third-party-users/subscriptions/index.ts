@@ -15,7 +15,7 @@ interface ManageThirdPartyUserSession {
 const getHandler = async (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cy : en;
-  const userId = req.query.userId as string | undefined;
+  const userId = typeof req.query.userId === "string" ? req.query.userId : undefined;
 
   if (!userId) {
     return res.redirect(`/manage-third-party-users${locale === "cy" ? "?lng=cy" : ""}`);

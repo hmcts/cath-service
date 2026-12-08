@@ -19,7 +19,7 @@ interface DeleteThirdPartyUserSession {
 const getHandler = async (req: Request, res: Response) => {
   const language = req.query.lng === "cy" ? "cy" : "en";
   const content = language === "cy" ? cy : en;
-  const userId = req.query.userId as string | undefined;
+  const userId = typeof req.query.userId === "string" ? req.query.userId : undefined;
 
   if (!userId) {
     return res.redirect(`/manage-third-party-users${language === "cy" ? "?lng=cy" : ""}`);

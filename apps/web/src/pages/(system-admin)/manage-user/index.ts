@@ -7,7 +7,7 @@ import { en } from "./en.js";
 const getHandler = async (req: Request, res: Response) => {
   const language = req.query.lng === "cy" ? "cy" : "en";
   const content = language === "cy" ? cy : en;
-  const userId = req.query.id as string | undefined;
+  const userId = typeof req.query.id === "string" ? req.query.id : undefined;
 
   if (!userId) {
     return res.status(404).render("errors/404");

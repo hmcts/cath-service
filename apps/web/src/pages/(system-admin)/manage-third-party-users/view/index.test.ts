@@ -46,6 +46,15 @@ describe("manage-third-party-users view page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users?lng=cy");
     });
 
+    it("should redirect to manage users page when userId is repeated in the query", async () => {
+      req.query = { userId: ["user-1", "user-2"] };
+      const handler = GET[GET.length - 1];
+      await handler(req as Request, res as Response, vi.fn());
+
+      expect(findThirdPartyUserById).not.toHaveBeenCalled();
+      expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users");
+    });
+
     it("should render error when user not found", async () => {
       req.query = { userId: "non-existent-id" };
       (findThirdPartyUserById as any).mockResolvedValue(null);

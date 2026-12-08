@@ -101,6 +101,20 @@ describe("manage-user page", () => {
       expect(mockResponse.render).toHaveBeenCalledWith("errors/404");
     });
 
+    it("should return 404 when id is repeated in the query", async () => {
+      // Arrange
+      mockRequest.query = { id: ["123", "456"] };
+
+      const handler = GET[GET.length - 1];
+
+      // Act
+      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
+
+      // Assert
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.render).toHaveBeenCalledWith("errors/404");
+    });
+
     it("should return 500 on database error", async () => {
       // Arrange
       mockRequest.query = { id: "123" };

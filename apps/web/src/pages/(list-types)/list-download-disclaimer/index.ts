@@ -35,7 +35,7 @@ const getHandler = async (req: Request, res: Response) => {
 
 const postHandler = async (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
-  const artefactId = (req.body.artefactId || req.query.artefactId) as string;
+  const artefactId = (req.query.artefactId || req.body.artefactId) as string;
   const agreed = req.body.agreed;
 
   if (!artefactId || !UUID_REGEX.test(artefactId)) {

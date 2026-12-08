@@ -29,7 +29,7 @@ describe("location-metadata-update-confirmed page", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     expect(res.render).toHaveBeenCalledWith(
-      "location-metadata-update-confirmed/index",
+      "location-metadata-create-confirmed/index",
       expect.objectContaining({ pageTitle: "Location metadata updated", lng: "" })
     );
     expect((req.session as any).locationMetadata).toBeUndefined();
@@ -41,7 +41,7 @@ describe("location-metadata-update-confirmed page", () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
     expect(res.render).toHaveBeenCalledWith(
-      "location-metadata-update-confirmed/index",
+      "location-metadata-create-confirmed/index",
       expect.objectContaining({ pageTitle: "Metadata lleoliad wedi'i ddiweddaru", lng: "cy" })
     );
   });
@@ -51,6 +51,6 @@ describe("location-metadata-update-confirmed page", () => {
 
     await getHandler(req as Request, res as Response, vi.fn());
 
-    expect(res.render).toHaveBeenCalledWith("location-metadata-update-confirmed/index", expect.objectContaining({ pageTitle: "Location metadata updated" }));
+    expect(res.render).toHaveBeenCalledWith("location-metadata-create-confirmed/index", expect.objectContaining({ pageTitle: "Location metadata updated" }));
   });
 });

@@ -34,7 +34,7 @@ export const mediaApplications: Journey = {
     const toReject = await application("Reject");
     const continueButton = () => primaryButton(page);
     const review = (id: string) => page.locator(`main a[href="/media-account-review?applicantId=${id}"]`);
-    const decide = (action: string) => page.locator(`main form[action="${action}"] button`);
+    const decide = (action: string) => page.locator(`main a.govuk-button[href^="${action}?applicantId="]`);
     const answerYes = async () => {
       await page.locator('main input[name="confirm"][value="yes"]').check();
       await continueButton().click();
