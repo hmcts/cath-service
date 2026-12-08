@@ -138,6 +138,18 @@
   white-space: nowrap;
 }
 
+// Only the table scrolls sideways when it is wider than the page (WCAG 1.4.10 reflow).
+// The wrapper is focusable so keyboard users can scroll it.
+.app-table-scroll {
+  overflow-x: auto;
+
+  &:focus-visible {
+    outline: 3px solid #ffdd00;
+    outline-offset: 0;
+    box-shadow: inset 0 0 0 2px #0b0c0c;
+  }
+}
+
 // Sortable table headers
 .govuk-table__header--sortable {
   a {
@@ -185,4 +197,16 @@
 
 .connection-result__title {
   font-weight: 700;
+}
+
+// Migration run status tags (#1483): GOV.UK caps tags at 160px, which wraps "Completed with errors" onto two lines
+.migration-status-tag {
+  max-width: none;
+  white-space: nowrap;
+}
+
+// Run history counts: one per line, and "645 skipped" never splits across lines
+.migration-counts li {
+  margin-bottom: 0;
+  white-space: nowrap;
 }
