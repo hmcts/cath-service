@@ -1,9 +1,9 @@
 # #1493 cnp-flux-config changes
 
-> Schedule: 02:00 UTC daily, alternating clusters (clarification 8, decided 2026-12-08). aat only to begin with;
+> Schedule: 03:00 UTC daily, alternating clusters (clarification 8, decided 2026-12-08, moved from 02:00 so it doesn't start alongside `cath-crons-purge-user-archive`). aat only to begin with;
 > add other environments once agreed.
 
-PR: not raised yet. Merge order: hmcts/cath-service#1784 (#1483), then this ticket's PR, then a promoted
+PR: hmcts/cnp-flux-config#49689. Merge order: hmcts/cath-service#1784 (#1483), then this ticket's PR, then a promoted
 `cath-crons` image that contains `dist/migrate-users-scheduled.js`, then the Flux PR.
 
 This follows `docs/tickets/918/flux-config.md` (a separate HelmRelease per script, with `00`/`01` schedules).
@@ -22,8 +22,8 @@ covers the gap.
 
 | Cluster | Schedule | Runs |
 |---|---|---|
-| `00` | `0 2 1-31/2 * *` | 02:00 UTC on odd days of the month |
-| `01` | `0 2 2-30/2 * *` | 02:00 UTC on even days of the month |
+| `00` | `0 3 1-31/2 * *` | 03:00 UTC on odd days of the month |
+| `01` | `0 3 2-30/2 * *` | 03:00 UTC on even days of the month |
 
 ## Files
 
@@ -60,37 +60,31 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: cath-crons-migrate-users-scheduled
-  namespace: cath
 spec:
   releaseName: cath-crons-migrate-users-scheduled
-  chart:
-    spec:
-      chart: ./apps/crons/helm
-      sourceRef:
-        kind: GitRepository
-        name: cath-service
-        namespace: flux-system
   values:
     job:
-      releaseNameOverride: "{{ .Release.Name }}"
-      image: hmctsprod.azurecr.io/cath/cath-crons:prod-xxxxxxx # {"$imagepolicy": "flux-system:cath-crons-migrate-users-scheduled"}
-      # The shared chart's 3600 is too short for a catch-up window; see "Time limit and catching up"
+      releaseNameOverride: cath-crons-migrate-users-scheduled
+      image: hmctsprod.azurecr.io/cath/cath-crons:prod-2a5199b-20261208153244 # {"$imagepolicy": "flux-system:cath-crons-migrate-users-scheduled"}
+      # The chart default of 3600 is too short for a catch-up window after missed runs
       activeDeadlineSeconds: 21600
       environment:
         SCRIPT_NAME: migrate-users-scheduled
         MIGRATION_USER_SOURCE: 'http'
-        # Same template as apps/web/helm/values.yaml on the #1483 branch
         PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
       keyVaults:
         cath:
+          # Helm replaces lists, so this restates every secret in the cath-crons chart plus the PIP ones.
+          # The aliases are required: they become the mounted file names, and so the env var names.
           secrets:
-            # Restated from apps/crons/helm/values.yaml
             - name: app-insights-connection-string
               alias: APPLICATION_INSIGHTS_CONNECTION_STRING
             - name: postgres-url
               alias: DATABASE_URL
             - name: govuk-notify-api-key
               alias: GOVUK_NOTIFY_API_KEY
+            - name: pip-team-email
+              alias: MEDIA_APPLICATION_REPORT_RECIPIENT_EMAIL
             - name: managed-redis-url
               alias: REDIS_URL
             - name: b2c-tenant-id
@@ -107,7 +101,6 @@ spec:
               alias: COURTEL_API_URL
             - name: courtel-certificate
               alias: COURTEL_CERTIFICATE
-            # OG CaTH (PIP) client credentials, for this release only (decision 7)
             - name: app-tenant-id
               alias: AZURE_TENANT_ID
             - name: pip-frontend-id
@@ -116,6 +109,15 @@ spec:
               alias: PIP_API_CLIENT_SECRET
             - name: pip-account-management-scope
               alias: PIP_ACCOUNT_MANAGEMENT_SCOPE
+  chart:
+    spec:
+      chart: cath-crons
+      version: ">=0.1.0-0"
+      sourceRef:
+        kind: HelmRepository
+        name: hmctsprod-oci
+        namespace: flux-system
+      interval: 1m
 ```
 
 ### Per-cluster patch (`aat/00.yaml`; `01.yaml` uses `2-30/2`)
@@ -125,11 +127,10 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: cath-crons-migrate-users-scheduled
-  namespace: cath
 spec:
   values:
     job:
-      schedule: "0 2 1-31/2 * *"
+      schedule: "0 3 1-31/2 * *"
 ```
 
 ## Time limit and catching up
