@@ -294,7 +294,7 @@ describe("cic-weekly-hearing-list.njk", () => {
     it("should render a back-to-top link", () => {
       const { $ } = renderList();
 
-      const backToTop = $(".back-to-top a[href='#top']");
+      const backToTop = $("a.app-back-to-top__link[href='#main-content']");
       expect(backToTop.text()).toContain(en.backToTop);
     });
   });
@@ -324,7 +324,7 @@ describe("cic-weekly-hearing-list.njk", () => {
         cy.tableHeaders.additionalInformation
       ]);
 
-      expect($(".back-to-top a").text()).toContain(cy.backToTop);
+      expect($("a.app-back-to-top__link").text()).toContain(cy.backToTop);
     });
   });
 });
