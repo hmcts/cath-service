@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { convertExcelForListTypeName, validateListTypeJson } from "@hmcts/list-types-common";
 import { type Environment, loadEnvironment } from "../environments.js";
 import { loadManifest, type PublicationFixture, publicationMetadata, readPayload, type SeedResult } from "../fixtures/manifest.js";
-import { cathApi, createRunLocations, newRunToken, removeRuns, runFiles } from "./run.js";
+import { cathApi, createFixtureLocations, createRunLocations, newRunToken, removeRuns, runFiles } from "./run.js";
 
 // Seeds CaTH with the same publications and metadata as apps/ui-baseline/pip/seed.ts.
 // A deployed CaTH (--env aat) is shared, so, as CaTH's own E2E tests do, each run publishes through
@@ -13,7 +13,8 @@ import { cathApi, createRunLocations, newRunToken, removeRuns, runFiles } from "
 // copies of the fixture courts under the run's token (run.ts). Nobody else subscribes to them, so no
 // one else is notified, and no one else's lists show on their pages. The check removes them when it
 // ends (check.ts), and the next run removes any a run left behind. A local CaTH is seeded at the
-// fixture courts themselves (location-data.ts): through the publication API when the root .env has
+// fixture courts themselves (location-data.ts), which it creates first, as locations are no longer
+// seeded: through the publication API when the root .env has
 // a client for it, otherwise with the artefact
 // row created through test-support, the payload written to blob storage, and the publication
 // processed as the upload pages process it, which is what writes its PDF and Excel files. The API
@@ -75,13 +76,9 @@ const removeUnrecordedRun = (): Promise<void> => {
 };
 await using _removesUnrecordedRun = { [Symbol.asyncDispose]: removeUnrecordedRun };
 if (run) for (const signal of Object.keys(stopped) as (keyof typeof stopped)[]) process.on(signal, onStop);
-const locations = run
-  ? await createRunLocations(
-      api,
-      run,
-      seedable.map((publication) => publication.locationId)
-    )
-  : null;
+const fixtureLocationIds = seedable.map((publication) => publication.locationId);
+const locations = run ? await createRunLocations(api, run, fixtureLocationIds) : null;
+if (!run) await createFixtureLocations(api, fixtureLocationIds);
 const locationOf = (publication: PublicationFixture) => locations?.[String(publication.locationId)] ?? publication.locationId;
 const result: SeedResult = {
   app: "cath",

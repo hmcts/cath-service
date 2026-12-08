@@ -99,6 +99,7 @@
       "@hmcts/sjp-public-list/config": ["libs/list-types/sjp-public-list/src/config"],
       "@hmcts/subscriptions/config": ["libs/subscriptions/src/config"],
       "@hmcts/notification": ["libs/notification/src"],
+      "@hmcts/media-reporting": ["libs/media-reporting/src"],
       "@hmcts/notifications": ["libs/notifications/src"],
       "@hmcts/govuk-notify": ["libs/govuk-notify/src"],
       "@hmcts/inactive-accounts": ["libs/inactive-accounts/src"],
@@ -117,8 +118,11 @@
       "@hmcts/upper-tribunal-administrative-appeals-chamber-daily-hearing-list": [
         "libs/list-types/upper-tribunal-administrative-appeals-chamber-daily-hearing-list/src"
       ],
+      "@hmcts/outbound-http": ["libs/outbound-http/src"],
       "@hmcts/third-party-user": ["libs/third-party-user/src"],
       "@hmcts/pip-api-client": ["libs/pip-api-client/src"],
+      "@hmcts/migration": ["libs/migration/src"],
+      "@hmcts/location-migration": ["libs/location-migration/src"],
       "@hmcts/sscs-daily-hearing-list": ["libs/list-types/sscs-daily-hearing-list/src"],
       "@hmcts/sscs-daily-hearing-list/config": ["libs/list-types/sscs-daily-hearing-list/src/config"],
       "@hmcts/azure-blob": ["libs/azure-blob/src"],

@@ -112,6 +112,16 @@ vi.mock("@hmcts/system-admin-pages", () => ({
   })
 }));
 
+const mockRedisClient = vi.hoisted(() => ({
+  setEx: vi.fn(),
+  get: vi.fn(),
+  del: vi.fn()
+}));
+
+vi.mock("@hmcts/redis", () => ({
+  getRedisClient: vi.fn(async () => mockRedisClient)
+}));
+
 vi.mock("@hmcts/admin-pages", async () => {
   const actual = await vi.importActual<typeof import("@hmcts/admin-pages")>("@hmcts/admin-pages");
   return {
@@ -122,6 +132,56 @@ vi.mock("@hmcts/admin-pages", async () => {
 });
 
 import { storeNonStrategicUpload, validateNonStrategicUploadForm } from "@hmcts/admin-pages";
+import { ExcelFileReadError, ExcelValidationError, type ExcelValidationIssue } from "@hmcts/list-types-common";
+
+function mockExcelValidation(validateNonStrategicExcel: ReturnType<typeof vi.fn>) {
+  vi.doMock("@hmcts/list-types-common", async () => {
+    const actual = await vi.importActual<typeof import("@hmcts/list-types-common")>("@hmcts/list-types-common");
+    return {
+      ...actual,
+      hasConverterForListTypeName: vi.fn().mockReturnValue(true),
+      validateNonStrategicExcel
+    };
+  });
+}
+
+function buildExcelUploadRequest(session: Record<string, unknown>) {
+  return {
+    body: {
+      locationId: "123",
+      listType: "9",
+      "hearingStartDate-day": "15",
+      "hearingStartDate-month": "06",
+      "hearingStartDate-year": "2025",
+      sensitivity: "PUBLIC",
+      language: "ENGLISH",
+      "displayFrom-day": "10",
+      "displayFrom-month": "06",
+      "displayFrom-year": "2025",
+      "displayTo-day": "20",
+      "displayTo-month": "06",
+      "displayTo-year": "2025"
+    },
+    file: {
+      buffer: Buffer.from("excel content"),
+      originalname: "test.xlsx",
+      mimetype: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      size: 1024
+    } as Express.Multer.File,
+    session
+  } as unknown as Request;
+}
+
+function buildIssue(overrides: Partial<ExcelValidationIssue> = {}): ExcelValidationIssue {
+  return {
+    sheetName: "Appeal List",
+    rowNumber: 2,
+    columnHeader: "Time",
+    reason: "Invalid time format '25pm'",
+    message: "Error in row 2: Invalid time format '25pm' in row 2",
+    ...overrides
+  };
+}
 
 describe("non-strategic-upload page", () => {
   beforeEach(() => {
@@ -495,11 +555,7 @@ describe("non-strategic-upload page", () => {
     it("should validate Excel file for Care Standards Tribunal (listType 9) and reject invalid file", async () => {
       vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
 
-      // Mock the dynamic import
-      vi.doMock("@hmcts/list-types-common", () => ({
-        convertExcelForListTypeName: vi.fn().mockRejectedValue(new Error("Missing required field 'hearing length' in row 3")),
-        hasConverterForListTypeName: vi.fn().mockReturnValue(true)
-      }));
+      mockExcelValidation(vi.fn().mockRejectedValue(new Error("Missing required field 'hearing length' in row 3")));
 
       const mockFile = {
         buffer: Buffer.from("invalid excel content"),
@@ -538,7 +594,7 @@ describe("non-strategic-upload page", () => {
       await callHandler(POST, req, res);
 
       expect((session as any).nonStrategicUploadErrors).toBeDefined();
-      expect((session as any).nonStrategicUploadErrors[0].text).toContain("Missing required field");
+      expect((session as any).nonStrategicUploadErrors[0].text).toBe("Unable to upload publication, please verify that provided fields are correct");
       expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
 
       vi.doUnmock("@hmcts/list-types-common");
@@ -547,9 +603,8 @@ describe("non-strategic-upload page", () => {
     it("should validate Excel file for Care Standards Tribunal (listType 9) and accept valid file", async () => {
       vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
 
-      // Mock successful Excel validation
-      vi.doMock("@hmcts/list-types-common", () => ({
-        convertExcelForListTypeName: vi.fn().mockResolvedValue([
+      mockExcelValidation(
+        vi.fn().mockResolvedValue([
           {
             date: "01/01/2025",
             caseName: "Test Case",
@@ -558,9 +613,8 @@ describe("non-strategic-upload page", () => {
             venue: "Test Venue",
             additionalInformation: "Test Info"
           }
-        ]),
-        hasConverterForListTypeName: vi.fn().mockReturnValue(true)
-      }));
+        ])
+      );
 
       const mockFile = {
         buffer: Buffer.from("valid excel content"),
@@ -600,6 +654,100 @@ describe("non-strategic-upload page", () => {
 
       expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload-summary?uploadId=test-upload-id-123");
       expect((session as any).nonStrategicUploadSubmitted).toBe(true);
+
+      vi.doUnmock("@hmcts/list-types-common");
+    });
+
+    it("should store every located error when the Excel file has several errors", async () => {
+      // Arrange
+      vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+      const issues = [
+        buildIssue({ sheetName: "Insolvency & Companies Court", rowNumber: 2, columnHeader: "Venue", reason: "Missing required value" }),
+        buildIssue()
+      ];
+      mockExcelValidation(vi.fn().mockRejectedValue(new ExcelValidationError(issues)));
+      const session: Record<string, any> = { save: (callback: (err?: any) => void) => callback() };
+      const req = buildExcelUploadRequest(session);
+      const res = { redirect: vi.fn() } as unknown as Response;
+
+      // Act
+      await callHandler(POST, req, res);
+
+      // Assert
+      expect(session.nonStrategicUploadErrors).toEqual([
+        { text: "Sheet 'Insolvency & Companies Court' - Row 2 of 'Venue' column", href: "#file" },
+        { text: "Sheet 'Appeal List' - Row 2 of 'Time' column", href: "#file" }
+      ]);
+      expect(session.nonStrategicUploadForm).toBeDefined();
+      expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
+      expect(storeNonStrategicUpload).not.toHaveBeenCalled();
+
+      vi.doUnmock("@hmcts/list-types-common");
+    });
+
+    it("should store a single located error when the Excel file has one error", async () => {
+      // Arrange
+      vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+      mockExcelValidation(vi.fn().mockRejectedValue(new ExcelValidationError([buildIssue()])));
+      const session: Record<string, any> = { save: (callback: (err?: any) => void) => callback() };
+      const req = buildExcelUploadRequest(session);
+      const res = { redirect: vi.fn() } as unknown as Response;
+
+      // Act
+      await callHandler(POST, req, res);
+
+      // Assert
+      expect(session.nonStrategicUploadErrors).toHaveLength(1);
+      expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
+
+      vi.doUnmock("@hmcts/list-types-common");
+    });
+
+    it("should show the generic upload error without the raw library message when the file cannot be read", async () => {
+      // Arrange
+      vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      mockExcelValidation(
+        vi.fn().mockRejectedValue(new ExcelFileReadError(new Error("End of data reached (data length = 13, asked index = 30). Corrupted zip ?")))
+      );
+      const session: Record<string, any> = { save: (callback: (err?: any) => void) => callback() };
+      const req = buildExcelUploadRequest(session);
+      const res = { redirect: vi.fn() } as unknown as Response;
+
+      // Act
+      await callHandler(POST, req, res);
+
+      // Assert
+      expect(session.nonStrategicUploadErrors).toEqual([
+        { text: "Unable to upload publication, please verify that provided fields are correct", href: "#file" }
+      ]);
+      expect(JSON.stringify(session.nonStrategicUploadErrors)).not.toContain("Corrupted zip");
+      expect(warnSpy).toHaveBeenCalledWith("[Non-Strategic Upload] Excel file could not be read", { error: expect.stringContaining("Corrupted zip") });
+      expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
+
+      warnSpy.mockRestore();
+      vi.doUnmock("@hmcts/list-types-common");
+    });
+
+    it("should show the generic upload error instead of the raw message for any other Excel error", async () => {
+      // Arrange
+      vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+      mockExcelValidation(vi.fn().mockRejectedValue(new Error("Excel file must contain at least 1 data row")));
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const session: Record<string, any> = { save: (callback: (err?: any) => void) => callback() };
+      const req = buildExcelUploadRequest(session);
+      const res = { redirect: vi.fn() } as unknown as Response;
+
+      // Act
+      await callHandler(POST, req, res);
+
+      // Assert
+      expect(session.nonStrategicUploadErrors).toEqual([
+        { text: "Unable to upload publication, please verify that provided fields are correct", href: "#file" }
+      ]);
+      expect(errorSpy).toHaveBeenCalledWith("[Non-Strategic Upload] Excel validation failed", { error: "Excel file must contain at least 1 data row" });
+      errorSpy.mockRestore();
+      expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
 
       vi.doUnmock("@hmcts/list-types-common");
     });
@@ -689,5 +837,219 @@ describe("non-strategic-upload page", () => {
       // Should proceed to summary without Excel validation
       expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload-summary?uploadId=test-upload-id-123");
     });
+  });
+});
+
+describe("non-strategic-upload page keeps a valid uploaded file across validation errors", () => {
+  const validBody = {
+    locationId: "1",
+    listType: "3",
+    "hearingStartDate-day": "15",
+    "hearingStartDate-month": "06",
+    "hearingStartDate-year": "2025",
+    sensitivity: "PUBLIC",
+    language: "ENGLISH",
+    "displayFrom-day": "10",
+    "displayFrom-month": "06",
+    "displayFrom-year": "2025",
+    "displayTo-day": "20",
+    "displayTo-month": "06",
+    "displayTo-year": "2025"
+  };
+  const uploadedFile = {
+    buffer: Buffer.from("file content"),
+    originalname: "hearing-list.xlsx",
+    mimetype: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    size: 12
+  } as Express.Multer.File;
+  const keptReference = { id: "kept-id", fileName: "kept.xlsx" };
+  const fieldErrors = [{ text: "Please select a list type", href: "#listType" }];
+
+  function buildSession(overrides: Record<string, unknown> = {}) {
+    return { save: vi.fn((cb: (err?: unknown) => void) => cb()), ...overrides } as any;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRedisClient.setEx.mockResolvedValue("OK");
+    mockRedisClient.del.mockResolvedValue(1);
+    mockRedisClient.get.mockResolvedValue(null);
+  });
+
+  it("should keep a valid file when only other fields have errors", async () => {
+    // Arrange
+    const session = buildSession();
+    const req = { body: validBody, file: uploadedFile, session } as unknown as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue(fieldErrors);
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(mockRedisClient.setEx).toHaveBeenCalledWith(expect.stringMatching(/^non-strategic-upload-pending:/), 3600, expect.any(String));
+    expect(session.nonStrategicUploadPendingFile).toEqual({ id: expect.any(String), fileName: "hearing-list.xlsx" });
+    expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
+  });
+
+  it("should not keep a file that failed its own validation", async () => {
+    // Arrange
+    const session = buildSession();
+    const req = { body: validBody, file: uploadedFile, session } as unknown as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([{ text: "Invalid file", href: "#file" }, ...fieldErrors]);
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(mockRedisClient.setEx).not.toHaveBeenCalled();
+    expect(session.nonStrategicUploadPendingFile).toBeUndefined();
+  });
+
+  it("should not store anything and drop the kept file when the new file is too large", async () => {
+    // Arrange
+    const session = buildSession({ nonStrategicUploadPendingFile: keptReference });
+    const req = { body: validBody, session, fileUploadError: { code: "LIMIT_FILE_SIZE" } } as unknown as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([{ text: "Please provide a file", href: "#file" }]);
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(vi.mocked(validateNonStrategicUploadForm).mock.calls[0][1]).toBeUndefined();
+    expect(mockRedisClient.get).not.toHaveBeenCalled();
+    expect(mockRedisClient.setEx).not.toHaveBeenCalled();
+    expect(mockRedisClient.del).toHaveBeenCalledWith("non-strategic-upload-pending:kept-id");
+    expect(session.nonStrategicUploadPendingFile).toBeUndefined();
+  });
+
+  it("should require a file again when the file input is submitted empty", async () => {
+    // Arrange
+    const session = buildSession({ nonStrategicUploadPendingFile: keptReference });
+    const req = { body: validBody, session } as unknown as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([{ text: "Please provide a file", href: "#file" }]);
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(vi.mocked(validateNonStrategicUploadForm).mock.calls[0][1]).toBeUndefined();
+    expect(mockRedisClient.get).not.toHaveBeenCalled();
+    expect(mockRedisClient.del).toHaveBeenCalledWith("non-strategic-upload-pending:kept-id");
+    expect(session.nonStrategicUploadPendingFile).toBeUndefined();
+  });
+
+  it("should use the submitted file and clean up the kept file on success", async () => {
+    // Arrange
+    const session = buildSession({ nonStrategicUploadPendingFile: keptReference });
+    const req = { body: validBody, file: uploadedFile, session } as unknown as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(storeNonStrategicUpload).toHaveBeenCalledWith(expect.objectContaining({ file: uploadedFile.buffer, fileName: uploadedFile.originalname }));
+    expect(mockRedisClient.del).toHaveBeenCalledWith("non-strategic-upload-pending:kept-id");
+    expect(session.nonStrategicUploadPendingFile).toBeUndefined();
+    expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload-summary?uploadId=test-upload-id-123");
+  });
+
+  it("should keep the existing reference when resubmitting with errors and no new file", async () => {
+    // Arrange
+    const session = buildSession({ nonStrategicUploadPendingFile: keptReference });
+    const req = { body: validBody, session } as unknown as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+    mockRedisClient.get.mockResolvedValue(
+      JSON.stringify({ fileName: "kept.xlsx", fileType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileBase64: "" })
+    );
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue(fieldErrors);
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(session.nonStrategicUploadPendingFile).toEqual(keptReference);
+    expect(mockRedisClient.del).not.toHaveBeenCalled();
+    expect(mockRedisClient.setEx).not.toHaveBeenCalled();
+  });
+
+  it("should replace the kept file when a new file is chosen", async () => {
+    // Arrange
+    const session = buildSession({ nonStrategicUploadPendingFile: keptReference });
+    const req = { body: validBody, file: uploadedFile, session } as unknown as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue(fieldErrors);
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(mockRedisClient.get).not.toHaveBeenCalled();
+    expect(mockRedisClient.del).toHaveBeenCalledWith("non-strategic-upload-pending:kept-id");
+    expect(session.nonStrategicUploadPendingFile).toEqual({ id: expect.any(String), fileName: "hearing-list.xlsx" });
+  });
+
+  it("should treat an expired kept file as no file", async () => {
+    // Arrange
+    const session = buildSession({ nonStrategicUploadPendingFile: keptReference });
+    const req = { body: validBody, session } as unknown as Request;
+    const res = { redirect: vi.fn() } as unknown as Response;
+    mockRedisClient.get.mockResolvedValue(null);
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([{ text: "Please provide a file", href: "#file" }]);
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(vi.mocked(validateNonStrategicUploadForm).mock.calls[0][1]).toBeUndefined();
+    expect(session.nonStrategicUploadPendingFile).toBeUndefined();
+    expect(session.nonStrategicUploadErrors).toEqual([{ text: "Please provide a file", href: "#file" }]);
+  });
+
+  it("should pass the kept file to the page so it can be put back into the file input", async () => {
+    // Arrange
+    const session = buildSession({
+      nonStrategicUploadPendingFile: keptReference,
+      nonStrategicUploadErrors: fieldErrors,
+      nonStrategicUploadForm: { listType: "1" }
+    });
+    const req = { session, query: {} } as unknown as Request;
+    const res = { render: vi.fn() } as unknown as Response;
+
+    // Act
+    await callHandler(GET, req, res);
+
+    // Assert
+    const renderData = vi.mocked(res.render).mock.calls[0][1] as any;
+    expect(renderData.pendingFileName).toBe("kept.xlsx");
+    expect(renderData.pendingFileUrl).toBe("/non-strategic-upload/pending-file");
+    expect(renderData.data).toEqual(expect.objectContaining({ listType: "1" }));
+    expect(session.nonStrategicUploadPendingFile).toEqual(keptReference);
+    expect(mockRedisClient.del).not.toHaveBeenCalled();
+  });
+
+  it("should drop the kept file on refresh or when arriving from the summary Change link", async () => {
+    // Arrange
+    const session = buildSession({
+      nonStrategicUploadPendingFile: keptReference,
+      nonStrategicUploadSubmitted: true,
+      nonStrategicUploadForm: { listType: "1" }
+    });
+    const req = { session, query: {} } as unknown as Request;
+    const res = { render: vi.fn() } as unknown as Response;
+
+    // Act
+    await callHandler(GET, req, res);
+
+    // Assert
+    const renderData = vi.mocked(res.render).mock.calls[0][1] as any;
+    expect(renderData.pendingFileName).toBeUndefined();
+    expect(mockRedisClient.del).toHaveBeenCalledWith("non-strategic-upload-pending:kept-id");
+    expect(session.nonStrategicUploadPendingFile).toBeUndefined();
   });
 });
