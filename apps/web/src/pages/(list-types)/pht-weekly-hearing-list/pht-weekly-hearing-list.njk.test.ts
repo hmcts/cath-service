@@ -187,12 +187,12 @@ describe("pht-weekly-hearing-list.njk", () => {
       expect($("p.govuk-body-s").text().trim()).toBe(`${en.dataSource}: Manual Upload`);
     });
 
-    it("should render a back-to-top link pointing at the top anchor", () => {
+    it("should render a back-to-top link pointing at the main content", () => {
       const { $ } = renderList();
 
-      const backToTop = $(".back-to-top a[href='#top']");
+      const backToTop = $("a.app-back-to-top__link[href='#main-content']");
       expect(backToTop).toHaveLength(1);
-      expect(backToTop.text().trim()).toBe(en.backToTop);
+      expect(backToTop.text()).toContain(en.backToTop);
     });
   });
 
@@ -214,7 +214,7 @@ describe("pht-weekly-hearing-list.njk", () => {
         cy.tableHeaders.venue,
         cy.tableHeaders.additionalInformation
       ]);
-      expect($(".back-to-top a").text().trim()).toBe(cy.backToTop);
+      expect($("a.app-back-to-top__link").text()).toContain(cy.backToTop);
     });
 
     it("should open the guidance link in a new tab with the Welsh prefix and new-tab text", () => {
