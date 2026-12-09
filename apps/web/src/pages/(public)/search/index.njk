@@ -56,6 +56,17 @@
       <a href="/courts-tribunals-list" class="govuk-link">{{ azListLink }}</a>
     </p>
 
+    {% if noResultsError %}
+      <div class="govuk-!-margin-top-6" id="no-results">
+        <h2 class="govuk-heading-s">{{ noResultsHeader }}</h2>
+        <p class="govuk-body">{{ noResultsText }}</p>
+        <ul class="govuk-list govuk-list--bullet">
+          <li>{{ noResultsSpellingText }}</li>
+          <li><a href="/courts-tribunals-list" class="govuk-link">{{ noResultsAzLinkText }}</a></li>
+        </ul>
+      </div>
+    {% endif %}
+
   </div>
 </div>
 {% endblock %}
