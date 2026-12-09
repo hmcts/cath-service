@@ -521,7 +521,7 @@ Each check also requests every pip URL in scope on CaTH (`urls.ts`), as pip's ba
 with CaTH's ids, signed in as pip's user, in English and Welsh. A URL works when CaTH serves the page
 at the same address, or redirects permanently to it keeping the query. A pip page CaTH has not kept
 is judged by its `decision` in `route-map.json` (`build`, or `drop` with an optional `redirectTo`),
-and `urlExpect` records any other right answer, such as `/not-found`'s 404; pip list types CaTH has
+and `urlExpect` records any other right answer, such as a status other than 200; pip list types CaTH has
 no page for are decided under `lists`. The report's **URLs** page lists each URL and where it
 landed. `--skip urls` leaves it out.
 

@@ -141,20 +141,16 @@
       "pipHeading": "Page Not Found",
       "pipCategory": "public",
       "pipRole": null,
-      "cath": "/not-found",
+      "cath": null,
       "cathTitle": null,
-      "cathRoles": [],
+      "cathRoles": null,
       "match": "suggested",
       "score": 0.67,
       "reviewed": true,
       "confidence": "low",
-      "decision": "build",
-      "reason": "pip redirects to /not-found from several places, so the URL is in links and history. Serve CaTH page-not-found here, with a 404 status.",
-      "agreed": false,
-      "urlExpect": {
-        "status": 404,
-        "reason": "Serves CaTH page-not-found with a 404 status; pip answered 200 with its not-found page."
-      }
+      "decision": "drop",
+      "reason": "pip redirected to /not-found from several places. CaTH answers any unknown URL with its page-not-found and a 404, so this URL gets the same page without one of its own.",
+      "agreed": false
     },
     {
       "pip": "/search",
@@ -1705,19 +1701,15 @@
       "pipHeading": "Sorry, there is a problem with the service",
       "pipCategory": "public",
       "pipRole": null,
-      "cath": "/error",
+      "cath": null,
       "cathTitle": null,
-      "cathRoles": [],
+      "cathRoles": null,
       "match": "unmapped",
       "score": 0.17,
       "reviewed": true,
-      "decision": "build",
-      "reason": "pip sends failed sign-ins here (failureRedirect). Serve CaTH generic error page.",
-      "agreed": false,
-      "urlExpect": {
-        "status": 500,
-        "reason": "Serves CaTH's problem-with-the-service page with a 500 status; pip answered 200. Kept at 500 on purpose: the page reports a failure."
-      }
+      "decision": "drop",
+      "reason": "pip sent failed sign-ins here (failureRedirect). Nothing in CaTH links to it. Falls through to page-not-found.",
+      "agreed": false
     },
     {
       "pip": "/sso-rejected-login",
