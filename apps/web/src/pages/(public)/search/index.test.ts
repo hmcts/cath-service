@@ -85,6 +85,21 @@ describe("search page", () => {
 
       expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", NO_STORE);
     });
+
+    it.each([
+      ["no locationId is provided", {}],
+      ["a valid locationId is provided", { locationId: "1" }]
+    ])("should not flag no results when %s", async (_, query) => {
+      // Arrange
+      const req = { query } as unknown as Request;
+      const res = buildResponse();
+
+      // Act
+      await GET(req, res);
+
+      // Assert
+      expect(vi.mocked(res.render).mock.calls[0][1]).not.toHaveProperty("noResultsError");
+    });
   });
 
   describe("POST", () => {
@@ -95,6 +110,7 @@ describe("search page", () => {
       await POST(req, res);
 
       expect(res.redirect).toHaveBeenCalledWith("/summary-of-publications?locationId=1");
+      expect(res.render).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -109,7 +125,11 @@ describe("search page", () => {
 
       expect(res.render).toHaveBeenCalledWith(
         "search/index",
-        expect.objectContaining({ errors: [{ text: "Please enter a court or tribunal name", href: "#location" }], locale: "en" })
+        expect.objectContaining({
+          errors: [{ text: "Please enter a court or tribunal name", href: "#location" }],
+          noResultsError: true,
+          locale: "en"
+        })
       );
       expect(res.redirect).not.toHaveBeenCalled();
     });
@@ -122,7 +142,11 @@ describe("search page", () => {
 
       expect(res.render).toHaveBeenCalledWith(
         "search/index",
-        expect.objectContaining({ errors: [{ text: "Rhowch enw'r llys neu'r tribiwnlys", href: "#location" }], locale: "cy" })
+        expect.objectContaining({
+          errors: [{ text: "Rhowch enw'r llys neu'r tribiwnlys", href: "#location" }],
+          noResultsError: true,
+          locale: "cy"
+        })
       );
     });
 
