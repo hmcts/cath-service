@@ -75,7 +75,7 @@ jobs:
           fi
 
       - name: Merge coverage reports
-        run: npx lcov-result-merger **/coverage/lcov.info lcov.info --prepend-source-files
+        run: npx lcov-result-merger '**/coverage/lcov.info' lcov.info --prepend-source-files
 
       - name: Upload coverage artifacts
         uses: actions/upload-artifact@v6
