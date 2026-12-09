@@ -17,7 +17,7 @@ Add to `.env.example`:
 B2C_TENANT_NAME=<non-prod-tenant-name>
 B2C_TENANT_ID=<non-prod-tenant-id>
 B2C_CLIENT_ID=<client-id>
-B2C_CLIENT_SECRET=<client-secret>
+B2C_CLIENT_SECRET=  # loaded from Key Vault
 B2C_POLICY_HMCTS=B2C_1A_HMCTS_SignIn
 B2C_POLICY_COMMON_PLATFORM=B2C_1A_CommonPlatform_SignIn
 B2C_POLICY_CATH=B2C_1A_CaTH_SignIn

@@ -984,6 +984,7 @@ yarn test:e2e:all               # Run all E2E tests (including @nightly)
 - Input validation on all endpoints
 - Parameterized database queries (Prisma)
 - No sensitive data in logs
+- No password, client secret, API key, account key or `user:password@` URL as a literal in any committed file, tests and docker-compose files included. Tests generate theirs at runtime (`randomBytes(16).toString("hex")`, `randomUUID()`) and assert against the variable; local stacks read theirs from the environment. Fixtures use `example.com` hosts, never real HMCTS or Azure ones. Gitleaks runs on every PR (`.github/workflows/secret-scan.yml`)
 
 ## Common Pitfalls to Avoid
 
