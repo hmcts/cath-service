@@ -82,7 +82,8 @@ Tables: `artefact` ✓, `location` ✓, `"user"` ✓ (reserved word, must be quo
 | | search_type | `subscription.search_type` (`LOCATION_ID`, `CASE_NUMBER`, `CASE_NAME`, `CASE_ID`) | OK |
 | | search_value | `subscription.search_value` | Exists. **Replaced with the location name**, as pip does (`location_name AS search_value`, "excluding case details"): a `LEFT JOIN location` for `LOCATION_ID` subscriptions, `NULL` for case subscriptions |
 | | date_added | `subscription.date_added` | OK, **aliased to pip's `created_date`** |
-| | (pip has `channel`, `last_updated_date`) | — | Not stored by cath, so left out. `last_updated_date` is added to `subscription` and this view by #1930 |
+| | last_updated_date | `subscription.last_updated_date` | Added by #1930 (migration `20261209150000_add_subscription_last_updated_date`). Set on create and never changed, as pip does |
+| | (pip has `channel`) | — | Not stored by cath, so left out |
 
 ### Terraform reference verification
 

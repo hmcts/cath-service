@@ -181,6 +181,7 @@ export interface MigrationSubscription {
   caseNumber?: string;
   caseName?: string;
   locationName?: string;
+  createdDate?: string;
   lastUpdatedDate?: string;
 }
 
