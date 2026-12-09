@@ -103,6 +103,31 @@ describe("civil-and-family-daily-cause-list pdf-template", () => {
 
       expect($(".court-section h2").text()).toContain("Main Court House");
       expect(addressEntries($, ".court-section .address")).toEqual(["1 Court Street", "Building B", "London", "Greater London", "SW1A 1AA"]);
+      expect($(".court-section .address br")).toHaveLength(4);
+    });
+
+    it("should end at the county with no trailing break when no postcode is supplied", () => {
+      const { $ } = renderPdf([buildCourtHouse({ courtHouseAddress: { line: ["1 Court Street"], town: "London", county: "Greater London" } })]);
+
+      expect(addressEntries($, ".court-section .address")).toEqual(["1 Court Street", "London", "Greater London"]);
+      expect($(".court-section .address br")).toHaveLength(2);
+      expect($(".court-section .address").html()?.trim().endsWith("<br>")).toBe(false);
+    });
+
+    it("should end at the town with no trailing break when no county or postcode is supplied", () => {
+      const { $ } = renderPdf([buildCourtHouse({ courtHouseAddress: { line: ["1 Court Street"], town: "London" } })]);
+
+      expect(addressEntries($, ".court-section .address")).toEqual(["1 Court Street", "London"]);
+      expect($(".court-section .address br")).toHaveLength(1);
+      expect($(".court-section .address").html()?.trim().endsWith("<br>")).toBe(false);
+    });
+
+    it("should end at the last line with no trailing break when only address lines are supplied", () => {
+      const { $ } = renderPdf([buildCourtHouse({ courtHouseAddress: { line: ["1 Court Street", "Building B"] } })]);
+
+      expect(addressEntries($, ".court-section .address")).toEqual(["1 Court Street", "Building B"]);
+      expect($(".court-section .address br")).toHaveLength(1);
+      expect($(".court-section .address").html()?.trim().endsWith("<br>")).toBe(false);
     });
 
     it("should render the town and county when only a town and county are supplied", () => {
@@ -110,12 +135,21 @@ describe("civil-and-family-daily-cause-list pdf-template", () => {
 
       expect($(".court-section h2").text()).toContain("Main Court House");
       expect(addressEntries($, ".court-section .address")).toEqual(["Leeds", "West Yorkshire"]);
+      expect($(".court-section .address br")).toHaveLength(1);
     });
 
     it("should skip empty address lines", () => {
       const { $ } = renderPdf([buildCourtHouse({ courtHouseAddress: { line: ["", "Valid Line", ""], postCode: "AB1 2CD" } })]);
 
       expect(addressEntries($, ".court-section .address")).toEqual(["Valid Line", "AB1 2CD"]);
+      expect($(".court-section .address br")).toHaveLength(1);
+    });
+
+    it("should render the heading but no address block when every address part is empty", () => {
+      const { $ } = renderPdf([buildCourtHouse({ courtHouseAddress: { line: ["", ""], town: "", county: "", postCode: "" } })]);
+
+      expect($(".court-section h2").text()).toContain("Main Court House");
+      expect($(".court-section .address")).toHaveLength(0);
     });
 
     it("should not render the address block when the court house has no address", () => {
