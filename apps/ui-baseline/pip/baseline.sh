@@ -106,6 +106,13 @@ else
   PIP_SRC="$(cd "$PIP_SRC" && pwd)"
 
   step "Recreating the pip stack empty"
+  # Credentials of the stack's own, made afresh: it is recreated empty, so none has to outlast
+  # this run, and none is kept in the repository. docker-compose.yml and the steps below read them.
+  PIP_PARITY_DB_PASSWORD="$(openssl rand -hex 32)"
+  PIP_PARITY_CLIENT_SECRET="$(openssl rand -hex 32)"
+  PIP_PARITY_AZURITE_KEY="$(openssl rand -base64 64 | tr -d '\n')"
+  PIP_STORAGE_CONNECTION_STRING="DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=$PIP_PARITY_AZURITE_KEY;BlobEndpoint=http://localhost:20000/devstoreaccount1;"
+  export PIP_PARITY_DB_PASSWORD PIP_PARITY_CLIENT_SECRET PIP_PARITY_AZURITE_KEY PIP_STORAGE_CONNECTION_STRING
   cd "$PARITY_DIR/pip"
   PIP_SRC="$PIP_SRC" docker compose down -v --remove-orphans
   PIP_SRC="$PIP_SRC" docker compose up -d
