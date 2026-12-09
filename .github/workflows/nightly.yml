@@ -126,6 +126,13 @@ jobs:
           export_secret CRIME_IDAM_VALID_TEST_ACCOUNT_PASSWORD crime-valid-test-account-password
           export_secret GOVUK_NOTIFY_API_KEY gov-uk-notify-test-api-key
 
+      - name: Generate session secret
+        # The web app has no default session secret, and this run's sessions need not outlive it
+        run: |
+          SESSION_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SESSION_SECRET"
+          echo "SESSION_SECRET=$SESSION_SECRET" >> "$GITHUB_ENV"
+
       - name: Enable Corepack
         run: corepack enable
 
