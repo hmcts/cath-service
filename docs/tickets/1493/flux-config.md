@@ -1,7 +1,7 @@
 # #1493 cnp-flux-config changes
 
-> Schedule: 03:00 UTC daily, alternating clusters (clarification 8, decided 2026-12-08, moved from 02:00 so it doesn't start alongside `cath-crons-purge-user-archive`). aat only to begin with;
-> add other environments once agreed.
+> Schedule: 03:00 UTC daily, alternating clusters (clarification 8, decided 2026-12-08, moved from 02:00 so it doesn't start alongside `cath-crons-purge-user-archive`). Configured for aat, demo,
+> perftest and prod; prod is switched on when the Flux PR merges, so that merge waits for cut-over planning.
 
 PR: hmcts/cnp-flux-config#49689. Merge order: hmcts/cath-service#1784 (#1483), then this ticket's PR, then a promoted
 `cath-crons` image that contains `dist/migrate-users-scheduled.js`, then the Flux PR.
@@ -31,14 +31,13 @@ covers the gap.
 
 - `cath-crons-migrate-users-scheduled.yaml`: the base HelmRelease (below).
 - `image-repo.yaml` and `image-policy.yaml`: registered in `apps/cath/automation/kustomization.yaml`, as for #918.
-- `aat/00.yaml` and `aat/01.yaml`: each sets `schedule` only. Add other environments only once agreed.
+- `<env>/00.yaml` and `<env>/01.yaml` for `aat`, `demo`, `perftest` and `prod`: each sets `schedule` only.
 
 Kustomizations:
 
-- `apps/cath/aat/base/kustomization.yaml`: add the base HelmRelease as a resource. **aat only to begin with.** Prod
-  does not list it until cut-over planning says so.
-- `apps/cath/aat/00/kustomization.yaml` and `/01/kustomization.yaml`: add a patch for
-  `../../cath-crons-migrate-users-scheduled/aat/<cluster>.yaml`.
+- `apps/cath/<env>/base/kustomization.yaml` for each of the four environments: add the base HelmRelease as a resource.
+- `apps/cath/<env>/00/kustomization.yaml` and `/01/kustomization.yaml`: add a patch for
+  `../../cath-crons-migrate-users-scheduled/<env>/<cluster>.yaml`.
 
 ### Base HelmRelease
 
