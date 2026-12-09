@@ -1716,7 +1716,7 @@
       "agreed": false,
       "urlExpect": {
         "status": 500,
-        "reason": "Serves CaTH's problem-with-the-service page with a 500 status; pip answered 200. Pending product owner."
+        "reason": "Serves CaTH's problem-with-the-service page with a 500 status; pip answered 200. Kept at 500 on purpose: the page reports a failure."
       }
     },
     {
