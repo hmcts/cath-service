@@ -10,6 +10,7 @@ export const en = {
   factAdditionalText: "in England and Wales, and some non-devolved tribunals in Scotland.",
   importantInformationTitle: "Important information",
   importantInformationText: "Please contact the Primary Health Lists at primaryhealthlists@justice.gov.uk for details of how to access video hearings.",
+  importantInformationLinkPrefix: "For more information, please visit",
   importantInformationLinkText: "Observe a court or tribunal hearing as a journalist, researcher or member of the public",
   importantInformationLinkUrl: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
   searchCasesTitle: "Search Cases",
