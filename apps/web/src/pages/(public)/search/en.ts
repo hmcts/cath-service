@@ -5,5 +5,9 @@ export const en = {
   errorMessage: "Please enter a court or tribunal name",
   continueButton: "Continue",
   azListLink: "Select from an A-Z list of courts and tribunals",
-  noResultsFound: "No results found"
+  noResultsFound: "No results found",
+  noResultsHeader: "There are no matching results.",
+  noResultsText: "You can:",
+  noResultsSpellingText: "Double check your spelling",
+  noResultsAzLinkText: "Find a court or tribunal using A to Z"
 };
