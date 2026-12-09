@@ -35,7 +35,7 @@
                   {% else %}
                     aria-sort="none"
                   {% endif %}>
-                  <a href="?sort=listType&order={{ 'desc' if sortBy == 'listType' and order == 'asc' else 'asc' }}{{ '&lng=cy' if locale == 'cy' else '' }}" class="govuk-link govuk-link--no-visited-state">
+                  <a href="?sort=listType&order={{ 'desc' if sortBy == 'listType' and order == 'asc' else 'asc' }}" class="govuk-link govuk-link--no-visited-state">
                     {{ tableHeaders.listType }}
                     {% if sortBy == 'listType' %}
                       {{ svgDown | safe if order == 'desc' else svgUp | safe }}
@@ -50,7 +50,7 @@
                   {% else %}
                     aria-sort="none"
                   {% endif %}>
-                  <a href="?sort=courtName&order={{ 'desc' if sortBy == 'courtName' and order == 'asc' else 'asc' }}{{ '&lng=cy' if locale == 'cy' else '' }}" class="govuk-link govuk-link--no-visited-state">
+                  <a href="?sort=courtName&order={{ 'desc' if sortBy == 'courtName' and order == 'asc' else 'asc' }}" class="govuk-link govuk-link--no-visited-state">
                     {{ tableHeaders.courtName }}
                     {% if sortBy == 'courtName' %}
                       {{ svgDown | safe if order == 'desc' else svgUp | safe }}
@@ -65,7 +65,7 @@
                   {% else %}
                     aria-sort="none"
                   {% endif %}>
-                  <a href="?sort=contentDate&order={{ 'desc' if sortBy == 'contentDate' and order == 'asc' else 'asc' }}{{ '&lng=cy' if locale == 'cy' else '' }}" class="govuk-link govuk-link--no-visited-state">
+                  <a href="?sort=contentDate&order={{ 'desc' if sortBy == 'contentDate' and order == 'asc' else 'asc' }}" class="govuk-link govuk-link--no-visited-state">
                     {{ tableHeaders.contentDate }}
                     {% if sortBy == 'contentDate' %}
                       {{ svgDown | safe if order == 'desc' else svgUp | safe }}
@@ -81,7 +81,7 @@
                   {% else %}
                     aria-sort="none"
                   {% endif %}>
-                  <a href="?sort=language&order={{ 'desc' if sortBy == 'language' and order == 'asc' else 'asc' }}{{ '&lng=cy' if locale == 'cy' else '' }}" class="govuk-link govuk-link--no-visited-state">
+                  <a href="?sort=language&order={{ 'desc' if sortBy == 'language' and order == 'asc' else 'asc' }}" class="govuk-link govuk-link--no-visited-state">
                     {{ tableHeaders.language }}
                     {% if sortBy == 'language' %}
                       {{ svgDown | safe if order == 'desc' else svgUp | safe }}
@@ -96,7 +96,7 @@
                   {% else %}
                     aria-sort="none"
                   {% endif %}>
-                  <a href="?sort=sensitivity&order={{ 'desc' if sortBy == 'sensitivity' and order == 'asc' else 'asc' }}{{ '&lng=cy' if locale == 'cy' else '' }}" class="govuk-link govuk-link--no-visited-state">
+                  <a href="?sort=sensitivity&order={{ 'desc' if sortBy == 'sensitivity' and order == 'asc' else 'asc' }}" class="govuk-link govuk-link--no-visited-state">
                     {{ tableHeaders.sensitivity }}
                     {% if sortBy == 'sensitivity' %}
                       {{ svgDown | safe if order == 'desc' else svgUp | safe }}

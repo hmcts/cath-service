@@ -34,24 +34,11 @@ describe("region-data-create page", () => {
       expect(res.render).toHaveBeenCalledWith(
         "region-data-create/index",
         expect.objectContaining({
-          t: expect.objectContaining({ title: "Create Region Data" }),
+          title: "Create Region Data",
           data: { name: "", welshName: "" },
           errors: undefined
         })
       );
-    });
-
-    it("should render Welsh content when locale is cy", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      const renderArgs = vi.mocked(res.render!).mock.calls[0][1] as any;
-      expect(renderArgs.t.title).toBe("Creu Data Rhanbarth");
     });
   });
 

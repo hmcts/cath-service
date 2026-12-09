@@ -73,37 +73,6 @@ describe("non-strategic-upload-success page", () => {
       expect(req.session.nonStrategicSuccessPageViewed).toBe(true);
     });
 
-    it("should render success page with Welsh content", async () => {
-      const session = {
-        nonStrategicUploadConfirmed: true
-      };
-
-      const req = {
-        query: { lng: "cy" },
-        session
-      } as unknown as Request;
-
-      const res = {
-        render: vi.fn(),
-        redirect: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "non-strategic-upload-success/index",
-        expect.objectContaining({
-          pageTitle: "Uwchlwytho â llaw - Wedi llwyddo i uwchlwytho ffeiliau - Gwrandawiadau llys a thribiwnlys - GOV.UK",
-          title: "Wedi llwyddo i uwchlwytho ffeiliau",
-          uploadedMessage: "Mae eich ffeil wedi'i huwchlwytho",
-          nextStepsHeading: "Beth yr ydych eisiau ei wneud nesaf?",
-          uploadAnotherLink: "uwchlwytho ffeil arall",
-          removeFileLink: "Dileu ffeil",
-          homeLink: "Tudalen hafan"
-        })
-      );
-    });
-
     it("should redirect to non-strategic-upload when nonStrategicUploadConfirmed flag is not set", async () => {
       const session = {};
 
@@ -142,31 +111,6 @@ describe("non-strategic-upload-success page", () => {
     it("should clear flags and redirect on second view", async () => {
       const session = {
         nonStrategicUploadConfirmed: true,
-        nonStrategicSuccessPageViewed: true,
-        nonStrategicViewedLanguage: "en" as "en" | "cy"
-      };
-
-      const req = {
-        query: {},
-        session
-      } as unknown as Request;
-
-      const res = {
-        render: vi.fn(),
-        redirect: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
-      expect(req.session.nonStrategicUploadConfirmed).toBeUndefined();
-      expect(req.session.nonStrategicSuccessPageViewed).toBeUndefined();
-      expect(req.session.nonStrategicViewedLanguage).toBeUndefined();
-    });
-
-    it("should clear flags and redirect when page already viewed without language change", async () => {
-      const session = {
-        nonStrategicUploadConfirmed: true,
         nonStrategicSuccessPageViewed: true
       };
 
@@ -185,26 +129,6 @@ describe("non-strategic-upload-success page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
       expect(req.session.nonStrategicUploadConfirmed).toBeUndefined();
       expect(req.session.nonStrategicSuccessPageViewed).toBeUndefined();
-    });
-
-    it("should handle language toggle with lng parameter", async () => {
-      const session = {
-        nonStrategicUploadConfirmed: true
-      };
-
-      const req = {
-        query: { lng: "cy" },
-        session
-      } as unknown as Request;
-
-      const res = {
-        render: vi.fn(),
-        redirect: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.redirect).not.toHaveBeenCalled();
     });
   });
 });

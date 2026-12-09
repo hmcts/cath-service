@@ -1,7 +1,6 @@
 import { requireRole } from "@hmcts/auth";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, getHandler, POST, postHandler } from "./index.js";
 
@@ -104,15 +103,6 @@ describe("third-party-subscribers manage user page", () => {
         expect(testThirdPartyConnection).not.toHaveBeenCalled();
         expect(res.render).not.toHaveBeenCalled();
       });
-
-      it("should keep the Welsh language on the redirect", async () => {
-        vi.mocked(findThirdPartyUserById).mockResolvedValue(null);
-        res.locals = { locale: "cy" };
-
-        await postHandler(req as Request, res as Response);
-
-        expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers?lng=cy");
-      });
     });
 
     describe("outcomes", () => {
@@ -182,24 +172,6 @@ describe("third-party-subscribers manage user page", () => {
         expect(renderedContext().connectionResult).toEqual({ isSuccess: false, title: "Failed", message, ...(reason ? { reason } : {}) });
       });
 
-      it("should render Welsh strings when the locale is cy", async () => {
-        res.locals = { locale: "cy" };
-        vi.mocked(testThirdPartyConnection).mockResolvedValue({ status: "token-failure", reason: { kind: "http-status", status: 401 } });
-
-        await postHandler(req as Request, res as Response);
-
-        const context = renderedContext();
-        expect(context.connectionResult).toEqual({
-          isSuccess: false,
-          title: cy.connectionTest.failedTitle,
-          message: cy.connectionTest.tokenFailure,
-          reason: `${cy.connectionTest.reasons.httpStatus} 401`
-        });
-        expect(context.testConnectionButton).toBe(cy.testConnectionButton);
-        expect(context.lngParam).toBe("?lng=cy");
-        expect(context.connectionTest).toBe(cy.connectionTest);
-      });
-
       it("should render the English strings by default", async () => {
         vi.mocked(testThirdPartyConnection).mockResolvedValue({ status: "success" });
 
@@ -244,15 +216,11 @@ describe("third-party-subscribers manage user page", () => {
     });
 
     it.each([
-      ["en", "PENDING", "Pending"],
-      ["en", "ACTIVE", "Active"],
-      ["en", "SUSPENDED", "Suspended"],
-      ["cy", "PENDING", "Yn yr arfaeth"],
-      ["cy", "ACTIVE", "Gweithredol"],
-      ["cy", "SUSPENDED", "Wedi'i atal"]
-    ])("should pass the %s label for the %s status", async (locale, status, label) => {
+      ["PENDING", "Pending"],
+      ["ACTIVE", "Active"],
+      ["SUSPENDED", "Suspended"]
+    ])("should pass the label for the %s status", async (status, label) => {
       // Arrange
-      res.locals = { locale };
       vi.mocked(findThirdPartyUserById).mockResolvedValue({ ...buildUser(), status } as never);
 
       // Act
@@ -271,18 +239,6 @@ describe("third-party-subscribers manage user page", () => {
 
       // Assert
       expect(res.render).toHaveBeenCalledWith("third-party-subscribers/[id]/manage/index", expect.objectContaining({ statusLabel: "LEGACY" }));
-    });
-
-    it("should redirect to the Welsh users list when user not found in Welsh", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(findThirdPartyUserById).mockResolvedValue(null);
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers?lng=cy");
     });
   });
 });

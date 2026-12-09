@@ -2,7 +2,6 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { AuditLogFilters } from "@hmcts/system-admin-pages";
 import * as auditLogService from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface ValidationErrors {
@@ -12,9 +11,6 @@ interface ValidationErrors {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const content = locale === "cy" ? cy : en;
-
   const errors: ValidationErrors = {};
   const filters: AuditLogFilters = {};
 
@@ -30,7 +26,7 @@ const getHandler = async (req: Request, res: Response) => {
   // Validate and apply email filter
   if (email) {
     if (!auditLogService.validateEmail(email)) {
-      errors.email = { text: content.invalidEmail, href: "#email" };
+      errors.email = { text: en.invalidEmail, href: "#email" };
     } else {
       filters.email = email;
     }
@@ -39,7 +35,7 @@ const getHandler = async (req: Request, res: Response) => {
   // Validate and apply user ID filter
   if (userId) {
     if (!auditLogService.validateUserId(userId)) {
-      errors.userId = { text: content.invalidUserId, href: "#userId" };
+      errors.userId = { text: en.invalidUserId, href: "#userId" };
     } else {
       filters.userId = userId;
     }
@@ -48,11 +44,11 @@ const getHandler = async (req: Request, res: Response) => {
   // Validate and apply date filter
   if (day || month || year) {
     if (!day || !month || !year) {
-      errors.date = { text: content.invalidDate, href: "#date-day" };
+      errors.date = { text: en.invalidDate, href: "#date-day" };
     } else {
       const parsedDate = auditLogService.parseDate(day, month, year);
       if (!parsedDate) {
-        errors.date = { text: content.invalidDate, href: "#date-day" };
+        errors.date = { text: en.invalidDate, href: "#date-day" };
       } else {
         filters.date = parsedDate;
       }
@@ -69,9 +65,8 @@ const getHandler = async (req: Request, res: Response) => {
   const availableActions = await auditLogService.getAvailableActions();
 
   res.render("audit-log-list/index", {
-    en,
-    cy,
-    title: content.listTitle,
+    ...en,
+    title: en.listTitle,
     logs: result.logs,
     totalCount: result.totalCount,
     currentPage: result.currentPage,
@@ -84,29 +79,29 @@ const getHandler = async (req: Request, res: Response) => {
       year: year || "",
       actions: actions || []
     },
-    filters_heading: content.filters.heading,
-    selectedFiltersText: content.filters.selectedFilters,
-    clearFiltersText: content.filters.clearFilters,
-    applyFiltersText: content.filters.applyFilters,
-    showFiltersText: content.filters.showFilters,
-    hideFiltersText: content.filters.hideFilters,
-    emailLabel: content.filters.emailLabel,
-    userIdLabel: content.filters.userIdLabel,
-    userIdHint: content.filters.userIdHint,
-    dateLabel: content.filters.dateLabel,
-    dateHint: content.filters.dateHint,
-    dayLabel: content.filters.dayLabel,
-    monthLabel: content.filters.monthLabel,
-    yearLabel: content.filters.yearLabel,
-    actionsLabel: content.filters.actionsLabel,
-    timestampHeader: content.tableHeaders.timestamp,
-    emailHeader: content.tableHeaders.email,
-    actionHeader: content.tableHeaders.action,
-    viewHeader: content.tableHeaders.view,
-    tableCaption: content.tableCaption,
-    viewLinkText: content.viewLink,
-    noResultsText: content.noResults,
-    backToTopText: content.backToTop,
+    filters_heading: en.filters.heading,
+    selectedFiltersText: en.filters.selectedFilters,
+    clearFiltersText: en.filters.clearFilters,
+    applyFiltersText: en.filters.applyFilters,
+    showFiltersText: en.filters.showFilters,
+    hideFiltersText: en.filters.hideFilters,
+    emailLabel: en.filters.emailLabel,
+    userIdLabel: en.filters.userIdLabel,
+    userIdHint: en.filters.userIdHint,
+    dateLabel: en.filters.dateLabel,
+    dateHint: en.filters.dateHint,
+    dayLabel: en.filters.dayLabel,
+    monthLabel: en.filters.monthLabel,
+    yearLabel: en.filters.yearLabel,
+    actionsLabel: en.filters.actionsLabel,
+    timestampHeader: en.tableHeaders.timestamp,
+    emailHeader: en.tableHeaders.email,
+    actionHeader: en.tableHeaders.action,
+    viewHeader: en.tableHeaders.view,
+    tableCaption: en.tableCaption,
+    viewLinkText: en.viewLink,
+    noResultsText: en.noResults,
+    backToTopText: en.backToTop,
     availableActions,
     errors: Object.keys(errors).length > 0 ? errors : null,
     errorList: Object.keys(errors).length > 0 ? Object.values(errors) : null

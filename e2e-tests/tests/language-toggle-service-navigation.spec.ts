@@ -154,17 +154,13 @@ test.describe("Language Toggle in Phase Banner - Issue 292", () => {
 
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // 7. Verify admin users can still force language via query parameter if needed
+    // 7. Admin pages are English only, so the lng query parameter is ignored
     await page.goto("/admin-dashboard?lng=cy");
     await page.waitForLoadState("networkidle");
 
-    // Service should respect the query parameter
-    const welshServiceName = page.locator(".govuk-service-navigation__service-name a");
-    await expect(welshServiceName).toHaveText("Gwrandawiadau llys a thribiwnlys");
-
-    // But toggle should still not be visible
-    const welshLanguageToggle = page.locator(".app-phase-banner__language");
-    await expect(welshLanguageToggle).not.toBeVisible();
+    await expect(page.locator(".govuk-service-navigation__service-name a")).toHaveText("Court and tribunal hearings");
+    await expect(page.locator("h1")).toHaveText("Admin Dashboard");
+    await expect(page.locator(".app-phase-banner__language")).not.toBeVisible();
   });
 
   test("system admin users do not see language toggle in service navigation @nightly", async ({ page }) => {

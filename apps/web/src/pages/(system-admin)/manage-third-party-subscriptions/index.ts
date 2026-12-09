@@ -1,7 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { AuditLogAction, findAllListTypes, findThirdPartyUserById, updateThirdPartySubscriptions } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface ManageThirdPartyUserSession {
@@ -13,20 +12,18 @@ interface ManageThirdPartyUserSession {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const userId = req.query.id as string | undefined;
 
   if (!userId) {
-    return res.redirect(`/manage-third-party-users${locale === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect("/manage-third-party-users");
   }
 
   const user = await findThirdPartyUserById(userId);
 
   if (!user) {
     return res.render("manage-third-party-subscriptions/index", {
-      ...t,
-      errors: [{ text: t.userNotFound }]
+      ...en,
+      errors: [{ text: en.userNotFound }]
     });
   }
 
@@ -41,7 +38,7 @@ const getHandler = async (req: Request, res: Response) => {
   const listTypes = await findAllListTypes();
 
   res.render("manage-third-party-subscriptions/index", {
-    ...t,
+    ...en,
     listTypes,
     currentListTypeIds,
     errors: undefined
@@ -49,11 +46,10 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
   const session = req.session as ManageThirdPartyUserSession;
 
   if (!session.manageThirdPartyUser) {
-    return res.redirect(`/manage-third-party-users${locale === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect("/manage-third-party-users");
   }
 
   const listTypeIds = Array.isArray(req.body.listTypes) ? req.body.listTypes.map(Number) : req.body.listTypes ? [Number(req.body.listTypes)] : [];
@@ -83,7 +79,7 @@ const postHandler = async (req: Request, res: Response) => {
 
   delete session.manageThirdPartyUser;
 
-  res.redirect(`/third-party-subscriptions-updated${locale === "cy" ? "?lng=cy" : ""}`);
+  res.redirect("/third-party-subscriptions-updated");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

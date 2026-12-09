@@ -2,7 +2,6 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { ListTypeSession } from "@hmcts/system-admin-pages";
 import { findAllSubJurisdictions, validateSubJurisdictions } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import * as cy from "./cy.js";
 import * as en from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
@@ -12,20 +11,17 @@ const getHandler = async (req: Request, res: Response) => {
     return res.redirect("/manage-list-types");
   }
 
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
-
   const subJurisdictions = await findAllSubJurisdictions();
   const selectedIds = session.configureListType.subJurisdictionIds || [];
 
   const items = subJurisdictions.map((subJurisdiction) => ({
     value: String(subJurisdiction.subJurisdictionId),
-    text: language === "cy" ? subJurisdiction.welshName : subJurisdiction.name,
+    text: subJurisdiction.name,
     checked: selectedIds.includes(subJurisdiction.subJurisdictionId)
   }));
 
   res.render("configure-list-type-select-sub-jurisdictions/index", {
-    t: content,
+    t: en,
     items
   });
 };
@@ -47,22 +43,16 @@ const postHandler = async (req: Request, res: Response) => {
   const errors = validateSubJurisdictions(subJurisdictionIds);
 
   if (errors.length > 0) {
-    const language = req.query.lng === "cy" ? "cy" : "en";
-    const content = language === "cy" ? cy : en;
-
     const subJurisdictions = await findAllSubJurisdictions();
 
-    const items = subJurisdictions.map((subJurisdiction) => {
-      const text = language === "cy" ? subJurisdiction.welshName : subJurisdiction.name;
-      return {
-        value: String(subJurisdiction.subJurisdictionId),
-        text,
-        checked: subJurisdictionIds.includes(subJurisdiction.subJurisdictionId)
-      };
-    });
+    const items = subJurisdictions.map((subJurisdiction) => ({
+      value: String(subJurisdiction.subJurisdictionId),
+      text: subJurisdiction.name,
+      checked: subJurisdictionIds.includes(subJurisdiction.subJurisdictionId)
+    }));
 
     return res.render("configure-list-type-select-sub-jurisdictions/index", {
-      t: content,
+      t: en,
       items,
       errors: {
         subJurisdictions: { text: errors[0].message }

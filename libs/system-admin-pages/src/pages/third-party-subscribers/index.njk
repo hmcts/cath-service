@@ -4,7 +4,7 @@
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 
 {% block backLink %}
-  <a href="/system-admin-dashboard{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/system-admin-dashboard" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -14,7 +14,7 @@
 
     {{ govukButton({
       text: createNewUserButton,
-      href: "/third-party-subscribers/create" + lngParam
+      href: "/third-party-subscribers/create"
     }) }}
 
     {% if users.length > 0 %}
@@ -23,7 +23,7 @@
         {% set tableRows = (tableRows.push([
           { text: user.name },
           { text: user.createdAt },
-          { html: '<a href="/third-party-subscribers/' + user.id + '/manage' + lngParam + '" class="govuk-link">' + manageLink + '</a>' }
+          { html: '<a href="/third-party-subscribers/' + user.id + '/manage' + '" class="govuk-link">' + manageLink + '</a>' }
         ]), tableRows) %}
       {% endfor %}
 

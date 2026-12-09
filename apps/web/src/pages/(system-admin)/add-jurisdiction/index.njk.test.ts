@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -90,29 +89,6 @@ describe("add-jurisdiction template", () => {
       expect($("#name").closest(".govuk-form-group").hasClass("govuk-form-group--error")).toBe(true);
       expect($("#name-error").text()).toContain("Enter jurisdiction name in English");
       expect($("#welshName-error").text()).toContain("Enter jurisdiction name in Welsh");
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading, labels and button", () => {
-      const data = { ...cy, data: { name: "", welshName: "" }, errors: undefined };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1.govuk-heading-xl").text().trim()).toBe(cy.pageTitle);
-      expect($('label[for="name"]').text().trim()).toBe(cy.nameLabel);
-      expect($('label[for="welshName"]').text().trim()).toBe(cy.welshNameLabel);
-      expect($("button.govuk-button").text().trim()).toBe(cy.saveButtonText);
-    });
-
-    it("should render the Welsh error summary title", () => {
-      const errors = [{ text: cy.databaseError, href: "#name" }];
-      const data = { ...cy, data: { name: "", welshName: "" }, errors };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.databaseError]);
-      expect($(".govuk-error-summary__title").text().trim()).toBe(cy.errorSummaryTitle);
     });
   });
 });

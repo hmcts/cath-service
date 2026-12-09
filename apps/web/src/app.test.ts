@@ -22,6 +22,7 @@ vi.mock("@hmcts/web-core", () => ({
   })),
   createFileUploadMiddleware: vi.fn(() => vi.fn((_req: any, _res: any, next: any) => next())),
   deploymentHealthCheck: vi.fn(() => vi.fn()),
+  listPagePaths: vi.fn(() => []),
   errorHandler: vi.fn(() => vi.fn()),
   expressSessionRedis: vi.fn(() => vi.fn()),
   notFoundHandler: vi.fn(() => vi.fn())
@@ -292,6 +293,7 @@ describe("Web Application", () => {
     it("should configure GOV.UK Frontend", async () => {
       const { configureGovuk } = await import("@hmcts/web-core");
       expect(configureGovuk).toHaveBeenCalled();
+      expect(vi.mocked(configureGovuk).mock.calls[0][2]).toHaveProperty("englishOnlyPaths");
     });
 
     it("should configure cookie manager", async () => {
@@ -478,6 +480,7 @@ describe("Web Application", () => {
           next();
         }),
         deploymentHealthCheck: vi.fn(() => vi.fn()),
+        listPagePaths: vi.fn(() => []),
         errorHandler: vi.fn(() => vi.fn()),
         expressSessionRedis: vi.fn(() => vi.fn()),
         notFoundHandler: vi.fn(() => vi.fn())

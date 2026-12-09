@@ -15,7 +15,6 @@ interface UserManagementSession {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
   const session = req.session as UserManagementSession;
   const filterToRemove = req.query.filter as string;
   const filterValue = req.query.value as string;
@@ -45,8 +44,7 @@ const getHandler = async (req: Request, res: Response) => {
     session.userManagement.page = 1;
   }
 
-  const lngParam = language === "cy" ? "?lng=cy" : "";
-  res.redirect(`/find-users${lngParam}`);
+  res.redirect("/find-users");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

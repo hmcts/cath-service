@@ -256,31 +256,6 @@ describe("find-users page", () => {
       expect(searchUsers).toHaveBeenCalledWith({}, 3);
     });
 
-    it("should render Welsh content when lng=cy", async () => {
-      // Arrange
-      mockRequest.query = { lng: "cy" };
-      const mockSearchResult = {
-        users: [],
-        totalCount: 0,
-        currentPage: 1,
-        totalPages: 0
-      };
-      vi.mocked(searchUsers).mockResolvedValue(mockSearchResult);
-
-      const handler = GET[GET.length - 1];
-
-      // Act
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "find-users/index",
-        expect.objectContaining({
-          lng: "cy"
-        })
-      );
-    });
-
     it("should build pagination with previous and next links", async () => {
       // Arrange
       const mockSearchResult = {
@@ -369,58 +344,6 @@ describe("find-users page", () => {
       expect(renderCall.userRows[0][2].text).toBe("CFT IdAM"); // Localized label
       expect(renderCall.userRows[0][3].html).toContain("/manage-user/123");
       expect(renderCall.userRows[0][3].html).toContain("govuk-link");
-    });
-
-    it("should generate user rows with Welsh labels when lng=cy", async () => {
-      // Arrange
-      mockRequest.query = { lng: "cy" };
-      const mockSearchResult = {
-        users: [
-          {
-            userId: "123",
-            email: "user@example.com",
-            role: "SYSTEM_ADMIN",
-            userProvenance: "SSO"
-          }
-        ],
-        totalCount: 1,
-        currentPage: 1,
-        totalPages: 1
-      };
-      vi.mocked(searchUsers).mockResolvedValue(mockSearchResult);
-
-      const handler = GET[GET.length - 1];
-
-      // Act
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      const renderCall = vi.mocked(mockResponse.render).mock.calls[0][1];
-      expect(renderCall.userRows).toHaveLength(1);
-      expect(renderCall.userRows[0][1].text).toBe("Gweinyddwr System"); // Welsh label for SYSTEM_ADMIN
-      expect(renderCall.userRows[0][2].text).toBe("SSO"); // SSO is same in Welsh
-    });
-
-    it("should include Welsh language parameter in pagination URLs", async () => {
-      // Arrange
-      mockRequest.query = { lng: "cy" };
-      const mockSearchResult = {
-        users: [],
-        totalCount: 30,
-        currentPage: 1,
-        totalPages: 3
-      };
-      vi.mocked(searchUsers).mockResolvedValue(mockSearchResult);
-
-      const handler = GET[GET.length - 1];
-
-      // Act
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      const renderCall = vi.mocked(mockResponse.render).mock.calls[0][1];
-      expect(renderCall.paginationItems[0].href).toContain("&lng=cy");
-      expect(renderCall.paginationNext.href).toContain("&lng=cy");
     });
 
     it("should not include previous link on first page", async () => {
@@ -521,20 +444,6 @@ describe("find-users page", () => {
       );
     });
 
-    it("should redirect with Welsh language parameter", async () => {
-      // Arrange
-      mockRequest.query = { lng: "cy" };
-      mockRequest.body = { email: "test@example.com" };
-
-      const handler = POST[POST.length - 1];
-
-      // Act
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      expect(mockResponse.redirect).toHaveBeenCalledWith("/find-users?lng=cy");
-    });
-
     it("should trim whitespace from text inputs", async () => {
       // Arrange
       mockRequest.body = {
@@ -602,36 +511,6 @@ describe("find-users page", () => {
       // Assert
       expect(mockRequest.session).toHaveProperty("userManagement");
       expect(mockRequest.session.userManagement).toHaveProperty("filters");
-    });
-
-    it("should render Welsh validation errors when lng=cy", async () => {
-      // Arrange
-      mockRequest.query = { lng: "cy" };
-      mockRequest.body = {
-        userId: "invalid-user-id"
-      };
-
-      const mockSearchResult = {
-        users: [],
-        totalCount: 0,
-        currentPage: 1,
-        totalPages: 0
-      };
-      vi.mocked(searchUsers).mockResolvedValue(mockSearchResult);
-
-      const handler = POST[POST.length - 1];
-
-      // Act
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "find-users/index",
-        expect.objectContaining({
-          lng: "cy",
-          errors: expect.any(Array)
-        })
-      );
     });
   });
 });

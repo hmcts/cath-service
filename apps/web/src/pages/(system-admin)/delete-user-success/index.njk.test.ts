@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,7 +19,7 @@ describe("delete-user-success template", () => {
 
   describe("English content", () => {
     it("should render the confirmation panel, success message and return link", () => {
-      const data = { ...en, lng: "" };
+      const data = en;
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -30,20 +29,6 @@ describe("delete-user-success template", () => {
       expect(link).toHaveLength(1);
       expect(link.text()).toContain(en.returnLink);
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh content and preserve the language query on the return link", () => {
-      const data = { ...cy, lng: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel--confirmation .govuk-panel__title").text()).toContain(cy.panelTitle);
-      expect($("p.govuk-body").first().text()).toContain(cy.successMessage);
-      const link = $('a[href="/find-users?lng=cy"]');
-      expect(link).toHaveLength(1);
-      expect(link.text()).toContain(cy.returnLink);
     });
   });
 });

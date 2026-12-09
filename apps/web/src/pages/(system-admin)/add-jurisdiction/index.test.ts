@@ -58,19 +58,6 @@ describe("add-jurisdiction page", () => {
         })
       );
     });
-
-    it("should render the add-jurisdiction page with Welsh content when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "add-jurisdiction/index",
-        expect.objectContaining({
-          pageTitle: "Ychwanegu Awdurdodaeth"
-        })
-      );
-    });
   });
 
   describe("POST", () => {
@@ -91,20 +78,6 @@ describe("add-jurisdiction page", () => {
         welshName: "Sifil"
       });
       expect(mockResponse.redirect).toHaveBeenCalledWith("/add-jurisdiction-success");
-    });
-
-    it("should redirect to Welsh success page when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-      mockRequest.body = {
-        name: "Civil",
-        welshName: "Sifil"
-      };
-
-      vi.mocked(systemAdminPages.validateJurisdictionData).mockResolvedValue([]);
-
-      await POST(mockRequest as Request, mockResponse as Response);
-
-      expect(mockResponse.redirect).toHaveBeenCalledWith("/add-jurisdiction-success?lng=cy");
     });
 
     it("should render form with errors on validation failure", async () => {

@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,7 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/mi-report/index.njk";
 
-function baseData(t: typeof en | typeof cy) {
+function baseData(t: typeof en) {
   return {
     ...t,
     periodItems: t.periodOptions.map((option) => ({ value: option.value, text: option.text })),
@@ -44,18 +43,6 @@ describe("mi-report template", () => {
     expect(option.text()).toContain("Deleted accounts");
   });
 
-  it("should render the deleted-accounts option when the cy locale is used", () => {
-    const { $ } = render(env, TEMPLATE, baseData(cy));
-
-    const option = $('select[name="reportType"] option[value="deleted-accounts"]');
-    expect(option).toHaveLength(1);
-    expect(option.text()).toContain(cy.reportTypeOptions.find((o) => o.value === "deleted-accounts")?.text);
-  });
-
-  it("should have identical reportTypeOptions keys in English and Welsh", () => {
-    expect(en.reportTypeOptions.map((o) => o.value).sort()).toEqual(cy.reportTypeOptions.map((o) => o.value).sort());
-  });
-
   it("should not render an error summary in the default state", () => {
     const { $ } = render(env, TEMPLATE, baseData(en));
 
@@ -72,16 +59,5 @@ describe("mi-report template", () => {
     });
 
     assertErrorSummary($, [en.periodError, en.reportTypeError]);
-  });
-
-  it("should render Welsh content when the cy locale is used", () => {
-    const { $ } = render(env, TEMPLATE, baseData(cy));
-
-    expect($("h1").text()).toContain(cy.title);
-    expect($('select[name="period"] option')).toHaveLength(cy.periodOptions.length);
-  });
-
-  it("should have identical keys in the English and Welsh content", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
 });

@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -15,16 +14,13 @@ const STATUSES = ["PENDING", "ACTIVE", "SUSPENDED"] as const;
 
 let env: nunjucks.Environment;
 
-function buildStatusItems(locale: typeof en | typeof cy, selectedStatus?: string) {
+function buildStatusItems(locale: typeof en, selectedStatus?: string) {
   return STATUSES.map((value) => ({ value, text: locale.statuses[value], selected: value === selectedStatus }));
 }
 
-function renderPage(locale: typeof en | typeof cy = en, overrides: Record<string, unknown> = {}) {
+function renderPage(locale: typeof en = en, overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
     ...locale,
-    en,
-    cy,
-    lngParam: locale === cy ? "?lng=cy" : "",
     userId: SUBSCRIBER_ID,
     statusItems: buildStatusItems(locale, "ACTIVE"),
     ...overrides
@@ -138,46 +134,4 @@ describe("manage subscriber status template", () => {
       expect($("select#status option[selected]")).toHaveLength(0);
     });
   });
-
-  describe("Welsh", () => {
-    it("should render Welsh content and keep the language parameter on links", () => {
-      const { $ } = renderPage(cy, { statusItems: buildStatusItems(cy, "PENDING") });
-
-      expect($("h1").text().trim()).toBe("Rheoli Statws Defnyddiwr");
-      expect($("label[for='status']").text().trim()).toBe("Statws");
-      expect(
-        $("select#status option")
-          .map((_, el) => $(el).text().trim())
-          .get()
-      ).toEqual(["Yn yr arfaeth", "Gweithredol", "Wedi'i atal"]);
-      expect($("main form button").text().trim()).toBe("Cadarnhau");
-      const cancel = $("main form .govuk-button-group a");
-      expect(cancel.text().trim()).toBe("Canslo");
-      expect(cancel.attr("href")).toBe(`/third-party-subscribers/${SUBSCRIBER_ID}/manage?lng=cy`);
-      expect($("a.govuk-back-link").attr("href")).toBe(`/third-party-subscribers/${SUBSCRIBER_ID}/manage?lng=cy`);
-    });
-
-    it("should render the Welsh error", () => {
-      const { $ } = renderPage(cy, { errors: [{ text: cy.errorSelectStatus, href: "#status" }] });
-
-      assertErrorSummary($, ["Dewiswch statws"]);
-      expect($(".govuk-error-summary__title").text().trim()).toBe("Mae yna broblem");
-    });
-  });
-
-  describe("locale parity", () => {
-    it("should have identical key structures in en and cy", () => {
-      expect(keyPaths(en)).toEqual(keyPaths(cy));
-    });
-
-    it("should not contain translation placeholders in cy", () => {
-      expect(JSON.stringify(cy)).not.toContain("WELSH TRANSLATION REQUIRED");
-    });
-  });
 });
-
-function keyPaths(value: object, prefix = ""): string[] {
-  return Object.entries(value)
-    .flatMap(([key, child]) => (typeof child === "object" && child !== null ? keyPaths(child, `${prefix}${key}.`) : [`${prefix}${key}`]))
-    .sort();
-}

@@ -27,7 +27,7 @@
 {% endmacro %}
 
 {% block backLink %}
-  <a href="/migration{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/migration" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% macro countLines(lines) %}
@@ -94,7 +94,7 @@
         }) }}
       {% endset %}
 
-      <form method="post" action="/migration-users{{ lngParam }}" novalidate id="migration-options">
+      <form method="post" action="/migration-users" novalidate id="migration-options">
         {{ govukRadios({
           idPrefix: "scope",
           name: "scope",

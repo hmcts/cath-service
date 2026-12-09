@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./approved-cy.js";
 import { en } from "./approved-en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -91,28 +90,6 @@ describe("approved.njk template", () => {
 
       expect($("h2").text()).toContain(en.whatHappensNextHeading);
       expect($.html()).toContain(en.whatHappensNextText);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh page title and headers", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        tableHeaders: cy.tableHeaders,
-        whatHappensNextHeading: cy.whatHappensNextHeading,
-        whatHappensNextText: cy.whatHappensNextText,
-        returnLink: cy.returnLink,
-        application: mockApplication
-      };
-
-      const { $ } = render(env, template, data);
-
-      expect($(".govuk-panel__title").text()).toContain(cy.pageTitle);
-      const keys = $(".govuk-summary-list__key")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(keys).toEqual([cy.tableHeaders.name, cy.tableHeaders.email, cy.tableHeaders.employer, cy.tableHeaders.dateApplied]);
-      expect($("h2").text()).toContain(cy.whatHappensNextHeading);
     });
   });
 

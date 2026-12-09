@@ -38,14 +38,6 @@ describe("manage-third-party-user page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users");
     });
 
-    it("should redirect to manage users page with Welsh locale when no id", async () => {
-      (res as any).locals = { locale: "cy" };
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users?lng=cy");
-    });
-
     it("should render error when user not found", async () => {
       req.query = { id: "non-existent-id" };
       (findThirdPartyUserById as any).mockResolvedValue(null);
@@ -74,27 +66,6 @@ describe("manage-third-party-user page", () => {
       await handler(req as Request, res as Response, vi.fn());
 
       expect(findThirdPartyUserById).toHaveBeenCalledWith("00000000-0000-0000-0000-000000000001");
-      expect(res.render).toHaveBeenCalledWith(
-        "manage-third-party-user/index",
-        expect.objectContaining({
-          user: mockUser
-        })
-      );
-    });
-
-    it("should render user details in Welsh", async () => {
-      req.query = { id: "00000000-0000-0000-0000-000000000001" };
-      (res as any).locals = { locale: "cy" };
-      const mockUser = {
-        id: "00000000-0000-0000-0000-000000000001",
-        name: "Test User",
-        subscriptions: []
-      };
-      (findThirdPartyUserById as any).mockResolvedValue(mockUser);
-
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
       expect(res.render).toHaveBeenCalledWith(
         "manage-third-party-user/index",
         expect.objectContaining({

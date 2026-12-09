@@ -11,7 +11,6 @@ import {
 import "@hmcts/web-core";
 import { buildPublicationPageUrl, buildResendSuccessUrl, formatDateTime, recordBlobExplorerResend } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const TEMPLATE = "blob-explorer-confirm-resubmission/index";
@@ -24,14 +23,12 @@ const getHandler = async (req: Request, res: Response) => {
     return res.redirect(LOCATIONS_PATH);
   }
 
-  const t = getTranslations(params.locale);
-
   try {
-    const page = await loadPublication(params.artefactId, params.locale);
-    renderConfirmPage(res, params, page, page ? undefined : t.actions.resubmit.error);
+    const page = await loadPublication(params.artefactId);
+    renderConfirmPage(res, params, page, page ? undefined : en.actions.resubmit.error);
   } catch (error) {
     console.error("Error loading confirmation:", error);
-    renderConfirmPage(res, params, null, t.actions.resubmit.error);
+    renderConfirmPage(res, params, null, en.actions.resubmit.error);
   }
 };
 
@@ -41,7 +38,7 @@ const postHandler = async (req: Request, res: Response) => {
     return res.redirect(LOCATIONS_PATH);
   }
 
-  const { artefactId, action, locale } = params;
+  const { artefactId, action } = params;
 
   // The resend writes its own audit entry, so the middleware must not add a generic one
   req.auditMetadata = { shouldLog: false };
@@ -50,16 +47,12 @@ const postHandler = async (req: Request, res: Response) => {
   await recordBlobExplorerResend(req.user, artefactId, action, result);
 
   if (result.status === "sent") {
-    return res.redirect(buildResendSuccessUrl(action, locale));
+    return res.redirect(buildResendSuccessUrl(action));
   }
 
-  const page = result.status === "not-found" ? null : await loadPublicationSafely(artefactId, locale);
+  const page = result.status === "not-found" ? null : await loadPublicationSafely(artefactId);
   renderConfirmPage(res, params, page, getErrorMessage(params, result));
 };
-
-function getTranslations(locale: string) {
-  return locale === "cy" ? cy : en;
-}
 
 function parseParams(req: Request): ConfirmParams | null {
   const artefactId = typeof req.query.artefactId === "string" ? req.query.artefactId : "";
@@ -67,32 +60,30 @@ function parseParams(req: Request): ConfirmParams | null {
   if (!UUID_REGEX.test(artefactId) || !action) {
     return null;
   }
-  return { artefactId, action, locale: req.query.lng === "cy" ? "cy" : "en" };
+  return { artefactId, action };
 }
 
-async function loadPublication(artefactId: string, locale: string): Promise<PublicationPage | null> {
+async function loadPublication(artefactId: string): Promise<PublicationPage | null> {
   const [metadata, artefactType] = await Promise.all([getArtefactMetadata(artefactId), getArtefactType(artefactId)]);
   if (!metadata || !artefactType) {
     return null;
   }
-  return { metadata, cancelHref: buildPublicationPageUrl(artefactId, artefactType, locale) };
+  return { metadata, cancelHref: buildPublicationPageUrl(artefactId, artefactType) };
 }
 
-function renderConfirmPage(res: Response, { artefactId, action, locale }: ConfirmParams, page: PublicationPage | null, error?: string) {
-  const t = getTranslations(locale);
-  const { actions, ...content } = t;
+function renderConfirmPage(res: Response, { artefactId, action }: ConfirmParams, page: PublicationPage | null, error?: string) {
+  const { actions, ...content } = en;
   const actionContent = actions[action];
 
   res.render(TEMPLATE, {
     ...content,
-    title: error ? `${t.errorTitlePrefix} ${actionContent.title}` : actionContent.title,
+    title: error ? `${en.errorTitlePrefix} ${actionContent.title}` : actionContent.title,
     header: actionContent.header,
     error,
     metadata: page?.metadata,
     cancelHref: page?.cancelHref ?? LOCATIONS_PATH,
     artefactId,
-    formatDateTime,
-    locale
+    formatDateTime
   });
 }
 
@@ -105,17 +96,17 @@ async function sendSafely(artefactId: string, action: ResendAction): Promise<Res
   }
 }
 
-async function loadPublicationSafely(artefactId: string, locale: string): Promise<PublicationPage | null> {
+async function loadPublicationSafely(artefactId: string): Promise<PublicationPage | null> {
   try {
-    return await loadPublication(artefactId, locale);
+    return await loadPublication(artefactId);
   } catch (error) {
     console.error("Error reloading publication after resend:", error);
     return null;
   }
 }
 
-function getErrorMessage({ action, locale }: ConfirmParams, result: ResendResult): string {
-  const { actions } = getTranslations(locale);
+function getErrorMessage({ action }: ConfirmParams, result: ResendResult): string {
+  const { actions } = en;
   if (result.status === "not-found") {
     return actions.resubmit.error;
   }
@@ -132,7 +123,6 @@ export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), p
 interface ConfirmParams {
   artefactId: string;
   action: ResendAction;
-  locale: "en" | "cy";
 }
 
 interface PublicationPage {

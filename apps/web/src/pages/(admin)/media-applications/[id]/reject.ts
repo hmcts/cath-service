@@ -4,8 +4,7 @@ import { extractNotifyError, sendMediaRejectionEmail } from "@hmcts/notification
 import { getParam } from "@hmcts/web-core";
 import "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy as rejectCy } from "./reject-cy.js";
-import { en as rejectEn } from "./reject-en.js";
+import { en } from "./reject-en.js";
 
 const MAX_REASON_LENGTH = 10000;
 
@@ -33,7 +32,6 @@ function stripHtmlTags(input: string): string {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? rejectCy : rejectEn;
   const id = getParam(req.params, "id");
 
   if (!id) {
@@ -45,39 +43,38 @@ const getHandler = async (req: Request, res: Response) => {
 
     if (!application) {
       return res.status(404).render("errors/404", {
-        error: lang.errorMessages.notFound
+        error: en.errorMessages.notFound
       });
     }
 
     // Get rejection reasons from session
     const sessionReasons = req.session?.rejectionReasons || {};
     const selectedReasons = sessionReasons.selectedReasons || [];
-    const reasonsList = selectedReasons.map((key: string) => lang.reasons[key as keyof typeof lang.reasons]);
+    const reasonsList = selectedReasons.map((key: string) => en.reasons[key as keyof typeof en.reasons]);
 
     res.render("media-applications/[id]/reject", {
-      pageTitle: lang.pageTitle,
-      subheading: lang.subheading,
-      reasonsHeading: lang.reasonsHeading,
-      tableHeaders: lang.tableHeaders,
-      viewLinkText: lang.viewLinkText,
-      radioLegend: lang.radioLegend,
-      radioOptions: lang.radioOptions,
-      continueButton: lang.continueButton,
-      emailPreview: lang.emailPreview,
+      pageTitle: en.pageTitle,
+      subheading: en.subheading,
+      reasonsHeading: en.reasonsHeading,
+      tableHeaders: en.tableHeaders,
+      viewLinkText: en.viewLinkText,
+      radioLegend: en.radioLegend,
+      radioOptions: en.radioOptions,
+      continueButton: en.continueButton,
+      emailPreview: en.emailPreview,
       application,
       reasonsList
     });
   } catch (_error) {
     res.render("media-applications/[id]/reject", {
-      pageTitle: lang.pageTitle,
-      error: lang.errorMessages.loadFailed,
+      pageTitle: en.pageTitle,
+      error: en.errorMessages.loadFailed,
       application: null
     });
   }
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? rejectCy : rejectEn;
   const id = getParam(req.params, "id");
   const { confirm } = req.body;
   if (!id) {
@@ -89,7 +86,7 @@ const postHandler = async (req: Request, res: Response) => {
 
     if (!application) {
       return res.status(404).render("errors/404", {
-        error: lang.errorMessages.notFound
+        error: en.errorMessages.notFound
       });
     }
 
@@ -97,21 +94,21 @@ const postHandler = async (req: Request, res: Response) => {
       // Get rejection reasons from session for re-rendering
       const sessionReasons = req.session?.rejectionReasons || {};
       const selectedReasons = sessionReasons.selectedReasons || [];
-      const reasonsList = selectedReasons.map((key: string) => lang.reasons[key as keyof typeof lang.reasons]);
+      const reasonsList = selectedReasons.map((key: string) => en.reasons[key as keyof typeof en.reasons]);
 
       return res.render("media-applications/[id]/reject", {
-        pageTitle: lang.pageTitle,
-        subheading: lang.subheading,
-        reasonsHeading: lang.reasonsHeading,
-        tableHeaders: lang.tableHeaders,
-        viewLinkText: lang.viewLinkText,
-        radioLegend: lang.radioLegend,
-        radioOptions: lang.radioOptions,
-        continueButton: lang.continueButton,
-        emailPreview: lang.emailPreview,
+        pageTitle: en.pageTitle,
+        subheading: en.subheading,
+        reasonsHeading: en.reasonsHeading,
+        tableHeaders: en.tableHeaders,
+        viewLinkText: en.viewLinkText,
+        radioLegend: en.radioLegend,
+        radioOptions: en.radioOptions,
+        continueButton: en.continueButton,
+        emailPreview: en.emailPreview,
         application,
         reasonsList,
-        errors: [{ text: lang.errorMessages.selectOption, href: "#confirm" }]
+        errors: [{ text: en.errorMessages.selectOption, href: "#confirm" }]
       });
     }
 
@@ -124,7 +121,7 @@ const postHandler = async (req: Request, res: Response) => {
     try {
       const sessionReasons = req.session?.rejectionReasons || {};
       const selectedReasons = sessionReasons.selectedReasons || [];
-      const reasonsList = selectedReasons.map((key: string) => lang.reasons[key as keyof typeof lang.reasons]);
+      const reasonsList = selectedReasons.map((key: string) => en.reasons[key as keyof typeof en.reasons]);
       // Strip HTML tags for email and format for GOV.UK Notify numbered list
       // reasonsList contains arrays where first element is the main reason HTML
       const rejectReasons = reasonsList
@@ -149,8 +146,8 @@ const postHandler = async (req: Request, res: Response) => {
     res.redirect(`/media-applications/${id}/rejected`);
   } catch (_error) {
     res.render("media-applications/[id]/reject", {
-      pageTitle: lang.pageTitle,
-      error: lang.errorMessages.loadFailed,
+      pageTitle: en.pageTitle,
+      error: en.errorMessages.loadFailed,
       application: null
     });
   }

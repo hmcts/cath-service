@@ -2,11 +2,9 @@ import { getApplicationById } from "@hmcts/admin-pages";
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy as approvedCy } from "./approved-cy.js";
-import { en as approvedEn } from "./approved-en.js";
+import { en } from "./approved-en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? approvedCy : approvedEn;
   const id = getParam(req.params, "id");
 
   if (!id) {
@@ -18,22 +16,22 @@ const getHandler = async (req: Request, res: Response) => {
 
     if (!application) {
       return res.status(404).render("errors/404", {
-        error: lang.errorMessages.notFound
+        error: en.errorMessages.notFound
       });
     }
 
     res.render("media-applications/[id]/approved", {
-      pageTitle: lang.pageTitle,
-      tableHeaders: lang.tableHeaders,
-      whatHappensNextHeading: lang.whatHappensNextHeading,
-      whatHappensNextText: lang.whatHappensNextText,
-      returnLink: lang.returnLink,
+      pageTitle: en.pageTitle,
+      tableHeaders: en.tableHeaders,
+      whatHappensNextHeading: en.whatHappensNextHeading,
+      whatHappensNextText: en.whatHappensNextText,
+      returnLink: en.returnLink,
       application
     });
   } catch (_error) {
     res.render("media-applications/[id]/approved", {
-      pageTitle: lang.pageTitle,
-      error: lang.errorMessages.loadFailed,
+      pageTitle: en.pageTitle,
+      error: en.errorMessages.loadFailed,
       application: null
     });
   }

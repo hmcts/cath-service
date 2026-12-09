@@ -24,10 +24,7 @@ describe("region-data-create-success page", () => {
       await handler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "region-data-create-success/index",
-        expect.objectContaining({ t: expect.objectContaining({ panelTitle: "Region Data Created" }) })
-      );
+      expect(res.render).toHaveBeenCalledWith("region-data-create-success/index", expect.objectContaining({ panelTitle: "Region Data Created" }));
       expect((req.session as any).jurisdictionData).toBeUndefined();
     });
 

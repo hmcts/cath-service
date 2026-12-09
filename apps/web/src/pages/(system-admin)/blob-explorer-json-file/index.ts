@@ -10,14 +10,9 @@ import {
 import "@hmcts/web-core";
 import { buildResendButtons, escapeHtml, formatDateTime } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-const getTranslations = (locale: string) => (locale === "cy" ? cy : en);
-
 const getHandler = async (req: Request, res: Response) => {
-  const locale = (req.query.lng === "cy" ? "cy" : "en") as "en" | "cy";
-  const t = getTranslations(locale);
   const artefactId = req.query.artefactId as string;
 
   if (!artefactId) {
@@ -31,45 +26,41 @@ const getHandler = async (req: Request, res: Response) => {
 
     if (!metadata) {
       return res.render("blob-explorer-json-file/index", {
-        ...t,
-        error: t.jsonFileError,
-        locale
+        ...en,
+        error: en.jsonFileError
       });
     }
 
     const generatedFiles = await getGeneratedFileAvailability(artefactId);
 
     res.render("blob-explorer-json-file/index", {
-      ...t,
+      ...en,
       metadata,
-      resendButtons: buildResendButtons(artefactId, locale, {
-        resubmit: t.resubmitButton,
-        courtel: t.sendToCourtelButton,
-        "third-party": t.sendToThirdPartyButton,
-        email: t.sendSubscriptionEmailButton
+      resendButtons: buildResendButtons(artefactId, {
+        resubmit: en.resubmitButton,
+        courtel: en.sendToCourtelButton,
+        "third-party": en.sendToThirdPartyButton,
+        email: en.sendSubscriptionEmailButton
       }),
       jsonContent: jsonContent ? escapeHtml(JSON.stringify(jsonContent, null, 2)) : null,
       renderedTemplateUrl,
-      pdfDownloadUrl: generatedFiles.pdf === null ? null : buildDownloadUrl(artefactId, "pdf", locale),
+      pdfDownloadUrl: generatedFiles.pdf === null ? null : buildDownloadUrl(artefactId, "pdf"),
       pdfFileSize: generatedFiles.pdf === null ? null : formatFileSize(generatedFiles.pdf),
-      excelDownloadUrl: generatedFiles.xlsx === null ? null : buildDownloadUrl(artefactId, "xlsx", locale),
+      excelDownloadUrl: generatedFiles.xlsx === null ? null : buildDownloadUrl(artefactId, "xlsx"),
       excelFileSize: generatedFiles.xlsx === null ? null : formatFileSize(generatedFiles.xlsx),
-      formatDateTime,
-      locale
+      formatDateTime
     });
   } catch (error) {
     console.error("Error loading JSON file:", error);
     res.render("blob-explorer-json-file/index", {
-      ...t,
-      error: t.jsonFileError,
-      locale
+      ...en,
+      error: en.jsonFileError
     });
   }
 };
 
-function buildDownloadUrl(artefactId: string, type: GeneratedFileType, locale: "en" | "cy"): string {
-  const lng = locale === "cy" ? "&lng=cy" : "";
-  return `/blob-explorer-json-file/download?artefactId=${encodeURIComponent(artefactId)}&type=${type}${lng}`;
+function buildDownloadUrl(artefactId: string, type: GeneratedFileType): string {
+  return `/blob-explorer-json-file/download?artefactId=${encodeURIComponent(artefactId)}&type=${type}`;
 }
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

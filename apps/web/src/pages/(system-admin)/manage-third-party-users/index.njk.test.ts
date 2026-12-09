@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -83,28 +82,6 @@ describe("manage-third-party-users template", () => {
       expect($("p.govuk-body").text()).toContain(en.noUsersMessage);
       expect($(".govuk-table")).toHaveLength(0);
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading, button and manage links with lng=cy", () => {
-      const data = { ...cy, locale: "cy", users: mockUsers };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      const createLink = $("a.govuk-button");
-      expect(createLink.text().trim()).toBe(cy.createNewUserButton);
-      expect(createLink.attr("href")).toBe("/create-third-party-user?lng=cy");
-
-      const headers = $(".govuk-table__head .govuk-table__header")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(headers).toEqual([cy.nameColumnHeader, cy.createdDateColumnHeader, cy.numberOfSubscriptionsColumnHeader, cy.actionsColumnHeader]);
-
-      const manageLinks = $(".govuk-table__body a.govuk-link");
-      expect(manageLinks.first().text().trim()).toBe(cy.manageLink);
-      expect(manageLinks.first().attr("href")).toBe("/manage-third-party-user?id=user-1&lng=cy");
     });
   });
 });

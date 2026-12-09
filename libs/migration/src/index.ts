@@ -1,4 +1,3 @@
-export { cy as migrationCy } from "./locales/cy.js";
 export { en as migrationEn } from "./locales/en.js";
 export { buildFailureCsv, type FailureRow, type MigrationLocale, toFailureRow } from "./run/failure-csv.js";
 export { isThresholdExceeded } from "./run/failure-threshold.js";

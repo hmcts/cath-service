@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -34,16 +33,5 @@ describe("list-type-visibility-success template", () => {
 
     expect($('a[href="/manage-list-types"]').text().trim()).toBe(en.manageListTypesLink);
     expect($('a[href="/system-admin-dashboard"]').text().trim()).toBe(en.returnLink);
-  });
-
-  it("should render Welsh content when the cy locale is used", () => {
-    const { $ } = render(env, TEMPLATE, { t: cy, title: cy.successHiddenTitle, body: cy.successHiddenBody });
-
-    expect($(".govuk-panel__title").text().trim()).toBe(cy.successHiddenTitle);
-    expect($('a[href="/manage-list-types"]').text().trim()).toBe(cy.manageListTypesLink);
-  });
-
-  it("should have matching keys in English and Welsh content", () => {
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });

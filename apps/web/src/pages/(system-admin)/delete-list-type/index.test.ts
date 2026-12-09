@@ -146,33 +146,6 @@ describe("delete-list-type page", () => {
         })
       );
     });
-
-    it("should render Welsh content when lng=cy", async () => {
-      const req = {
-        query: { id: "1", lng: "cy" }
-      } as unknown as Request;
-      const res = {
-        render: vi.fn(),
-        status: vi.fn().mockReturnThis()
-      } as unknown as Response;
-
-      const mockListType = {
-        id: 1,
-        name: "TEST_LIST",
-        friendlyName: "Test List"
-      };
-
-      mockFindListTypeById.mockResolvedValue(mockListType);
-
-      await callHandler(GET, req, res);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "delete-list-type/index",
-        expect.objectContaining({
-          listTypeName: "Test List"
-        })
-      );
-    });
   });
 
   describe("POST", () => {
@@ -293,32 +266,6 @@ describe("delete-list-type page", () => {
 
       expect(mockSoftDeleteListType).toHaveBeenCalledWith(1);
       expect(res.redirect).toHaveBeenCalledWith("/delete-list-type-success");
-    });
-
-    it("should preserve language parameter in redirects", async () => {
-      const req = {
-        query: { id: "1", lng: "cy" },
-        body: { confirmDelete: "yes" }
-      } as unknown as Request;
-      const res = {
-        render: vi.fn(),
-        redirect: vi.fn(),
-        status: vi.fn().mockReturnThis()
-      } as unknown as Response;
-
-      const mockListType = {
-        id: 1,
-        name: "TEST_LIST",
-        friendlyName: "Test List"
-      };
-
-      mockFindListTypeById.mockResolvedValue(mockListType);
-      mockHasArtefactsForListType.mockResolvedValue(false);
-      mockSoftDeleteListType.mockResolvedValue({});
-
-      await callHandler(POST, req, res);
-
-      expect(res.redirect).toHaveBeenCalledWith("/delete-list-type-success?lng=cy");
     });
 
     it("should return 400 for invalid id in POST", async () => {

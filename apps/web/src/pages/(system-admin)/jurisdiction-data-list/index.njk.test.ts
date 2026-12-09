@@ -2,10 +2,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
-import { cy as webCoreCy, en as webCoreEn } from "@hmcts/web-core";
+import { en as webCoreEn } from "@hmcts/web-core";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,10 +21,9 @@ const tableRows = [
   [{ text: "Civil" }, { text: "Jurisdiction" }, { html: '<a href="/jurisdiction-data-modify?id=1&type=Jurisdiction" class="govuk-link">Modify</a>' }]
 ];
 
-const buildData = (content: typeof en | typeof cy, overrides: Record<string, unknown> = {}) => ({
-  en,
-  cy,
-  t: content,
+const buildData = (overrides: Record<string, unknown> = {}) => ({
+  ...en,
+  t: en,
   tableRows,
   typeItems,
   selectedTypes: [],
@@ -43,7 +41,7 @@ describe("jurisdiction-data-list template", () => {
 
   describe("Template file", () => {
     it("should give every column header visible text", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       const headers = $("thead th")
         .map((_, el) => $(el).text().trim())
@@ -53,7 +51,7 @@ describe("jurisdiction-data-list template", () => {
     });
 
     it("should render a visually hidden table caption", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       const caption = $("table caption");
       expect(caption).toHaveLength(1);
@@ -68,7 +66,7 @@ describe("jurisdiction-data-list template", () => {
 
   describe("MOJ filter", () => {
     it("should render the MOJ filter component and its layout containers", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       expect($(".moj-filter[data-module='moj-filter']")).toHaveLength(1);
       expect($(".moj-filter-layout__filter")).toHaveLength(1);
@@ -79,7 +77,7 @@ describe("jurisdiction-data-list template", () => {
     });
 
     it("should expose show/hide toggle text via data attributes so it is reachable at mobile width", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       const filter = $(".moj-filter");
       expect(filter.attr("data-show-text")).toBe(en.showFilters);
@@ -88,7 +86,7 @@ describe("jurisdiction-data-list template", () => {
     });
 
     it("should render the filter heading, apply button and clear link", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       expect($(".moj-filter__header h2").text()).toContain(en.filterHeading);
       const applyButton = $("button.govuk-button").filter((_, el) => $(el).text().trim() === en.applyFiltersButton);
@@ -101,7 +99,7 @@ describe("jurisdiction-data-list template", () => {
       const { $ } = render(
         env,
         TEMPLATE,
-        buildData(en, {
+        buildData({
           selectedTypes: ["Jurisdiction"],
           selectedTypesDisplay: ["Jurisdiction"],
           typeRemoveUrls: ["/jurisdiction-data-list"]
@@ -115,13 +113,13 @@ describe("jurisdiction-data-list template", () => {
     });
 
     it("should render a type checkbox per available type", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       expect($("input[name='type']")).toHaveLength(2);
     });
 
     it("should render the type filter as a collapsible section expanded by default", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       const toggle = $('.filter-section-toggle[aria-controls="type-section"]');
       expect(toggle).toHaveLength(1);
@@ -134,7 +132,7 @@ describe("jurisdiction-data-list template", () => {
 
   describe("Results table", () => {
     it("should render the results table with column headers", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       const headers = $(".govuk-table__header")
         .map((_, el) => $(el).text().trim())
@@ -145,33 +143,16 @@ describe("jurisdiction-data-list template", () => {
     });
 
     it("should render the no-results message when there are no rows", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en, { tableRows: [] }));
+      const { $ } = render(env, TEMPLATE, buildData({ tableRows: [] }));
 
       expect($(".govuk-table")).toHaveLength(0);
       expect($("p.govuk-body").text()).toContain(en.noResultsText);
     });
   });
 
-  describe("Welsh rendering", () => {
-    it("should render the Welsh heading, filter labels and toggle text", () => {
-      const { $ } = render(env, TEMPLATE, buildData(cy));
-
-      expect($("h1").text()).toContain(cy.title);
-      expect($(".moj-filter__header h2").text()).toContain(cy.filterHeading);
-      expect($(".moj-filter").attr("data-show-text")).toBe(cy.showFilters);
-      expect($(".moj-filter").attr("data-hide-text")).toBe(cy.hideFilters);
-    });
-  });
-
-  describe("Locale consistency", () => {
-    it("should have the same keys in English and Welsh", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-  });
-
   describe("Filter panel order", () => {
     it("should render the filter hint first and the apply button last in the filter options", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en, { filterPanel: webCoreEn.filterPanel }));
+      const { $ } = render(env, TEMPLATE, buildData({ filterPanel: webCoreEn.filterPanel }));
       const options = $(".moj-filter__options").children();
 
       expect(options.first().attr("id")).toBe("filter-hint");
@@ -179,12 +160,6 @@ describe("jurisdiction-data-list template", () => {
       expect(options.last().is("button.govuk-button")).toBe(true);
       expect(options.last().attr("aria-describedby")).toBe("filter-hint");
       expect($(".moj-filter__options > button.govuk-button")).toHaveLength(1);
-    });
-
-    it("should render the Welsh filter hint", () => {
-      const { $ } = render(env, TEMPLATE, buildData(cy, { filterPanel: webCoreCy.filterPanel }));
-
-      expect($("#filter-hint").text().trim()).toBe(webCoreCy.filterPanel.hint);
     });
   });
 });

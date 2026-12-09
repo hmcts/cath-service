@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -14,12 +13,9 @@ const SUBSCRIBER_ID = "00000000-0000-0000-0000-000000000001";
 
 let env: nunjucks.Environment;
 
-function renderPage(locale: typeof en | typeof cy = en, overrides: Record<string, unknown> = {}) {
+function renderPage(locale: typeof en = en, overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
     ...locale,
-    en,
-    cy,
-    lngParam: locale === cy ? "?lng=cy" : "",
     userId: SUBSCRIBER_ID,
     ...overrides
   });
@@ -64,26 +60,5 @@ describe("manage subscriber status success template", () => {
     const { $ } = renderPage(en, { userId: "../x?y" });
 
     expect($("a.govuk-back-link").attr("href")).toBe("/third-party-subscribers/..%2Fx%3Fy/manage");
-  });
-
-  it("should render Welsh content and keep the language parameter on links", () => {
-    const { $ } = renderPage(cy);
-
-    expect($(".govuk-panel__title").text().trim()).toBe("Statws Cyfrif Trydydd Parti wedi'i Ddiweddaru");
-    expect($(".govuk-panel__body").text().trim()).toBe("Mae statws y cyfrif trydydd parti wedi'i ddiweddaru'n llwyddiannus.");
-    const link = $("main p.govuk-body a");
-    expect(link.text().trim()).toBe("Rheoli tanysgrifiwr trydydd parti");
-    expect(link.attr("href")).toBe("/third-party-subscribers?lng=cy");
-    expect($("a.govuk-back-link").attr("href")).toBe(`/third-party-subscribers/${SUBSCRIBER_ID}/manage?lng=cy`);
-  });
-
-  describe("locale parity", () => {
-    it("should have identical keys in en and cy", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-
-    it("should not contain translation placeholders in cy", () => {
-      expect(JSON.stringify(cy)).not.toContain("WELSH TRANSLATION REQUIRED");
-    });
   });
 });

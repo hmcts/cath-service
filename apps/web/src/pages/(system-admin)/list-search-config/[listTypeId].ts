@@ -2,11 +2,9 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import * as service from "@hmcts/list-search-config";
 import { getParamAsNumber } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
   const listTypeId = getParamAsNumber(req.params, "listTypeId");
 
   if (Number.isNaN(listTypeId)) {
@@ -16,13 +14,13 @@ const getHandler = async (req: Request, res: Response) => {
   const existingConfig = await service.getConfigForListType(listTypeId);
 
   res.render("list-search-config/index", {
-    pageTitle: lang.pageTitle,
-    heading: lang.heading,
-    body: lang.body,
-    caseNumberFieldLabel: lang.caseNumberFieldLabel,
-    caseNameFieldLabel: lang.caseNameFieldLabel,
-    saveButton: lang.saveButton,
-    errorSummaryTitle: lang.errorSummaryTitle,
+    pageTitle: en.pageTitle,
+    heading: en.heading,
+    body: en.body,
+    caseNumberFieldLabel: en.caseNumberFieldLabel,
+    caseNameFieldLabel: en.caseNameFieldLabel,
+    saveButton: en.saveButton,
+    errorSummaryTitle: en.errorSummaryTitle,
     data: {
       caseNumberFieldName: existingConfig?.caseNumberFieldName || "",
       caseNameFieldName: existingConfig?.caseNameFieldName || ""
@@ -32,7 +30,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
   const listTypeId = getParamAsNumber(req.params, "listTypeId");
 
   if (Number.isNaN(listTypeId)) {
@@ -59,13 +56,13 @@ const postHandler = async (req: Request, res: Response) => {
     }
 
     return res.render("list-search-config/index", {
-      pageTitle: lang.pageTitle,
-      heading: lang.heading,
-      body: lang.body,
-      caseNumberFieldLabel: lang.caseNumberFieldLabel,
-      caseNameFieldLabel: lang.caseNameFieldLabel,
-      saveButton: lang.saveButton,
-      errorSummaryTitle: lang.errorSummaryTitle,
+      pageTitle: en.pageTitle,
+      heading: en.heading,
+      body: en.body,
+      caseNumberFieldLabel: en.caseNumberFieldLabel,
+      caseNameFieldLabel: en.caseNameFieldLabel,
+      saveButton: en.saveButton,
+      errorSummaryTitle: en.errorSummaryTitle,
       data: {
         caseNumberFieldName: caseNumberFieldName || "",
         caseNameFieldName: caseNameFieldName || ""
@@ -76,8 +73,7 @@ const postHandler = async (req: Request, res: Response) => {
     });
   }
 
-  const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-  res.redirect(`/list-search-config-success${lng}`);
+  res.redirect("/list-search-config-success");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

@@ -2,39 +2,32 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { findThirdPartyUserById, isThirdPartyUserStatus, THIRD_PARTY_USER_STATUSES, updateThirdPartyUserStatus } from "@hmcts/third-party-user";
 import type { Request, RequestHandler, Response } from "express";
 import { AuditLogAction, logAction } from "../../../../audit-log/logger.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 export const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const user = await findThirdPartyUserById(id);
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
   await logStatusView(req, user.name, user.id);
 
-  renderStatusPage(res, t, user.id, lngParam, user.status);
+  renderStatusPage(res, user.id, user.status);
 };
 
 export const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const user = await findThirdPartyUserById(id);
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
   const status = req.body?.status;
   if (!isThirdPartyUserStatus(status)) {
-    return renderStatusPage(res, t, user.id, lngParam, undefined, [{ text: t.errorSelectStatus, href: "#status" }]);
+    return renderStatusPage(res, user.id, undefined, [{ text: en.errorSelectStatus, href: "#status" }]);
   }
 
   await updateThirdPartyUserStatus(id, status);
@@ -45,7 +38,7 @@ export const postHandler = async (req: Request, res: Response) => {
     entityInfo: `Name: ${user.name}, ID: ${id}, Before: ${user.status}, After: ${status}`
   };
 
-  res.redirect(`/third-party-subscribers/${id}/status/success${lngParam}`);
+  res.redirect(`/third-party-subscribers/${id}/status/success`);
 };
 
 async function logStatusView(req: Request, userName: string, userId: string) {
@@ -63,22 +56,12 @@ async function logStatusView(req: Request, userName: string, userId: string) {
   }
 }
 
-function renderStatusPage(
-  res: Response,
-  t: typeof en | typeof cy,
-  userId: string,
-  lngParam: string,
-  selectedStatus?: string,
-  errors?: Array<{ text: string; href: string }>
-) {
+function renderStatusPage(res: Response, userId: string, selectedStatus?: string, errors?: Array<{ text: string; href: string }>) {
   res.render("third-party-subscribers/[id]/status/index", {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     userId,
     errors,
-    statusItems: THIRD_PARTY_USER_STATUSES.map((value) => ({ value, text: t.statuses[value], selected: value === selectedStatus }))
+    statusItems: THIRD_PARTY_USER_STATUSES.map((value) => ({ value, text: en.statuses[value], selected: value === selectedStatus }))
   });
 }
 

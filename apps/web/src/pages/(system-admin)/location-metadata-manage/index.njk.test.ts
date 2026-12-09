@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,9 +10,8 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/location-metadata-manage/index.njk";
 const LOCATION_NAME = "Central London County Court";
-const WELSH_LOCATION_NAME = "Llys Sirol Canol Llundain";
 
-const baseData = (content: typeof en | typeof cy, overrides: Record<string, unknown> = {}) => ({
+const baseData = (content: typeof en, overrides: Record<string, unknown> = {}) => ({
   ...content,
   locationName: LOCATION_NAME,
   cautionMessage: "",
@@ -33,7 +31,7 @@ const FIELDS = [
   { id: "welshNoListMessage", requiredKey: "welshNoListMessageRequired" }
 ] as const;
 
-const emptyFormErrors = (content: typeof en | typeof cy) => ({
+const emptyFormErrors = (content: typeof en) => ({
   errors: [
     { text: content.atLeastOneMessageRequired, href: "#cautionMessage" },
     ...FIELDS.map((field) => ({ text: content[field.requiredKey], href: `#${field.id}` }))
@@ -140,40 +138,6 @@ describe("location-metadata-manage template", () => {
     });
   });
 
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and message labels", () => {
-      const data = baseData(cy, { locationName: WELSH_LOCATION_NAME });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1.govuk-heading-l").text().trim()).toBe(`${cy.heading} ${WELSH_LOCATION_NAME}`);
-      const labels = $("label.govuk-label--m")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(labels).toContain(cy.cautionMessageLabel);
-      expect(labels).toContain(cy.welshNoListMessageLabel);
-    });
-
-    it("should render the Welsh create button", () => {
-      const data = baseData(cy, { locationName: WELSH_LOCATION_NAME });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("button[name='action'][value='create']").text().trim()).toBe(cy.createButtonText);
-    });
-
-    it("should render the Welsh error summary", () => {
-      const data = baseData(cy, {
-        locationName: WELSH_LOCATION_NAME,
-        errors: [{ text: cy.atLeastOneMessageRequired, href: "#cautionMessage" }]
-      });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.atLeastOneMessageRequired]);
-    });
-  });
-
   describe("Empty form errors", () => {
     it("should list the five agreed messages in the error summary in order", () => {
       const { $ } = render(env, TEMPLATE, baseData(en, emptyFormErrors(en)));
@@ -232,19 +196,6 @@ describe("location-metadata-manage template", () => {
 
       assertErrorSummary($, ["Database error"]);
       expect($(".govuk-error-message")).toHaveLength(0);
-    });
-
-    it("should render the five messages in Welsh", () => {
-      const { $ } = render(env, TEMPLATE, baseData(cy, emptyFormErrors(cy)));
-
-      assertErrorSummary($, [cy.atLeastOneMessageRequired, ...FIELDS.map((field) => cy[field.requiredKey])]);
-      expect($("#welshCautionMessage-error").text()).toContain(cy.welshCautionMessageRequired);
-    });
-  });
-
-  describe("Locale files", () => {
-    it("should have matching keys in English and Welsh", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
     });
   });
 });

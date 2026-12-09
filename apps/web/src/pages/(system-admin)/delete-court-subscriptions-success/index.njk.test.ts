@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,8 +11,8 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/delete-court-subscriptions-success/index.njk";
 
-function baseData(content: typeof en | typeof cy, locale: "en" | "cy", locationName: string) {
-  return { ...content, locationName, locale };
+function baseData(locationName: string) {
+  return { ...en, locationName };
 }
 
 describe("delete-court-subscriptions-success template", () => {
@@ -27,12 +26,8 @@ describe("delete-court-subscriptions-success template", () => {
     expect(existsSync(path.join(__dirname, "index.njk"))).toBe(true);
   });
 
-  it("should have matching en and cy keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-  });
-
   it("should render the success panel with the banner text", () => {
-    const { $ } = render(env, TEMPLATE, baseData(en, "en", "Test Court"));
+    const { $ } = render(env, TEMPLATE, baseData("Test Court"));
 
     expect($(".govuk-panel")).toHaveLength(1);
     expect($(".govuk-panel__title").text().trim()).toBe(en.pageTitle);
@@ -41,7 +36,7 @@ describe("delete-court-subscriptions-success template", () => {
   });
 
   it("should render the continue-deletion link with the court name to the confirm page", () => {
-    const { $ } = render(env, TEMPLATE, baseData(en, "en", "Test Court"));
+    const { $ } = render(env, TEMPLATE, baseData("Test Court"));
 
     const continueLink = $('a[href="/delete-court-confirm"]');
     expect(continueLink).toHaveLength(1);
@@ -49,19 +44,10 @@ describe("delete-court-subscriptions-success template", () => {
   });
 
   it("should render the upload and home links", () => {
-    const { $ } = render(env, TEMPLATE, baseData(en, "en", "Test Court"));
+    const { $ } = render(env, TEMPLATE, baseData("Test Court"));
 
     expect($('a[href="/reference-data-upload"]').text()).toBe(en.uploadReferenceDataLink);
     expect($('a[href="/system-admin-dashboard"]').text()).toBe(en.homeLink);
     expect($(".govuk-list a")).toHaveLength(3);
-  });
-
-  it("should render Welsh content and append lng=cy to every link", () => {
-    const { $ } = render(env, TEMPLATE, baseData(cy, "cy", "Llys Prawf"));
-
-    expect($(".govuk-panel__body").text().trim()).toBe(cy.bannerText);
-    expect($('a[href="/delete-court-confirm?lng=cy"]').text().trim()).toBe(`${cy.continueDeleteCourtLink} Llys Prawf`);
-    expect($('a[href="/reference-data-upload?lng=cy"]')).toHaveLength(1);
-    expect($('a[href="/system-admin-dashboard?lng=cy"]')).toHaveLength(1);
   });
 });

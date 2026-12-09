@@ -30,20 +30,5 @@ describe("third-party-subscribers create confirmation page", () => {
       );
       expect((req.session as never as Record<string, unknown>).thirdPartyCreate).toBeUndefined();
     });
-
-    it("should render Welsh confirmation page", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-      req.session = { thirdPartyCreate: { name: "User", createdId: "abc", createdName: "User" } } as never;
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "third-party-subscribers/create/confirmation/index",
-        expect.objectContaining({ panelTitle: "Crëwyd tanysgrifwr trydydd parti" })
-      );
-    });
   });
 });

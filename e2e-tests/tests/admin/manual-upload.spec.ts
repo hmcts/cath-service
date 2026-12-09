@@ -39,7 +39,7 @@ test.describe("Manual Upload", () => {
     await authenticateSystemAdmin(page);
   });
 
-  test("complete manual upload journey with form validation, summary, success, Welsh, and accessibility", async ({ page }) => {
+  test("complete manual upload journey with form validation, summary, success and accessibility", async ({ page }) => {
     // STEP 1: Load form page and verify all elements
     await page.goto("/manual-upload");
     await expect(page).toHaveTitle("Upload - Manual upload - Court and tribunal hearings - GOV.UK");
@@ -230,17 +230,8 @@ test.describe("Manual Upload", () => {
     accessibilityScanResults = await axeCheck(page).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 11: Test Welsh on success page
-    await page.goto("/manual-upload-success?lng=cy");
-    await expect(page.locator(".govuk-panel__title")).toHaveText("Wedi llwyddo i uwchlwytho ffeiliau");
-    await expect(page.getByRole("heading", { name: "Beth yr ydych eisiau ei wneud nesaf?" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "uwchlwytho ffeil arall" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Dileu ffeil" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Tudalen hafan" })).toBeVisible();
-
-    // STEP 12: Test keyboard navigation - navigate back to upload (from Welsh page)
-    const welshUploadLink = page.getByRole("link", { name: "uwchlwytho ffeil arall" });
-    await welshUploadLink.focus();
+    // STEP 11: Test keyboard navigation - navigate back to upload
+    await uploadLink.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/manual-upload");
   });

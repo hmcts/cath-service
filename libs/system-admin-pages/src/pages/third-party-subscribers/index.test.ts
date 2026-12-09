@@ -32,26 +32,7 @@ describe("third-party-subscribers list page", () => {
         "third-party-subscribers/index",
         expect.objectContaining({
           pageTitle: "Manage third-party subscribers",
-          users: [{ id: "00000000-0000-0000-0000-000000000001", name: "Test User", createdAt: "01/01/2026" }],
-          lngParam: ""
-        })
-      );
-    });
-
-    it("should render in Welsh when lng=cy query param is set", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-      vi.mocked(findAllThirdPartyUsers).mockResolvedValue([]);
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "third-party-subscribers/index",
-        expect.objectContaining({
-          pageTitle: "Rheoli tanysgrifwyr trydydd parti",
-          lngParam: "?lng=cy"
+          users: [{ id: "00000000-0000-0000-0000-000000000001", name: "Test User", createdAt: "01/01/2026" }]
         })
       );
     });

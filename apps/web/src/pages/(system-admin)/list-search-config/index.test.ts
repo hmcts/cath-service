@@ -53,21 +53,6 @@ describe("list-search-config page", () => {
       );
     });
 
-    it("should render list-search-config page in Welsh", async () => {
-      req.query = { lng: "cy" };
-      (service.getConfigForListType as any).mockResolvedValue(null);
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "list-search-config/index",
-        expect.objectContaining({
-          pageTitle: "Ffurfweddu meysydd chwilio math rhestr",
-          heading: "Ffurfweddu meysydd chwilio math rhestr"
-        })
-      );
-    });
-
     it("should load existing configuration", async () => {
       (service.getConfigForListType as any).mockResolvedValue({
         caseNumberFieldName: "caseRef",
@@ -110,19 +95,6 @@ describe("list-search-config page", () => {
 
       expect(service.saveConfig).toHaveBeenCalledWith(5, "caseRef", "caseName");
       expect(res.redirect).toHaveBeenCalledWith("/list-search-config-success");
-    });
-
-    it("should redirect with Welsh locale", async () => {
-      req.query = { lng: "cy" };
-      req.body = {
-        caseNumberFieldName: "caseRef",
-        caseNameFieldName: "caseName"
-      };
-      (service.saveConfig as any).mockResolvedValue({ success: true });
-
-      await postHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/list-search-config-success?lng=cy");
     });
 
     it("should allow saving with blank fields", async () => {

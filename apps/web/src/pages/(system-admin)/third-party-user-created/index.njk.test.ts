@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -45,20 +44,6 @@ describe("third-party-user-created template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the confirmation panel, heading and links in Welsh with Welsh link hrefs", () => {
-      const data = { ...cy, userName: "Acme Ltd", locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text()).toContain(cy.pageTitle);
-      expect($(".govuk-panel__body").text()).toContain("Acme Ltd");
-      expect($("h2").text()).toContain(cy.whatNextHeading);
-      expect($('a[href="/manage-third-party-users?lng=cy"]').text()).toContain(cy.manageAnotherUserLink);
-      expect($('a[href="/system-admin-dashboard?lng=cy"]').text()).toContain(cy.homeLink);
     });
   });
 });

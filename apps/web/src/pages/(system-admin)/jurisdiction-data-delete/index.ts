@@ -1,7 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { deleteJurisdictionData, findJurisdictionDataById, type JurisdictionDataSession } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 async function resolveParentJurisdictionName(type: string, jurisdictionId: number | undefined): Promise<string | undefined> {
@@ -11,8 +10,6 @@ async function resolveParentJurisdictionName(type: string, jurisdictionId: numbe
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.jurisdictionData) {
@@ -23,9 +20,8 @@ const getHandler = async (req: Request, res: Response) => {
   const parentJurisdictionName = await resolveParentJurisdictionName(type, jurisdictionId);
 
   res.render("jurisdiction-data-delete/index", {
-    en,
-    cy,
-    t,
+    ...en,
+    t: en,
     record: { name, type, parentJurisdictionName },
     radioError: undefined,
     errors: undefined
@@ -33,8 +29,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.jurisdictionData) {
@@ -46,13 +40,12 @@ const postHandler = async (req: Request, res: Response) => {
 
   if (!selection) {
     const parentJurisdictionName = await resolveParentJurisdictionName(type, jurisdictionId);
-    const errors = [{ text: t.noSelectionError, href: "#confirmation" }];
+    const errors = [{ text: en.noSelectionError, href: "#confirmation" }];
     return res.render("jurisdiction-data-delete/index", {
-      en,
-      cy,
-      t,
+      ...en,
+      t: en,
       record: { name, type, parentJurisdictionName },
-      radioError: { text: t.noSelectionError },
+      radioError: { text: en.noSelectionError },
       errors
     });
   }
@@ -73,9 +66,8 @@ const postHandler = async (req: Request, res: Response) => {
   if (deleteErrors.length > 0) {
     const parentJurisdictionName = await resolveParentJurisdictionName(type, jurisdictionId);
     return res.render("jurisdiction-data-delete/index", {
-      en,
-      cy,
-      t,
+      ...en,
+      t: en,
       record: { name, type, parentJurisdictionName },
       radioError: undefined,
       errors: deleteErrors

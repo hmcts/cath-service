@@ -45,17 +45,6 @@ describe("third-party-subscribers create page", () => {
       // Assert
       expect(res.render).toHaveBeenCalledWith("third-party-subscribers/create/index", expect.objectContaining({ data: { name: "Existing Name" } }));
     });
-
-    it("should render in Welsh", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith("third-party-subscribers/create/index", expect.objectContaining({ pageTitle: "Creu tanysgrifwr trydydd parti" }));
-    });
   });
 
   describe("postHandler", () => {
@@ -108,19 +97,6 @@ describe("third-party-subscribers create page", () => {
         })
       );
       expect(res.redirect).not.toHaveBeenCalled();
-    });
-
-    it("should redirect to Welsh summary on valid name with Welsh param", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-      req.body = { name: "Valid Name" };
-      vi.mocked(validateName).mockReturnValue(null);
-
-      // Act
-      await postHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers/create/summary?lng=cy");
     });
   });
 });

@@ -43,33 +43,7 @@ describe("create-third-party-user-summary page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user");
     });
 
-    it("should redirect to create page with Welsh locale when no session data", async () => {
-      req.query = { lng: "cy" };
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user?lng=cy");
-    });
-
     it("should render summary page with session data in English", async () => {
-      (req.session as any).createThirdPartyUser = {
-        name: "Test User",
-        idempotencyToken: "abc123"
-      };
-
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.render).toHaveBeenCalledWith(
-        "create-third-party-user-summary/index",
-        expect.objectContaining({
-          name: "Test User"
-        })
-      );
-    });
-
-    it("should render summary page in Welsh", async () => {
-      req.query = { lng: "cy" };
       (req.session as any).createThirdPartyUser = {
         name: "Test User",
         idempotencyToken: "abc123"
@@ -95,14 +69,6 @@ describe("create-third-party-user-summary page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user");
     });
 
-    it("should redirect to create page with Welsh locale when no session data", async () => {
-      req.query = { lng: "cy" };
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user?lng=cy");
-    });
-
     it("should redirect to success page if user already created (idempotency)", async () => {
       (req.session as any).createThirdPartyUser = {
         name: "Test User",
@@ -115,20 +81,6 @@ describe("create-third-party-user-summary page", () => {
 
       expect(createThirdPartyUser).not.toHaveBeenCalled();
       expect(res.redirect).toHaveBeenCalledWith("/third-party-user-created");
-    });
-
-    it("should redirect to success page with Welsh locale if already created", async () => {
-      req.query = { lng: "cy" };
-      (req.session as any).createThirdPartyUser = {
-        name: "Test User",
-        idempotencyToken: "abc123",
-        createdUserId: "00000000-0000-0000-0000-000000000001"
-      };
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-user-created?lng=cy");
     });
 
     it("should create user and redirect to success page", async () => {
@@ -144,20 +96,6 @@ describe("create-third-party-user-summary page", () => {
       expect(createThirdPartyUser).toHaveBeenCalledWith("Test User");
       expect((req.session as any).createThirdPartyUser.createdUserId).toBe("00000000-0000-0000-0000-000000000002");
       expect(res.redirect).toHaveBeenCalledWith("/third-party-user-created");
-    });
-
-    it("should create user and redirect with Welsh locale", async () => {
-      req.query = { lng: "cy" };
-      (req.session as any).createThirdPartyUser = {
-        name: "Test User",
-        idempotencyToken: "abc123"
-      };
-      (createThirdPartyUser as any).mockResolvedValue({ id: "00000000-0000-0000-0000-000000000002", name: "Test User" });
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-user-created?lng=cy");
     });
 
     it("should set audit metadata on user creation", async () => {

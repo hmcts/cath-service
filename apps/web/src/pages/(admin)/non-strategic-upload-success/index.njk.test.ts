@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -46,21 +45,6 @@ describe("non-strategic-upload-success template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the success panel and links in Welsh", () => {
-      const data = { ...cy };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text()).toContain(cy.title);
-      expect($(".govuk-panel__body").text()).toContain(cy.uploadedMessage);
-      expect($("h2").text()).toContain(cy.nextStepsHeading);
-      expect($('a[href="/non-strategic-upload"]').text()).toContain(cy.uploadAnotherLink);
-      expect($('a[href="/remove-list-search"]').text()).toContain(cy.removeFileLink);
-      expect($('a[href="/admin-dashboard"]').text()).toContain(cy.homeLink);
     });
   });
 });

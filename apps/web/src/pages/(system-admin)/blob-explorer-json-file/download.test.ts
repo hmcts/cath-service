@@ -27,8 +27,7 @@ vi.mock("@hmcts/system-admin-pages", () => ({
 }));
 
 vi.mock("@hmcts/web-core", () => ({
-  errorViewsEn: { error400: { title: "Bad request" }, error404: { title: "Page not found" }, error500: { title: "Sorry" } },
-  errorViewsCy: { error400: { title: "Cais gwael" }, error404: { title: "Heb ddod o hyd" }, error500: { title: "Mae'n ddrwg gennym" } }
+  errorViewsEn: { error400: { title: "Bad request" }, error404: { title: "Page not found" }, error500: { title: "Sorry" } }
 }));
 
 const { GET } = await import("./download.js");
@@ -149,18 +148,6 @@ describe("blob-explorer-json-file download route", () => {
       expect(getGeneratedFile).not.toHaveBeenCalled();
       expect(recordBlobExplorerDownload).not.toHaveBeenCalled();
       expect(mockResponse.send).not.toHaveBeenCalled();
-    });
-
-    it("should render the Welsh error page when the locale is cy", async () => {
-      // Arrange
-      mockRequest.query = { artefactId: "bad", type: "pdf" };
-      mockResponse.locals = { locale: "cy" };
-
-      // Act
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      expect(mockResponse.render).toHaveBeenCalledWith("errors/400", expect.objectContaining({ t: { title: "Cais gwael" } }));
     });
   });
 

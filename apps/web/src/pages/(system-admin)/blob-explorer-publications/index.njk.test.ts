@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -21,10 +20,6 @@ const buildTableRows = () => [
 ];
 
 describe("blob-explorer-publications template", () => {
-  it("should have matching English and Welsh locale keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-  });
-
   let env: nunjucks.Environment;
 
   beforeEach(() => {
@@ -33,7 +28,7 @@ describe("blob-explorer-publications template", () => {
 
   describe("English content", () => {
     it("should render the page heading and description", () => {
-      const data = { ...en, tableRows: buildTableRows(), locationId: "123", locale: "en" };
+      const data = { ...en, tableRows: buildTableRows(), locationId: "123" };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -42,7 +37,7 @@ describe("blob-explorer-publications template", () => {
     });
 
     it("should render a table with the publication headings and rows", () => {
-      const data = { ...en, tableRows: buildTableRows(), locationId: "123", locale: "en" };
+      const data = { ...en, tableRows: buildTableRows(), locationId: "123" };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -62,7 +57,7 @@ describe("blob-explorer-publications template", () => {
     });
 
     it("should render a visually hidden table caption", () => {
-      const data = { ...en, tableRows: buildTableRows(), locationId: "123", locale: "en" };
+      const data = { ...en, tableRows: buildTableRows(), locationId: "123" };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -73,7 +68,7 @@ describe("blob-explorer-publications template", () => {
     });
 
     it("should wrap the table in a focusable, labelled scroll region", () => {
-      const data = { ...en, tableRows: buildTableRows(), locationId: "123", locale: "en" };
+      const data = { ...en, tableRows: buildTableRows(), locationId: "123" };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -86,7 +81,7 @@ describe("blob-explorer-publications template", () => {
     });
 
     it("should not render the scroll region when there are no publications", () => {
-      const data = { ...en, tableRows: [], locationId: "123", locale: "en" };
+      const data = { ...en, tableRows: [], locationId: "123" };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -94,7 +89,7 @@ describe("blob-explorer-publications template", () => {
     });
 
     it("should not render an error summary when there is no error", () => {
-      const data = { ...en, tableRows: buildTableRows(), locationId: "123", locale: "en" };
+      const data = { ...en, tableRows: buildTableRows(), locationId: "123" };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -102,7 +97,7 @@ describe("blob-explorer-publications template", () => {
     });
 
     it("should render the empty state when there are no publications", () => {
-      const data = { ...en, tableRows: [], locationId: "123", locale: "en" };
+      const data = { ...en, tableRows: [], locationId: "123" };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -111,22 +106,11 @@ describe("blob-explorer-publications template", () => {
     });
 
     it("should render an error summary when an error is passed", () => {
-      const data = { ...en, error: en.publicationsError, tableRows: [], locationId: "123", locale: "en" };
+      const data = { ...en, error: en.publicationsError, tableRows: [], locationId: "123" };
 
       const { $ } = render(env, TEMPLATE, data);
 
       assertErrorSummary($, [en.publicationsError]);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and description", () => {
-      const data = { ...cy, tableRows: buildTableRows(), locationId: "123", locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.header);
-      expect($("p.govuk-body").first().text()).toContain(cy.publicationsDescription);
     });
   });
 });

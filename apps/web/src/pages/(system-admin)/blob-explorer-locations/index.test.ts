@@ -42,26 +42,7 @@ describe("blob-explorer-locations page", () => {
         expect.objectContaining({
           tableRows: expect.arrayContaining([
             expect.arrayContaining([expect.objectContaining({ html: expect.stringContaining("Location 1") }), expect.objectContaining({ text: "5" })])
-          ]),
-          locale: "en"
-        })
-      );
-    });
-
-    it("should render the blob-explorer-locations page with Welsh content when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-
-      const mockLocations = [{ locationId: "1", locationName: "Location 1", publicationCount: 5 }];
-
-      vi.mocked(publication.getLocationsWithPublicationCount).mockResolvedValue(mockLocations);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "blob-explorer-locations/index",
-        expect.objectContaining({
-          locale: "cy"
+          ])
         })
       );
     });

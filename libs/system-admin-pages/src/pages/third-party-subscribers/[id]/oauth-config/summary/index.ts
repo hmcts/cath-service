@@ -3,7 +3,6 @@ import { prisma } from "@hmcts/postgres-prisma";
 import { createKeyVaultSecretName, findThirdPartyUserById, setSecret } from "@hmcts/third-party-user";
 import type { Request, RequestHandler, Response } from "express";
 import { AuditLogAction } from "../../../../../audit-log/logger.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface ThirdPartyOauthConfigSession {
@@ -19,39 +18,31 @@ interface ThirdPartyOauthConfigSession {
 }
 
 export const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const config = (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig;
   if (!config || config.userId !== id) {
-    return res.redirect(`/third-party-subscribers/${id}/oauth-config${lngParam}`);
+    return res.redirect(`/third-party-subscribers/${id}/oauth-config`);
   }
 
   res.render("third-party-subscribers/[id]/oauth-config/summary/index", {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     userId: id,
     config
   });
 };
 
 export const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const config = (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig;
   if (!config || config.userId !== id) {
-    return res.redirect(`/third-party-subscribers/${id}/oauth-config${lngParam}`);
+    return res.redirect(`/third-party-subscribers/${id}/oauth-config`);
   }
 
   const user = (await findThirdPartyUserById(id)) ?? (await prisma.legacyThirdPartyUser.findUnique({ where: { id }, select: { id: true, name: true } }));
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
   await Promise.all([
@@ -70,7 +61,7 @@ export const postHandler = async (req: Request, res: Response) => {
     entityInfo: `Name: ${user.name}, ID: ${id}`
   };
 
-  res.redirect(`/third-party-subscribers/${id}/oauth-config/success${lngParam}`);
+  res.redirect(`/third-party-subscribers/${id}/oauth-config/success`);
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

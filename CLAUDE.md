@@ -478,12 +478,14 @@ export { en as accessibilityStatementEn } from "./locales/accessibility-statemen
 
 ### Welsh Language Support
 
-Every page must support both English and Welsh:
+Every public and verified (citizen-facing) page must support both English and Welsh:
 
 1. **In Controllers**: Provide both `en` and `cy` objects with page content
 2. **In Templates**: Use the current language data automatically selected by the i18n middleware
 3. **In Locale Files**: Maintain the same structure between en.ts and cy.ts
 4. **Testing**: Always test pages with `?lng=cy` query parameter to verify Welsh content
+
+**Exception: Admin and System Admin pages are English only.** Pages under `apps/web/src/pages/(admin)/` and `apps/web/src/pages/(system-admin)/`, and any pages in `libs/system-admin-pages` or `libs/admin-pages`, are internal staff tools. They **must not** have a `cy.ts` (or `*-cy.ts`) file, Welsh content, `locale === "cy"` switching, Welsh unit/template tests, en/cy key-parity checks, or Welsh E2E steps. Controllers pass English content only (e.g. `res.render("my-admin-page/index", { ...en })`). `apps/web/src/app.ts` passes every top-level page directory in these areas to `configureGovuk` as `englishOnlyPaths`, so the locale middleware forces `en` on those routes (even with `?lng=cy`), and the language toggle is hidden for admin roles. A new page in these folders is covered automatically. A guard test (`apps/web/src/admin-english-only.test.ts`) fails if a Welsh content file appears in these areas.
 
 ### Express Middleware Pattern
 
@@ -989,7 +991,7 @@ yarn test:e2e:all               # Run all E2E tests (including @nightly)
 
 1. **Don't put business logic in apps/** - Use libs/ modules
 2. **Don't hardcode values** - Use environment variables
-3. **Don't skip Welsh translations** - Required for all user-facing text
+3. **Don't skip Welsh translations** - Required for all public and verified user-facing text. Admin and System Admin pages are the exception: they are English only and must not have `cy.ts`, Welsh content, Welsh tests or a language toggle (see [Welsh Language Support](#welsh-language-support))
 4. **Don't use CommonJS** - ES modules only
 5. **Don't ignore TypeScript errors** - Fix or justify with comments
 6. **Don't duplicate dependencies** - Check root package.json first

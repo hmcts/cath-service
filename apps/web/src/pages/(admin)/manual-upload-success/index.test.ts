@@ -76,37 +76,6 @@ describe("manual-upload-success page", () => {
       expect(req.session.uploadConfirmed).toBe(true);
     });
 
-    it("should render success page with Welsh content", async () => {
-      const session = {
-        uploadConfirmed: true
-      };
-
-      const req = {
-        query: { lng: "cy" },
-        session
-      } as unknown as Request;
-
-      const res = {
-        render: vi.fn(),
-        redirect: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "manual-upload-success/index",
-        expect.objectContaining({
-          pageTitle: "Uwchlwytho â llaw - Wedi llwyddo i uwchlwytho ffeiliau - Gwrandawiadau llys a thribiwnlys - GOV.UK",
-          title: "Wedi llwyddo i uwchlwytho ffeiliau",
-          uploadedMessage: "Mae eich ffeil wedi'i huwchlwytho",
-          nextStepsHeading: "Beth yr ydych eisiau ei wneud nesaf?",
-          uploadAnotherLink: "uwchlwytho ffeil arall",
-          removeFileLink: "Dileu ffeil",
-          homeLink: "Tudalen hafan"
-        })
-      );
-    });
-
     it("should redirect to manual-upload when uploadConfirmed flag is not set", async () => {
       const session = {};
 
@@ -140,6 +109,33 @@ describe("manual-upload-success page", () => {
 
       expect(res.redirect).toHaveBeenCalledWith("/manual-upload");
       expect(res.render).not.toHaveBeenCalled();
+    });
+
+    it("should clear the session flags and redirect when the page has already been viewed", async () => {
+      // Arrange
+      const session = {
+        uploadConfirmed: true,
+        successPageViewed: true
+      };
+
+      const req = {
+        query: {},
+        session
+      } as unknown as Request;
+
+      const res = {
+        render: vi.fn(),
+        redirect: vi.fn()
+      } as unknown as Response;
+
+      // Act
+      await callHandler(GET, req, res);
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload");
+      expect(res.render).not.toHaveBeenCalled();
+      expect(req.session.uploadConfirmed).toBeUndefined();
+      expect(req.session.successPageViewed).toBeUndefined();
     });
 
     it("should preserve uploadConfirmed flag after rendering", async () => {

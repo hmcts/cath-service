@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -21,26 +20,22 @@ const log = {
   details: "Some details"
 };
 
-const buildData = (content: typeof en) => ({
-  title: content.detailTitle,
-  tableCaption: content.detailTableCaption,
+const buildData = () => ({
+  title: en.detailTitle,
+  tableCaption: en.detailTableCaption,
   log,
-  userIdLabel: content.detailLabels.userId,
-  emailLabel: content.detailLabels.email,
-  roleLabel: content.detailLabels.role,
-  provenanceLabel: content.detailLabels.provenance,
-  actionLabel: content.detailLabels.action,
-  detailsLabel: content.detailLabels.details,
-  timestampLabel: content.detailLabels.timestamp,
-  backToListText: content.backToList,
-  backToTopText: content.backToTop
+  userIdLabel: en.detailLabels.userId,
+  emailLabel: en.detailLabels.email,
+  roleLabel: en.detailLabels.role,
+  provenanceLabel: en.detailLabels.provenance,
+  actionLabel: en.detailLabels.action,
+  detailsLabel: en.detailLabels.details,
+  timestampLabel: en.detailLabels.timestamp,
+  backToListText: en.backToList,
+  backToTopText: en.backToTop
 });
 
 describe("audit-log-detail template", () => {
-  it("should have matching English and Welsh locale keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-  });
-
   let env: nunjucks.Environment;
 
   beforeEach(() => {
@@ -49,7 +44,7 @@ describe("audit-log-detail template", () => {
 
   describe("English content", () => {
     it("should render the heading, detail table and navigation links", () => {
-      const data = buildData(en);
+      const data = buildData();
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -78,7 +73,7 @@ describe("audit-log-detail template", () => {
     });
 
     it("should render a visually hidden caption and use the labels as row headers", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en));
+      const { $ } = render(env, TEMPLATE, buildData());
 
       const caption = $("table caption");
       expect(caption).toHaveLength(1);
@@ -101,31 +96,12 @@ describe("audit-log-detail template", () => {
     });
 
     it("should render N/A when details are missing", () => {
-      const data = buildData(en);
+      const data = buildData();
       data.log = { ...log, details: "" };
 
       const { $ } = render(env, TEMPLATE, data);
 
       expect($(".govuk-table").text()).toContain("N/A");
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading, labels and navigation links", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.detailTitle);
-
-      const tableText = $(".govuk-table").text();
-      expect(tableText).toContain(cy.detailLabels.userId);
-      expect(tableText).toContain(cy.detailLabels.provenance);
-      expect(tableText).toContain(cy.detailLabels.role);
-      expect($("table caption").text().trim()).toBe(cy.detailTableCaption);
-
-      expect($('a[href="/audit-log-list"]').text()).toContain(cy.backToList);
-      expect($('a.app-back-to-top__link[href="#main-content"]').text()).toContain(cy.backToTop);
     });
   });
 });

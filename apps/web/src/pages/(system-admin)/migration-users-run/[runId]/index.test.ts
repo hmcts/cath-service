@@ -1,7 +1,6 @@
-import { findMigratableDryRunOptions, getUserMigrationRun, migrationCy, migrationEn } from "@hmcts/migration";
+import { findMigratableDryRunOptions, getUserMigrationRun, migrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -122,17 +121,16 @@ describe("migration-users-run page", () => {
     expect(rendered().refreshHref).toBe(RUN_HREF);
   });
 
-  it("should link to the users Excel for a finished run with users recorded, keeping the language", async () => {
+  it("should link to the users Excel for a finished run with users recorded", async () => {
     // Arrange
     vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
-    res.locals = { locale: "cy" };
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
     expect(rendered().hasUsersExcel).toBe(true);
-    expect(rendered().usersExcelHref).toBe(`${RUN_HREF}/users?lng=cy`);
+    expect(rendered().usersExcelHref).toBe(`${RUN_HREF}/users`);
   });
 
   it("should list the changes to existing users under the dry run heading", async () => {
@@ -185,17 +183,16 @@ describe("migration-users-run page", () => {
     expect(calls).toEqual([false, false]);
   });
 
-  it("should offer to start a migration from a finished dry run, posting back to the run in the page's language", async () => {
+  it("should offer to start a migration from a finished dry run, posting back to the run", async () => {
     // Arrange
     vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
-    res.locals = { locale: "cy" };
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
     expect(rendered().run.canStartMigration).toBe(true);
-    expect(rendered().startMigrationAction).toBe(`${RUN_HREF}?lng=cy`);
+    expect(rendered().startMigrationAction).toBe(RUN_HREF);
   });
 
   it("should not offer to start a migration from a migration run", async () => {
@@ -209,7 +206,7 @@ describe("migration-users-run page", () => {
     expect(rendered().run.canStartMigration).toBe(false);
   });
 
-  it("should render why records were skipped, labelled in the page's language", async () => {
+  it("should render why records were skipped, with their labels", async () => {
     // Arrange
     vi.mocked(getUserMigrationRun).mockResolvedValue(
       buildReport({
@@ -365,35 +362,6 @@ describe("migration-users-run page", () => {
     expect(res.render).toHaveBeenCalledWith("errors/404");
   });
 
-  it("should render Welsh content and keep the language on links", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-    req.query = { reason: "UNMAPPED_ROLE", page: "2" };
-    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport({}, [buildSection({ total: 51, totalPages: 2, page: 2, isExpanded: true })]) as never);
-
-    // Act
-    await getHandler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy", skipReasonsCaption: cy.skipReasonsCaption }));
-    expect(rendered().run.skipReasons).toEqual([{ reason: migrationCy.skipReasons.THIRD_PARTY, users: 1, subscriptions: 0 }]);
-    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: "UNMAPPED_ROLE", page: 2 }, 50, migrationCy);
-    expect(rendered().csvHref).toBe(`${RUN_HREF}/failures?lng=cy`);
-    const [section] = rendered().failureSections;
-    expect(section.summary).toBe(cy.sectionSummary(51));
-    expect(section.caption).toBe(cy.sectionCaption("Role has no equivalent in AI CaTH"));
-    expect(section.csvHref).toBe(`${RUN_HREF}/failures?reason=UNMAPPED_ROLE&lng=cy`);
-    expect(section.pagination.previous.href).toBe(`${RUN_HREF}?reason=UNMAPPED_ROLE&page=1&lng=cy#failures-unmapped-role`);
-    expect(section.pagination.previous.labelText).toBe(cy.paginationLabels.previous);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    for (const key of ["details", "tallies", "skipReasonHeadings", "accordion", "paginationLabels"] as const) {
-      expect(Object.keys(en[key]).sort()).toEqual(Object.keys(cy[key]).sort());
-    }
-  });
-
   describe("POST", () => {
     const postHandler = POST[POST.length - 1];
     const OPTIONS = { scope: "DATE_RANGE", lastSignedInFrom: "2026-01-01", lastSignedInTo: "2026-06-30" };
@@ -419,18 +387,6 @@ describe("migration-users-run page", () => {
       expect(req.session?.migrationUsers).toEqual({ pendingOptions: OPTIONS });
       expect(req.auditMetadata).toEqual({ shouldLog: false });
       expect(res.redirect).toHaveBeenCalledWith("/migration-users-confirm");
-    });
-
-    it("should keep the Welsh language on the redirect", async () => {
-      // Arrange
-      vi.mocked(findMigratableDryRunOptions).mockResolvedValue(OPTIONS as never);
-      res.locals = { locale: "cy" };
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/migration-users-confirm?lng=cy");
     });
 
     it("should go back to the run, leaving the session alone, when the run cannot be migrated", async () => {
