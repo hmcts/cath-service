@@ -1,4 +1,4 @@
-import { DefaultAzureCredential } from "@azure/identity";
+import { ManagedIdentityCredential } from "@azure/identity";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
 
 export const CONTAINER = {
@@ -9,7 +9,7 @@ export const CONTAINER = {
 
 export type ContainerName = (typeof CONTAINER)[keyof typeof CONTAINER];
 
-let managedIdentityCredential: DefaultAzureCredential | undefined;
+let managedIdentityCredential: ManagedIdentityCredential | undefined;
 let hasLoggedAuthMode = false;
 
 function createBlobServiceClient(): BlobServiceClient {
@@ -43,10 +43,12 @@ function logAuthMode(mode: AuthMode): void {
   console.info(`[AzureBlob] Blob Storage auth mode: ${mode}`);
 }
 
-function getManagedIdentityCredential(): DefaultAzureCredential {
+// Not DefaultAzureCredential: its EnvironmentCredential step always fails in the pod
+// and is recorded as an exception on every token fetch.
+function getManagedIdentityCredential(): ManagedIdentityCredential {
   if (!managedIdentityCredential) {
-    managedIdentityCredential = new DefaultAzureCredential({
-      managedIdentityClientId: process.env.MANAGED_IDENTITY_CLIENT_ID || undefined
+    managedIdentityCredential = new ManagedIdentityCredential({
+      clientId: process.env.MANAGED_IDENTITY_CLIENT_ID || undefined
     });
   }
   return managedIdentityCredential;

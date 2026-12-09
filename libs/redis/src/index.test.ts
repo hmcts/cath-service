@@ -6,7 +6,7 @@ vi.mock("redis", () => ({
 }));
 
 vi.mock("@azure/identity", () => ({
-  DefaultAzureCredential: vi.fn()
+  ManagedIdentityCredential: vi.fn()
 }));
 
 vi.mock("@redis/entraid", () => ({
@@ -205,14 +205,14 @@ describe("getRedisClient managed identity flag", () => {
 describe("createRedisClient", () => {
   let redisModule: typeof import("./index.js");
   let factory: typeof import("@redis/entraid").EntraIdCredentialsProviderFactory;
-  let DefaultAzureCredential: typeof import("@azure/identity").DefaultAzureCredential;
+  let ManagedIdentityCredential: typeof import("@azure/identity").ManagedIdentityCredential;
 
   beforeEach(async () => {
     // Fresh module instances so the process-wide Entra ID provider starts unset in every test.
     vi.resetModules();
     redisModule = await import("./index.js");
     factory = (await import("@redis/entraid")).EntraIdCredentialsProviderFactory;
-    DefaultAzureCredential = (await import("@azure/identity")).DefaultAzureCredential;
+    ManagedIdentityCredential = (await import("@azure/identity")).ManagedIdentityCredential;
     const { createClient: freshCreateClient } = await import("redis");
     vi.mocked(freshCreateClient).mockReturnValue({ on: vi.fn() } as any);
     vi.stubEnv("MANAGED_IDENTITY_CLIENT_ID", "mi-client-id");
@@ -255,7 +255,7 @@ describe("createRedisClient", () => {
         pingInterval: 300_000,
         credentialsProvider: { provider: "entra-id" }
       });
-      expect(DefaultAzureCredential).toHaveBeenCalledWith({ managedIdentityClientId: "mi-client-id" });
+      expect(ManagedIdentityCredential).toHaveBeenCalledWith({ clientId: "mi-client-id" });
       expect(factory.createForDefaultAzureCredential).toHaveBeenCalledWith(
         expect.objectContaining({
           scopes: "https://redis.azure.com/.default",
@@ -273,7 +273,7 @@ describe("createRedisClient", () => {
 
       // Assert
       expect(factory.createForDefaultAzureCredential).toHaveBeenCalledOnce();
-      expect(DefaultAzureCredential).toHaveBeenCalledOnce();
+      expect(ManagedIdentityCredential).toHaveBeenCalledOnce();
     });
 
     it("should log re-authentication failures without the token", () => {
