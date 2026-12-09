@@ -213,7 +213,11 @@
       "reviewed": true,
       "confidence": "low",
       "decision": "renamed",
-      "cathWas": "/publication/[id]"
+      "cathWas": "/publication/[id]",
+      "urlExpect": {
+        "status": 501,
+        "reason": "Answers 501 'not yet available', as CaTH's /publication/[id] did; pip served the flat file here."
+      }
     },
     {
       "pip": "/publishing-policy",

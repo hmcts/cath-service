@@ -106,7 +106,7 @@ describe("file-publication page", () => {
       });
     });
 
-    it("should hand flat files to the flat file viewer and keep the language", async () => {
+    it("should render 501 for a flat file, as for any other publication", async () => {
       req.query = { artefactId: "flat-file-id", lng: "cy" };
       vi.mocked(getArtefactById).mockResolvedValue({
         artefactId: "flat-file-id",
@@ -123,8 +123,11 @@ describe("file-publication page", () => {
 
       await handler(req as Request, res as Response, vi.fn());
 
-      expect(res.redirect).toHaveBeenCalledWith("/hearing-lists/9/flat-file-id?lng=cy");
-      expect(res.render).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(501);
+      expect(res.render).toHaveBeenCalledWith("publication-not-implemented", {
+        message: "This publication type is not yet available for viewing."
+      });
+      expect(res.redirect).not.toHaveBeenCalled();
     });
 
     it("should redirect to /500 on database error", async () => {

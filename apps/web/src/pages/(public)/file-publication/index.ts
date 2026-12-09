@@ -15,11 +15,6 @@ const handler: RequestHandler = async (req: Request, res: Response) => {
       return res.redirect("/404");
     }
 
-    if (artefact.isFlatFile) {
-      const lng = typeof req.query.lng === "string" ? `?lng=${encodeURIComponent(req.query.lng)}` : "";
-      return res.redirect(`/hearing-lists/${encodeURIComponent(artefact.locationId)}/${encodeURIComponent(artefact.artefactId)}${lng}`);
-    }
-
     return res.status(501).render("publication-not-implemented", {
       message: "This publication type is not yet available for viewing."
     });
