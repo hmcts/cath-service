@@ -42,6 +42,7 @@ export const POST = async (req: Request, res: Response) => {
       en,
       cy,
       errors: [{ text: t.errorMessage, href: "#location" }],
+      noResultsError: true,
       locale
     });
   }
