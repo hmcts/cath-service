@@ -3,9 +3,9 @@
   "counts": {
     "same-path": 46,
     "renamed": 67,
-    "build-proposed": 4,
+    "build-proposed": 3,
     "reviewed": 2,
-    "drop-proposed": 6
+    "drop-proposed": 7
   },
   "routes": [
     {
@@ -88,15 +88,15 @@
       "pipHeading": "Password unchanged",
       "pipCategory": "public",
       "pipRole": null,
-      "cath": "/cancelled-password-reset",
+      "cath": null,
       "cathTitle": null,
-      "cathRoles": [],
+      "cathRoles": null,
       "match": "suggested",
       "score": 0.67,
       "reviewed": true,
       "confidence": "low",
-      "decision": "build",
-      "reason": "Azure B2C returns here when a media user cancels a password reset. Build a short Password unchanged page with a link to sign in, if CaTH keeps that B2C return URL.",
+      "decision": "drop",
+      "reason": "pip's B2C handler redirected here when a media user cancelled a password reset (AADB2C90091). CaTH's B2C callback does not, so nothing links to it. Falls through to page-not-found.",
       "agreed": false
     },
     {
@@ -153,7 +153,7 @@
       "agreed": false,
       "urlExpect": {
         "status": 404,
-        "reason": "Serves CaTH page-not-found, with a 404 status, as pip's page did."
+        "reason": "Serves CaTH page-not-found with a 404 status; pip answered 200 with its not-found page."
       }
     },
     {
