@@ -32,7 +32,7 @@
         {% endfor %}
         <p class="govuk-body">
           {{ t.importantInformationLinkPrefix }}
-          <a href="{{ t.importantInformationLinkUrl }}" class="govuk-link">{{ t.importantInformationLinkText }}</a>.
+          <a href="{{ t.importantInformationLinkUrl }}" class="govuk-link" target="_blank" rel="noopener noreferrer">{{ t.importantInformationLinkText }} {{ opensInNewTab }}</a>.
         </p>
       </div>
     </details>

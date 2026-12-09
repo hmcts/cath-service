@@ -11,6 +11,7 @@ export const cy = {
   importantInformationTitle: "Gwybodaeth bwysig",
   importantInformationText:
     "Cysylltwch â'r Rhestrau Iechyd Sylfaenol yn primaryhealthlists@justice.gov.uk i gael manylion am sut i gael mynediad at wrandawiadau fideo.",
+  importantInformationLinkPrefix: "Am fwy o wybodaeth, ewch i",
   importantInformationLinkText: "Arsylwi gwrandawiad llys neu dribiwnlys fel newyddiadurwr, ymchwilydd neu aelod o'r cyhoedd",
   importantInformationLinkUrl: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
   searchCasesTitle: "Chwilio Achosion",
