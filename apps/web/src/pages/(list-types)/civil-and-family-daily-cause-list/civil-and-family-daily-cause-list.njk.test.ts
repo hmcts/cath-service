@@ -131,6 +131,19 @@ function firstDataRowCells($: CheerioAPI) {
     .get();
 }
 
+function courtHouseBlock($: CheerioAPI) {
+  return $("#court-lists-container > div.govuk-\\!-margin-bottom-6");
+}
+
+// The address paragraph joins its parts with <br>, so split on the tag rather than
+// reading the collapsed text, which would run the lines together.
+function courtHouseAddressParts($: CheerioAPI) {
+  return (courtHouseBlock($).find("p.govuk-body").html() ?? "")
+    .split("<br>")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
 let env: nunjucks.Environment;
 
 beforeEach(() => {
@@ -245,7 +258,7 @@ describe("civil-and-family-daily-cause-list template", () => {
   });
 
   describe("Court house address variations", () => {
-    it("should render court house name, address lines, town and county", () => {
+    it("should render the court house name and full address as one block", () => {
       const { $ } = renderList([
         buildCourtHouse({
           courtHouseName: "Main Court House",
@@ -254,12 +267,11 @@ describe("civil-and-family-daily-cause-list template", () => {
         })
       ]);
 
-      expect($("#court-lists-container h2.govuk-heading-l").text()).toContain("Main Court House");
-      expect(
-        $("#court-lists-container > div p.govuk-body")
-          .map((_, el) => $(el).text().trim())
-          .get()
-      ).toEqual(["1 Court Street", "Building B", "London", "Greater London", "SW1A 1AA"]);
+      const block = courtHouseBlock($);
+      expect(block.find("h2.govuk-heading-l").text()).toContain("Main Court House");
+      expect(block.find("p.govuk-body")).toHaveLength(1);
+      expect(courtHouseAddressParts($)).toEqual(["1 Court Street", "Building B", "London", "Greater London", "SW1A 1AA"]);
+      expect(block.find("p.govuk-body br")).toHaveLength(4);
     });
 
     it("should render the address lines, town and postcode when no county is supplied", () => {
@@ -271,15 +283,12 @@ describe("civil-and-family-daily-cause-list template", () => {
         })
       ]);
 
-      expect($("#court-lists-container").text()).toContain("Branch Court");
-      expect(
-        $("#court-lists-container > div p.govuk-body")
-          .map((_, el) => $(el).text().trim())
-          .get()
-      ).toEqual(["2 Branch Road", "Manchester", "M1 1AA"]);
+      expect(courtHouseBlock($).find("p.govuk-body")).toHaveLength(1);
+      expect(courtHouseAddressParts($)).toEqual(["2 Branch Road", "Manchester", "M1 1AA"]);
+      expect(courtHouseBlock($).find("p.govuk-body br")).toHaveLength(2);
     });
 
-    it("should render the town and county when no address lines or postcode are supplied", () => {
+    it("should end the address at the county with no trailing break when no address lines or postcode are supplied", () => {
       const { $ } = renderList([
         buildCourtHouse({
           courtHouseName: "Town Only Court",
@@ -288,15 +297,14 @@ describe("civil-and-family-daily-cause-list template", () => {
         })
       ]);
 
-      expect($("#court-lists-container h2.govuk-heading-l").text()).toContain("Town Only Court");
-      expect(
-        $("#court-lists-container > div p.govuk-body")
-          .map((_, el) => $(el).text().trim())
-          .get()
-      ).toEqual(["Leeds", "West Yorkshire"]);
+      const address = courtHouseBlock($).find("p.govuk-body");
+      expect(courtHouseBlock($).find("h2.govuk-heading-l").text()).toContain("Town Only Court");
+      expect(courtHouseAddressParts($)).toEqual(["Leeds", "West Yorkshire"]);
+      expect(address.find("br")).toHaveLength(1);
+      expect(address.html()?.trim().endsWith("<br>")).toBe(false);
     });
 
-    it("should skip empty address lines", () => {
+    it("should skip empty address parts", () => {
       const { $ } = renderList([
         buildCourtHouse({
           courtHouseName: "Simple Court",
@@ -305,12 +313,35 @@ describe("civil-and-family-daily-cause-list template", () => {
         })
       ]);
 
-      const addressParagraphs = $("#court-lists-container > div p.govuk-body")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(addressParagraphs).toContain("Valid Line");
-      expect(addressParagraphs).toContain("AB1 2CD");
-      expect(addressParagraphs).not.toContain("");
+      expect(courtHouseAddressParts($)).toEqual(["Valid Line", "AB1 2CD"]);
+      expect(courtHouseBlock($).find("p.govuk-body br")).toHaveLength(1);
+    });
+
+    it("should render the heading but no address paragraph when every address part is empty", () => {
+      const { $ } = renderList([
+        buildCourtHouse({
+          courtHouseName: "Empty Address Court",
+          courtHouseAddress: { line: ["", ""], town: "", county: "", postCode: "" },
+          courtRoom: []
+        })
+      ]);
+
+      expect(courtHouseBlock($).find("h2.govuk-heading-l").text()).toContain("Empty Address Court");
+      expect(courtHouseBlock($).find("p.govuk-body")).toHaveLength(0);
+    });
+
+    it("should escape HTML in address values", () => {
+      const { $ } = renderList([
+        buildCourtHouse({
+          courtHouseName: "Escaped Court",
+          courtHouseAddress: { line: ["<b>Court</b> & Co"], postCode: "E1 1AA" },
+          courtRoom: []
+        })
+      ]);
+
+      const address = courtHouseBlock($).find("p.govuk-body");
+      expect(address.find("b")).toHaveLength(0);
+      expect(address.text()).toContain("<b>Court</b> & Co");
     });
 
     it("should not render the court house block when the address is missing", () => {
