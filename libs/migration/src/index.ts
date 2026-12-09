@@ -10,6 +10,7 @@ export {
   validateReverseUserMigrationOptions
 } from "./reverse-users/options-validation.js";
 export { startReverseUserMigration } from "./reverse-users/reverse-migration.js";
+export { buildReverseUserMigrationWorkbook, countReverseRunUsers, findStartableReverseDryRunOptions } from "./reverse-users/run-page.js";
 export type { MigrationReverseUsersSession } from "./reverse-users/session.js";
 export { getReverseUserMigrationSummary, type ReverseUserMigrationSummary } from "./reverse-users/summary.js";
 export { isOgCathTargetConfigured } from "./reverse-users/target-factory.js";

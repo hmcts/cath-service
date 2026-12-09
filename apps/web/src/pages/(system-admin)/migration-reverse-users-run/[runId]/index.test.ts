@@ -1,9 +1,9 @@
-import { getAreaRunReport, migrationCy, migrationEn } from "@hmcts/migration";
+import { countReverseRunUsers, findStartableReverseDryRunOptions, getAreaRunReport, migrationCy, migrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
-import { GET } from "./index.js";
+import { GET, POST } from "./index.js";
 
 vi.mock("@hmcts/auth", () => ({
   requireRole: vi.fn(() => "requireRole(SYSTEM_ADMIN)"),
@@ -12,7 +12,9 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@hmcts/migration")>()),
-  getAreaRunReport: vi.fn()
+  getAreaRunReport: vi.fn(),
+  countReverseRunUsers: vi.fn(),
+  findStartableReverseDryRunOptions: vi.fn()
 }));
 
 const TEMPLATE = "migration-reverse-users-run/[runId]/index";
@@ -62,8 +64,10 @@ describe("migration-reverse-users-run page", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    req = { params: { runId: RUN_ID }, query: {} };
-    res = { render: vi.fn(), status: vi.fn().mockReturnThis(), locals: { locale: "en" } };
+    req = { params: { runId: RUN_ID }, query: {}, session: {} as Request["session"] };
+    res = { render: vi.fn(), redirect: vi.fn(), status: vi.fn().mockReturnThis(), locals: { locale: "en" } };
+    vi.mocked(countReverseRunUsers).mockResolvedValue(0);
+    vi.mocked(findStartableReverseDryRunOptions).mockResolvedValue(undefined);
   });
 
   function rendered() {
@@ -135,6 +139,103 @@ describe("migration-reverse-users-run page", () => {
     expect(vi.mocked(getAreaRunReport).mock.calls[0][4]).toBe(migrationCy);
     expect(rendered()).toMatchObject({ pageTitle: cy.pageTitle, csvHref: `${RUN_HREF}/failures?lng=cy`, refreshHref: `${RUN_HREF}?lng=cy` });
     expect(rendered().failureSections[0].csvHref).toBe(`${RUN_HREF}/failures?reason=REJECTED_BY_OG_CATH&lng=cy`);
+  });
+
+  it("should offer the users Excel for a finished run with users recorded, with the dry run's hint", async () => {
+    // Arrange
+    vi.mocked(getAreaRunReport).mockResolvedValue(buildReport({ status: "COMPLETED", finishedAt: new Date("2026-12-01T10:05:00Z") }) as never);
+    vi.mocked(countReverseRunUsers).mockResolvedValue(7);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(countReverseRunUsers).toHaveBeenCalledWith(RUN_ID);
+    expect(rendered()).toMatchObject({ hasUsersExcel: true, usersExcelHref: `${RUN_HREF}/users`, usersHint: en.dryRunUsersHint });
+  });
+
+  it("should not offer the users Excel while the run is in progress or when it recorded no users", async () => {
+    // Arrange
+    vi.mocked(getAreaRunReport).mockResolvedValueOnce(buildReport() as never);
+    vi.mocked(countReverseRunUsers).mockResolvedValueOnce(7);
+    vi.mocked(getAreaRunReport).mockResolvedValueOnce(buildReport({ status: "COMPLETED" }) as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(vi.mocked(res.render!).mock.calls[0][1]).toMatchObject({ hasUsersExcel: false });
+    expect(vi.mocked(res.render!).mock.calls[1][1]).toMatchObject({ hasUsersExcel: false });
+  });
+
+  it("should use the migration's hint for the users Excel of a migration", async () => {
+    // Arrange
+    vi.mocked(getAreaRunReport).mockResolvedValue(buildReport({ mode: "MIGRATE", status: "COMPLETED" }) as never);
+    vi.mocked(countReverseRunUsers).mockResolvedValue(1);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(rendered().usersHint).toBe(en.usersHint);
+  });
+
+  it("should offer Start migration only when the gate would let this dry run start one", async () => {
+    // Arrange
+    vi.mocked(getAreaRunReport).mockResolvedValue(buildReport({ status: "COMPLETED" }) as never);
+    vi.mocked(findStartableReverseDryRunOptions).mockResolvedValueOnce({ scope: "ALL" });
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(findStartableReverseDryRunOptions).toHaveBeenCalledWith(RUN_ID, expect.any(Date));
+    expect(vi.mocked(res.render!).mock.calls[0][1]).toMatchObject({ canStartMigration: true, startMigrationAction: RUN_HREF });
+    expect(vi.mocked(res.render!).mock.calls[1][1]).toMatchObject({ canStartMigration: false });
+  });
+
+  describe("POST", () => {
+    const postHandler = POST[POST.length - 1];
+
+    it("should require the system admin role", () => {
+      expect(POST).toEqual(["requireRole(SYSTEM_ADMIN)", expect.any(Function)]);
+    });
+
+    it("should hold the dry run's options and go to the confirm page, auditing nothing itself", async () => {
+      // Arrange
+      vi.mocked(findStartableReverseDryRunOptions).mockResolvedValue({ scope: "ALL" });
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(req.session!.migrationReverseUsers).toEqual({ pendingOptions: { scope: "ALL" } });
+      expect(req.auditMetadata).toEqual({ shouldLog: false });
+      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users-confirm");
+    });
+
+    it("should go back to the run page when the dry run can no longer start a migration", async () => {
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(req.session!.migrationReverseUsers).toBeUndefined();
+      expect(res.redirect).toHaveBeenCalledWith(RUN_HREF);
+    });
+
+    it("should keep the Welsh language on the redirect", async () => {
+      // Arrange
+      res.locals = { locale: "cy" };
+      vi.mocked(findStartableReverseDryRunOptions).mockResolvedValue({ scope: "ALL" });
+
+      // Act
+      await postHandler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users-confirm?lng=cy");
+    });
   });
 
   it("should label the source total Selected in AI CaTH, and have the same content keys in English and Welsh", () => {

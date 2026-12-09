@@ -1,5 +1,14 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { getAreaRunReport, migrationCy, migrationEn, REVERSE_USERS_AREA, toAreaRunView, toFailureSectionView } from "@hmcts/migration";
+import {
+  countReverseRunUsers,
+  findStartableReverseDryRunOptions,
+  getAreaRunReport,
+  migrationCy,
+  migrationEn,
+  REVERSE_USERS_AREA,
+  toAreaRunView,
+  toFailureSectionView
+} from "@hmcts/migration";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
@@ -27,6 +36,7 @@ const getHandler = async (req: Request, res: Response) => {
 
   const run = toAreaRunView(REVERSE_USERS_AREA, report.run, m);
   const runHref = `/migration-reverse-users-run/${run.runId}`;
+  const [userCount, startableOptions] = await Promise.all([countReverseRunUsers(run.runId), findStartableReverseDryRunOptions(run.runId, new Date())]);
 
   res.render(TEMPLATE, {
     ...t,
@@ -44,9 +54,32 @@ const getHandler = async (req: Request, res: Response) => {
     failureSections: report.failureSections.map((section) => toFailureSectionView(section, { runHref, lngSuffix, m })),
     failureHeadings: { ...m.csvHeadings, ogUserId: m.reverseUsers.userIdHeading },
     totalFailures: report.totalFailures,
+    canStartMigration: startableOptions !== undefined,
+    startMigrationAction: `${runHref}${lngParam}`,
+    hasUsersExcel: userCount > 0 && !run.isInProgress,
+    usersHint: run.isDryRun ? t.dryRunUsersHint : t.usersHint,
+    usersExcelHref: `${runHref}/users${lngParam}`,
     csvHref: `${runHref}/failures${lngParam}`,
     refreshHref: `${runHref}${lngParam}`
   });
 };
 
+// Migrates the same records as this dry run through the confirm page, which checks the one-hour gate again and asks
+// the admin to confirm. Starting the run here would skip that check
+const postHandler = async (req: Request, res: Response) => {
+  const lngParam = res.locals.locale === "cy" ? "?lng=cy" : "";
+  const runId = getParam(req.params, "runId") ?? "";
+  // Only a redirect: the confirm page audits the migration it starts
+  req.auditMetadata = { shouldLog: false };
+
+  const options = await findStartableReverseDryRunOptions(runId, new Date());
+  if (!options) {
+    return res.redirect(`/migration-reverse-users-run/${encodeURIComponent(runId)}${lngParam}`);
+  }
+
+  req.session.migrationReverseUsers = { pendingOptions: options };
+  res.redirect(`/migration-reverse-users-confirm${lngParam}`);
+};
+
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
+export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];

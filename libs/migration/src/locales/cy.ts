@@ -155,6 +155,35 @@ export const cy = {
     },
     userIdHeading: "[WELSH TRANSLATION REQUIRED: 'AI CaTH user ID']",
     sourceTotal: "[WELSH TRANSLATION REQUIRED: 'Selected in AI CaTH']",
+    workbook: {
+      headings: {
+        status: "[WELSH TRANSLATION REQUIRED: 'Status']",
+        change: "[WELSH TRANSLATION REQUIRED: 'Change']",
+        aiUserId: "[WELSH TRANSLATION REQUIRED: 'AI CaTH user ID']",
+        ogUserId: "[WELSH TRANSLATION REQUIRED: 'OG CaTH user ID']",
+        userProvenance: "[WELSH TRANSLATION REQUIRED: 'Sign-in provider']",
+        role: "[WELSH TRANSLATION REQUIRED: 'AI CaTH role']",
+        reason: "[WELSH TRANSLATION REQUIRED: 'Reason']",
+        datesUpdated: "[WELSH TRANSLATION REQUIRED: 'OG CaTH dates updated']",
+        subscriptionsAdded: "[WELSH TRANSLATION REQUIRED: 'Subscriptions added to OG CaTH']",
+        subscriptionsInOg: "[WELSH TRANSLATION REQUIRED: 'Subscriptions already in OG CaTH']",
+        subscriptionsSkipped: "[WELSH TRANSLATION REQUIRED: 'Subscriptions skipped']",
+        subscriptionsFailed: "[WELSH TRANSLATION REQUIRED: 'Subscriptions failed']",
+        listTypesAdded: "[WELSH TRANSLATION REQUIRED: 'List types added to OG CaTH']",
+        listLanguagesAdded: "[WELSH TRANSLATION REQUIRED: 'List languages added to OG CaTH']",
+        listTypesFailed: "[WELSH TRANSLATION REQUIRED: 'List type preferences failed']"
+      },
+      dryRunHeadings: {
+        datesUpdated: "[WELSH TRANSLATION REQUIRED: 'OG CaTH dates to be updated']",
+        subscriptionsAdded: "[WELSH TRANSLATION REQUIRED: 'Subscriptions to be added to OG CaTH']",
+        listTypesAdded: "[WELSH TRANSLATION REQUIRED: 'List types to be added to OG CaTH']",
+        listLanguagesAdded: "[WELSH TRANSLATION REQUIRED: 'List languages to be added to OG CaTH']"
+      },
+      dateFields: {
+        LAST_SIGNED_IN_DATE: "[WELSH TRANSLATION REQUIRED: 'Last signed in']",
+        LAST_VERIFIED_DATE: "[WELSH TRANSLATION REQUIRED: 'Last verified']"
+      }
+    },
     notConfigured: "[WELSH TRANSLATION REQUIRED: 'Migration to OG CaTH is not configured in this environment.']"
   },
   csvHeadings: {

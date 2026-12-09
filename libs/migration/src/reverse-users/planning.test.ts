@@ -91,6 +91,7 @@ describe("planReverseUser", () => {
           { channel: "EMAIL", searchType: "CASE_NUMBER", searchValue: "T1", caseNumber: "T1" }
         ],
         listTypes: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH"] },
+        addedListTypes: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH"] },
         subscriptionSkips: {},
         subscriptionFailures: [],
         listTypeFailures: [],
@@ -215,6 +216,7 @@ describe("planReverseUser", () => {
 
       // Assert
       expect(writeOf(result).listTypes).toEqual({ listType: ["CIVIL_DAILY_CAUSE_LIST", "FAMILY_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH", "WELSH"] });
+      expect(writeOf(result).addedListTypes).toEqual({ listType: ["FAMILY_DAILY_CAUSE_LIST"], listLanguage: ["WELSH"] });
     });
 
     it("should send the whole set when only a language is new", () => {

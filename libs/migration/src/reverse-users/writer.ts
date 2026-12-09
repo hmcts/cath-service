@@ -28,9 +28,9 @@ export function createPacer(now: () => number = Date.now, sleep: (ms: number) =>
 // its list types. A dry run makes no call and counts the plan, which already holds PIP's predictable rules.
 // Throws PipUnavailableError when the run cannot go on, and RunStoppedError when a PI_AAD create has no OG CaTH admin
 // to request it.
-export async function writeUser(plan: WritePlan, context: WriteContext): Promise<PlanCounts> {
+export async function writeUser(plan: WritePlan, context: WriteContext): Promise<WrittenCounts> {
   const requesterId = isMediaCreate(plan) ? requireOgAdmin(context.requester) : undefined;
-  if (context.isDryRun) return migratedCounts(plan, plan.subscriptions.length);
+  if (context.isDryRun) return migratedCounts(plan, plan.subscriptions.length, plan.ogUserId);
 
   const { target, pace } = context;
   let ogUserId = plan.ogUserId as string;
@@ -45,24 +45,24 @@ export async function writeUser(plan: WritePlan, context: WriteContext): Promise
   if (plan.dates) {
     await pace();
     const updated = await target.updateDates(plan.userProvenance, plan.provenanceUserId, plan.dates);
-    if (updated.kind === "not-found") return accountGoneCounts(plan, 0);
+    if (updated.kind === "not-found") return accountGoneCounts(plan, 0, ogUserId);
   }
 
   let subscriptionsCreated = 0;
   for (const subscription of plan.subscriptions) {
     await pace();
     const written = await target.createSubscription({ ...subscription, userId: ogUserId });
-    if (written.kind === "not-found") return accountGoneCounts(plan, subscriptionsCreated);
+    if (written.kind === "not-found") return accountGoneCounts(plan, subscriptionsCreated, ogUserId);
     subscriptionsCreated++;
   }
 
   if (plan.listTypes) {
     await pace();
     const configured = await target.configureListTypes(ogUserId, plan.listTypes);
-    if (configured.kind === "not-found") return accountGoneCounts(plan, subscriptionsCreated);
+    if (configured.kind === "not-found") return accountGoneCounts(plan, subscriptionsCreated, ogUserId);
   }
 
-  return migratedCounts(plan, subscriptionsCreated);
+  return migratedCounts(plan, subscriptionsCreated, ogUserId);
 }
 
 // The check up front covers every PI_AAD create the run planned; this one catches a media user added to AI CaTH after it
@@ -71,15 +71,16 @@ function requireOgAdmin(requester: MediaCreateRequester): string {
   return requester.ogUserId;
 }
 
-function migratedCounts(plan: WritePlan, subscriptionsCreated: number): PlanCounts {
+function migratedCounts(plan: WritePlan, subscriptionsCreated: number, ogUserId: string | undefined): WrittenCounts {
   return {
     ...countUser({ kind: "migrated" }, { migrated: subscriptionsCreated, failed: plan.subscriptionFailures.length, skips: plan.subscriptionSkips }),
-    failures: [...plan.subscriptionFailures, ...plan.listTypeFailures]
+    failures: [...plan.subscriptionFailures, ...plan.listTypeFailures],
+    ...(ogUserId ? { ogUserId } : {})
   };
 }
 
 // ERRORED_ACCOUNTS: PIP's messages are fixed text, never the user's email or names
-function rejectedCounts(plan: WritePlan, errorMessages: string[]): PlanCounts {
+function rejectedCounts(plan: WritePlan, errorMessages: string[]): WrittenCounts {
   const detail = (errorMessages.join("; ") || "rejected").slice(0, MAX_COLUMN_LENGTH);
   return {
     ...countUser({ kind: "failed" }, { skips: { [REVERSE_SKIP_REASON.USER_NOT_MIGRATED]: plan.subscriptionCount } }),
@@ -89,8 +90,9 @@ function rejectedCounts(plan: WritePlan, errorMessages: string[]): PlanCounts {
 
 // The OG CaTH user went between the read and a write. What was written stays; the rest is not sent, and the next run's
 // read decides again.
-function accountGoneCounts(plan: WritePlan, subscriptionsCreated: number): PlanCounts {
+function accountGoneCounts(plan: WritePlan, subscriptionsCreated: number, ogUserId: string): WrittenCounts {
   return {
+    ogUserId,
     ...countUser(
       { kind: "failed" },
       {
@@ -109,6 +111,11 @@ function accountGoneCounts(plan: WritePlan, subscriptionsCreated: number): PlanC
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// The OG CaTH user the writes went to: the matched user, or the one just created. A dry run's create has none yet
+export interface WrittenCounts extends PlanCounts {
+  ogUserId?: string;
 }
 
 export interface WriteContext {

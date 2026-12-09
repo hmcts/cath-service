@@ -70,7 +70,12 @@ export function planReverseUser(user: AiUser, index: OgCathIndex, reference: Rev
     parentSourceId: sourceId,
     reason
   }));
-  const listTypes = toListTypesToSend(mappedListTypes, match);
+  const existingListTypes = { listType: match?.listType ?? [], listLanguage: match?.listLanguage ?? [] };
+  const addedListTypes = {
+    listType: without(mappedListTypes.listType, existingListTypes.listType),
+    listLanguage: without(mappedListTypes.listLanguage, existingListTypes.listLanguage)
+  };
+  const listTypes = toListTypesToSend(existingListTypes, addedListTypes);
   const dates = toDatesToSend(user, match);
 
   const shared: PlannedRecords = {
@@ -81,7 +86,7 @@ export function planReverseUser(user: AiUser, index: OgCathIndex, reference: Rev
     subscriptionCount
   };
   if (match && !dates && !listTypes && subscriptions.length === 0) {
-    return { kind: "unchanged", ...shared };
+    return { kind: "unchanged", ...shared, ogUserId: match.userId as string };
   }
 
   return {
@@ -92,7 +97,7 @@ export function planReverseUser(user: AiUser, index: OgCathIndex, reference: Rev
     ...(create ? { create: create.user } : { ogUserId: match?.userId }),
     ...(dates ? { dates } : {}),
     subscriptions,
-    ...(listTypes ? { listTypes } : {})
+    ...(listTypes ? { listTypes, addedListTypes } : {})
   };
 }
 
@@ -136,12 +141,9 @@ function toLaterDate(aiDate: Date | null, ogDate: Date | null | undefined): Date
 
 // configure-list-types replaces the whole set, so a matched user is sent the union of OG CaTH's values and AI CaTH's,
 // and only when AI CaTH adds something: nothing is ever narrowed, and nothing is sent when nothing is new
-function toListTypesToSend(mapped: OgListTypes, match: OgIndexEntry | undefined): OgListTypes | undefined {
-  const existing = { listType: match?.listType ?? [], listLanguage: match?.listLanguage ?? [] };
-  const newListTypes = without(mapped.listType, existing.listType);
-  const newLanguages = without(mapped.listLanguage, existing.listLanguage);
-  if (newListTypes.length === 0 && newLanguages.length === 0) return undefined;
-  return { listType: [...existing.listType, ...newListTypes], listLanguage: [...existing.listLanguage, ...newLanguages] };
+function toListTypesToSend(existing: OgListTypes, added: OgListTypes): OgListTypes | undefined {
+  if (added.listType.length === 0 && added.listLanguage.length === 0) return undefined;
+  return { listType: [...existing.listType, ...added.listType], listLanguage: [...existing.listLanguage, ...added.listLanguage] };
 }
 
 function userFailure(sourceId: string, subscriptionCount: number, reason: string, detail?: string): ReversePlan {
@@ -181,12 +183,14 @@ export interface WritePlan extends PlannedRecords {
   subscriptions: MappedSubscription[];
   // The whole set for PUT configure-list-types, only when something is new
   listTypes?: OgListTypes;
+  // The values in listTypes that OG CaTH does not have yet, for the run's users Excel
+  addedListTypes?: OgListTypes;
 }
 
 export type ReversePlan =
   | { kind: "skip"; reason: string; sourceId: string; subscriptionCount: number }
   | { kind: "fail"; sourceId: string; subscriptionCount: number; failure: NewFailure }
-  | ({ kind: "unchanged" } & PlannedRecords)
+  | ({ kind: "unchanged"; ogUserId: string } & PlannedRecords)
   | WritePlan;
 
 export interface PlanCounts extends UserCounts {

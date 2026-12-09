@@ -3,7 +3,7 @@ import { addSkipCounts, addTallies, emptyTallies, sumSkipCounts, type UserTallie
 import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { logRunFinished } from "../run/run-audit.js";
 import { acquireRun, stopActiveMigrationRuns } from "../run/run-lifecycle.js";
-import { findRunById, finishRun, incrementTallies, recordFailures, type SkipCounts, setSourceTotals } from "../run/run-queries.js";
+import { findRunById, finishRun, incrementTallies, recordFailures, recordRunUsers, type SkipCounts, setSourceTotals } from "../run/run-queries.js";
 import { type AiUser, countSelection, findAdminIdentity, findMediaSelectionPage, findSelectionPage, findUserForWrite } from "./ai-cath-source.js";
 import { addFixtureOgCathAdmin, createFixtureOgCathTarget, inspectFixtureOgCathTarget, resetFixtureOgCathTarget } from "./fixture-target.js";
 import type { OgCathTarget } from "./og-cath-target.js";
@@ -160,6 +160,16 @@ function recordedSkips() {
     );
 }
 
+// What each user's row in the users Excel says, keyed by provenance ID suffix so the rows read like the seed
+function recordedUsers() {
+  const provenanceIdByUserId = new Map(AI_USERS.map((user) => [user.userId, user.userProvenanceId.replace("E2E_REVERSE_", "")]));
+  return vi
+    .mocked(recordRunUsers)
+    .mock.calls.flatMap(([, users]) =>
+      users.map(({ aiUserId, ogUserId, ...user }) => ({ user: provenanceIdByUserId.get(aiUserId ?? ""), hasOgUserId: ogUserId !== null, ...user }))
+    );
+}
+
 function recordedFailures() {
   return vi.mocked(recordFailures).mock.calls.flatMap(([, failures]) => failures);
 }
@@ -277,6 +287,102 @@ describe("reverse user migration", () => {
       { recordType: "USER", sourceId: AI_USERS[5].userId, reason: "OG_ACCOUNT_DUPLICATED", detail: "2 OG CaTH accounts" }
     ]);
     expect(finishedWith()).toEqual({ status: "COMPLETED_WITH_ERRORS" });
+    // The users Excel: an OG CaTH user ID only for matched users, as nothing is created yet
+    expect(
+      recordedUsers().map(({ listTypesRemoved, listLanguagesRemoved, subscriptionsRemoved, listTypesFailed, userProvenance, role, ...user }) => user)
+    ).toEqual([
+      {
+        user: "unchanged",
+        hasOgUserId: true,
+        outcome: "EXISTING",
+        reason: null,
+        differingFields: [],
+        subscriptionsAdded: 0,
+        subscriptionsInAi: 1,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 0,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      },
+      {
+        user: "changed",
+        hasOgUserId: true,
+        outcome: "EXISTING",
+        reason: null,
+        differingFields: ["LAST_SIGNED_IN_DATE"],
+        subscriptionsAdded: 1,
+        subscriptionsInAi: 1,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 0,
+        listTypesAdded: ["FAMILY_DAILY_CAUSE_LIST"],
+        listLanguagesAdded: []
+      },
+      {
+        user: "new",
+        hasOgUserId: false,
+        outcome: "NEW",
+        reason: null,
+        differingFields: ["LAST_SIGNED_IN_DATE", "LAST_VERIFIED_DATE"],
+        subscriptionsAdded: 2,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 1,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      },
+      {
+        user: "sso-admin",
+        hasOgUserId: false,
+        outcome: "SKIPPED",
+        reason: "ADMIN_ACCOUNT",
+        differingFields: [],
+        subscriptionsAdded: 0,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 1,
+        subscriptionsFailed: 0,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      },
+      {
+        user: "media-new",
+        hasOgUserId: false,
+        outcome: "NEW",
+        reason: null,
+        differingFields: ["LAST_SIGNED_IN_DATE", "LAST_VERIFIED_DATE"],
+        subscriptionsAdded: 1,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 0,
+        listTypesAdded: ["FAMILY_DAILY_CAUSE_LIST"],
+        listLanguagesAdded: ["ENGLISH"]
+      },
+      {
+        user: "duplicate",
+        hasOgUserId: false,
+        outcome: "FAILED",
+        reason: "OG_ACCOUNT_DUPLICATED",
+        differingFields: [],
+        subscriptionsAdded: 0,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 1,
+        subscriptionsFailed: 0,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      },
+      {
+        user: "bad-email",
+        hasOgUserId: false,
+        outcome: "NEW",
+        reason: null,
+        differingFields: ["LAST_VERIFIED_DATE"],
+        subscriptionsAdded: 1,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 0,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      }
+    ]);
   });
 
   it("should create the missing users, media included, update the changed one, and count PIP's rejection", async () => {
@@ -327,6 +433,102 @@ describe("reverse user migration", () => {
     expect(ogUsers("E2E_REVERSE_duplicate").map((user) => user.subscriptions)).toEqual([[], []]);
     expect(ogUsers("E2E_REVERSE_bad-email")).toHaveLength(0);
     expect(ogUser("E2E_REVERSE_sso-admin")).toBeUndefined();
+    // The users Excel: created users now have their OG CaTH user ID, and PIP's rejection is a failed row
+    expect(
+      recordedUsers().map(({ listTypesRemoved, listLanguagesRemoved, subscriptionsRemoved, listTypesFailed, userProvenance, role, ...user }) => user)
+    ).toEqual([
+      {
+        user: "unchanged",
+        hasOgUserId: true,
+        outcome: "EXISTING",
+        reason: null,
+        differingFields: [],
+        subscriptionsAdded: 0,
+        subscriptionsInAi: 1,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 0,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      },
+      {
+        user: "changed",
+        hasOgUserId: true,
+        outcome: "EXISTING",
+        reason: null,
+        differingFields: ["LAST_SIGNED_IN_DATE"],
+        subscriptionsAdded: 1,
+        subscriptionsInAi: 1,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 0,
+        listTypesAdded: ["FAMILY_DAILY_CAUSE_LIST"],
+        listLanguagesAdded: []
+      },
+      {
+        user: "new",
+        hasOgUserId: true,
+        outcome: "NEW",
+        reason: null,
+        differingFields: ["LAST_SIGNED_IN_DATE", "LAST_VERIFIED_DATE"],
+        subscriptionsAdded: 2,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 1,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      },
+      {
+        user: "sso-admin",
+        hasOgUserId: false,
+        outcome: "SKIPPED",
+        reason: "ADMIN_ACCOUNT",
+        differingFields: [],
+        subscriptionsAdded: 0,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 1,
+        subscriptionsFailed: 0,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      },
+      {
+        user: "media-new",
+        hasOgUserId: true,
+        outcome: "NEW",
+        reason: null,
+        differingFields: ["LAST_SIGNED_IN_DATE", "LAST_VERIFIED_DATE"],
+        subscriptionsAdded: 1,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 0,
+        subscriptionsFailed: 0,
+        listTypesAdded: ["FAMILY_DAILY_CAUSE_LIST"],
+        listLanguagesAdded: ["ENGLISH"]
+      },
+      {
+        user: "duplicate",
+        hasOgUserId: false,
+        outcome: "FAILED",
+        reason: "OG_ACCOUNT_DUPLICATED",
+        differingFields: [],
+        subscriptionsAdded: 0,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 1,
+        subscriptionsFailed: 0,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      },
+      {
+        user: "bad-email",
+        hasOgUserId: false,
+        outcome: "FAILED",
+        reason: "REJECTED_BY_OG_CATH",
+        differingFields: [],
+        subscriptionsAdded: 0,
+        subscriptionsInAi: 0,
+        subscriptionsSkipped: 1,
+        subscriptionsFailed: 0,
+        listTypesAdded: [],
+        listLanguagesAdded: []
+      }
+    ]);
   });
 
   it("should never create an existing user: only its later sign-in date, missing subscription and the list-type union", async () => {

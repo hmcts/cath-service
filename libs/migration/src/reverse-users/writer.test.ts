@@ -96,7 +96,8 @@ describe("writeUser", () => {
       expect(counts).toEqual({
         tallies: { USER: { migrated: 1, skipped: 0, failed: 0 }, SUBSCRIPTION: { migrated: 2, skipped: 0, failed: 1 } },
         skips: { USER: {}, SUBSCRIPTION: {} },
-        failures: MAPPING_FAILURES
+        failures: MAPPING_FAILURES,
+        ogUserId: NEW_OG_ID
       });
     });
 
@@ -241,7 +242,8 @@ describe("writeUser", () => {
       expect(counts).toEqual({
         tallies: { USER: { migrated: 0, skipped: 0, failed: 1 }, SUBSCRIPTION: { migrated: 1, skipped: 1, failed: 1 } },
         skips: { USER: {}, SUBSCRIPTION: { USER_NOT_MIGRATED: 1 } },
-        failures: [{ recordType: "USER", sourceId: AI_USER_ID, reason: "WRITE_FAILED", detail: "OG CaTH account not found" }, ...MAPPING_FAILURES]
+        failures: [{ recordType: "USER", sourceId: AI_USER_ID, reason: "WRITE_FAILED", detail: "OG CaTH account not found" }, ...MAPPING_FAILURES],
+        ogUserId: "og-1"
       });
     });
 

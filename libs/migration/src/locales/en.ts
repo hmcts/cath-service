@@ -157,6 +157,35 @@ export const en = {
     },
     userIdHeading: "AI CaTH user ID",
     sourceTotal: "Selected in AI CaTH",
+    workbook: {
+      headings: {
+        status: "Status",
+        change: "Change",
+        aiUserId: "AI CaTH user ID",
+        ogUserId: "OG CaTH user ID",
+        userProvenance: "Sign-in provider",
+        role: "AI CaTH role",
+        reason: "Reason",
+        datesUpdated: "OG CaTH dates updated",
+        subscriptionsAdded: "Subscriptions added to OG CaTH",
+        subscriptionsInOg: "Subscriptions already in OG CaTH",
+        subscriptionsSkipped: "Subscriptions skipped",
+        subscriptionsFailed: "Subscriptions failed",
+        listTypesAdded: "List types added to OG CaTH",
+        listLanguagesAdded: "List languages added to OG CaTH",
+        listTypesFailed: "List type preferences failed"
+      },
+      dryRunHeadings: {
+        datesUpdated: "OG CaTH dates to be updated",
+        subscriptionsAdded: "Subscriptions to be added to OG CaTH",
+        listTypesAdded: "List types to be added to OG CaTH",
+        listLanguagesAdded: "List languages to be added to OG CaTH"
+      },
+      dateFields: {
+        LAST_SIGNED_IN_DATE: "Last signed in",
+        LAST_VERIFIED_DATE: "Last verified"
+      }
+    },
     notConfigured: "Migration to OG CaTH is not configured in this environment."
   },
   csvHeadings: {

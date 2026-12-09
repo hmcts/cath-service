@@ -193,6 +193,37 @@ describe("migration-reverse-users-run template", () => {
     expect($('a.govuk-back-link[href="/migration-reverse-users?lng=cy"]').text()).toBe(cy.back);
   });
 
+  it("should offer the users Excel download with its hint when there is one, and leave it out otherwise", () => {
+    const withExcel = renderPage({ hasUsersExcel: true, usersHint: en.dryRunUsersHint, usersExcelHref: "/migration-reverse-users-run/run-1/users" }).$;
+    const withoutExcel = renderPage({ hasUsersExcel: false }).$;
+
+    expect(withExcel("#run-users-heading").text()).toBe(en.usersHeading);
+    expect(withExcel("#run-users-hint").text()).toBe(en.dryRunUsersHint);
+    expect(withExcel("#download-users-excel").attr("href")).toBe("/migration-reverse-users-run/run-1/users");
+    expect(withExcel("#download-users-excel").text()).toBe(en.downloadUsersExcel);
+    expect(withoutExcel("#download-users-excel")).toHaveLength(0);
+    expect(withoutExcel("#run-users-heading")).toHaveLength(0);
+  });
+
+  it("should offer Start migration, posting to the run page, only when the dry run can start one", () => {
+    const startable = renderPage({ canStartMigration: true, startMigrationAction: "/migration-reverse-users-run/run-1" }).$;
+    const notStartable = renderPage({ canStartMigration: false }).$;
+
+    expect(startable("#start-migration-form").attr("action")).toBe("/migration-reverse-users-run/run-1");
+    expect(startable("#start-migration-form").attr("method")).toBe("post");
+    expect(startable("#start-migration-hint").text()).toBe(en.startMigrationHint);
+    expect(startable("#start-migration").text().trim()).toBe(en.startMigrationButton);
+    expect(notStartable("#start-migration-form")).toHaveLength(0);
+  });
+
+  it("should render the Excel and Start migration content in Welsh", () => {
+    const { $ } = renderPage({ canStartMigration: true, hasUsersExcel: true, usersHint: cy.usersHint }, cy);
+
+    expect($("#start-migration").text().trim()).toBe(cy.startMigrationButton);
+    expect($("#download-users-excel").text()).toBe(cy.downloadUsersExcel);
+    expect($("#run-users-hint").text()).toBe(cy.usersHint);
+  });
+
   it("should have the same content keys in English and Welsh", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
