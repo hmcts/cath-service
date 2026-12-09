@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { USER_ROLES } from "@hmcts/account";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as ssoConfigModule from "../config/sso-config.js";
@@ -9,7 +10,7 @@ describe("Role Service", () => {
   const mockSsoConfig = {
     identityMetadata: "https://login.microsoftonline.com/test/v2.0/.well-known/openid-configuration",
     clientId: "test-client-id",
-    clientSecret: "test-client-secret",
+    clientSecret: randomBytes(16).toString("hex"),
     redirectUri: "https://localhost:8080/sso/return",
     responseType: "code" as const,
     responseMode: "query" as const,

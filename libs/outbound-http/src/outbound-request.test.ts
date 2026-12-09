@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { discardBody, readJsonBody, readTextBody, sendOutboundRequest } from "./outbound-request.js";
 
 const fetchMock = vi.fn();
+const PASSWORD = randomBytes(16).toString("hex");
 
 describe("outbound-request", () => {
   beforeEach(() => {
@@ -21,7 +23,7 @@ describe("outbound-request", () => {
       "javascript:alert(1)",
       "not a url",
       "",
-      "https://user:pass@example.com/path",
+      `https://user:${PASSWORD}@example.com/path`,
       "https://user@example.com"
     ])("should reject %s without calling fetch", async (url) => {
       const result = await sendOutboundRequest(url, { method: "GET" });
@@ -79,18 +81,18 @@ describe("outbound-request", () => {
     });
 
     it("should never return error message or cause text", async () => {
-      const cause = Object.assign(new Error("secret-in-cause https://user:s3cr3t@host"), { code: "contains secret-in-code" });
-      fetchMock.mockRejectedValue(new TypeError("secret-in-message s3cr3t", { cause }));
+      const cause = Object.assign(new Error(`secret-in-cause https://user:${PASSWORD}@example.com`), { code: "contains secret-in-code" });
+      fetchMock.mockRejectedValue(new TypeError(`secret-in-message ${PASSWORD}`, { cause }));
 
       const result = await sendOutboundRequest("https://example.com", { method: "GET" });
 
       expect(result).toEqual({ kind: "network-error", code: undefined });
-      expect(JSON.stringify(result)).not.toContain("s3cr3t");
+      expect(JSON.stringify(result)).not.toContain(PASSWORD);
       expect(JSON.stringify(result)).not.toContain("secret-in");
     });
 
     it("should handle a non-Error rejection", async () => {
-      fetchMock.mockRejectedValue("boom s3cr3t");
+      fetchMock.mockRejectedValue(`boom ${PASSWORD}`);
 
       const result = await sendOutboundRequest("https://example.com", { method: "GET" });
 

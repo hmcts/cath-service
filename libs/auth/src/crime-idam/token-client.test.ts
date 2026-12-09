@@ -1,6 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CrimeIdamConfig } from "../config/crime-idam-config.js";
 import { exchangeCodeForToken, extractUserInfoFromToken } from "./token-client.js";
+
+const CLIENT_SECRET = randomBytes(16).toString("hex");
 
 describe("crime-idam/token-client", () => {
   let mockConfig: CrimeIdamConfig;
@@ -10,7 +13,7 @@ describe("crime-idam/token-client", () => {
     mockConfig = {
       crimeIdamUrl: "https://idam.crime.hmcts.net",
       clientId: "test-client-id",
-      clientSecret: "test-secret",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://example.com/crime-login/return",
       scope: "openid profile roles",
       authorizationEndpoint: "https://idam.crime.hmcts.net/idp/oauth2/authorize",
@@ -69,7 +72,7 @@ describe("crime-idam/token-client", () => {
       const params = new URLSearchParams(requestBody);
 
       expect(params.get("client_id")).toBe("test-client-id");
-      expect(params.get("client_secret")).toBe("test-secret");
+      expect(params.get("client_secret")).toBe(CLIENT_SECRET);
       expect(params.get("grant_type")).toBe("authorization_code");
       expect(params.get("redirect_uri")).toBe("https://example.com/crime-login/return");
       expect(params.get("code")).toBe("auth-code-123");

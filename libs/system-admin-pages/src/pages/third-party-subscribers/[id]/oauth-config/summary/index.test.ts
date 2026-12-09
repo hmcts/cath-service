@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getHandler, postHandler } from "./index.js";
@@ -18,6 +19,7 @@ vi.mock("@hmcts/postgres-prisma", () => ({
 
 import { findThirdPartyUserById, setSecret } from "@hmcts/third-party-user";
 
+const CLIENT_SECRET = generateSecret();
 const mockUser = { id: "00000000-0000-0000-0000-000000000001", name: "Test Corp", createdAt: new Date(), subscriptions: [] };
 
 const mockOauthConfig = {
@@ -26,7 +28,7 @@ const mockOauthConfig = {
   tokenUrl: "https://token.example.com",
   scope: "openid",
   clientId: "my-client-id",
-  clientSecret: "my-secret"
+  clientSecret: CLIENT_SECRET
 };
 
 describe("third-party-subscribers oauth-config summary page", () => {
@@ -118,7 +120,7 @@ describe("third-party-subscribers oauth-config summary page", () => {
       expect(setSecret).toHaveBeenCalledWith("Test Corp-00000000-0000-0000-0000-000000000001-token-url", "https://token.example.com");
       expect(setSecret).toHaveBeenCalledWith("Test Corp-00000000-0000-0000-0000-000000000001-scope", "openid");
       expect(setSecret).toHaveBeenCalledWith("Test Corp-00000000-0000-0000-0000-000000000001-client-id", "my-client-id");
-      expect(setSecret).toHaveBeenCalledWith("Test Corp-00000000-0000-0000-0000-000000000001-client-secret", "my-secret");
+      expect(setSecret).toHaveBeenCalledWith("Test Corp-00000000-0000-0000-0000-000000000001-client-secret", CLIENT_SECRET);
       expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers/00000000-0000-0000-0000-000000000001/oauth-config/success");
     });
 
@@ -164,3 +166,7 @@ describe("third-party-subscribers oauth-config summary page", () => {
     });
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

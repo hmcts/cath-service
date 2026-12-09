@@ -1,9 +1,12 @@
+import { randomBytes } from "node:crypto";
 import { getB2cBaseUrl, getB2cConfig, isB2cConfigured } from "@hmcts/auth";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
 
 vi.mock("@hmcts/auth");
+
+const CLIENT_SECRET = randomBytes(16).toString("hex");
 
 describe("media-verification", () => {
   let req: Partial<Request>;
@@ -20,7 +23,7 @@ describe("media-verification", () => {
       tenantName: "test-tenant",
       tenantId: "test-tenant-id",
       clientId: "test-client-id",
-      clientSecret: "test-secret",
+      clientSecret: CLIENT_SECRET,
       policyCath: "B2C_1_SignInUserFlow",
       policyResetCredentials: "B2C_1A_PASSWORD_RESET",
       policyMediaVerification: "B2C_1_SignInMediaVerification",

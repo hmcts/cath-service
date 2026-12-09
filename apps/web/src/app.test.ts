@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Express } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -179,8 +180,10 @@ vi.mock("@hmcts/test-support/config", () => ({
   webRoutes: { path: "/mock/test-support/web-routes" }
 }));
 
+const ENV_NOTIFY_KEY = randomUUID();
+
 const KEY_VAULT_SECRETS = {
-  GOVUK_NOTIFY_API_KEY: "key-vault-notify-key",
+  GOVUK_NOTIFY_API_KEY: randomUUID(),
   SSO_CLIENT_ID: "key-vault-sso-client-id"
 };
 
@@ -351,13 +354,13 @@ describe("Web Application", () => {
   describe("local .env precedence over Key Vault", () => {
     it("should use the .env value when LOCAL_DEV is true and the variable is set", async () => {
       // Arrange
-      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: "env-notify-key" });
+      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: ENV_NOTIFY_KEY });
 
       // Act
       await createAppWithLocalDev("true");
 
       // Assert
-      expect(process.env.GOVUK_NOTIFY_API_KEY).toBe("env-notify-key");
+      expect(process.env.GOVUK_NOTIFY_API_KEY).toBe(ENV_NOTIFY_KEY);
       expect(getOmit()).toContain("GOVUK_NOTIFY_API_KEY");
     });
 
@@ -412,7 +415,7 @@ describe("Web Application", () => {
 
     it("should let Key Vault win when LOCAL_DEV is not set", async () => {
       // Arrange
-      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: "env-notify-key" });
+      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: ENV_NOTIFY_KEY });
 
       // Act
       await createAppWithLocalDev(undefined);
