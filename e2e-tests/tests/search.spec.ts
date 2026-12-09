@@ -114,9 +114,24 @@ test.describe("Search Page", () => {
     const inlineError = page.locator("#location-error");
     await expect(inlineError).toContainText(/please enter a court or tribunal name/i);
 
+    // Verify the no-results guidance is shown below the A-Z link
+    const noResultsHeading = page.getByRole("heading", { level: 2, name: "There are no matching results." });
+    await expect(noResultsHeading).toBeVisible();
+    await expect(page.getByText("Double check your spelling")).toBeVisible();
+    const noResultsAzLink = page.getByRole("link", { name: "Find a court or tribunal using A to Z" });
+    await expect(noResultsAzLink).toHaveAttribute("href", "/courts-tribunals-list");
+
     // Accessibility check with error state
     const accessibilityScanResults = await axeCheck(page).disableRules(["target-size", "link-name"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
+
+    // Unmatched text takes the same failure path and shows the guidance too
+    await autocompleteInput.fill("zzzzzzzzzzz");
+    await expect(page.getByText("No results found")).toBeVisible();
+    await continueButton.click();
+    await expect(page).toHaveURL("/search");
+    await expect(errorSummary).toBeVisible();
+    await expect(noResultsHeading).toBeVisible();
 
     // Recover from the error, then press back: as in pip-frontend, the search page comes back empty with no error
     await autocompleteInput.fill(testLocationName);
@@ -129,6 +144,7 @@ test.describe("Search Page", () => {
     await expect(errorSummary).toBeHidden();
     await expect(page.locator("#location-error")).toBeHidden();
     await expect(autocompleteInput).toHaveValue("");
+    await expect(noResultsHeading).toBeHidden();
   });
 
   test("user can search in Welsh and sees Welsh validation errors @nightly", async ({ page }) => {
@@ -175,6 +191,12 @@ test.describe("Search Page", () => {
     // Verify Welsh error message
     const errorLink = errorSummary.getByRole("link", { name: /rhowch enw'r llys neu'r tribiwnlys/i });
     await expect(errorLink).toBeVisible();
+
+    // Verify Welsh no-results guidance
+    await expect(page.getByRole("heading", { level: 2, name: "Nid oes unrhyw ganlyniadau cyfatebol." })).toBeVisible();
+    await expect(page.getByText("Wirio eich sillafu")).toBeVisible();
+    const noResultsAzLink = page.getByRole("link", { name: "Dod o hyd i lys neu dribiwnlys gan ddefnyddio A - Y" });
+    await expect(noResultsAzLink).toHaveAttribute("href", "/courts-tribunals-list");
 
     // Verify language toggle still shows English (still in Welsh mode)
     await expect(languageToggle).toContainText("English");
