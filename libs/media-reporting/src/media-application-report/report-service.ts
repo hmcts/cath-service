@@ -1,3 +1,4 @@
+import { canSendOnChannel, OUTBOUND_CHANNEL } from "@hmcts/feature-flags";
 import { sendMediaApplicationReportEmail } from "@hmcts/notification";
 import { deleteApplicationsByIds, getApplicationsForReport } from "./queries.js";
 import { buildMediaApplicationReportCsv } from "./report-csv.js";
@@ -12,6 +13,11 @@ export async function runMediaApplicationReport(now = new Date()): Promise<void>
 
   if (applications.length === 0) {
     console.log(`${LOG_PREFIX} No media applications found. Skipping report.`);
+    return;
+  }
+
+  // Applications are only deleted once the report has been sent, so a suppressed run keeps them for the next one.
+  if (!(await canSendOnChannel(OUTBOUND_CHANNEL.MEDIA_APPLICATION_EMAILS, { operation: "media-application-report", applicationCount: applications.length }))) {
     return;
   }
 

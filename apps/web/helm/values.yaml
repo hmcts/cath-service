@@ -89,6 +89,9 @@ nodejs:
     MAX_PDF_PAYLOAD_KB: 256 # 256 KB
     MAX_EXCEL_PAYLOAD_KB: 10240 # 10 MB
     MAX_SUMMARY_PAYLOAD_KB: 256
+    # Fallback for the outbound kill switches (#1494) when LaunchDarkly is unavailable or a flag is missing.
+    # Stays 'off' until OG CaTH stops sending; flipping it to 'on' is a cut-over runbook step.
+    OUTBOUND_FLAG_DEFAULT: 'off'
   # This list is duplicated in helm/cath-service/values.preview.template.yaml, which the
   # preview deploy uses. Helm replaces arrays rather than merging them, so preview has to
   # restate the whole list to swap SSO_CLIENT_ID/SSO_CLIENT_SECRET for their -dev
@@ -161,3 +164,5 @@ nodejs:
           alias: PIP_DATA_MANAGEMENT_SCOPE
         - name: pip-account-management-scope
           alias: PIP_ACCOUNT_MANAGEMENT_SCOPE
+        - name: cath-ld-sdk-key
+          alias: CATH_LD_KEY

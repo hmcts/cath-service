@@ -1,6 +1,7 @@
 import { archiveAndDeleteUser } from "@hmcts/account/user-archive";
 import { deleteB2cUser, getGraphApiAccessToken } from "@hmcts/auth/graph-api";
 import { validateEmailRateLimit } from "@hmcts/email-rate-limit";
+import { canSendOnChannel } from "@hmcts/feature-flags";
 import { tryConsumeToken } from "@hmcts/redis";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getNotificationSettings, sendIdamSignInNotificationEmail, sendMediaAccountDeletionEmail, sendMediaVerificationEmail } from "./notifications.js";
@@ -17,6 +18,10 @@ import { getInactivitySettings } from "./settings.js";
 vi.mock("@hmcts/account/user-archive", () => ({ archiveAndDeleteUser: vi.fn() }));
 vi.mock("@hmcts/auth/graph-api", () => ({ deleteB2cUser: vi.fn(), getGraphApiAccessToken: vi.fn() }));
 vi.mock("@hmcts/redis", () => ({ tryConsumeToken: vi.fn() }));
+vi.mock("@hmcts/feature-flags", () => ({
+  canSendOnChannel: vi.fn(),
+  OUTBOUND_CHANNEL: { INACTIVE_ACCOUNT_EMAILS: "cath-send-inactive-account-emails" }
+}));
 vi.mock("./settings.js", () => ({ getInactivitySettings: vi.fn() }));
 vi.mock("./notifications.js", () => ({
   getNotificationSettings: vi.fn(),
@@ -74,6 +79,7 @@ describe("processInactiveAccounts", () => {
     vi.mocked(archiveAndDeleteUser).mockResolvedValue(true);
     vi.mocked(getGraphApiAccessToken).mockResolvedValue("graph-token");
     vi.mocked(deleteB2cUser).mockResolvedValue(undefined);
+    vi.mocked(canSendOnChannel).mockResolvedValue(true);
   });
 
   it("should load and validate settings before doing any work", async () => {
@@ -439,6 +445,70 @@ describe("processInactiveAccounts", () => {
 
       // Assert
       expect(sendMediaAccountDeletionEmail).toHaveBeenCalledWith(NOTIFICATION_SETTINGS, user, new Date("2026-02-11T00:00:00.000Z"));
+    });
+  });
+
+  describe("inactive account emails kill switch", () => {
+    it("should check the inactive account emails channel once per run when several steps have users", async () => {
+      // Arrange
+      mockBatches(findMediaUsersForVerification, [{ userId: "media-1" }, { userId: "media-2" }]);
+      mockBatches(findIdamUsersForSignInNotification, [{ userId: "idam-1" }]);
+      mockBatches(findMediaUsersForDeletion, [mediaDeletionUser("media-3")]);
+
+      // Act
+      await processInactiveAccounts();
+
+      // Assert
+      expect(canSendOnChannel).toHaveBeenCalledTimes(1);
+      expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-inactive-account-emails", { operation: "inactive-accounts" });
+    });
+
+    it("should not check the channel when no step has a user to email", async () => {
+      // Arrange
+      mockBatches(findAdminUsersForDeletion, [{ userId: "admin-1" }]);
+
+      // Act
+      await processInactiveAccounts();
+
+      // Assert
+      expect(canSendOnChannel).not.toHaveBeenCalled();
+      expect(archiveAndDeleteUser).toHaveBeenCalledWith("admin-1", expect.any(Function));
+    });
+
+    it("should skip every email and keep media accounts when the channel is suppressed", async () => {
+      // Arrange
+      vi.mocked(canSendOnChannel).mockResolvedValue(false);
+      mockBatches(findMediaUsersForVerification, [{ userId: "media-1" }]);
+      mockBatches(findIdamUsersForSignInNotification, [{ userId: "idam-1" }]);
+      mockBatches(findMediaUsersForDeletion, [mediaDeletionUser("media-2")]);
+
+      // Act
+      const summary = await processInactiveAccounts();
+
+      // Assert
+      expect(sendMediaVerificationEmail).not.toHaveBeenCalled();
+      expect(sendIdamSignInNotificationEmail).not.toHaveBeenCalled();
+      expect(sendMediaAccountDeletionEmail).not.toHaveBeenCalled();
+      expect(archiveAndDeleteUser).not.toHaveBeenCalled();
+      expect(summary.mediaVerificationEmails).toEqual({ succeeded: 0, skipped: 1, failed: 0 });
+      expect(summary.idamSignInEmails).toEqual({ succeeded: 0, skipped: 1, failed: 0 });
+      expect(summary.mediaDeletions).toEqual({ succeeded: 0, skipped: 1, failed: 0 });
+    });
+
+    it("should still delete admin and IDAM accounts when the channel is suppressed, because they get no email", async () => {
+      // Arrange
+      vi.mocked(canSendOnChannel).mockResolvedValue(false);
+      mockBatches(findAdminUsersForDeletion, [{ userId: "admin-1" }]);
+      mockBatches(findIdamUsersForDeletion, [{ userId: "idam-2" }]);
+
+      // Act
+      const summary = await processInactiveAccounts();
+
+      // Assert
+      expect(archiveAndDeleteUser).toHaveBeenCalledWith("admin-1", expect.any(Function));
+      expect(archiveAndDeleteUser).toHaveBeenCalledWith("idam-2", expect.any(Function));
+      expect(summary.adminDeletions).toEqual({ succeeded: 1, skipped: 0, failed: 0 });
+      expect(summary.idamDeletions).toEqual({ succeeded: 1, skipped: 0, failed: 0 });
     });
   });
 });

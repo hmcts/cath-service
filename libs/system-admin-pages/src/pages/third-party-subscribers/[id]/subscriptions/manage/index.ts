@@ -1,10 +1,10 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
+import { isFeatureEnabled } from "@hmcts/feature-flags";
 import { prisma } from "@hmcts/postgres-prisma";
 import { findThirdPartyUserById, updateThirdPartySubscriptions } from "@hmcts/third-party-user";
 import type { Request, RequestHandler, Response } from "express";
 import type { Session } from "express-session";
 import { AuditLogAction } from "../../../../../audit-log/logger.js";
-import { isFeatureEnabled } from "../../../../../feature-flags/launch-darkly.js";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
 
