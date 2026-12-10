@@ -111,7 +111,8 @@ test.describe("Blob Explorer", () => {
     await expect(metadataSummaryList).toBeVisible();
 
     // STEP 8: The four resend actions are shown in order
-    const resendButtons = page.locator(".govuk-button-group").getByRole("button");
+    // Scoped to main because the cookie banner has its own button group
+    const resendButtons = page.getByRole("main").locator(".govuk-button-group").getByRole("button");
     await expect(resendButtons).toHaveText(["Re-submit subscription", "Send to Courtel", "Send to third party subscribers", "Send subscription email"]);
 
     // STEP 9: Download both generated files (beforeAll waits until both exist)

@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
 import { expectBackToTopMovesFocusToMain } from "../../utils/back-to-top-helpers.js";
+import { daysFromToday, fillDate } from "../../utils/date-input-helpers.js";
 import { createUniqueTestLocation } from "../../utils/dynamic-test-data.js";
 import { createNotificationSubscriber, createTestSubscription, getGovNotifyEmail, getNotificationsBySubscriptionId } from "../../utils/notification-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
@@ -385,18 +386,13 @@ test.describe("Manual Upload", () => {
     await page.goto(`/manual-upload?locationId=${testLocationId}`);
     await page.waitForTimeout(1000);
 
+    // Subscribers are only notified at upload when the publication is inside its display window, so the dates are relative to today
     await page.selectOption('select[name="listType"]', { label: listTypeLabels.crownDaily });
-    await page.fill('input[name="hearingStartDate-day"]', "23");
-    await page.fill('input[name="hearingStartDate-month"]', "10");
-    await page.fill('input[name="hearingStartDate-year"]', "2025");
+    await fillDate(page, "hearingStartDate", daysFromToday(0));
     await page.selectOption('select[name="sensitivity"]', "PUBLIC");
     await page.selectOption('select[name="language"]', "ENGLISH");
-    await page.fill('input[name="displayFrom-day"]', "20");
-    await page.fill('input[name="displayFrom-month"]', "10");
-    await page.fill('input[name="displayFrom-year"]', "2025");
-    await page.fill('input[name="displayTo-day"]', "30");
-    await page.fill('input[name="displayTo-month"]', "10");
-    await page.fill('input[name="displayTo-year"]', "2025");
+    await fillDate(page, "displayFrom", daysFromToday(0));
+    await fillDate(page, "displayTo", daysFromToday(7));
 
     const fileInput = page.locator('input[name="file"]');
     await fileInput.setInputFiles({

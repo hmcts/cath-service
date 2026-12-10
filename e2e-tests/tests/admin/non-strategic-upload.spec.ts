@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import ExcelJSPkg from "exceljs";
 import { axeCheck } from "../../utils/axe-helper.js";
+import { fillDate } from "../../utils/date-input-helpers.js";
 import { createUniqueTestLocation } from "../../utils/dynamic-test-data.js";
 import { assertEmailDownloadLinks, createNotificationSubscriber, createTestSubscription, waitForNotifications } from "../../utils/notification-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
@@ -313,13 +314,6 @@ async function expectPdfAndExcelLinksInEmail(artefactId: string): Promise<void> 
 
 function rowValues(worksheet: ExcelJSPkg.Worksheet, rowNumber: number): unknown[] {
   return (worksheet.getRow(rowNumber).values as unknown[]).slice(1);
-}
-
-// The upload form only accepts two-digit day and month values
-async function fillDate(page: Page, prefix: string, date: Date) {
-  await page.fill(`input[name="${prefix}-day"]`, String(date.getDate()).padStart(2, "0"));
-  await page.fill(`input[name="${prefix}-month"]`, String(date.getMonth() + 1).padStart(2, "0"));
-  await page.fill(`input[name="${prefix}-year"]`, String(date.getFullYear()));
 }
 
 async function waitForExcelDownload(page: Page, artefactId: string, maxRetries = 30, delayMs = 2000): Promise<Buffer> {

@@ -1790,7 +1790,7 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
       await uploadCsvFile(page, validCsvContent);
       await page.waitForURL("/reference-data-upload-summary", { timeout: 10000 });
 
-      await expect(page.locator("h2").filter({ hasText: /preview/i })).toBeVisible();
+      await expect(page.getByRole("table", { name: /preview/i })).toBeVisible();
     });
   });
 
