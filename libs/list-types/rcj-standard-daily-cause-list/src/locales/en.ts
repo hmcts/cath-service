@@ -88,7 +88,7 @@ export const en = {
     trialWindowsLinkText: "Current trial windows",
     trialWindowsLinkUrl: "https://www.gov.uk/guidance/kings-bench-hearing-and-trial-dates"
   },
-  MAYOR_CITY_CIVIL_DAILY_CAUSE_LIST: {
+  MAYOR_AND_CITY_CIVIL_DAILY_CAUSE_LIST: {
     pageTitle: "Civil Daily Cause List",
     locationLine1: "Mayor & City",
     locationLine2: "Guildhall Buildings",
@@ -106,7 +106,8 @@ export const en = {
     locationLine3: "WC2A 2LL",
     importantInfoText:
       "Hearings in the Senior Courts Costs Office will be held in person unless the notice of hearing has directed otherwise.\n\nOpen justice is a fundamental principle of our justice system. You can attend a public hearing in person or you can apply for permission to observe remotely.\n\nRequests to observe remotely a hearing that is taking place at The Senior Courts Costs Office should be made in good time direct to: scco@justice.gov.uk putting the hearing date and time in the subject box. You may be asked to provide further details and you must provide an email address to be sent an appropriate link for access.\n\nThe judge hearing the case will decide if it is appropriate for you to observe remotely. They will have regard to the interests of justice, the technical capacity for remote observation and what is necessary to secure the proper administration of justice.\n\nSometimes it is necessary for hearings to be held in private and you will not be able to observe remotely or in person. Members of the press are able to attend some private hearings.",
-    moreInfoLinkText: "For more information, please visit",
+    moreInfoLinkPrefix: "For more information, please visit",
+    moreInfoLinkText: "Observe a court or tribunal hearing",
     moreInfoLinkUrl: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing"
   },
   common: {
@@ -125,7 +126,7 @@ export const en = {
       hearingType: "Hearing type",
       additionalInformation: "Additional information"
     },
-    dataSource: "Data source",
+    dataSource: "Data Source",
     backToTop: "Back to top",
     listFor: "List for",
     lastUpdated: "Last updated",
@@ -134,6 +135,7 @@ export const en = {
       "Note this document contains Special Category Data as defined by Data Protection Act 2018, formally known as Sensitive Personal Data, and should be handled appropriately.",
     cautionReporting:
       "This document contains information intended to assist the accurate reporting of court proceedings. It is vital you ensure that you safeguard the Special Category Data included and abide by reporting restrictions (for example on victims and children). HMCTS will stop sending the data if there is concern about how it will be used.",
+    thanks: "Thank you for reading this document thoroughly.",
     provenanceLabels
   }
 };

@@ -2,6 +2,7 @@ import path from "node:path";
 import { CONTAINER, deleteBlob } from "@hmcts/azure-blob";
 import { getLocationById } from "@hmcts/location";
 import { prisma } from "@hmcts/postgres-prisma";
+import { trackBackgroundTask } from "@hmcts/web-core";
 import { PROVENANCE_LABELS } from "../provenance.js";
 import type { Artefact, ArtefactWithListType } from "./model.js";
 
@@ -90,9 +91,13 @@ export async function createArtefact(data: Artefact): Promise<{ artefactId: stri
   return { artefactId: artefact.artefactId, isUpdate: false };
 }
 
+/**
+ * Public lookup of a single artefact. Artefacts whose list type is hidden resolve to null,
+ * so every public page and download built on this returns 404 for them.
+ */
 export async function getArtefactById(artefactId: string): Promise<ArtefactWithListType | null> {
-  const artefact = await prisma.artefact.findUnique({
-    where: { artefactId },
+  const artefact = await prisma.artefact.findFirst({
+    where: { artefactId, listType: { isHidden: false } },
     select: {
       artefactId: true,
       type: true,
@@ -113,6 +118,14 @@ export async function getArtefactById(artefactId: string): Promise<ArtefactWithL
   if (!artefact) return null;
   const { listType, ...rest } = artefact;
   return { ...rest, listTypeName: listType?.name };
+}
+
+export async function isListTypeHidden(listTypeId: number): Promise<boolean> {
+  const listType = await prisma.listType.findUnique({
+    where: { id: listTypeId },
+    select: { isHidden: true }
+  });
+  return listType?.isHidden === true;
 }
 
 export async function getArtefactsByLocation(locationId: string): Promise<Artefact[]> {
@@ -159,7 +172,8 @@ export async function getArtefactsByIds(artefactIds: string[]): Promise<Artefact
       displayTo: true,
       lastReceivedDate: true,
       isFlatFile: true,
-      provenance: true
+      provenance: true,
+      sourceArtefactId: true
     }
   });
 }
@@ -171,16 +185,10 @@ export async function deleteArtefacts(artefactIds: string[]): Promise<void> {
   });
 
   for (const artefact of artefacts) {
-    // New blobs are stored without an extension (just the artefactId).
-    deleteBlob(artefact.artefactId, CONTAINER.ARTEFACT).catch((error) => {
-      console.error(`Failed to delete blob for artefact ${artefact.artefactId}:`, error);
+    const blobDeletion = deleteArtefactBlobs(artefact.artefactId, artefact.sourceArtefactId).catch((error) => {
+      console.error(describeError(error));
     });
-    // Backward-compat: older blobs were stored with the extension appended — best-effort cleanup.
-    const extension = artefact.sourceArtefactId ? path.extname(artefact.sourceArtefactId) || ".pdf" : ".pdf";
-    deleteBlob(`${artefact.artefactId}${extension}`, CONTAINER.ARTEFACT).catch(() => {
-      // Silently ignore — legacy blob may not exist for new artefacts.
-    });
-    void deleteDerivedFiles(artefact.artefactId);
+    trackBackgroundTask(blobDeletion, `deleteArtefactBlobs artefactId=${artefact.artefactId}`);
   }
 
   await prisma.artefact.deleteMany({
@@ -190,6 +198,26 @@ export async function deleteArtefacts(artefactIds: string[]): Promise<void> {
       }
     }
   });
+}
+
+export async function deleteArtefactBlobs(artefactId: string, sourceArtefactId: string | null): Promise<void> {
+  // New blobs are stored under the bare artefactId; older ones had the source file extension appended.
+  const legacyExtension = (sourceArtefactId && path.extname(sourceArtefactId)) || ".pdf";
+  const targets = [
+    { name: artefactId, container: CONTAINER.ARTEFACT },
+    { name: `${artefactId}${legacyExtension}`, container: CONTAINER.ARTEFACT },
+    { name: `${artefactId}.pdf`, container: CONTAINER.PUBLICATIONS },
+    { name: `${artefactId}.xlsx`, container: CONTAINER.PUBLICATIONS }
+  ];
+
+  const results = await Promise.allSettled(targets.map((target) => deleteBlob(target.name, target.container)));
+  const failures = results.flatMap((result, index) =>
+    result.status === "rejected" ? [`${targets[index].container}/${targets[index].name} (${describeError(result.reason)})`] : []
+  );
+
+  if (failures.length > 0) {
+    throw new Error(`Failed to delete blobs for artefact ${artefactId}: ${failures.join(", ")}`);
+  }
 }
 
 export async function deleteArtefactsByLocationId(locationId: string): Promise<number> {
@@ -335,6 +363,13 @@ export async function getArtefactListTypeId(artefactId: string): Promise<number 
   return artefact?.listTypeId ?? null;
 }
 
+export async function findArtefactPushFields(artefactId: string): Promise<{ type: string; sourceArtefactId: string | null } | null> {
+  return prisma.artefact.findUnique({
+    where: { artefactId },
+    select: { type: true, sourceArtefactId: true }
+  });
+}
+
 export async function getLatestSjpArtefacts(): Promise<Artefact[]> {
   const artefacts = await prisma.artefact.findMany({
     where: {
@@ -371,4 +406,8 @@ async function deleteDerivedFiles(artefactId: string): Promise<void> {
       console.error(`Failed to delete Excel blob for artefact ${artefactId}:`, error);
     })
   ]);
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }

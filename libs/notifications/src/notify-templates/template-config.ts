@@ -1,4 +1,5 @@
 import {
+  GOVUK_NOTIFY_TEMPLATE_ID_LOCATION_SUBSCRIPTION_DELETION,
   GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_EXCEL_ONLY,
   GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_FLAT_FILE,
   GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_NO_LINKS,
@@ -10,26 +11,33 @@ import {
 const GOVUK_NOTIFY_API_KEY = process.env.GOVUK_NOTIFY_API_KEY || "";
 const CATH_SERVICE_URL = process.env.CATH_SERVICE_URL || "https://www.court-tribunal-hearings.service.gov.uk";
 
-export function getSubscriptionTemplateId(params: { hasPdf: boolean; hasExcel: boolean; filesUnder2MB: boolean }): string {
-  const { hasPdf, hasExcel, filesUnder2MB } = params;
+// Only files strictly smaller than 2 MB are linked; a file of exactly 2 MB is withheld
+export const MAX_NOTIFY_ATTACHMENT_SIZE_BYTES = 2 * 1024 * 1024;
 
-  // Each template must only reference personalisation that is actually set:
-  // pdf_link_*/excel_link_* are only populated when the matching buffer exists.
-  // No attachments (e.g. flat-file lists) or files too large to link: no-links template.
-  if (!filesUnder2MB || (!hasPdf && !hasExcel)) {
-    return GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_NO_LINKS;
-  }
+export function isWithinNotifyAttachmentLimit(file: Buffer): boolean {
+  return file.length < MAX_NOTIFY_ATTACHMENT_SIZE_BYTES;
+}
 
-  // Excel without PDF happens for any list type whose payload exceeds the PDF gate but not the Excel gate
-  if (hasExcel && !hasPdf) {
-    return GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_EXCEL_ONLY;
-  }
+// hasPdf / hasExcel mean the file was generated AND is small enough to link (under 2MB), i.e. it will
+// be attached to the email. Each file is judged on its own: an oversized or missing file only drops
+// that file's link, never the other's. The PDF/Excel templates require pdf_link_*/excel_link_*
+// personalisation that is only set when a buffer is attached, so the template must match what is attached.
+export function getSubscriptionTemplateId(params: { hasPdf: boolean; hasExcel: boolean }): string {
+  const { hasPdf, hasExcel } = params;
 
   if (hasPdf && hasExcel) {
     return GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_EXCEL;
   }
 
-  return GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_ONLY;
+  if (hasPdf) {
+    return GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_ONLY;
+  }
+
+  if (hasExcel) {
+    return GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_EXCEL_ONLY;
+  }
+
+  return GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_NO_LINKS;
 }
 
 export function getFlatFileSubscriptionTemplateId(): string {
@@ -38,6 +46,10 @@ export function getFlatFileSubscriptionTemplateId(): string {
 
 export function getSystemAdminTemplateId(): string {
   return GOVUK_NOTIFY_TEMPLATE_ID_SYSTEM_ADMIN;
+}
+
+export function getLocationSubscriptionDeletionTemplateId(): string {
+  return GOVUK_NOTIFY_TEMPLATE_ID_LOCATION_SUBSCRIPTION_DELETION;
 }
 
 export function getEnvName(): string {

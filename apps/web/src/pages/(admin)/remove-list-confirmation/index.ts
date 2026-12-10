@@ -3,7 +3,8 @@ import { sendThirdPartyDeletion } from "@hmcts/legacy-third-party-fulfilment";
 import { getLocationById } from "@hmcts/location";
 import { deleteArtefacts, getArtefactsByIds } from "@hmcts/publication";
 import { AuditLogAction, findAllListTypes } from "@hmcts/system-admin-pages";
-import { saveSession } from "@hmcts/web-core";
+import { sendPublicationDeletionToThirdParties } from "@hmcts/third-party-subscription-fulfilment";
+import { saveSession, trackBackgroundTask } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -72,6 +73,7 @@ async function renderConfirmationPage(
     pageTitle: lang.pageTitle,
     heading: lang.heading,
     tableHeaders: lang.tableHeaders,
+    tableCaption: lang.tableCaption,
     radioYes: lang.radioYes,
     radioNo: lang.radioNo,
     continueButton: lang.continueButton,
@@ -128,8 +130,10 @@ const postHandler = async (req: Request, res: Response) => {
     await deleteArtefacts(sessionData.selectedArtefacts);
 
     for (const artefact of artefactsToDelete) {
-      sendThirdPartyDeletion({
+      const thirdPartyDeletion = sendThirdPartyDeletion({
         artefactId: artefact.artefactId,
+        sourceArtefactId: artefact.sourceArtefactId ?? null,
+        type: artefact.type,
         locationId: artefact.locationId,
         listTypeId: artefact.listTypeId,
         contentDate: artefact.contentDate,
@@ -141,6 +145,16 @@ const postHandler = async (req: Request, res: Response) => {
       }).catch((error) => {
         console.error("Third-party deletion push failed:", error);
       });
+      trackBackgroundTask(thirdPartyDeletion, `thirdPartyDeletion artefactId=${artefact.artefactId}`);
+
+      const thirdPartyOAuthDeletion = sendPublicationDeletionToThirdParties({
+        artefactId: artefact.artefactId,
+        listTypeId: artefact.listTypeId,
+        sensitivity: artefact.sensitivity
+      }).catch((error) => {
+        console.error("Third-party OAuth deletion failed:", { artefactId: artefact.artefactId, error: error instanceof Error ? error.message : String(error) });
+      });
+      trackBackgroundTask(thirdPartyOAuthDeletion, `thirdPartyOAuthDeletion artefactId=${artefact.artefactId}`);
     }
 
     delete req.session.removalData;

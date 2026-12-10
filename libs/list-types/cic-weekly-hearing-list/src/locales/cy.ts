@@ -18,7 +18,7 @@ export const cy = {
   restrictedReportingOrdersText:
     "Nid yw'r ffaith bod achos wedi ei gynnwys yn Rhestr y Wasg yn gwarantu na fydd yn destun gorchymyn adrodd cyfyngedig. Dylai aelodau'r Wasg sicrhau nad oes gorchymyn yn bodoli ar achos unigol cyn cyflwyno deunydd i'w gyhoeddi.",
   importantInformationLinkPrefix: "Am fwy o wybodaeth, ewch i",
-  importantInformationLinkText: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
+  importantInformationLinkText: "Arsylwi gwrandawiad llys neu dribiwnlys",
   importantInformationLinkUrl: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
   searchCasesTitle: "Chwilio achosion",
   searchCasesLabel: "Chwilio yn ôl cyfeirnod achos, enw achos, lleoliad, neu fanylion eraill",
@@ -33,6 +33,11 @@ export const cy = {
     additionalInformation: "Gwybodaeth ychwanegol"
   },
   dataSource: "Ffynhonnell Data",
+  cautionNote:
+    "Noder bod y ddogfen hon yn cynnwys Data Categori Arbennig fel y’i diffinnir yn Neddf Gwarchod Data 2018, a elwid gynt yn Ddata Personol Sensitif, a dylid ei drin yn y ffordd briodol.",
+  cautionReporting:
+    "Mae’r ddogfen hon yn cynnwys gwybodaeth a fwriedir i gynorthwyo i roi adroddiad manwl-gywir am achosion llys. Mae’n hanfodol eich bod yn sicrhau eich bod yn gwarchod y Data Categori Arbennig sydd ynddi ac yn cadw at gyfyngiadau adrodd (er enghraifft yn achos dioddefwyr a phlant). Bydd GLlTEF yn rhoi’r gorau i anfon y data os cyfyd pryder ynghylch sut y’i defnyddir.",
+  thanks: "Diolch am ddarllen y ddogfen hon yn fanwl.",
   backToTop: "Yn ôl i frig y dudalen",
   provenanceLabels
 };

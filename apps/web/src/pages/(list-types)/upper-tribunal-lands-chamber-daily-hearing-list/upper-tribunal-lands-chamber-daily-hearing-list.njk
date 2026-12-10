@@ -1,13 +1,5 @@
 {% extends "layouts/base-template.njk" %}
-
-{% block head %}
-  {{ super() }}
-  <style>
-    .back-to-top {
-      margin-top: 40px;
-    }
-  </style>
-{% endblock %}
+{% from "components/back-to-top.njk" import appBackToTop %}
 
 {% block page_content %}
 <div class="govuk-grid-row">
@@ -32,7 +24,7 @@
         <p class="govuk-body">{{ t.openingStatement.contactText }}</p>
         <p class="govuk-body">
           <a href="{{ t.openingStatement.observeLinkUrl }}" class="govuk-link" target="_blank" rel="noopener noreferrer">
-            {{ t.openingStatement.observeLinkText }}
+            {{ t.openingStatement.observeLinkText }} {{ opensInNewTab }}
           </a>
         </p>
       </div>
@@ -81,9 +73,7 @@
 
     <p class="govuk-body-s govuk-!-margin-top-6">{{ t.dataSource }}: {{ dataSource }}</p>
 
-    <div class="back-to-top">
-      <a href="#top" class="govuk-link">{{ t.backToTop }}</a>
-    </div>
+    {{ appBackToTop({ text: t.backToTop }) }}
 
   </div>
 </div>

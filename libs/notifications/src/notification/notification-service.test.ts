@@ -1,5 +1,23 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { sendListTypePublicationNotifications, sendLocationAndCaseSubscriptionNotifications, sendSystemAdminNotification } from "./notification-service.js";
+import {
+  GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_EXCEL_ONLY,
+  GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_NO_LINKS,
+  GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_EXCEL,
+  GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_ONLY
+} from "@hmcts/govuk-notify";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  sendListTypePublicationNotifications,
+  sendLocationAndCaseSubscriptionNotifications,
+  sendSubscriptionDeletedNotification,
+  sendSystemAdminNotification
+} from "./notification-service.js";
+
+const TEMPLATE_IDS = {
+  noLinks: GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_NO_LINKS,
+  excelOnly: GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_EXCEL_ONLY,
+  pdfExcel: GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_EXCEL,
+  pdfOnly: GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_ONLY
+};
 
 vi.mock("@hmcts/azure-blob", () => ({
   downloadBlob: vi.fn().mockResolvedValue(null),
@@ -23,7 +41,9 @@ vi.mock("../notify-templates/send-email.js", () => ({
   })
 }));
 
-vi.mock("../notify-templates/template-config.js", () => ({
+vi.mock("../notify-templates/template-config.js", async (importOriginal) => ({
+  MAX_NOTIFY_ATTACHMENT_SIZE_BYTES: (await importOriginal<typeof import("../notify-templates/template-config.js")>()).MAX_NOTIFY_ATTACHMENT_SIZE_BYTES,
+  isWithinNotifyAttachmentLimit: (await importOriginal<typeof import("../notify-templates/template-config.js")>()).isWithinNotifyAttachmentLimit,
   buildTemplateParameters: vi.fn().mockReturnValue({
     locations: "Test Court",
     ListType: "Daily Cause List",
@@ -43,6 +63,7 @@ vi.mock("../notify-templates/template-config.js", () => ({
   getSubscriptionTemplateId: vi.fn().mockReturnValue("template-id-123"),
   getFlatFileSubscriptionTemplateId: vi.fn().mockReturnValue("flat-file-template-id"),
   getSystemAdminTemplateId: vi.fn().mockReturnValue("location-deleted-template-id"),
+  getLocationSubscriptionDeletionTemplateId: vi.fn().mockReturnValue("subscription-deleted-template-id"),
   getEnvName: vi.fn().mockReturnValue("Local")
 }));
 
@@ -354,6 +375,169 @@ describe("sendListTypePublicationNotifications", () => {
     // Assert
     expect(result.sent).toBe(1);
   });
+
+  describe("subscription template selection by generated file size", () => {
+    const TWO_MB = 2 * 1024 * 1024;
+    const UNDER = Buffer.alloc(1024);
+    const OVER = Buffer.alloc(TWO_MB + 1);
+    const EXACTLY_TWO_MB = Buffer.alloc(TWO_MB);
+
+    afterEach(async () => {
+      const { downloadBlob } = await import("@hmcts/azure-blob");
+      vi.mocked(downloadBlob).mockResolvedValue(null);
+    });
+
+    it.each([
+      { scenario: "both under 2MB", pdf: UNDER, excel: UNDER, hasPdf: true, hasExcel: true },
+      { scenario: "PDF under 2MB and Excel over 2MB", pdf: UNDER, excel: OVER, hasPdf: true, hasExcel: false },
+      { scenario: "PDF under 2MB and no Excel generated", pdf: UNDER, excel: null, hasPdf: true, hasExcel: false },
+      { scenario: "PDF over 2MB and Excel under 2MB", pdf: OVER, excel: UNDER, hasPdf: false, hasExcel: true },
+      { scenario: "no PDF generated and Excel under 2MB", pdf: null, excel: UNDER, hasPdf: false, hasExcel: true },
+      { scenario: "both over 2MB", pdf: OVER, excel: OVER, hasPdf: false, hasExcel: false },
+      { scenario: "neither generated", pdf: null, excel: null, hasPdf: false, hasExcel: false },
+      { scenario: "PDF exactly 2MB (not less than 2MB) and Excel under 2MB", pdf: EXACTLY_TWO_MB, excel: UNDER, hasPdf: false, hasExcel: true }
+    ])("should select the template and attachments correctly when $scenario", async ({ pdf, excel, hasPdf, hasExcel }) => {
+      // Arrange
+      const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+      const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+      const { prisma } = await import("@hmcts/postgres-prisma");
+      const { downloadBlob } = await import("@hmcts/azure-blob");
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+      const { getSubscriptionTemplateId } = await import("../notify-templates/template-config.js");
+
+      vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
+      vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+      vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
+      vi.mocked(downloadBlob).mockImplementation(async (key: string) => (key === "artefact-1.pdf" ? pdf : excel));
+
+      // Act
+      await sendListTypePublicationNotifications({ ...baseEvent, jsonData: { someData: true }, pdfFilePath: "artefact-1.pdf" });
+
+      // Assert
+      expect(getSubscriptionTemplateId).toHaveBeenCalledWith({ hasPdf, hasExcel });
+      const sent = vi.mocked(sendEmail).mock.calls[0][0];
+      expect(sent.pdfBuffer !== undefined).toBe(hasPdf);
+      expect(sent.excelBuffer !== undefined).toBe(hasExcel);
+    });
+  });
+});
+
+describe("Notify attachment size limit", () => {
+  const baseEvent = {
+    publicationId: "pub-size",
+    locationId: "1",
+    locationName: "Test Court",
+    hearingListName: "Daily Cause List",
+    publicationDate: new Date("2025-01-01"),
+    listTypeId: 999,
+    language: "ENGLISH",
+    pdfFilePath: "pub-size.pdf"
+  };
+  const subscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+
+    const actual = await vi.importActual<typeof import("../notify-templates/template-config.js")>("../notify-templates/template-config.js");
+    const { getSubscriptionTemplateId } = await import("../notify-templates/template-config.js");
+    vi.mocked(getSubscriptionTemplateId).mockImplementation(actual.getSubscriptionTemplateId);
+
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    vi.mocked(sendEmail).mockResolvedValue({ success: true, notificationId: "notif-size" });
+
+    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([subscriber] as never);
+    vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
+  });
+
+  async function sendWithStoredFiles(listTypeName: string, files: { pdf: Buffer | null; excel: Buffer | null }) {
+    const { prisma } = await import("@hmcts/postgres-prisma");
+    const { downloadBlob } = await import("@hmcts/azure-blob");
+    vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: listTypeName } as any);
+    vi.mocked(downloadBlob).mockImplementation(async (key: string) => (key.endsWith(".pdf") ? files.pdf : files.excel));
+
+    await sendListTypePublicationNotifications(baseEvent);
+
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    return vi.mocked(sendEmail).mock.calls[0][0];
+  }
+
+  it("should set the attachment limit to exactly 2 MB", async () => {
+    const { MAX_NOTIFY_ATTACHMENT_SIZE_BYTES } = await import("../notify-templates/template-config.js");
+
+    expect(MAX_NOTIFY_ATTACHMENT_SIZE_BYTES).toBe(2_097_152);
+  });
+
+  it("should link a PDF one byte under 2 MB using the PDF-only template", async () => {
+    // Arrange
+    const { MAX_NOTIFY_ATTACHMENT_SIZE_BYTES } = await import("../notify-templates/template-config.js");
+    const pdf = Buffer.alloc(MAX_NOTIFY_ATTACHMENT_SIZE_BYTES - 1);
+
+    // Act
+    const sent = await sendWithStoredFiles("CIVIL_DAILY_CAUSE_LIST", { pdf, excel: null });
+
+    // Assert
+    expect(sent.templateId).toBe(TEMPLATE_IDS.pdfOnly);
+    expect(sent.pdfBuffer).toBe(pdf);
+    expect(sent.excelBuffer).toBeUndefined();
+  });
+
+  it("should withhold a PDF of exactly 2 MB and use the no-links template", async () => {
+    // Arrange
+    const { MAX_NOTIFY_ATTACHMENT_SIZE_BYTES } = await import("../notify-templates/template-config.js");
+    const pdf = Buffer.alloc(MAX_NOTIFY_ATTACHMENT_SIZE_BYTES);
+
+    // Act
+    const sent = await sendWithStoredFiles("CIVIL_DAILY_CAUSE_LIST", { pdf, excel: null });
+
+    // Assert
+    expect(sent.templateId).toBe(TEMPLATE_IDS.noLinks);
+    expect(sent.pdfBuffer).toBeUndefined();
+    expect(sent.excelBuffer).toBeUndefined();
+  });
+
+  it("should link an Excel one byte under 2 MB alongside the PDF using the PDF and Excel template", async () => {
+    // Arrange
+    const { MAX_NOTIFY_ATTACHMENT_SIZE_BYTES } = await import("../notify-templates/template-config.js");
+    const pdf = Buffer.from("pdf");
+    const excel = Buffer.alloc(MAX_NOTIFY_ATTACHMENT_SIZE_BYTES - 1);
+
+    // Act
+    const sent = await sendWithStoredFiles("CIVIL_DAILY_CAUSE_LIST", { pdf, excel });
+
+    // Assert
+    expect(sent.templateId).toBe(TEMPLATE_IDS.pdfExcel);
+    expect(sent.pdfBuffer).toBe(pdf);
+    expect(sent.excelBuffer).toBe(excel);
+  });
+
+  it("should drop only the Excel link when the Excel is exactly 2 MB", async () => {
+    // Arrange
+    const { MAX_NOTIFY_ATTACHMENT_SIZE_BYTES } = await import("../notify-templates/template-config.js");
+    const pdf = Buffer.from("pdf");
+    const excel = Buffer.alloc(MAX_NOTIFY_ATTACHMENT_SIZE_BYTES);
+
+    // Act
+    const sent = await sendWithStoredFiles("CIVIL_DAILY_CAUSE_LIST", { pdf, excel });
+
+    // Assert
+    expect(sent.templateId).toBe(TEMPLATE_IDS.pdfOnly);
+    expect(sent.pdfBuffer).toBe(pdf);
+    expect(sent.excelBuffer).toBeUndefined();
+  });
+
+  it("should use the Excel-only template for an SJP list when the PDF blob is missing", async () => {
+    // Arrange
+    const excel = Buffer.from("excel");
+
+    // Act
+    const sent = await sendWithStoredFiles("SJP_PUBLIC_LIST", { pdf: null, excel });
+
+    // Assert
+    expect(sent.templateId).toBe(TEMPLATE_IDS.excelOnly);
+    expect(sent.pdfBuffer).toBeUndefined();
+    expect(sent.excelBuffer).toBe(excel);
+  });
 });
 
 describe("sendLocationAndCaseSubscriptionNotifications", () => {
@@ -643,6 +827,47 @@ describe("sendSystemAdminNotification", () => {
     vi.mocked(sendEmail).mockResolvedValue({ success: false, error: "Notify down" });
 
     await expect(sendSystemAdminNotification(["admin1@example.com"], notification)).resolves.toBeUndefined();
+  });
+});
+
+describe("sendSubscriptionDeletedNotification", () => {
+  const subscribers = [
+    { email: "subscriber1@example.com", firstName: "Jane", surname: "Doe" },
+    { email: "subscriber2@example.com", firstName: null, surname: null }
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should send an email to every subscriber using the subscription deleted template", async () => {
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    vi.mocked(sendEmail).mockResolvedValue({ success: true, notificationId: "notif-1" });
+
+    await sendSubscriptionDeletedNotification(subscribers, "Test Court");
+
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(sendEmail).toHaveBeenCalledWith({
+      emailAddress: "subscriber1@example.com",
+      templateId: "subscription-deleted-template-id",
+      templateParameters: { "location-name": "Test Court" }
+    });
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ emailAddress: "subscriber2@example.com" }));
+  });
+
+  it("should not send any email when there are no subscribers", async () => {
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+
+    await sendSubscriptionDeletedNotification([], "Test Court");
+
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("should not throw when an email send fails (best-effort)", async () => {
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    vi.mocked(sendEmail).mockResolvedValue({ success: false, error: "Notify down" });
+
+    await expect(sendSubscriptionDeletedNotification(subscribers, "Test Court")).resolves.toBeUndefined();
   });
 });
 
@@ -964,7 +1189,7 @@ describe("flat-file publications", () => {
     // Assert
     const params = await sentEmailParams();
     expect(downloadBlob).toHaveBeenCalledWith("artefact-1.xlsx", "publications");
-    expect(getSubscriptionTemplateId).toHaveBeenCalledWith({ hasPdf: false, hasExcel: true, filesUnder2MB: true });
+    expect(getSubscriptionTemplateId).toHaveBeenCalledWith({ hasPdf: false, hasExcel: true });
     expect(params.templateId).toBe("excel-only-template-id");
     expect(params.excelBuffer).toEqual(Buffer.from("stale excel"));
     expect(params.flatFile).toBeUndefined();

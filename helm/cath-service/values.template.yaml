@@ -45,22 +45,32 @@ cath-web:
     # traffic here, where BASE_URL builds a redirect URI the SSO app does not
     # register (AADSTS50011).
     additionalIngressHosts: []
+    # One pod for this E2E target, as in preview: the base values' HPA minimum is for the Flux releases, and
+    # E2E fixtures held in process memory (test-support mocks, migration fixtures) need every request on one pod
+    replicas: 1
+    autoscaling:
+      enabled: false
     environment:
       BASE_URL: "https://${TEAM_NAME}-{{ .Release.Name }}-web.{{ .Values.global.environment }}.platform.hmcts.net"
+      # This release's own API ingress (cath-api below), not Flux's cath-api.
+      CATH_API_URL: "https://${TEAM_NAME}-{{ .Release.Name }}-api.{{ .Values.global.environment }}.platform.hmcts.net"
       # false on demo (production-like), true elsewhere. Resolved by
       # job.helm-deploy.yml. Do not add shell-style ":-" defaults to any variable in
       # this file: helm-deploy renders it with envsubst, which leaves them verbatim.
       ENABLE_TEST_SUPPORT: "${ENABLE_TEST_SUPPORT}"
-      MANAGED_IDENTITY_CLIENT_ID: "${MANAGED_IDENTITY_CLIENT_ID}"
 
 # API application configuration
 cath-api:
   nodejs:
     image: "hmctsprod.azurecr.io/cath/cath-api:${API_IMAGE}"
     ingressHost: "${TEAM_NAME}-{{ .Release.Name }}-api.{{ .Values.global.environment }}.platform.hmcts.net"
+    # One pod for this E2E target, as in preview: the base values' HPA minimum is for the Flux releases, and
+    # E2E fixtures held in process memory (test-support mocks, migration fixtures) need every request on one pod
+    replicas: 1
+    autoscaling:
+      enabled: false
     environment:
       ENABLE_TEST_SUPPORT: "${ENABLE_TEST_SUPPORT}"
-      MANAGED_IDENTITY_CLIENT_ID: "${MANAGED_IDENTITY_CLIENT_ID}"
 
 # Crons application configuration
 cath-crons:

@@ -1,14 +1,6 @@
 {% extends "layouts/base-template.njk" %}
 {% from "govuk/components/table/macro.njk" import govukTable %}
-
-{% block head %}
-  {{ super() }}
-  <style>
-    .back-to-top {
-      margin-top: 40px;
-    }
-  </style>
-{% endblock %}
+{% from "components/back-to-top.njk" import appBackToTop %}
 
 {% block page_content %}
 <div class="govuk-grid-row">
@@ -40,7 +32,7 @@
         {% endfor %}
         <p class="govuk-body">
           {{ t.importantInformationLinkPrefix }}
-          <a href="{{ t.importantInformationLinkUrl }}" class="govuk-link">{{ t.importantInformationLinkText }}</a>.
+          <a href="{{ t.importantInformationLinkUrl }}" class="govuk-link" target="_blank" rel="noopener noreferrer">{{ t.importantInformationLinkText }} {{ opensInNewTab }}</a>.
         </p>
       </div>
     </details>
@@ -62,6 +54,7 @@
             <th scope="col" class="govuk-table__header">{{ t.tableHeaders.caseType }}</th>
             <th scope="col" class="govuk-table__header">{{ t.tableHeaders.hearingType }}</th>
             <th scope="col" class="govuk-table__header">{{ t.tableHeaders.hearingTime }}</th>
+            <th scope="col" class="govuk-table__header">{{ t.tableHeaders.tribunal }}</th>
             <th scope="col" class="govuk-table__header">{{ t.tableHeaders.additionalInformation }}</th>
           </tr>
         </thead>
@@ -73,6 +66,7 @@
               <td class="govuk-table__cell">{{ hearing.caseType }}</td>
               <td class="govuk-table__cell">{{ hearing.hearingType }}</td>
               <td class="govuk-table__cell">{{ hearing.hearingTime }}</td>
+              <td class="govuk-table__cell">{{ hearing.tribunal }}</td>
               <td class="govuk-table__cell">{{ hearing.additionalInformation }}</td>
             </tr>
           {% endfor %}
@@ -82,9 +76,7 @@
 
     <p class="govuk-body-s govuk-!-margin-top-6">{{ t.dataSource }}: {{ dataSource }}</p>
 
-    <div class="back-to-top">
-      <a href="#top" class="govuk-link">{{ t.backToTop }}</a>
-    </div>
+    {{ appBackToTop({ text: t.backToTop }) }}
 
   </div>
 </div>

@@ -11,6 +11,17 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/blob-explorer-json-file/index.njk";
 
+const ACTIONS = ["resubmit", "courtel", "third-party", "email"] as const;
+
+function buildResendButtons(locale: typeof en | typeof cy, lng = "") {
+  const labels = [locale.resubmitButton, locale.sendToCourtelButton, locale.sendToThirdPartyButton, locale.sendSubscriptionEmailButton];
+  return ACTIONS.map((action, index) => ({
+    text: labels[index],
+    href: `/blob-explorer-confirm-resubmission?artefactId=abc-123&action=${action}${lng}`,
+    classes: index === 0 ? "govuk-button" : "govuk-button govuk-button--secondary"
+  }));
+}
+
 const formatDateTime = (value: string) => `formatted:${value}`;
 
 const mockMetadata = {
@@ -27,6 +38,25 @@ const mockMetadata = {
   displayTo: "2024-01-03T00:00:00Z"
 };
 
+const PDF_URL = "/blob-explorer-json-file/download?artefactId=abc-123&type=pdf";
+const EXCEL_URL = "/blob-explorer-json-file/download?artefactId=abc-123&type=xlsx";
+
+function buildPageData(locale: typeof en | typeof cy = en, overrides: Record<string, unknown> = {}) {
+  return {
+    ...locale,
+    metadata: mockMetadata,
+    jsonContent: null,
+    renderedTemplateUrl: null,
+    pdfDownloadUrl: null,
+    pdfFileSize: null,
+    excelDownloadUrl: null,
+    excelFileSize: null,
+    formatDateTime,
+    locale: locale === cy ? "cy" : "en",
+    ...overrides
+  };
+}
+
 describe("blob-explorer-json-file template", () => {
   let env: nunjucks.Environment;
 
@@ -39,6 +69,7 @@ describe("blob-explorer-json-file template", () => {
       const data = {
         ...en,
         metadata: mockMetadata,
+        resendButtons: buildResendButtons(en),
         jsonContent: "{\n  &quot;case&quot;: &quot;1&quot;\n}",
         renderedTemplateUrl: "https://example.com/rendered.html",
         formatDateTime,
@@ -49,7 +80,7 @@ describe("blob-explorer-json-file template", () => {
 
       expect($("h1").text()).toContain(en.header);
       expect($("h2").text()).toContain(en.jsonFileMetadataHeading);
-      expect($("button").text()).toContain(en.jsonFileResubmitButton);
+      expect($(".govuk-button-group .govuk-button")).toHaveLength(4);
 
       const summaryListText = $(".govuk-summary-list").text();
       expect(summaryListText).toContain(en.metadataArtefactId);
@@ -68,6 +99,7 @@ describe("blob-explorer-json-file template", () => {
       const data = {
         ...en,
         metadata: mockMetadata,
+        resendButtons: buildResendButtons(en),
         jsonContent: null,
         renderedTemplateUrl: null,
         formatDateTime,
@@ -88,7 +120,81 @@ describe("blob-explorer-json-file template", () => {
 
       assertErrorSummary($, [en.jsonFileError]);
       expect($(".govuk-summary-list")).toHaveLength(0);
-      expect($("button")).toHaveLength(0);
+      expect($(".govuk-button-group")).toHaveLength(0);
+    });
+  });
+
+  describe("Generated files", () => {
+    it("should render the heading and both download links with their sizes when both files exist", () => {
+      const { $ } = render(
+        env,
+        TEMPLATE,
+        buildPageData(en, { pdfDownloadUrl: PDF_URL, pdfFileSize: "120.45KB", excelDownloadUrl: EXCEL_URL, excelFileSize: "1.50MB" })
+      );
+
+      expect($("h2").filter((_, el) => $(el).text().trim() === en.jsonFileGeneratedFilesHeading)).toHaveLength(1);
+      expect($("#generated-files li")).toHaveLength(2);
+      expect($(`#generated-file-pdf a[href="${PDF_URL}"]`).text().trim()).toBe("Download PDF (120.45KB)");
+      expect($(`#generated-file-excel a[href="${EXCEL_URL}"]`).text().trim()).toBe("Download Excel (1.50MB)");
+      expect($("#generated-files").text()).not.toContain(en.jsonFileNoPdf);
+      expect($("#generated-files").text()).not.toContain(en.jsonFileNoExcel);
+    });
+
+    it("should show the not available text instead of links when neither file exists", () => {
+      const { $ } = render(env, TEMPLATE, buildPageData(en));
+
+      expect($("#generated-files a")).toHaveLength(0);
+      expect($("#generated-file-pdf").text().trim()).toBe(en.jsonFileNoPdf);
+      expect($("#generated-file-excel").text().trim()).toBe(en.jsonFileNoExcel);
+    });
+
+    it("should show the PDF link and the no Excel text when only the PDF exists", () => {
+      const { $ } = render(env, TEMPLATE, buildPageData(en, { pdfDownloadUrl: PDF_URL, pdfFileSize: "2.00KB" }));
+
+      expect($("#generated-file-pdf a")).toHaveLength(1);
+      expect($("#generated-file-excel a")).toHaveLength(0);
+      expect($("#generated-file-excel").text().trim()).toBe(en.jsonFileNoExcel);
+    });
+
+    it("should show the Excel link and the no PDF text when only the Excel file exists", () => {
+      const { $ } = render(env, TEMPLATE, buildPageData(en, { excelDownloadUrl: EXCEL_URL, excelFileSize: "2.00KB" }));
+
+      expect($("#generated-file-pdf a")).toHaveLength(0);
+      expect($("#generated-file-pdf").text().trim()).toBe(en.jsonFileNoPdf);
+      expect($("#generated-file-excel a").text().trim()).toBe("Download Excel (2.00KB)");
+    });
+
+    it("should not render the generated files section when the page has an error", () => {
+      const { $ } = render(env, TEMPLATE, { ...en, error: en.jsonFileError, locale: "en" });
+
+      expect($("#generated-files")).toHaveLength(0);
+      expect($("h2").filter((_, el) => $(el).text().trim() === en.jsonFileGeneratedFilesHeading)).toHaveLength(0);
+    });
+
+    it("should render the Welsh download link text with the cy locale", () => {
+      const { $ } = render(
+        env,
+        TEMPLATE,
+        buildPageData(cy, { pdfDownloadUrl: `${PDF_URL}&lng=cy`, pdfFileSize: "120.45KB", excelDownloadUrl: `${EXCEL_URL}&lng=cy`, excelFileSize: "1.50MB" })
+      );
+
+      expect($("#generated-file-pdf a").text().trim()).toBe("Llwytho’r PDF (120.45KB) i lawr");
+      expect($("#generated-file-excel a").text().trim()).toBe("Llwytho’r daenlen Excel (1.50MB) i lawr");
+      expect($("#generated-file-pdf a").attr("href")).toBe(`${PDF_URL}&lng=cy`);
+    });
+
+    it("should keep the heading and not available text in English for the cy locale", () => {
+      const { $ } = render(env, TEMPLATE, buildPageData(cy));
+
+      expect($("h2").filter((_, el) => $(el).text().trim() === cy.jsonFileGeneratedFilesHeading)).toHaveLength(1);
+      expect($("#generated-file-pdf").text().trim()).toBe(cy.jsonFileNoPdf);
+      expect($("#generated-file-excel").text().trim()).toBe(cy.jsonFileNoExcel);
+    });
+  });
+
+  describe("locale files", () => {
+    it("should have the same keys in en and cy", () => {
+      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
     });
   });
 
@@ -97,6 +203,7 @@ describe("blob-explorer-json-file template", () => {
       const data = {
         ...cy,
         metadata: mockMetadata,
+        resendButtons: buildResendButtons(cy, "&lng=cy"),
         jsonContent: null,
         renderedTemplateUrl: null,
         formatDateTime,
@@ -109,6 +216,52 @@ describe("blob-explorer-json-file template", () => {
       expect($("h2").text()).toContain(cy.jsonFileMetadataHeading);
       expect($(".govuk-summary-list").text()).toContain(cy.metadataArtefactId);
       assertNoErrors($);
+    });
+  });
+
+  describe("resend buttons", () => {
+    it("should render the four buttons in order, primary first then secondary, as links to their confirmation pages", () => {
+      const { $ } = render(env, TEMPLATE, { ...en, metadata: mockMetadata, resendButtons: buildResendButtons(en), formatDateTime, locale: "en" });
+
+      const buttons = $(".govuk-button-group a.govuk-button");
+      expect(buttons).toHaveLength(4);
+      expect(buttons.map((_, el) => $(el).text().trim()).get()).toEqual([
+        en.resubmitButton,
+        en.sendToCourtelButton,
+        en.sendToThirdPartyButton,
+        en.sendSubscriptionEmailButton
+      ]);
+      expect(buttons.map((_, el) => $(el).attr("href")).get()).toEqual([
+        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=resubmit",
+        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=courtel",
+        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=third-party",
+        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=email"
+      ]);
+      expect(buttons.eq(0).hasClass("govuk-button--secondary")).toBe(false);
+      for (const index of [1, 2, 3]) {
+        expect(buttons.eq(index).hasClass("govuk-button--secondary")).toBe(true);
+      }
+      expect(buttons.eq(0).attr("role")).toBe("button");
+      expect($("form")).toHaveLength(0);
+    });
+
+    it("should render the Welsh button labels with lng=cy hrefs", () => {
+      const { $ } = render(env, TEMPLATE, { ...cy, metadata: mockMetadata, resendButtons: buildResendButtons(cy, "&lng=cy"), formatDateTime, locale: "cy" });
+
+      const buttons = $(".govuk-button-group a.govuk-button");
+      expect(buttons.map((_, el) => $(el).text().trim()).get()).toEqual([
+        cy.resubmitButton,
+        cy.sendToCourtelButton,
+        cy.sendToThirdPartyButton,
+        cy.sendSubscriptionEmailButton
+      ]);
+      expect(buttons.eq(1).attr("href")).toBe("/blob-explorer-confirm-resubmission?artefactId=abc-123&action=courtel&lng=cy");
+    });
+  });
+
+  describe("locale files", () => {
+    it("should have the same keys in en and cy", () => {
+      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
     });
   });
 });

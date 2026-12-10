@@ -7,9 +7,12 @@ interface B2cConfig {
   clientSecret: string;
   policyCath: string;
   policyResetCredentials: string;
+  policyMediaVerification: string;
   redirectUri: string;
   responseType: "code" | "code id_token" | "id_token code" | "id_token";
-  responseMode: "query" | "form_post";
+  // Query only: the session cookie is SameSite=Lax, so a cross-site form_post callback
+  // would arrive without it and fail state validation.
+  responseMode: "query";
   scope: string[];
   customDomain: string;
   customDomainPath: string;
@@ -47,6 +50,7 @@ export function getB2cConfig(): B2cConfig {
     clientSecret: getConfigValue("B2C_CLIENT_SECRET"),
     policyCath: getConfigValue("B2C_POLICY_CATH") || "B2C_1_SignInUserFlow",
     policyResetCredentials: getConfigValue("B2C_POLICY_RESET_CREDENTIALS") || "B2C_1A_PASSWORD_RESET",
+    policyMediaVerification: getConfigValue("B2C_POLICY_MEDIA_VERIFICATION") || "B2C_1_SignInMediaVerification",
     redirectUri,
     responseType: "code",
     responseMode: "query",

@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -140,6 +138,17 @@ test.describe("Create Media Account", () => {
       buffer: Buffer.from("fake image data")
     });
 
+    // Submit without accepting the terms to get an error, then fix it
+    await page.getByRole("button", { name: /continue/i }).click();
+    const errorSummary = page.locator(".govuk-error-summary");
+    await expect(errorSummary).toBeVisible();
+    await expect(page.locator("#termsAccepted-error")).toBeVisible();
+
+    await fileInput.setInputFiles({
+      name: "press-card.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from("fake image data")
+    });
     await page.check('input[name="termsAccepted"]');
     await page.getByRole("button", { name: /continue/i }).click();
 
@@ -148,10 +157,20 @@ test.describe("Create Media Account", () => {
     await expect(page.locator(".govuk-panel__title")).toContainText("Details submitted");
     await expect(page.getByRole("heading", { name: "What happens next" })).toBeVisible();
     await expect(page.locator("main .govuk-body").first()).toContainText("HMCTS will review your details");
+
+    // Press back: the fixed error must not reappear, and the answers entered are still shown
+    await page.goBack();
+    await expect(page).toHaveURL(/\/create-media-account/);
+    await expect(errorSummary).toBeHidden();
+    await expect(page.locator("#termsAccepted-error")).toBeHidden();
+    await expect(page.locator("#fullName")).toHaveValue("Jane Doe");
+    await expect(page.locator("#email")).toHaveValue("jane.doe@example.com");
+    await expect(page.locator("#employer")).toHaveValue("The Guardian");
   });
 
   test("should verify database record created after successful submission @nightly", async ({ page }) => {
-    const { getTestMediaApplicationByEmail, deleteTestMediaApplication } = await import("../utils/test-support-api.js");
+    const { getTestMediaApplicationByEmail, deleteTestMediaApplication, checkTestMediaApplicationProofOfId, deleteTestMediaApplicationProofOfId } =
+      await import("../utils/test-support-api.js");
 
     await page.goto("/create-media-account");
 
@@ -188,17 +207,11 @@ test.describe("Create Media Account", () => {
     expect(application?.status).toBe("PENDING");
 
     if (application) {
-      const filePath = path.join(process.cwd(), "../apps/web/storage", "temp", "files", `${application.id}.pdf`);
-      const fileExists = await fs
-        .access(filePath)
-        .then(() => true)
-        .catch(() => false);
-      expect(fileExists).toBe(true);
+      const proofOfId = await checkTestMediaApplicationProofOfId(application.id);
+      expect(proofOfId.exists).toBe(true);
+      expect(proofOfId.sizeBytes).toBeGreaterThan(0);
 
-      if (fileExists) {
-        await fs.unlink(filePath);
-      }
-
+      await deleteTestMediaApplicationProofOfId(application.id);
       await deleteTestMediaApplication(application.id);
     }
   });
@@ -236,7 +249,7 @@ test.describe("Create Media Account", () => {
 
     const backToTopLink = page.getByRole("link", { name: /back to top/i });
     await expect(backToTopLink).toBeVisible();
-    await expect(backToTopLink).toHaveAttribute("href", "#top");
+    await expect(backToTopLink).toHaveAttribute("href", "#main-content");
   });
 
   test("should pass accessibility checks", async ({ page }) => {

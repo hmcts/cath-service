@@ -8,6 +8,7 @@ import {
   getAllSubscriptionsByUserId,
   replaceUserSubscriptions
 } from "@hmcts/subscriptions";
+import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -31,7 +32,7 @@ async function resolveLocationRows(locationIds: string[], locale: string) {
 
 async function resolveListTypeNames(listTypeIds: number[], locale: string) {
   const listTypeRecords = await prisma.listType.findMany({
-    where: { id: { in: listTypeIds } }
+    where: { id: { in: listTypeIds }, isHidden: false }
   });
   return listTypeRecords.map((lt) => ({
     listTypeId: lt.id,
@@ -288,5 +289,5 @@ const postHandler = async (req: Request, res: Response) => {
   res.redirect("/subscription-confirmation-preview");
 };
 
-export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), getHandler];
-export const POST: RequestHandler[] = [requireAuth(), blockUserAccess(), postHandler];
+export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), noStore(), getHandler];
+export const POST: RequestHandler[] = [requireAuth(), blockUserAccess(), noStore(), postHandler];

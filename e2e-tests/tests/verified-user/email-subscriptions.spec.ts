@@ -1,9 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
-import { loginWithCftIdam } from "../../utils/cft-idam-helpers.js";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { createUniqueTestLocation } from "../../utils/dynamic-test-data.js";
+import { loadListTypeFixture } from "../../utils/publication-payloads.js";
+import { uploadTestPublication } from "../../utils/publication-upload.js";
 import { prefixName } from "../../utils/test-prefix.js";
-import { createTestArtefact, getListTypeByName } from "../../utils/test-support-api.js";
+import { getListSearchConfig } from "../../utils/test-support-api.js";
+import { createVerifiedTestUser, loginAsTestUser, type VerifiedTestUser } from "../../utils/verified-user-helpers.js";
+
+const CASE_LIST_TYPE = "CIVIL_DAILY_CAUSE_LIST";
+const VERSION_HINT_EN = "This version change will affect the previously selected language for all existing subscriptions.";
+const VERSION_HINT_CY = "Bydd y newid fersiwn hwn yn effeithio ar yr iaith a ddewiswyd yn flaenorol ar gyfer yr holl danysgrifiadau presennol.";
+const MAX_TABS = 80;
 
 interface TestLocationData {
   locationId: number;
@@ -18,52 +25,54 @@ interface TestCaseData {
 }
 
 const testLocationMap = new Map<string, TestLocationData>();
+const testUserMap = new Map<string, VerifiedTestUser>();
 const testCaseDataMap = new Map<string, TestCaseData>();
 
+// The case is published through real ingestion, which only extracts case search data when the list type has a
+// list_search_config; that config is an environment prerequisite, so its absence fails here rather than being created
 async function createTestCaseData(): Promise<TestCaseData> {
   const uniqueSuffix = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
   // Use prefixed names so global teardown can clean up automatically
   const caseNumber = prefixName(`E2E-${uniqueSuffix}`);
   const caseName = prefixName(`E2E Test Case ${uniqueSuffix}`);
 
-  const listType = (await getListTypeByName("CIVIL_DAILY_CAUSE_LIST")) as { id: number };
-  if (!listType?.id) throw new Error("CIVIL_DAILY_CAUSE_LIST list type not found");
+  const searchConfig = await getListSearchConfig(CASE_LIST_TYPE);
 
   // Create unique location for test isolation - cleanup handled by global teardown
   const location = await createUniqueTestLocation({ namePrefix: "Case Sub Court" });
 
-  const now = new Date();
-  const artefact = await createTestArtefact({
-    locationId: String(location.locationId),
-    listTypeId: listType.id,
-    contentDate: now.toISOString(),
-    sensitivity: "Public",
-    language: "ENGLISH",
-    displayFrom: now.toISOString(),
-    displayTo: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
-    isFlatFile: false,
-    provenance: "CFT_IDAM",
-    caseNumber,
-    caseName
-  });
+  const payload = loadListTypeFixture("civil-daily-cause-list") as CivilDailyCauseListFixture;
+  const caseEntry = payload.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].case[0];
+  caseEntry[searchConfig.caseNumberFieldName] = caseNumber;
+  caseEntry[searchConfig.caseNameFieldName] = caseName;
 
-  return { artefactId: artefact.artefactId, caseNumber, caseName };
+  const { artefactId } = await uploadTestPublication({ locationId: location.locationId, listTypeName: CASE_LIST_TYPE, payload });
+
+  return { artefactId, caseNumber, caseName };
+}
+
+async function tabUntilFocused(page: Page, target: Locator): Promise<void> {
+  for (let i = 0; i < MAX_TABS; i++) {
+    await page.keyboard.press("Tab");
+    if (await target.evaluate((el) => document.activeElement === el)) return;
+  }
+}
+
+async function loginAsOwnUser(page: Page, testId: string): Promise<void> {
+  const user = testUserMap.get(testId) ?? (await createVerifiedTestUser({ label: "email-subscriptions" }));
+  testUserMap.set(testId, user);
+  await loginAsTestUser(page, user);
+  await page.goto("/account-home");
 }
 
 // Note: Cleanup is handled by global teardown via prefix-based deletion
 
 test.describe("Email Subscriptions - Location", () => {
-  test.describe.configure({ mode: "serial" });
-
   test.beforeEach(async ({ page }, testInfo) => {
     const locationData = await createUniqueTestLocation({ namePrefix: "Email Sub Court" });
     testLocationMap.set(testInfo.testId, locationData);
 
-    await page.goto("/sign-in");
-    const hmctsRadio = page.getByRole("radio", { name: /with a myhmcts account/i });
-    await hmctsRadio.check();
-    await page.getByRole("button", { name: /continue/i }).click();
-    await loginWithCftIdam(page, process.env.CFT_VALID_TEST_ACCOUNT!, process.env.CFT_VALID_TEST_ACCOUNT_PASSWORD!);
+    await loginAsOwnUser(page, testInfo.testId);
     await expect(page).toHaveURL(/\/account-home/);
   });
 
@@ -82,14 +91,11 @@ test.describe("Email Subscriptions - Location", () => {
     }
 
     // Re-authenticate after testing protection
-    await page.goto("/sign-in");
-    await page.getByRole("radio", { name: /with a myhmcts account/i }).check();
-    await page.getByRole("button", { name: /continue/i }).click();
-    await loginWithCftIdam(page, process.env.CFT_VALID_TEST_ACCOUNT!, process.env.CFT_VALID_TEST_ACCOUNT_PASSWORD!);
+    await loginAsOwnUser(page, testInfo.testId);
 
     // STEP 2: Navigate to subscription management
     await page.goto("/account-home");
-    const emailSubsTile = page.locator(".verified-tile").nth(2);
+    const emailSubsTile = page.locator(".verified-tile").getByRole("link", { name: "Email subscriptions", exact: true });
     await emailSubsTile.click();
     await expect(page).toHaveURL("/subscription-management");
     await expect(page).toHaveTitle(/Your email subscriptions/i);
@@ -103,6 +109,15 @@ test.describe("Email Subscriptions - Location", () => {
     // STEP 3: Navigate to location search via subscription choice page
     await page.getByRole("button", { name: /add email subscription/i }).click();
     await expect(page).toHaveURL("/add-email-subscription");
+
+    // The page h1 is the radio group's legend (no duplicate visually hidden legend)
+    await expect(page.locator("h1")).toHaveCount(1);
+    const subscriptionMethodGroup = page.getByRole("group", { name: /how do you want to add an email subscription/i });
+    await expect(subscriptionMethodGroup.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(subscriptionMethodGroup.getByText(/you can only search for information that is currently published/i)).toBeVisible();
+    accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
+
     await page.getByRole("radio", { name: /by court or tribunal name/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/location-name-search");
@@ -121,11 +136,19 @@ test.describe("Email Subscriptions - Location", () => {
     await page.getByRole("radio", { name: /by court or tribunal name/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
 
-    // STEP 5: Select test location and continue
+    // STEP 5: Courts are grouped under a heading per letter, not in a table
     await page.waitForLoadState("networkidle");
+    const resultsForm = page.locator("form[method='post']");
+    await expect(resultsForm.locator("table")).toHaveCount(0);
+    const letter = locationData.name.charAt(0).toUpperCase();
+    await expect(resultsForm.getByRole("heading", { level: 2, name: letter, exact: true })).toBeVisible();
+
+    // Select test location with the keyboard and continue
     const testLocationCheckbox = page.locator(`#location-${locationData.locationId}`);
     await testLocationCheckbox.waitFor({ state: "visible" });
-    await testLocationCheckbox.check();
+    await expect(page.getByRole("checkbox", { name: locationData.name, exact: true })).toBeVisible();
+    await testLocationCheckbox.focus();
+    await page.keyboard.press("Space");
     await expect(testLocationCheckbox).toBeChecked();
 
     await page
@@ -159,10 +182,26 @@ test.describe("Email Subscriptions - Location", () => {
       .click();
     await expect(page).toHaveURL("/subscription-add-list-language");
 
-    // STEP 9: Select language and continue
+    // STEP 9: The version-change information is hint text on the language question, before the choice
+    await expect(page.getByRole("group", { name: /what version of the list do you want to receive/i }).getByText(VERSION_HINT_EN)).toBeVisible();
+    accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
+
+    await page.goto("/subscription-add-list-language?lng=cy");
+    await expect(page.getByText(VERSION_HINT_CY)).toBeVisible();
+    await page.goto("/subscription-add-list-language?lng=en");
+
+    // Select language and continue
     await page.getByRole("radio", { name: /^english$/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/subscription-confirmation-preview");
+
+    // The tooltip has been removed from the check answers page
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(VERSION_HINT_EN)).toHaveCount(0);
+    await expect(page.locator("table svg")).toHaveCount(0);
+    accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
 
     // STEP 10: Confirm subscriptions
     await page.getByRole("button", { name: /confirm subscriptions/i }).click();
@@ -189,7 +228,7 @@ test.describe("Email Subscriptions - Location", () => {
 
     // STEP 1: First create a subscription to unsubscribe from
     await page.goto("/account-home");
-    await page.locator(".verified-tile").nth(2).click();
+    await page.locator(".verified-tile").getByRole("link", { name: "Email subscriptions", exact: true }).click();
     await page.getByRole("button", { name: /add email subscription/i }).click();
     await page.getByRole("radio", { name: /by court or tribunal name/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
@@ -199,6 +238,13 @@ test.describe("Email Subscriptions - Location", () => {
       .locator("form[method='post']")
       .getByRole("button", { name: /continue/i })
       .click();
+    await expect(page).toHaveURL("/pending-subscriptions");
+
+    // Remove buttons on pending subscriptions are reachable by keyboard
+    const pendingRemoveButton = page.getByRole("button", { name: /^remove$/i }).first();
+    await tabUntilFocused(page, pendingRemoveButton);
+    await expect(pendingRemoveButton).toBeFocused();
+
     await page.getByRole("button", { name: /^continue$/i }).click();
     await expect(page).toHaveURL("/subscription-add-list");
     await page.waitForLoadState("networkidle");
@@ -218,18 +264,43 @@ test.describe("Email Subscriptions - Location", () => {
     const removeButtonForTestLocation = page.getByRole("button", {
       name: `Unsubscribe from ${locationData.name}`
     });
+    await tabUntilFocused(page, removeButtonForTestLocation);
+    await expect(removeButtonForTestLocation).toBeFocused();
     await removeButtonForTestLocation.click();
     await expect(page).toHaveURL(/\/delete-subscription/);
+    const deleteSubscriptionUrl = page.url();
 
-    // Verify delete subscription page elements
-    const yesRadio = page.getByRole("radio", { name: /yes/i });
-    const noRadio = page.getByRole("radio", { name: /no/i });
+    // The question h1 is the radio group's legend
+    const confirmGroup = page.getByRole("group", { name: /are you sure you want to remove this subscription/i });
+    await expect(confirmGroup.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("h1")).toHaveCount(1);
+    let accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
+
+    const yesRadio = confirmGroup.getByRole("radio", { name: /^yes$/i });
+    const noRadio = confirmGroup.getByRole("radio", { name: /^no$/i });
     await expect(yesRadio).toBeVisible();
     await expect(noRadio).toBeVisible();
 
-    // STEP 3: Test validation - continue without selecting should show error
+    // STEP 3: Server-side validation - error summary is shown, focused, and links to the first option
     await page.getByRole("button", { name: /continue/i }).click();
-    await expect(page.getByText(/select yes if you want to remove this subscription/i)).toBeVisible();
+    await expect(page).toHaveURL(/\/delete-subscription/);
+    const errorSummary = page.locator(".govuk-error-summary");
+    await expect(errorSummary).toBeVisible();
+    await expect(errorSummary).toBeFocused();
+    await expect(confirmGroup.locator(".govuk-error-message")).toContainText(/select yes if you want to remove this subscription/i);
+    await expect(page).toHaveTitle(/^Error:/);
+    accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
+
+    await errorSummary.getByRole("link", { name: /select yes if you want to remove this subscription/i }).click();
+    await expect(yesRadio).toBeFocused();
+
+    // Welsh error message
+    await page.goto(`${deleteSubscriptionUrl}&lng=cy`);
+    await page.getByRole("button", { name: /parhau/i }).click();
+    await expect(page.locator(".govuk-error-summary")).toContainText("Dewiswch 'ydw' os ydych chi eisiau dileu'r tanysgrifiad hwn");
+    await page.goto(`${deleteSubscriptionUrl}&lng=en`);
 
     // STEP 4: Test "No" option - should return to subscription management
     await noRadio.check();
@@ -251,7 +322,7 @@ test.describe("Email Subscriptions - Location", () => {
     await expect(manageLink).toBeVisible();
 
     // Check accessibility on confirmation page
-    const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+    accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // Navigate back to subscription management
@@ -265,7 +336,7 @@ test.describe("Email Subscriptions - Location", () => {
 
     // STEP 1: First create a location subscription (required to access edit list type)
     await page.goto("/account-home");
-    await page.locator(".verified-tile").nth(2).click();
+    await page.locator(".verified-tile").getByRole("link", { name: "Email subscriptions", exact: true }).click();
     await page.getByRole("button", { name: /add email subscription/i }).click();
     await page.getByRole("radio", { name: /by court or tribunal name/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
@@ -323,6 +394,13 @@ test.describe("Email Subscriptions - Location", () => {
     await page.locator(".list-item").first().check();
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/subscription-configure-list-language");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    // The version-change information is hint text on the language question (en and cy)
+    await expect(page.getByRole("group", { name: /what version of the list do you want to receive/i }).getByText(VERSION_HINT_EN)).toBeVisible();
+    await page.goto("/subscription-configure-list-language?lng=cy");
+    await expect(page.getByText(VERSION_HINT_CY)).toBeVisible();
+    await page.goto("/subscription-configure-list-language?lng=en");
 
     // Check accessibility on language selection page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
@@ -355,6 +433,11 @@ test.describe("Email Subscriptions - Location", () => {
     }
 
     await expect(page).toHaveURL("/subscription-configure-list-preview");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    // The tooltip has been removed from the preview page
+    await expect(page.getByText(VERSION_HINT_EN)).toHaveCount(0);
+    await expect(page.locator("table svg")).toHaveCount(0);
 
     // Check accessibility on preview page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
@@ -413,13 +496,7 @@ test.describe("Email Subscriptions - Case", () => {
     const caseData = await createTestCaseData();
     testCaseDataMap.set(testInfo.testId, caseData);
 
-    await page.goto("/sign-in");
-
-    const hmctsRadio = page.getByRole("radio", { name: /with a myhmcts account/i });
-    await hmctsRadio.check();
-    await page.getByRole("button", { name: /continue/i }).click();
-
-    await loginWithCftIdam(page, process.env.CFT_VALID_TEST_ACCOUNT!, process.env.CFT_VALID_TEST_ACCOUNT_PASSWORD!);
+    await loginAsOwnUser(page, testInfo.testId);
 
     await expect(page).toHaveURL(/\/account-home/);
   });
@@ -435,6 +512,7 @@ test.describe("Email Subscriptions - Case", () => {
     await page.getByRole("radio", { name: /by case name/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/case-name-search");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     // Check accessibility on case name search page
     let accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
@@ -448,6 +526,8 @@ test.describe("Email Subscriptions - Case", () => {
     await page.getByLabel(/case name/i).fill("E2E Test");
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/case-search-results");
+    // toHaveURL resolves before the new document renders; scanning then reports no main landmark or h1
+    await expect(page.getByRole("heading", { level: 1, name: /case search results/i })).toBeVisible();
 
     // Check accessibility on case search results page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
@@ -505,6 +585,7 @@ test.describe("Email Subscriptions - Case", () => {
     await page.getByRole("radio", { name: /by case reference number/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/case-reference-search");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     // Check accessibility on case reference search page
     let accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
@@ -518,6 +599,8 @@ test.describe("Email Subscriptions - Case", () => {
     await page.getByLabel(/reference number/i).fill(caseData.caseNumber);
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page).toHaveURL("/case-search-results");
+    // toHaveURL resolves before the new document renders; scanning then reports no main landmark or h1
+    await expect(page.getByRole("heading", { level: 1, name: /case search results/i })).toBeVisible();
 
     // Check accessibility on case search results page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
@@ -552,3 +635,7 @@ test.describe("Email Subscriptions - Case", () => {
     await expect(page).toHaveURL("/subscription-management");
   });
 });
+
+interface CivilDailyCauseListFixture {
+  courtLists: { courtHouse: { courtRoom: { session: { sittings: { hearing: { case: Record<string, string>[] }[] }[] }[] }[] } }[];
+}

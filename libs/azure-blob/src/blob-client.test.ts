@@ -17,6 +17,7 @@ const mockGetContainerClient = vi.fn(() => ({
 }));
 const mockFromConnectionString = vi.fn(() => ({ getContainerClient: mockGetContainerClient }));
 const MockStorageSharedKeyCredential = vi.fn();
+const MockManagedIdentityCredential = vi.fn();
 
 vi.mock("@azure/storage-blob", () => {
   function MockBlobServiceClient() {
@@ -27,13 +28,109 @@ vi.mock("@azure/storage-blob", () => {
 });
 
 vi.mock("@azure/identity", () => ({
-  DefaultAzureCredential: vi.fn()
+  ManagedIdentityCredential: MockManagedIdentityCredential
 }));
 
 describe("blob-client", () => {
   beforeEach(() => {
+    vi.resetModules();
     vi.clearAllMocks();
     vi.unstubAllEnvs();
+    vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+
+  describe("credential selection", () => {
+    beforeEach(() => {
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "");
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_NAME", "");
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_KEY", "");
+      vi.stubEnv("MANAGED_IDENTITY_CLIENT_ID", "");
+    });
+
+    it("should use the connection string when a connection string, account key and account name are all set", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_NAME", "cathsaaat");
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_KEY", "base64key==");
+      const { getBlobUrl } = await import("./blob-client.js");
+
+      // Act
+      getBlobUrl("abc123");
+
+      // Assert
+      expect(mockFromConnectionString).toHaveBeenCalledWith("conn-string");
+      expect(MockStorageSharedKeyCredential).not.toHaveBeenCalled();
+      expect(MockManagedIdentityCredential).not.toHaveBeenCalled();
+      expect(console.info).toHaveBeenCalledWith("[AzureBlob] Blob Storage auth mode: connection-string");
+    });
+
+    it("should use the shared key instead of managed identity when an account key is set", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_NAME", "cathsaaat");
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_KEY", "base64key==");
+      const { getBlobUrl } = await import("./blob-client.js");
+
+      // Act
+      getBlobUrl("abc123");
+
+      // Assert
+      expect(mockFromConnectionString).not.toHaveBeenCalled();
+      expect(MockStorageSharedKeyCredential).toHaveBeenCalledWith("cathsaaat", "base64key==");
+      expect(MockManagedIdentityCredential).not.toHaveBeenCalled();
+      expect(console.info).toHaveBeenCalledWith("[AzureBlob] Blob Storage auth mode: shared-key");
+    });
+
+    it("should use ManagedIdentityCredential with an undefined client ID when only the account name is set and MANAGED_IDENTITY_CLIENT_ID is empty", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_NAME", "cathsaaat");
+      const { getBlobUrl } = await import("./blob-client.js");
+
+      // Act
+      getBlobUrl("abc123");
+
+      // Assert
+      expect(mockFromConnectionString).not.toHaveBeenCalled();
+      expect(MockStorageSharedKeyCredential).not.toHaveBeenCalled();
+      expect(MockManagedIdentityCredential).toHaveBeenCalledWith({ clientId: undefined });
+      expect(console.info).toHaveBeenCalledWith("[AzureBlob] Blob Storage auth mode: managed-identity");
+    });
+
+    it("should pass MANAGED_IDENTITY_CLIENT_ID to ManagedIdentityCredential when it is set", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_NAME", "cathsaaat");
+      vi.stubEnv("MANAGED_IDENTITY_CLIENT_ID", "client-id-123");
+      const { getBlobUrl } = await import("./blob-client.js");
+
+      // Act
+      getBlobUrl("abc123");
+
+      // Assert
+      expect(MockManagedIdentityCredential).toHaveBeenCalledWith({ clientId: "client-id-123" });
+    });
+
+    it("should build ManagedIdentityCredential once and log the auth mode once across multiple calls", async () => {
+      // Arrange
+      vi.stubEnv("AZURE_STORAGE_ACCOUNT_NAME", "cathsaaat");
+      const { getBlobUrl } = await import("./blob-client.js");
+
+      // Act
+      getBlobUrl("first");
+      getBlobUrl("second");
+      getBlobUrl("third");
+
+      // Assert
+      expect(MockManagedIdentityCredential).toHaveBeenCalledTimes(1);
+      expect(console.info).toHaveBeenCalledTimes(1);
+    });
+
+    it("should throw when neither a connection string nor an account name is set", async () => {
+      // Arrange
+      const { getBlobUrl } = await import("./blob-client.js");
+
+      // Act & Assert
+      expect(() => getBlobUrl("abc123")).toThrow("AZURE_STORAGE_ACCOUNT_NAME is required when AZURE_STORAGE_CONNECTION_STRING is not set");
+      expect(MockManagedIdentityCredential).not.toHaveBeenCalled();
+    });
   });
 
   describe("uploadBlob", () => {
@@ -97,18 +194,18 @@ describe("blob-client", () => {
       mockCreateIfNotExists.mockResolvedValue({});
       mockUploadData.mockResolvedValue({});
       const { uploadBlob } = await import("./blob-client.js");
-      const { DefaultAzureCredential } = await import("@azure/identity");
+      const { ManagedIdentityCredential } = await import("@azure/identity");
 
       // Act
       await uploadBlob("abc123.json", Buffer.from("{}"));
 
       // Assert
       expect(mockFromConnectionString).not.toHaveBeenCalled();
-      expect(DefaultAzureCredential).not.toHaveBeenCalled();
+      expect(ManagedIdentityCredential).not.toHaveBeenCalled();
       expect(MockStorageSharedKeyCredential).toHaveBeenCalledWith("cathsapr123", "base64key==");
     });
 
-    it("should use DefaultAzureCredential when connection string is not set", async () => {
+    it("should use ManagedIdentityCredential when connection string is not set", async () => {
       // Arrange
       vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "");
       vi.stubEnv("AZURE_STORAGE_ACCOUNT_NAME", "myaccount");
@@ -116,14 +213,14 @@ describe("blob-client", () => {
       mockCreateIfNotExists.mockResolvedValue({});
       mockUploadData.mockResolvedValue({});
       const { uploadBlob } = await import("./blob-client.js");
-      const { DefaultAzureCredential } = await import("@azure/identity");
+      const { ManagedIdentityCredential } = await import("@azure/identity");
 
       // Act
       await uploadBlob("abc123.json", Buffer.from("{}"));
 
       // Assert
       expect(mockFromConnectionString).not.toHaveBeenCalled();
-      expect(DefaultAzureCredential).toHaveBeenCalledWith({ managedIdentityClientId: "client-id-123" });
+      expect(ManagedIdentityCredential).toHaveBeenCalledWith({ clientId: "client-id-123" });
     });
 
     it("should throw when neither connection string nor account name is set", async () => {

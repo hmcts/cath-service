@@ -1,11 +1,13 @@
 import { createOrUpdateUser } from "@hmcts/account/repository/query";
-import { exchangeCodeForToken, extractUserInfoFromToken, getCftIdamConfig, isRejectedCFTRole } from "@hmcts/auth";
+import { consumeReturnTo, exchangeCodeForToken, extractUserInfoFromToken, getCftIdamConfig, isRejectedCFTRole } from "@hmcts/auth";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
 
 vi.mock("@hmcts/auth");
 vi.mock("@hmcts/account/repository/query");
+
+const actualAuth = await vi.importActual<typeof import("@hmcts/auth")>("@hmcts/auth");
 
 describe("CFT Login Return Handler", () => {
   let mockReq: Partial<Request>;
@@ -14,14 +16,16 @@ describe("CFT Login Return Handler", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(consumeReturnTo).mockImplementation(actualAuth.consumeReturnTo);
 
     mockSession = {
+      cftOauthState: "test-state-token",
       regenerate: vi.fn((callback) => callback(null)),
       save: vi.fn((callback) => callback(null))
     };
 
     mockReq = {
-      query: { code: "test-code" },
+      query: { code: "test-code", state: "test-state-token" },
       session: mockSession,
       login: vi.fn((_user, callback) => callback(null))
     };
@@ -82,11 +86,49 @@ describe("CFT Login Return Handler", () => {
         email: "test@example.com",
         displayName: "Test User",
         role: "VERIFIED",
-        provenance: "CFT_IDAM"
+        provenance: "CFT_IDAM",
+        idToken: "id_token"
       },
       expect.any(Function)
     );
     expect(mockSession.save).toHaveBeenCalled();
+    expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?lng=en");
+  });
+
+  it("should redirect to the page that required sign-in and clear returnTo", async () => {
+    vi.mocked(exchangeCodeForToken).mockResolvedValue({ access_token: "token", id_token: "id_token", token_type: "Bearer", expires_in: 3600 });
+    vi.mocked(extractUserInfoFromToken).mockReturnValue({
+      id: "user-123",
+      email: "test@example.com",
+      displayName: "Test User",
+      firstName: "Test",
+      surname: "User",
+      roles: ["caseworker"]
+    });
+    vi.mocked(isRejectedCFTRole).mockReturnValue(false);
+    mockSession.returnTo = "/sjp-press-list?artefactId=abc-123";
+
+    await GET(mockReq as Request, mockRes as Response);
+
+    expect(mockRes.redirect).toHaveBeenCalledWith("/sjp-press-list?artefactId=abc-123");
+    expect(mockSession.returnTo).toBeUndefined();
+  });
+
+  it("should ignore an off-site returnTo and redirect to account-home", async () => {
+    vi.mocked(exchangeCodeForToken).mockResolvedValue({ access_token: "token", id_token: "id_token", token_type: "Bearer", expires_in: 3600 });
+    vi.mocked(extractUserInfoFromToken).mockReturnValue({
+      id: "user-123",
+      email: "test@example.com",
+      displayName: "Test User",
+      firstName: "Test",
+      surname: "User",
+      roles: ["caseworker"]
+    });
+    vi.mocked(isRejectedCFTRole).mockReturnValue(false);
+    mockSession.returnTo = "//evil.com";
+
+    await GET(mockReq as Request, mockRes as Response);
+
     expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?lng=en");
   });
 
@@ -122,6 +164,32 @@ describe("CFT Login Return Handler", () => {
 
     expect(mockRes.redirect).toHaveBeenCalledWith("/sign-in?error=no_code&lng=en");
     expect(exchangeCodeForToken).not.toHaveBeenCalled();
+  });
+
+  it("should redirect to sign-in with invalid_state when state does not match", async () => {
+    mockReq.query = { code: "test-code", state: "wrong-state" };
+
+    await GET(mockReq as Request, mockRes as Response);
+
+    expect(mockRes.redirect).toHaveBeenCalledWith("/sign-in?error=invalid_state&lng=en");
+    expect(exchangeCodeForToken).not.toHaveBeenCalled();
+  });
+
+  it("should redirect to sign-in with invalid_state when state is absent", async () => {
+    mockReq.query = { code: "test-code" };
+
+    await GET(mockReq as Request, mockRes as Response);
+
+    expect(mockRes.redirect).toHaveBeenCalledWith("/sign-in?error=invalid_state&lng=en");
+    expect(exchangeCodeForToken).not.toHaveBeenCalled();
+  });
+
+  it("should clear the stored OAuth state so it cannot be replayed", async () => {
+    vi.mocked(exchangeCodeForToken).mockRejectedValue(new Error("Token exchange failed"));
+
+    await GET(mockReq as Request, mockRes as Response);
+
+    expect(mockSession.cftOauthState).toBeUndefined();
   });
 
   it("should redirect to sign-in when token exchange fails", async () => {

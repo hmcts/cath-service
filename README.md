@@ -38,7 +38,7 @@ cath-service/
 
 ### Prerequisites
 
-- Node.js 22+
+- Node.js 24, at the version in `.nvmrc` (`nvm install` picks it up). CI and the production images use the same version.
 - Yarn 4+
 - Docker (optional, for PostgreSQL)
 - Azure CLI (required for SSO - see Azure Authentication Setup below)
@@ -211,6 +211,18 @@ psql -h localhost -p 5433 -U postgres -d postgres
 # Redis CLI
 redis-cli -p 6380
 ```
+
+### Running without Docker
+
+For environments with no Docker (for example a virtual agent pod), run the same dependencies as host processes on the same ports (PostgreSQL 5433, Redis 6380, Azurite 10000):
+
+```bash
+yarn dev:up:nodocker     # start services, run migrations, seed
+yarn dev:down:nodocker   # stop services (data is kept in .nodocker/)
+scripts/dev-nodocker.sh status
+```
+
+The first run installs `embedded-postgres` and `azurite` into `.nodocker/` (gitignored) and builds Redis from source, so it needs `gcc`, `make` and network access; this takes a minute or two.
 
 ### Services
 
@@ -449,6 +461,14 @@ yarn test                   # Unit tests
 yarn test:e2e               # E2E tests
 yarn test:coverage          # Coverage report
 ```
+
+### Nightly E2E tests
+
+Tests tagged `@nightly` don't run on PRs or on master. PR and master E2E use `--grep-invert "@nightly"`, so they only run in the **Nightly Tests** workflow (`.github/workflows/nightly.yml`). That workflow runs at 07:30 UK time on weekdays against a local stack started in CI. It avoids the overnight and weekend staging (AAT) auto-shutdown, because the tests sign in through CFT IDAM on AAT. `yarn test:e2e:all` runs the same suite locally.
+
+- **Before merging:** add the `run-nightly` label to your PR. The nightly runs on that PR, and runs again on every push while the label is on. Removing the label stops later runs but not one already in progress.
+- **Manual runs:** `workflow_dispatch` only works from master. The Azure federated credential trusts master and `pull_request` subjects, not other branches, so a dispatch from a branch fails at Azure login with `AADSTS700213`.
+- **Failures:** a failed run on master posts to the team's Slack channel through the webhook the watchdog uses (`slack-webhook-url` in `cath-aat`).
 
 ## Security
 

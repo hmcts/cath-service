@@ -1,3 +1,4 @@
+import { getSeedLocationIds } from "./seed-location-data.js";
 import {
   getAllTestArtefacts,
   getArtefactsByLocation,
@@ -55,12 +56,14 @@ export async function verifySeedData(): Promise<VerificationResult> {
     const locations = (await getLocationsWithRelationships()) as any[];
     console.log(`✓ Found ${locations.length} locations`);
 
-    if (locations.length < 10) {
-      errors.push(`Expected at least 10 locations, found ${locations.length}`);
+    const seededLocationIds = new Set(locations.map((l: any) => l.locationId));
+    const missingLocationIds = getSeedLocationIds().filter((id) => !seededLocationIds.has(id));
+    if (missingLocationIds.length > 0) {
+      errors.push(`Seeded locations not found: ${missingLocationIds.join(", ")}`);
     }
 
     // Verify specific test locations exist
-    const requiredLocationIds = [9001, 9];
+    const requiredLocationIds = [9001];
     for (const locationId of requiredLocationIds) {
       const location = locations.find((l: any) => l.locationId === locationId);
       if (!location) {
@@ -81,14 +84,6 @@ export async function verifySeedData(): Promise<VerificationResult> {
     // Check artefacts
     const artefacts = await getAllTestArtefacts();
     console.log(`✓ Found ${artefacts.length} artefacts`);
-
-    // Verify locationId=9 has artefacts
-    const sjpArtefacts = await getArtefactsByLocation("9");
-    if ((sjpArtefacts as unknown[]).length === 0) {
-      errors.push("Location 9 (SJP Court) has no artefacts");
-    } else {
-      console.log(`  ✓ Location 9 has ${(sjpArtefacts as unknown[]).length} artefacts`);
-    }
 
     // Verify locationId=9001 has NO artefacts (for "no publications" test)
     const alphaArtefacts = await getArtefactsByLocation("9001");

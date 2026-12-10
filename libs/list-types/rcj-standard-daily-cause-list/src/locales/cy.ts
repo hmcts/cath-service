@@ -88,7 +88,7 @@ export const cy = {
     trialWindowsLinkText: "Cyfnodau treial cyfredol",
     trialWindowsLinkUrl: "https://www.gov.uk/guidance/kings-bench-hearing-and-trial-dates"
   },
-  MAYOR_CITY_CIVIL_DAILY_CAUSE_LIST: {
+  MAYOR_AND_CITY_CIVIL_DAILY_CAUSE_LIST: {
     pageTitle: "Rhestr Achosion Dyddiol y Llys Sifil",
     locationLine1: "Mayor & City",
     locationLine2: "Guildhall Buildings",
@@ -106,7 +106,8 @@ export const cy = {
     locationLine3: "WC2A 2LL",
     importantInfoText:
       "Bydd gwrandawiadau a gynhelir yn Swyddfa Costau’r Uwch Lysoedd yn cael eu cynnal yn wyneb yn wyneb oni bai bod yr hysbysiad o wrandawiad wedi cyfarwyddo fel arall.\n\nMae cyfiawnder agored yn egwyddor sylfaenol ein system gyfiawnder. Gallwch fynychu gwrandawiad cyhoeddus wyneb yn wyneb neu gallwch wneud cais am ganiatâd i arsylwi o bell.\n\nDylid gwneud ceisiadau i arsylwi gwrandawiad o bell sy'n cael ei gynnal yn Swyddfa Costau’r Uwch lysoedd mewn pryd yn uniongyrchol at: scco@justice.gov.uk gan roi dyddiad ac amser y gwrandawiad yn y blwch pwnc. Efallai y gofynnir i chi roi rhagor o fanylion a rhaid i chi ddarparu cyfeiriad e-bost i gael dolen briodol ar gyfer mynediad.\n\nBydd y barnwr sy'n gwrando ar yr achos yn penderfynu a yw'n briodol i chi arsylwi o bell. Byddant yn ystyried buddiannau cyfiawnder, y gallu technegol i arsylwi o bell a'r hyn sy'n angenrheidiol i sicrhau gweinyddiaeth briodol cyfiawnder.\n\nWeithiau mae'n angenrheidiol i wrandawiadau gael eu cynnal yn breifat ac ni fyddwch yn gallu arsylwi o bell nac wyneb yn wyneb. Mae aelodau'r wasg yn gallu mynychu rhai gwrandawiadau preifat.",
-    moreInfoLinkText: "Am ragor o wybodaeth, ewch i",
+    moreInfoLinkPrefix: "Am ragor o wybodaeth, ewch i",
+    moreInfoLinkText: "Arsylwi gwrandawiad llys neu dribiwnlys",
     moreInfoLinkUrl: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing"
   },
   common: {
@@ -131,9 +132,10 @@ export const cy = {
     lastUpdated: "Diweddarwyd ddiwethaf",
     at: "am",
     cautionNote:
-      "Sylwer bod y ddogfen hon yn cynnwys Data Categori Arbennig fel y'i diffinnir gan Ddeddf Diogelu Data 2018, a elwir yn ffurfiol yn Ddata Personol Sensitif, a dylid ei thrin yn briodol.",
+      "Noder bod y ddogfen hon yn cynnwys Data Categori Arbennig fel y’i diffinnir yn Neddf Gwarchod Data 2018, a elwid gynt yn Ddata Personol Sensitif, a dylid ei drin yn y ffordd briodol.",
     cautionReporting:
-      "Mae'r ddogfen hon yn cynnwys gwybodaeth sydd â'r bwriad o gynorthwyo â chywirdeb adroddiadau ar achosion llys. Mae'n hanfodol eich bod yn sicrhau eich bod yn diogelu'r Data Categori Arbennig a gynhwysir ac yn cydymffurfio â chyfyngiadau adrodd (er enghraifft ar ddioddefwyr a phlant). Bydd GLlTEF yn rhoi'r gorau i anfon y data os oes pryder ynghylch sut y caiff ei ddefnyddio.",
+      "Mae’r ddogfen hon yn cynnwys gwybodaeth a fwriedir i gynorthwyo i roi adroddiad manwl-gywir am achosion llys. Mae’n hanfodol eich bod yn sicrhau eich bod yn gwarchod y Data Categori Arbennig sydd ynddi ac yn cadw at gyfyngiadau adrodd (er enghraifft yn achos dioddefwyr a phlant). Bydd GLlTEF yn rhoi’r gorau i anfon y data os cyfyd pryder ynghylch sut y’i defnyddir.",
+    thanks: "Diolch am ddarllen y ddogfen hon yn fanwl.",
     provenanceLabels
   }
 };

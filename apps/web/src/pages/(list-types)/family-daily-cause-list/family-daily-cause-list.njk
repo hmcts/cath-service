@@ -1,4 +1,5 @@
 {% extends "layouts/base-template.njk" %}
+{% from "components/back-to-top.njk" import appBackToTop %}
 
 {% block head %}
   {{ super() }}
@@ -56,7 +57,7 @@
         <p class="govuk-body">
           {{ t.openJusticeMoreInfo }}
           <a href="{{ t.openJusticeLink }}" class="govuk-link" target="_blank" rel="noopener noreferrer">
-            {{ t.openJusticeLinkText }}
+            {{ t.openJusticeLinkText }} {{ opensInNewTab }}
           </a>.
         </p>
       </div>
@@ -72,21 +73,21 @@
       {% set courtHouse = courtList.courtHouse %}
 
       {% if courtHouse.courtHouseAddress %}
-        <div class="govuk-!-margin-bottom-6">
-          <h2 class="govuk-heading-l">{{ courtHouse.courtHouseName }}</h2>
-          {% for line in courtHouse.courtHouseAddress.line %}
-            {% if line | length %}
-              <p class="govuk-body">{{ line }}</p>
+        <div class="site-header">
+          <h2 class="govuk-heading-l govuk-!-margin-bottom-3">{{ courtHouse.courtHouseName }}</h2>
+          {% set address = courtHouse.courtHouseAddress %}
+          {% set addressParts = [] %}
+          {% for part in (address.line or []).concat([address.town, address.county, address.postCode]) %}
+            {% if part | length %}
+              {% set addressParts = (addressParts.push(part), addressParts) %}
             {% endif %}
           {% endfor %}
-          {% if courtHouse.courtHouseAddress.town | length %}
-            <p class="govuk-body">{{ courtHouse.courtHouseAddress.town }}</p>
-          {% endif %}
-          {% if courtHouse.courtHouseAddress.county | length %}
-            <p class="govuk-body">{{ courtHouse.courtHouseAddress.county }}</p>
-          {% endif %}
-          {% if courtHouse.courtHouseAddress.postCode | length %}
-            <p class="govuk-body">{{ courtHouse.courtHouseAddress.postCode }}</p>
+          {% if addressParts | length %}
+            <p class="govuk-body govuk-!-margin-bottom-2">
+              {% for part in addressParts %}
+                {{ part }}{% if not loop.last %}<br>{% endif %}
+              {% endfor %}
+            </p>
           {% endif %}
         </div>
       {% endif %}
@@ -194,9 +195,7 @@
       {{ t.dataSource }}: {{ dataSource }}
     </p>
 
-    <p class="govuk-body govuk-!-margin-top-6">
-      <a href="#top" class="govuk-link">{{ t.linkToTop }}</a>
-    </p>
+    {{ appBackToTop({ text: t.linkToTop }) }}
 
   </div>
 </div>

@@ -1,33 +1,23 @@
-/**
- * Session timeout modal styles
- */
-
-.session-timeout-modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 9999;
-}
-
-.session-timeout-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-}
-
-.session-timeout-content {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background-color: #ffffff;
-  border: 3px solid #0b0c0c;
+.app-session-timeout {
+  box-sizing: border-box;
+  width: calc(100% - 30px);
   max-width: 500px;
-  width: 90%;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  padding: 30px;
+  border: 5px solid #0b0c0c;
+  background-color: #ffffff;
+  color: #0b0c0c;
+
+  &::backdrop {
+    background-color: rgba(11, 12, 12, 0.8);
+  }
+
+  @media (max-width: 40.0525em) {
+    padding: 15px;
+  }
+}
+
+// The heading is focused programmatically when the dialog opens; it is not interactive, so
+// no focus ring, matching the GOV.UK error summary and skip link targets.
+.app-session-timeout .govuk-heading-m:focus {
+  outline: none;
 }

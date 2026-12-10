@@ -3,6 +3,7 @@ import type http from "node:http";
 import https from "node:https";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { registerGracefulShutdown, trackBackgroundTask } from "@hmcts/web-core";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,18 +53,14 @@ async function startServer() {
 
 const server = await startServer();
 
-process.on("SIGTERM", () => {
-  console.log("SIGTERM signal received: closing HTTP server");
-  server.close(() => {
-    console.log("HTTP server closed");
-    process.exit(0);
-  });
-});
+// Imported after createApp, which loads DATABASE_URL from Key Vault before @hmcts/postgres-prisma is initialised
+const { stopActiveMigrationRuns } = await import("@hmcts/migration");
 
-process.on("SIGINT", () => {
-  console.log("SIGINT signal received: closing HTTP server");
-  server.close(() => {
-    console.log("HTTP server closed");
-    process.exit(0);
-  });
-});
+// Registered before registerGracefulShutdown, so the stop is a tracked task by the time the shutdown drains them: a
+// running OG CaTH migration finishes its current user, marks its run interrupted and releases its lock, so the next
+// pod can start a new run straight away
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => trackBackgroundTask(stopActiveMigrationRuns(), "stop OG CaTH migration runs"));
+}
+
+registerGracefulShutdown(server);

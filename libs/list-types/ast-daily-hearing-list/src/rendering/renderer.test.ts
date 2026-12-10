@@ -11,6 +11,7 @@ describe("renderAstDailyHearingListData", () => {
         caseType: "Section 4",
         hearingType: "Substantive",
         hearingTime: "10am",
+        tribunal: "Asylum Support Tribunal",
         additionalInformation: "Remote hearing"
       }
     ];
@@ -34,6 +35,7 @@ describe("renderAstDailyHearingListData", () => {
     expect(result.hearings[0].caseType).toBe("Section 4");
     expect(result.hearings[0].hearingType).toBe("Substantive");
     expect(result.hearings[0].hearingTime).toBe("10am");
+    expect(result.hearings[0].tribunal).toBe("Asylum Support Tribunal");
     expect(result.hearings[0].additionalInformation).toBe("Remote hearing");
   });
 
@@ -78,5 +80,53 @@ describe("renderAstDailyHearingListData", () => {
     const result = renderAstDailyHearingListData(hearingList, options);
 
     expect(result.header.lastUpdatedTime).toBe("2:30pm");
+  });
+
+  it("should replace a dot in the hearing time with a colon, as legacy does", () => {
+    const hearingList: AstDailyHearingList = [
+      {
+        appellant: "A Smith",
+        appealReferenceNumber: "AST/2025/001",
+        caseType: "Section 4",
+        hearingType: "Substantive",
+        hearingTime: "10.30am",
+        additionalInformation: ""
+      }
+    ];
+
+    const result = renderAstDailyHearingListData(hearingList, {
+      locale: "en",
+      contentDate: new Date("2025-06-20"),
+      lastReceivedDate: "2025-01-01T09:55:00Z",
+      listTitle: "Asylum Support Tribunal Daily Hearing List"
+    });
+
+    expect(result.hearings[0].hearingTime).toBe("10:30am");
+    expect(result.hearings[0].appellant).toBe("A Smith");
+  });
+
+  it("should render an empty tribunal when a legacy hearing has no tribunal", () => {
+    // Arrange
+    const hearingList: AstDailyHearingList = [
+      {
+        appellant: "A Smith",
+        appealReferenceNumber: "AST/2025/001",
+        caseType: "Section 4",
+        hearingType: "Substantive",
+        hearingTime: "10am",
+        additionalInformation: ""
+      }
+    ];
+
+    // Act
+    const result = renderAstDailyHearingListData(hearingList, {
+      locale: "en",
+      contentDate: new Date("2025-06-20"),
+      lastReceivedDate: "2025-01-01T09:55:00Z",
+      listTitle: "Asylum Support Tribunal Daily Hearing List"
+    });
+
+    // Assert
+    expect(result.hearings[0].tribunal).toBe("");
   });
 });

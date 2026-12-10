@@ -18,7 +18,7 @@ export const en = {
   restrictedReportingOrdersText:
     "The inclusion of a case in the Press List is no guarantee that it is not subject to a restricted reporting order. Members of the press should ensure that no order exists on an individual case before submitting material for publication.",
   importantInformationLinkPrefix: "For more information, please visit",
-  importantInformationLinkText: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
+  importantInformationLinkText: "Observe a court or tribunal hearing",
   importantInformationLinkUrl: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
   searchCasesTitle: "Search Cases",
   searchCasesLabel: "Search by case reference, case name, venue, or other details",
@@ -32,7 +32,12 @@ export const en = {
     members: "Member(s)",
     additionalInformation: "Additional information"
   },
-  dataSource: "Data source",
+  dataSource: "Data Source",
+  cautionNote:
+    "Note this document contains Special Category Data as defined by Data Protection Act 2018, formally known as Sensitive Personal Data, and should be handled appropriately.",
+  cautionReporting:
+    "This document contains information intended to assist the accurate reporting of court proceedings. It is vital you ensure that you safeguard the Special Category Data included and abide by reporting restrictions (for example on victims and children). HMCTS will stop sending the data if there is concern about how it will be used.",
+  thanks: "Thank you for reading this document thoroughly.",
   backToTop: "Back to top",
   provenanceLabels
 };

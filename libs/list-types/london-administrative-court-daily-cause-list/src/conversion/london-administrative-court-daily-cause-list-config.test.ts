@@ -28,18 +28,6 @@ describe("STANDARD_CONFIG", () => {
     ]);
   });
 
-  it("should mark additionalInformation as optional", () => {
-    const additionalInfoField = STANDARD_CONFIG.fields.find((f) => f.fieldName === "additionalInformation");
-    expect(additionalInfoField?.required).toBe(false);
-  });
-
-  it("should mark all other fields as required", () => {
-    const requiredFields = STANDARD_CONFIG.fields.filter((f) => f.fieldName !== "additionalInformation");
-    for (const field of requiredFields) {
-      expect(field.required).toBe(true);
-    }
-  });
-
   it("should allow minRows of 0", () => {
     expect(STANDARD_CONFIG.minRows).toBe(0);
   });
@@ -172,7 +160,7 @@ describe("LONDON_ADMIN_SHEETS", () => {
   it("should resolve main hearings and planning court sheets by name with index fallback", () => {
     // Assert
     expect(LONDON_ADMIN_SHEETS).toEqual([
-      { worksheetName: "Main hearings", worksheetIndex: 0, dataKey: "mainHearings", config: STANDARD_CONFIG },
+      { worksheetName: "Main hearings", worksheetIndex: 0, dataKey: "londonAdministrativeCourt", config: STANDARD_CONFIG },
       { worksheetName: "Planning Court", worksheetIndex: 1, dataKey: "planningCourt", config: STANDARD_CONFIG }
     ]);
   });

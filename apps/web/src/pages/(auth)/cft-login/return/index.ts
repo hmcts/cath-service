@@ -1,6 +1,6 @@
 import { createOrUpdateUser } from "@hmcts/account/repository/query";
 import type { UserProfile } from "@hmcts/auth";
-import { exchangeCodeForToken, extractUserInfoFromToken, getCftIdamConfig, isRejectedCFTRole } from "@hmcts/auth";
+import { consumeReturnTo, exchangeCodeForToken, extractUserInfoFromToken, getCftIdamConfig, isRejectedCFTRole } from "@hmcts/auth";
 import type { Request, Response } from "express";
 
 export const GET = async (req: Request, res: Response) => {
@@ -10,6 +10,15 @@ export const GET = async (req: Request, res: Response) => {
   if (!code) {
     console.error("CFT IDAM callback: No authorization code received");
     return res.redirect(`/sign-in?error=no_code&lng=${lng}`);
+  }
+
+  const state = req.query.state as string;
+  const expectedState = req.session.cftOauthState as string | undefined;
+  delete req.session.cftOauthState;
+
+  if (!state || state !== expectedState) {
+    console.error("CFT IDAM callback: OAuth state mismatch");
+    return res.redirect(`/sign-in?error=invalid_state&lng=${lng}`);
   }
 
   try {
@@ -48,8 +57,11 @@ export const GET = async (req: Request, res: Response) => {
       email: userInfo.email,
       displayName: userInfo.displayName,
       role: "VERIFIED",
-      provenance: "CFT_IDAM"
+      provenance: "CFT_IDAM",
+      idToken: tokenResponse.id_token
     };
+
+    const returnTo = consumeReturnTo(req, `/account-home?lng=${lng}`);
 
     req.session.regenerate((err: Error | null) => {
       if (err) {
@@ -69,9 +81,8 @@ export const GET = async (req: Request, res: Response) => {
             return res.redirect(`/sign-in?error=session_save_failed&lng=${lng}`);
           }
 
-          // Clean up language from session and redirect with language parameter
           delete req.session.lng;
-          res.redirect(`/account-home?lng=${lng}`);
+          res.redirect(returnTo);
         });
       });
     });

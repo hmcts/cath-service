@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { generateSeedSql } from "./generate-seed-sql.js";
 
 // Synthetic fixture: includes an apostrophe (quote escaping), a null defaultSensitivity,
-// a location with empty junction arrays, and the two ET list types that must reach STG.
+// locations (which must not be seeded), the two ET list types that must reach STG, and
+// a flat-file-only list type with no urlPath to prove the empty-string url coercion.
 const LOCATION_DATA: typeof locationData = {
   regions: [
     { regionId: 1, name: "London", welshName: "Llundain" },
@@ -13,7 +14,7 @@ const LOCATION_DATA: typeof locationData = {
   jurisdictions: [{ jurisdictionId: 1, name: "Civil", welshName: "Sifil" }],
   subJurisdictions: [
     { subJurisdictionId: 3, name: "Employment", welshName: "Cyflogaeth", jurisdictionId: 1 },
-    { subJurisdictionId: 4, name: "Crime", welshName: "Trosedd", jurisdictionId: 1 }
+    { subJurisdictionId: 4, name: "Magistrates' Court", welshName: "Llys Ynadon", jurisdictionId: 1 }
   ],
   locations: [
     {
@@ -56,6 +57,15 @@ const LIST_TYPES: ListTypeData[] = [
     isNonStrategic: true,
     defaultSensitivity: null,
     subJurisdictionIds: [3, 4]
+  },
+  {
+    name: "FLAT_FILE_ONLY_LIST",
+    englishFriendlyName: "Flat File Only List",
+    welshFriendlyName: "Rhestr Ffeil Wastad",
+    provenance: ["CFT_IDAM"],
+    isNonStrategic: false,
+    defaultSensitivity: "Public",
+    subJurisdictionIds: [4]
   }
 ];
 
@@ -78,15 +88,14 @@ describe("generateSeedSql", () => {
     for (const [table, idColumn] of [
       ["region", "region_id"],
       ["jurisdiction", "jurisdiction_id"],
-      ["sub_jurisdiction", "sub_jurisdiction_id"],
-      ["location", "location_id"]
+      ["sub_jurisdiction", "sub_jurisdiction_id"]
     ]) {
       expect(sql).toContain(`UPDATE ${table} SET\n  name = '__realign_' || ${idColumn},\n  welsh_name = '__realign_w_' || ${idColumn}\nWHERE name IN (`);
     }
     // The seed names appear in the WHERE clause of the realign, and the realign precedes the insert.
     expect(sql.indexOf("UPDATE region SET")).toBeLessThan(sql.indexOf("INSERT INTO region ("));
     expect(sql).toContain("WHERE name IN ('London'");
-    expect(sql).toContain("Birmingham Magistrates'' Court");
+    expect(sql).toContain("WHERE name IN ('Employment', 'Magistrates'' Court')");
   });
 
   it("should emit an atomic ON CONFLICT insert for every reference table", () => {
@@ -98,14 +107,6 @@ describe("generateSeedSql", () => {
     expect(sql).toContain("ON CONFLICT (jurisdiction_id) DO UPDATE SET");
     expect(sql).toContain("INSERT INTO sub_jurisdiction (sub_jurisdiction_id, name, welsh_name, jurisdiction_id) VALUES");
     expect(sql).toContain("ON CONFLICT (sub_jurisdiction_id) DO UPDATE SET");
-    expect(sql).toContain("INSERT INTO location (location_id, name, welsh_name, email, contact_no) VALUES");
-    expect(sql).toContain("ON CONFLICT (location_id) DO UPDATE SET");
-    expect(sql).toContain("INSERT INTO location_reference");
-    expect(sql).toContain("ON CONFLICT (provenance, provenance_location_id) DO UPDATE SET");
-    expect(sql).toContain("INSERT INTO location_region (location_id, region_id) VALUES");
-    expect(sql).toContain("ON CONFLICT (location_id, region_id) DO NOTHING;");
-    expect(sql).toContain("INSERT INTO location_sub_jurisdiction (location_id, sub_jurisdiction_id) VALUES");
-    expect(sql).toContain("ON CONFLICT (location_id, sub_jurisdiction_id) DO NOTHING;");
     expect(sql).toContain("INSERT INTO list_types");
     expect(sql).toContain("ON CONFLICT (name) DO UPDATE SET");
   });
@@ -113,8 +114,8 @@ describe("generateSeedSql", () => {
   it("should double single quotes so apostrophes do not break the SQL string", () => {
     const sql = generate();
 
-    expect(sql).toContain("Birmingham Magistrates'' Court");
-    expect(sql).not.toContain("Magistrates' Court");
+    expect(sql).toContain("'Magistrates'' Court'");
+    expect(sql).not.toContain("'Magistrates' Court'");
   });
 
   it("should emit a literal NULL for a null default_sensitivity", () => {
@@ -126,27 +127,11 @@ describe("generateSeedSql", () => {
     expect(sql).not.toContain("'null'");
   });
 
-  it("should supply a deterministic location_reference id and derived provenance id", () => {
+  it("should coerce an omitted urlPath to an empty-string url", () => {
     const sql = generate();
 
-    expect(sql).toContain("'seedref_10'");
-    expect(sql).toContain("'seedref_11'");
-    // provenanceLocationId is locationId + 100 as a string.
-    expect(sql).toContain("'110'");
-    expect(sql).toContain("'111'");
-    expect(sql).toContain("'SNL'");
-    expect(sql).toContain("'VENUE'");
-  });
-
-  it("should omit junction rows for a location with empty region/sub-jurisdiction arrays", () => {
-    const sql = generate();
-
-    // location 11 has no regions/sub-jurisdictions, so it must not appear in either junction insert.
-    expect(sql).toContain("(10, 2)");
-    expect(sql).not.toMatch(/location_region[\s\S]*\(11,/);
-    expect(sql).toContain("(10, 3)");
-    expect(sql).toContain("(10, 4)");
-    expect(sql).not.toMatch(/location_sub_jurisdiction[\s\S]*\(11,/);
+    // FLAT_FILE_ONLY_LIST has no urlPath; the url column must be an empty string, not NULL or undefined.
+    expect(sql).toContain("'FLAT_FILE_ONLY_LIST', 'Flat File Only List', 'Rhestr Ffeil Wastad', 'Flat File Only List', '', 'Public'");
   });
 
   it("should resolve list_type_id by name subquery for every sub-jurisdiction link", () => {
@@ -164,13 +149,21 @@ describe("generateSeedSql", () => {
     expect(sql).toContain("deleted_at = NULL");
   });
 
+  it("should never write is_hidden so an admin's hide setting survives a redeploy", () => {
+    const sql = generate();
+
+    expect(sql).not.toContain("is_hidden");
+  });
+
   it("should soft-delete active list types absent from the source data, preserving TEST_/E2E_ fixtures", () => {
     const sql = generate();
 
     expect(sql).toContain("UPDATE list_types SET deleted_at = NOW()");
-    expect(sql).toContain("name NOT IN ('ET_DAILY_LIST', 'ET_FORTNIGHTLY_PRESS_LIST')");
-    expect(sql).toContain("name NOT LIKE 'TEST_%'");
-    expect(sql).toContain("name NOT LIKE 'E2E_%'");
+    expect(sql).toContain("name NOT IN ('ET_DAILY_LIST', 'ET_FORTNIGHTLY_PRESS_LIST', 'FLAT_FILE_ONLY_LIST')");
+    expect(sql).toContain("AND NOT starts_with(name, 'TEST_')");
+    expect(sql).toContain("AND NOT starts_with(name, 'E2E_')");
+    const reconciliation = sql.slice(sql.indexOf("UPDATE list_types SET deleted_at"));
+    expect(reconciliation.slice(0, reconciliation.indexOf(";"))).not.toContain("LIKE");
   });
 
   it("should include both Employment Tribunal list types", () => {
@@ -180,42 +173,12 @@ describe("generateSeedSql", () => {
     expect(sql).toContain("'ET_FORTNIGHTLY_PRESS_LIST'");
   });
 
-  it("should insert caution message metadata only for locations that define one", () => {
-    const sql = generate();
-
-    expect(sql).toContain(
-      "INSERT INTO location_metadata (location_metadata_id, location_id, caution_message, welsh_caution_message, created_at, updated_at) VALUES\n" +
-        "  ('seedmeta_10', 10, '<strong>Please note:</strong> Lists aren''t published before 10am.', '<strong>Sylwer:</strong> Rhybudd prawf', NOW(), NOW())\n"
-    );
-    expect(sql).not.toContain("'seedmeta_11'");
-  });
-
-  it("should never overwrite an existing location_metadata row so admin edits survive a redeploy", () => {
-    const sql = generate();
-
-    expect(sql).toContain("ON CONFLICT (location_id) DO NOTHING;");
-  });
-
-  it("should emit no location_metadata insert when no location defines a caution message", () => {
-    const locations = LOCATION_DATA.locations.map(({ cautionMessage, welshCautionMessage, ...location }) => location);
-
-    const sql = generateSeedSql({ ...LOCATION_DATA, locations }, LIST_TYPES);
-
-    expect(sql).not.toContain("INSERT INTO location_metadata");
-    expect(sql).toContain("-- no location_metadata rows");
-  });
-
   it("should order inserts so foreign keys resolve (parents before children)", () => {
     const sql = generate();
     const order = [
       "INSERT INTO region",
       "INSERT INTO jurisdiction",
       "INSERT INTO sub_jurisdiction",
-      "INSERT INTO location (",
-      "INSERT INTO location_reference",
-      "INSERT INTO location_region",
-      "INSERT INTO location_sub_jurisdiction",
-      "INSERT INTO location_metadata",
       "INSERT INTO list_types",
       "INSERT INTO list_types_sub_jurisdictions"
     ];
@@ -224,5 +187,15 @@ describe("generateSeedSql", () => {
     expect(positions.every((p) => p >= 0)).toBe(true);
     const sorted = [...positions].sort((a, b) => a - b);
     expect(positions).toEqual(sorted);
+  });
+
+  it("should not seed locations, their references, regions, sub-jurisdictions or metadata, because they come from OG CaTH", () => {
+    const sql = generate();
+
+    for (const table of ["location", "location_reference", "location_region", "location_sub_jurisdiction", "location_metadata"]) {
+      expect(sql).not.toMatch(new RegExp(`(INSERT INTO|UPDATE|DELETE FROM) ${table}\\b`));
+    }
+    expect(sql).not.toContain("Birmingham Magistrates");
+    expect(sql).not.toContain("Empty Court");
   });
 });

@@ -1,13 +1,22 @@
 import path from "node:path";
-import { type AdministrativeCourtHearingList, generateAdministrativeCourtDailyCauseListPdf } from "@hmcts/administrative-court-daily-cause-list";
-import { type AstDailyHearingList, generateAstDailyHearingListPdf } from "@hmcts/ast-daily-hearing-list";
-import { CONTAINER, deleteBlob } from "@hmcts/azure-blob";
+import {
+  type AdministrativeCourtHearingList,
+  generateAdministrativeCourtDailyCauseListPdf,
+  reformatAdministrativeCourtDailyCauseListExcel
+} from "@hmcts/administrative-court-daily-cause-list";
+import { type AstDailyHearingList, generateAstDailyHearingListPdf, reformatAstDailyHearingListExcel } from "@hmcts/ast-daily-hearing-list";
+import { CONTAINER, deleteBlob, downloadBlob } from "@hmcts/azure-blob";
 import {
   type BusinessAndPropertyRollsData,
-  generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf
+  generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf,
+  reformatBusinessAndPropertyDivisionRollsBuildingDailyCauseListExcel
 } from "@hmcts/business-and-property-division-rolls-building-daily-cause-list";
-import { type CareStandardsTribunalHearingList, generateCareStandardsTribunalWeeklyHearingListPdf } from "@hmcts/care-standards-tribunal-weekly-hearing-list";
-import { type CicWeeklyHearingList, generateCicWeeklyHearingListPdf } from "@hmcts/cic-weekly-hearing-list";
+import {
+  type CareStandardsTribunalHearingList,
+  generateCareStandardsTribunalWeeklyHearingListPdf,
+  reformatCareStandardsTribunalWeeklyHearingListExcel
+} from "@hmcts/care-standards-tribunal-weekly-hearing-list";
+import { type CicWeeklyHearingList, generateCicWeeklyHearingListPdf, reformatCicWeeklyHearingListExcel } from "@hmcts/cic-weekly-hearing-list";
 import { type CauseListData, generateCauseListPdf, generateCivilAndFamilyDailyCauseListExcel } from "@hmcts/civil-and-family-daily-cause-list";
 import { type CauseListData as CivilCauseListData, generateCivilDailyCauseListExcel, generateCivilDailyCauseListPdf } from "@hmcts/civil-daily-cause-list";
 import { type CauseListData as CopCauseListData, generateCopDailyCauseListPdf } from "@hmcts/cop-daily-cause-list";
@@ -23,13 +32,25 @@ import { type CauseListData as EtDailyCauseListData, generateEtDailyListPdf } fr
 import { type CauseListData as EtFortnightlyCauseListData, generateEtFortnightlyPressListPdf } from "@hmcts/et-fortnightly-list";
 import { generateSjpPressListExcel, generateSjpPublicListExcel, saveExcelFile } from "@hmcts/excel-generation";
 import { type CauseListData as FamilyCauseListData, generateFamilyDailyCauseListExcel, generateFamilyDailyCauseListPdf } from "@hmcts/family-daily-cause-list";
-import { type FttLrtHearingList, generateFttLrtWeeklyHearingListPdf } from "@hmcts/ftt-lands-registration-tribunal-weekly-hearing-list";
-import { type FttRptHearingList, generateFttRptWeeklyHearingListPdf } from "@hmcts/ftt-rpt-weekly-hearing-list";
-import { type FttTaxChamberHearingList, generateFttTaxChamberWeeklyHearingListPdf } from "@hmcts/ftt-tax-chamber-weekly-hearing-list";
-import { type GrcWeeklyHearingList, generateGrcWeeklyHearingListPdf } from "@hmcts/grc-weekly-hearing-list";
+import {
+  type FttLrtHearingList,
+  generateFttLrtWeeklyHearingListPdf,
+  reformatFttLrtWeeklyHearingListExcel
+} from "@hmcts/ftt-lands-registration-tribunal-weekly-hearing-list";
+import { type FttRptHearingList, generateFttRptWeeklyHearingListPdf, reformatFttRptWeeklyHearingListExcel } from "@hmcts/ftt-rpt-weekly-hearing-list";
+import {
+  type FttTaxChamberHearingList,
+  generateFttTaxChamberWeeklyHearingListPdf,
+  reformatFttTaxChamberWeeklyHearingListExcel
+} from "@hmcts/ftt-tax-chamber-weekly-hearing-list";
+import { type GrcWeeklyHearingList, generateGrcWeeklyHearingListPdf, reformatGrcWeeklyHearingListExcel } from "@hmcts/grc-weekly-hearing-list";
 import { generateIacDailyListPdf, type IacDailyList } from "@hmcts/iac-daily-list";
-import { generateInterimApplicationsDailyCauseListPdf, type InterimApplicationsData } from "@hmcts/interim-applications-daily-cause-list";
-import { sendThirdPartyPublications } from "@hmcts/legacy-third-party-fulfilment";
+import {
+  generateInterimApplicationsDailyCauseListPdf,
+  type InterimApplicationsData,
+  reformatInterimApplicationsDailyCauseListExcel
+} from "@hmcts/interim-applications-daily-cause-list";
+import { type PushFiles, sendThirdPartyPublications, type ThirdPartyPushOutcome, type ThirdPartyPushParams } from "@hmcts/legacy-third-party-fulfilment";
 import { type SjpJson, saveExcelToStorage } from "@hmcts/list-types-common";
 import { getLocationById } from "@hmcts/location";
 import {
@@ -50,11 +71,15 @@ import {
 import { generateMagistratesPublicListExcel, generateMagistratesPublicListPdf, type MagistratesPublicListData } from "@hmcts/magistrates-public-list";
 import { generateMagistratesStandardListExcel, generateMagistratesStandardListPdf, type MagistratesStandardList } from "@hmcts/magistrates-standard-list";
 import { type FlatFileAttachment, sendListTypePublicationNotifications, sendLocationAndCaseSubscriptionNotifications } from "@hmcts/notifications";
-import { generatePhtWeeklyHearingListPdf, type PhtHearingList } from "@hmcts/pht-weekly-hearing-list";
+import { generatePhtWeeklyHearingListPdf, type PhtHearingList, reformatPhtWeeklyHearingListExcel } from "@hmcts/pht-weekly-hearing-list";
 import { prisma } from "@hmcts/postgres-prisma";
 import { generateRcjStandardDailyCauseListPdf, reformatRcjStandardDailyCauseListExcel, type StandardHearingList } from "@hmcts/rcj-standard-daily-cause-list";
-import { generateSendDailyHearingListPdf, type SendDailyHearingList } from "@hmcts/send-daily-hearing-list";
-import { generateSiacPoacPaacWeeklyHearingListPdf, type SiacPoacPaacHearingList } from "@hmcts/siac-poac-paac-weekly-hearing-list";
+import { generateSendDailyHearingListPdf, reformatSendDailyHearingListExcel, type SendDailyHearingList } from "@hmcts/send-daily-hearing-list";
+import {
+  generateSiacPoacPaacWeeklyHearingListPdf,
+  reformatSiacPoacPaacWeeklyHearingListExcel,
+  type SiacPoacPaacHearingList
+} from "@hmcts/siac-poac-paac-weekly-hearing-list";
 import { generateSjpPressListPdf } from "@hmcts/sjp-press-list";
 import { generateSjpPublicListPdf } from "@hmcts/sjp-public-list";
 import {
@@ -64,6 +89,7 @@ import {
   reformatSscsDailyHearingListExcel,
   type SscsDailyHearingList
 } from "@hmcts/sscs-daily-hearing-list";
+import { sendPublicationToThirdParties } from "@hmcts/third-party-subscription-fulfilment";
 import {
   generateUtaacDailyHearingListExcel,
   generateUtaacDailyHearingListPdf,
@@ -94,9 +120,12 @@ import {
   generateUtiacStatutoryAppealDailyHearingListPdf,
   type UtiacStatutoryAppealHearingList
 } from "@hmcts/utiac-statutory-appeal-daily-hearing-list";
-import { generateWpafccWeeklyHearingListPdf, type WpafccWeeklyHearingList } from "@hmcts/wpafcc-weekly-hearing-list";
+import { trackBackgroundTask } from "@hmcts/web-core";
+import { generateWpafccWeeklyHearingListPdf, reformatWpafccWeeklyHearingListExcel, type WpafccWeeklyHearingList } from "@hmcts/wpafcc-weekly-hearing-list";
 import { extractAndStoreArtefactSearch } from "../artefact-search-extractor.js";
 import { getFileBuffer } from "../file-storage/file-retrieval.js";
+import { findArtefactPushFields, isListTypeHidden } from "../repository/queries.js";
+import { getUploadSubscriptionDecision } from "../subscription-schedule/upload-decision.js";
 import { MAX_EXCEL_PAYLOAD_BYTES, MAX_PDF_PAYLOAD_BYTES, payloadSizeBytes } from "./payload-limits.js";
 
 const LOCALE_TO_LANGUAGE: Record<string, string> = {
@@ -121,7 +150,6 @@ interface GeneratePdfParams {
 interface GeneratePdfResult {
   pdfPath?: string;
   sizeBytes?: number;
-  exceedsMaxSize?: boolean;
   listTypeName?: string;
 }
 
@@ -129,7 +157,6 @@ interface PdfResult {
   success: boolean;
   pdfPath?: string;
   sizeBytes?: number;
-  exceedsMaxSize?: boolean;
   error?: string;
 }
 
@@ -146,6 +173,9 @@ const iacDailyListGenerator: PdfGenerator = (p) => generateIacDailyListPdf({ ...
 const sjpPublicGenerator: PdfGenerator = (p) => generateSjpPublicListPdf({ ...p, listTypeName: p.listTypeName ?? "", jsonData: p.jsonData as SjpJson });
 
 const sjpPressGenerator: PdfGenerator = (p) => generateSjpPressListPdf({ ...p, listTypeName: p.listTypeName ?? "", jsonData: p.jsonData as SjpJson });
+
+const siacPoacPaacGenerator: PdfGenerator = (p) =>
+  generateSiacPoacPaacWeeklyHearingListPdf({ ...p, jsonData: p.jsonData as SiacPoacPaacHearingList, listTypeName: p.listTypeName ?? "" });
 
 const SSCS_FRIENDLY_NAMES: Record<string, { en: string; cy: string }> = {
   SSCS_MIDLANDS_DAILY_HEARING_LIST: {
@@ -199,7 +229,7 @@ const PDF_GENERATOR_REGISTRY: Partial<Record<string, PdfGenerator>> = {
   FAMILY_DAILY_CAUSE_LIST: (p) => generateFamilyDailyCauseListPdf({ ...p, jsonData: p.jsonData as FamilyCauseListData }),
   ET_DAILY_LIST: (p) => generateEtDailyListPdf({ ...p, jsonData: p.jsonData as EtDailyCauseListData }),
   ET_FORTNIGHTLY_PRESS_LIST: (p) => generateEtFortnightlyPressListPdf({ ...p, jsonData: p.jsonData as EtFortnightlyCauseListData }),
-  CARE_STANDARDS_TRIBUNAL_WEEKLY_HEARING_LIST: (p) =>
+  CST_WEEKLY_HEARING_LIST: (p) =>
     generateCareStandardsTribunalWeeklyHearingListPdf({
       ...p,
       jsonData: p.jsonData as CareStandardsTribunalHearingList
@@ -227,19 +257,19 @@ const PDF_GENERATOR_REGISTRY: Partial<Record<string, PdfGenerator>> = {
   FAMILY_DIVISION_HIGH_COURT_DAILY_CAUSE_LIST: rcjStandardGenerator,
   KINGS_BENCH_DIVISION_DAILY_CAUSE_LIST: rcjStandardGenerator,
   KINGS_BENCH_MASTERS_DAILY_CAUSE_LIST: rcjStandardGenerator,
-  MAYOR_CITY_CIVIL_DAILY_CAUSE_LIST: rcjStandardGenerator,
+  MAYOR_AND_CITY_CIVIL_DAILY_CAUSE_LIST: rcjStandardGenerator,
   SENIOR_COURTS_COSTS_OFFICE_DAILY_CAUSE_LIST: rcjStandardGenerator,
   LONDON_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: (p) =>
     generateLondonAdministrativeCourtDailyCauseListPdf({ ...p, jsonData: p.jsonData as LondonAdminCourtData }),
   BUSINESS_AND_PROPERTY_DIVISION_ROLLS_BUILDING_DAILY_CAUSE_LIST: (p) =>
     generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf({ ...p, jsonData: p.jsonData as BusinessAndPropertyRollsData }),
-  INTERIM_APPLICATIONS_DAILY_CAUSE_LIST: (p) => generateInterimApplicationsDailyCauseListPdf({ ...p, jsonData: p.jsonData as InterimApplicationsData }),
+  INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST: (p) => generateInterimApplicationsDailyCauseListPdf({ ...p, jsonData: p.jsonData as InterimApplicationsData }),
   COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST: (p) => generateCourtOfAppealCivilDailyCauseListPdf({ ...p, jsonData: p.jsonData as CourtOfAppealCivilData }),
   IAC_DAILY_LIST: iacDailyListGenerator,
   IAC_DAILY_LIST_ADDITIONAL_CASES: iacDailyListGenerator,
   BIRMINGHAM_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtGenerator,
   LEEDS_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtGenerator,
-  BRISTOL_CARDIFF_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtGenerator,
+  BRISTOL_AND_CARDIFF_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtGenerator,
   MANCHESTER_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtGenerator,
   SJP_PUBLIC_LIST: sjpPublicGenerator,
   SJP_DELTA_PUBLIC_LIST: sjpPublicGenerator,
@@ -247,7 +277,7 @@ const PDF_GENERATOR_REGISTRY: Partial<Record<string, PdfGenerator>> = {
   SJP_DELTA_PRESS_LIST: sjpPressGenerator,
   CROWN_DAILY_PDDA_LIST: (p) => generateCrownDailyListPdf({ ...p, jsonData: p.jsonData as CrownDailyListData }),
   CROWN_FIRM_PDDA_LIST: (p) => generateCrownFirmListPdf({ ...p, jsonData: p.jsonData as CrownFirmListData }),
-  CROWN_ADVANCED_PDDA_LIST: (p) => generateCrownAdvanceListPdf({ ...p, jsonData: p.jsonData as CrownAdvanceListData }),
+  CROWN_ADVANCE_PDDA_LIST: (p) => generateCrownAdvanceListPdf({ ...p, jsonData: p.jsonData as CrownAdvanceListData }),
   SSCS_MIDLANDS_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_MIDLANDS_DAILY_HEARING_LIST"),
   SSCS_SOUTH_EAST_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_SOUTH_EAST_DAILY_HEARING_LIST"),
   SSCS_WALES_AND_SOUTH_WEST_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_WALES_AND_SOUTH_WEST_DAILY_HEARING_LIST"),
@@ -255,58 +285,40 @@ const PDF_GENERATOR_REGISTRY: Partial<Record<string, PdfGenerator>> = {
   SSCS_NORTH_EAST_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_NORTH_EAST_DAILY_HEARING_LIST"),
   SSCS_NORTH_WEST_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_NORTH_WEST_DAILY_HEARING_LIST"),
   SSCS_LONDON_DAILY_HEARING_LIST: sscsGeneratorForListType("SSCS_LONDON_DAILY_HEARING_LIST"),
-  SIAC_WEEKLY_HEARING_LIST: (p) =>
-    generateSiacPoacPaacWeeklyHearingListPdf({
-      ...p,
-      jsonData: p.jsonData as SiacPoacPaacHearingList,
-      courtName: "Special Immigration Appeals Commission",
-      listTitle: "Special Immigration Appeals Commission Weekly Hearing List"
-    }),
-  POAC_WEEKLY_HEARING_LIST: (p) =>
-    generateSiacPoacPaacWeeklyHearingListPdf({
-      ...p,
-      jsonData: p.jsonData as SiacPoacPaacHearingList,
-      courtName: "Proscribed Organisations Appeal Commission",
-      listTitle: "Proscribed Organisations Appeal Commission Weekly Hearing List"
-    }),
-  PAAC_WEEKLY_HEARING_LIST: (p) =>
-    generateSiacPoacPaacWeeklyHearingListPdf({
-      ...p,
-      jsonData: p.jsonData as SiacPoacPaacHearingList,
-      courtName: "Pathogens Access Appeal Commission",
-      listTitle: "Pathogens Access Appeal Commission Weekly Hearing List"
-    }),
-  FTT_TAX_CHAMBER_WEEKLY_HEARING_LIST: (p) => generateFttTaxChamberWeeklyHearingListPdf({ ...p, jsonData: p.jsonData as FttTaxChamberHearingList }),
-  FTT_LANDS_REGISTRATION_TRIBUNAL_WEEKLY_HEARING_LIST: (p) => generateFttLrtWeeklyHearingListPdf({ ...p, jsonData: p.jsonData as FttLrtHearingList }),
-  FTT_RPT_EASTERN_WEEKLY_HEARING_LIST: (p) =>
+  SIAC_WEEKLY_HEARING_LIST: siacPoacPaacGenerator,
+  POAC_WEEKLY_HEARING_LIST: siacPoacPaacGenerator,
+  PAAC_WEEKLY_HEARING_LIST: siacPoacPaacGenerator,
+  FTT_TAX_WEEKLY_HEARING_LIST: (p) => generateFttTaxChamberWeeklyHearingListPdf({ ...p, jsonData: p.jsonData as FttTaxChamberHearingList }),
+  FTT_LR_WEEKLY_HEARING_LIST: (p) => generateFttLrtWeeklyHearingListPdf({ ...p, jsonData: p.jsonData as FttLrtHearingList }),
+  RPT_EASTERN_WEEKLY_HEARING_LIST: (p) =>
     generateFttRptWeeklyHearingListPdf({
       ...p,
       jsonData: p.jsonData as FttRptHearingList,
       courtName: "First-tier Tribunal (Residential Property Tribunal)",
       listTitle: "First-tier Tribunal (Residential Property Tribunal): Eastern region Weekly Hearing List"
     }),
-  FTT_RPT_LONDON_WEEKLY_HEARING_LIST: (p) =>
+  RPT_LONDON_WEEKLY_HEARING_LIST: (p) =>
     generateFttRptWeeklyHearingListPdf({
       ...p,
       jsonData: p.jsonData as FttRptHearingList,
       courtName: "First-tier Tribunal (Residential Property Tribunal)",
       listTitle: "First-tier Tribunal (Residential Property Tribunal): London region Weekly Hearing List"
     }),
-  FTT_RPT_MIDLANDS_WEEKLY_HEARING_LIST: (p) =>
+  RPT_MIDLANDS_WEEKLY_HEARING_LIST: (p) =>
     generateFttRptWeeklyHearingListPdf({
       ...p,
       jsonData: p.jsonData as FttRptHearingList,
       courtName: "First-tier Tribunal (Residential Property Tribunal)",
       listTitle: "First-tier Tribunal (Residential Property Tribunal): Midlands region Weekly Hearing List"
     }),
-  FTT_RPT_NORTHERN_WEEKLY_HEARING_LIST: (p) =>
+  RPT_NORTHERN_WEEKLY_HEARING_LIST: (p) =>
     generateFttRptWeeklyHearingListPdf({
       ...p,
       jsonData: p.jsonData as FttRptHearingList,
       courtName: "First-tier Tribunal (Residential Property Tribunal)",
       listTitle: "First-tier Tribunal (Residential Property Tribunal): Northern region Weekly Hearing List"
     }),
-  FTT_RPT_SOUTHERN_WEEKLY_HEARING_LIST: (p) =>
+  RPT_SOUTHERN_WEEKLY_HEARING_LIST: (p) =>
     generateFttRptWeeklyHearingListPdf({
       ...p,
       jsonData: p.jsonData as FttRptHearingList,
@@ -322,45 +334,45 @@ const PDF_GENERATOR_REGISTRY: Partial<Record<string, PdfGenerator>> = {
     }),
   GRC_WEEKLY_HEARING_LIST: (p) => generateGrcWeeklyHearingListPdf({ ...p, jsonData: p.jsonData as GrcWeeklyHearingList }),
   WPAFCC_WEEKLY_HEARING_LIST: (p) => generateWpafccWeeklyHearingListPdf({ ...p, jsonData: p.jsonData as WpafccWeeklyHearingList }),
-  UTIAC_STATUTORY_APPEAL_DAILY_HEARING_LIST: (p) =>
+  UT_IAC_STATUTORY_APPEALS_DAILY_HEARING_LIST: (p) =>
     generateUtiacStatutoryAppealDailyHearingListPdf({
       ...p,
       jsonData: p.jsonData as UtiacStatutoryAppealHearingList,
       contentDate: p.contentDate
     }),
-  UTIAC_JR_LONDON_DAILY_HEARING_LIST: (p) =>
+  UT_IAC_JR_LONDON_DAILY_HEARING_LIST: (p) =>
     generateUtiacJrLondonDailyHearingListPdf({
       ...p,
       jsonData: p.jsonData as UtiacJrLondonHearingList,
       contentDate: p.contentDate
     }),
-  UTIAC_JR_LEEDS_DAILY_HEARING_LIST: (p) =>
+  UT_IAC_JR_LEEDS_DAILY_HEARING_LIST: (p) =>
     generateUtiacJrLeedsDailyHearingListPdf({
       ...p,
       jsonData: p.jsonData as UtiacJrLeedsHearingList,
       contentDate: p.contentDate
     }),
-  UTIAC_JR_MANCHESTER_DAILY_HEARING_LIST: (p) =>
+  UT_IAC_JR_MANCHESTER_DAILY_HEARING_LIST: (p) =>
     createUtiacJrDailyHearingListPdfGenerator("Upper Tribunal (Immigration and Asylum) Chamber - Judicial Review: Manchester Daily Hearing List")({
       ...p,
       jsonData: p.jsonData as UtiacJrHearingList,
       contentDate: p.contentDate
     }),
-  UTIAC_JR_BIRMINGHAM_DAILY_HEARING_LIST: (p) =>
+  UT_IAC_JR_BIRMINGHAM_DAILY_HEARING_LIST: (p) =>
     createUtiacJrDailyHearingListPdfGenerator("Upper Tribunal (Immigration and Asylum) Chamber - Judicial Review: Birmingham Daily Hearing List")({
       ...p,
       jsonData: p.jsonData as UtiacJrHearingList,
       contentDate: p.contentDate
     }),
-  UTIAC_JR_CARDIFF_DAILY_HEARING_LIST: (p) =>
-    createUtiacJrDailyHearingListPdfGenerator("Upper Tribunal (Immigration and Asylum) Chamber - Judicial Review: Cardiff Daily Hearing List")({
+  UT_IAC_JR_CARDIFF_DAILY_HEARING_LIST: (p) =>
+    createUtiacJrDailyHearingListPdfGenerator("Upper Tribunal (Immigration and Asylum) Chamber - Judicial Review: Bristol and Cardiff Daily Hearing List")({
       ...p,
       jsonData: p.jsonData as UtiacJrHearingList,
       contentDate: p.contentDate
     }),
-  UT_TAX_AND_CHANCERY_CHAMBER_DAILY_HEARING_LIST: (p) => generateUtccDailyHearingListPdf({ ...p, jsonData: p.jsonData as UtccHearingList }),
-  UT_LANDS_CHAMBER_DAILY_HEARING_LIST: (p) => generateUtlcDailyHearingListPdf({ ...p, jsonData: p.jsonData as UtlcHearingList }),
-  UT_ADMINISTRATIVE_APPEALS_CHAMBER_DAILY_HEARING_LIST: (p) => generateUtaacDailyHearingListPdf({ ...p, jsonData: p.jsonData as UtaacHearingList }),
+  UT_T_AND_CC_DAILY_HEARING_LIST: (p) => generateUtccDailyHearingListPdf({ ...p, jsonData: p.jsonData as UtccHearingList }),
+  UT_LC_DAILY_HEARING_LIST: (p) => generateUtlcDailyHearingListPdf({ ...p, jsonData: p.jsonData as UtlcHearingList }),
+  UT_AAC_DAILY_HEARING_LIST: (p) => generateUtaacDailyHearingListPdf({ ...p, jsonData: p.jsonData as UtaacHearingList }),
   MAGISTRATES_STANDARD_LIST: (p) => generateMagistratesStandardListPdf({ ...p, jsonData: p.jsonData as MagistratesStandardList }),
   MAGISTRATES_PUBLIC_LIST: (p) => generateMagistratesPublicListPdf({ ...p, jsonData: p.jsonData as MagistratesPublicListData }),
   PHT_WEEKLY_HEARING_LIST: (p) =>
@@ -438,6 +450,9 @@ function createUploadedExcelGenerator(reformat: (buffer: Buffer, locale: string)
 }
 
 const rcjStandardUploadedExcelGenerator = createUploadedExcelGenerator(reformatRcjStandardDailyCauseListExcel);
+const adminCourtUploadedExcelGenerator = createUploadedExcelGenerator(reformatAdministrativeCourtDailyCauseListExcel);
+const siacPoacPaacUploadedExcelGenerator = createUploadedExcelGenerator(reformatSiacPoacPaacWeeklyHearingListExcel);
+const fttRptUploadedExcelGenerator = createUploadedExcelGenerator(reformatFttRptWeeklyHearingListExcel);
 const sscsExcelGenerator = createUploadedExcelGenerator(reformatSscsDailyHearingListExcel, (p) =>
   generateSscsDailyHearingListExcel({ ...p, jsonData: p.jsonData as SscsDailyHearingList })
 );
@@ -447,7 +462,7 @@ const EXCEL_GENERATOR_REGISTRY: Partial<Record<string, ExcelGenerator>> = {
   MAGISTRATES_STANDARD_LIST: (p) => generateMagistratesStandardListExcel({ ...p, jsonData: p.jsonData as MagistratesStandardList }),
   CROWN_DAILY_PDDA_LIST: (p) => generateCrownDailyListExcel({ ...p, jsonData: p.jsonData as CrownDailyListData }),
   CROWN_FIRM_PDDA_LIST: (p) => generateCrownFirmListExcel({ ...p, jsonData: p.jsonData as CrownFirmListData }),
-  CROWN_ADVANCED_PDDA_LIST: (p) => generateCrownAdvanceListExcel({ ...p, jsonData: p.jsonData as CrownAdvanceListData }),
+  CROWN_ADVANCE_PDDA_LIST: (p) => generateCrownAdvanceListExcel({ ...p, jsonData: p.jsonData as CrownAdvanceListData }),
   MAGISTRATES_ADULT_COURT_LIST_DAILY: (p) => generateMagistratesAdultCourtListExcel({ ...p, jsonData: p.jsonData as MagistratesAdultCourtListData }),
   MAGISTRATES_ADULT_COURT_LIST_FUTURE: (p) => generateMagistratesAdultCourtListExcel({ ...p, jsonData: p.jsonData as MagistratesAdultCourtListData }),
   MAGISTRATES_PUBLIC_ADULT_COURT_LIST_DAILY: (p) =>
@@ -457,16 +472,16 @@ const EXCEL_GENERATOR_REGISTRY: Partial<Record<string, ExcelGenerator>> = {
   CIVIL_DAILY_CAUSE_LIST: (p) => generateCivilDailyCauseListExcel({ ...p, jsonData: p.jsonData as CivilCauseListData }),
   FAMILY_DAILY_CAUSE_LIST: (p) => generateFamilyDailyCauseListExcel({ ...p, jsonData: p.jsonData as FamilyCauseListData }),
   CIVIL_AND_FAMILY_DAILY_CAUSE_LIST: (p) => generateCivilAndFamilyDailyCauseListExcel({ ...p, jsonData: p.jsonData as CauseListData }),
-  UT_TAX_AND_CHANCERY_CHAMBER_DAILY_HEARING_LIST: (p) => generateUtccDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtccHearingList }),
-  UT_LANDS_CHAMBER_DAILY_HEARING_LIST: (p) => generateUtlcDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtlcHearingList }),
-  UT_ADMINISTRATIVE_APPEALS_CHAMBER_DAILY_HEARING_LIST: (p) => generateUtaacDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtaacHearingList }),
-  UTIAC_STATUTORY_APPEAL_DAILY_HEARING_LIST: (p) =>
+  UT_T_AND_CC_DAILY_HEARING_LIST: (p) => generateUtccDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtccHearingList }),
+  UT_LC_DAILY_HEARING_LIST: (p) => generateUtlcDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtlcHearingList }),
+  UT_AAC_DAILY_HEARING_LIST: (p) => generateUtaacDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtaacHearingList }),
+  UT_IAC_STATUTORY_APPEALS_DAILY_HEARING_LIST: (p) =>
     generateUtiacStatutoryAppealDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacStatutoryAppealHearingList }),
-  UTIAC_JR_LONDON_DAILY_HEARING_LIST: (p) => generateUtiacJrLondonDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrLondonHearingList }),
-  UTIAC_JR_LEEDS_DAILY_HEARING_LIST: (p) => generateUtiacJrDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrHearingList }),
-  UTIAC_JR_MANCHESTER_DAILY_HEARING_LIST: (p) => generateUtiacJrDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrHearingList }),
-  UTIAC_JR_BIRMINGHAM_DAILY_HEARING_LIST: (p) => generateUtiacJrDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrHearingList }),
-  UTIAC_JR_CARDIFF_DAILY_HEARING_LIST: (p) => generateUtiacJrDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrHearingList }),
+  UT_IAC_JR_LONDON_DAILY_HEARING_LIST: (p) => generateUtiacJrLondonDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrLondonHearingList }),
+  UT_IAC_JR_LEEDS_DAILY_HEARING_LIST: (p) => generateUtiacJrDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrHearingList }),
+  UT_IAC_JR_MANCHESTER_DAILY_HEARING_LIST: (p) => generateUtiacJrDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrHearingList }),
+  UT_IAC_JR_BIRMINGHAM_DAILY_HEARING_LIST: (p) => generateUtiacJrDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrHearingList }),
+  UT_IAC_JR_CARDIFF_DAILY_HEARING_LIST: (p) => generateUtiacJrDailyHearingListExcel({ ...p, jsonData: p.jsonData as UtiacJrHearingList }),
   SJP_PUBLIC_LIST: async (p) => {
     const buffer = await generateSjpPublicListExcel(p.jsonData as SjpJson, p.locale === "cy" ? "cy" : "en");
     await saveExcelFile(p.artefactId, buffer);
@@ -493,17 +508,43 @@ const EXCEL_GENERATOR_REGISTRY: Partial<Record<string, ExcelGenerator>> = {
   FAMILY_DIVISION_HIGH_COURT_DAILY_CAUSE_LIST: rcjStandardUploadedExcelGenerator,
   KINGS_BENCH_DIVISION_DAILY_CAUSE_LIST: rcjStandardUploadedExcelGenerator,
   KINGS_BENCH_MASTERS_DAILY_CAUSE_LIST: rcjStandardUploadedExcelGenerator,
-  MAYOR_CITY_CIVIL_DAILY_CAUSE_LIST: rcjStandardUploadedExcelGenerator,
+  MAYOR_AND_CITY_CIVIL_DAILY_CAUSE_LIST: rcjStandardUploadedExcelGenerator,
   SENIOR_COURTS_COSTS_OFFICE_DAILY_CAUSE_LIST: rcjStandardUploadedExcelGenerator,
   LONDON_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: createUploadedExcelGenerator(reformatLondonAdministrativeCourtDailyCauseListExcel),
+  BIRMINGHAM_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtUploadedExcelGenerator,
+  LEEDS_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtUploadedExcelGenerator,
+  BRISTOL_AND_CARDIFF_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtUploadedExcelGenerator,
+  MANCHESTER_ADMINISTRATIVE_COURT_DAILY_CAUSE_LIST: adminCourtUploadedExcelGenerator,
   COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST: createUploadedExcelGenerator(reformatCourtOfAppealCivilDailyCauseListExcel),
+  BUSINESS_AND_PROPERTY_DIVISION_ROLLS_BUILDING_DAILY_CAUSE_LIST: createUploadedExcelGenerator(
+    reformatBusinessAndPropertyDivisionRollsBuildingDailyCauseListExcel
+  ),
+  INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST: createUploadedExcelGenerator(reformatInterimApplicationsDailyCauseListExcel),
   SSCS_MIDLANDS_DAILY_HEARING_LIST: sscsExcelGenerator,
   SSCS_SOUTH_EAST_DAILY_HEARING_LIST: sscsExcelGenerator,
   SSCS_WALES_AND_SOUTH_WEST_DAILY_HEARING_LIST: sscsExcelGenerator,
   SSCS_SCOTLAND_DAILY_HEARING_LIST: sscsExcelGenerator,
   SSCS_NORTH_EAST_DAILY_HEARING_LIST: sscsExcelGenerator,
   SSCS_NORTH_WEST_DAILY_HEARING_LIST: sscsExcelGenerator,
-  SSCS_LONDON_DAILY_HEARING_LIST: sscsExcelGenerator
+  SSCS_LONDON_DAILY_HEARING_LIST: sscsExcelGenerator,
+  PHT_WEEKLY_HEARING_LIST: createUploadedExcelGenerator(reformatPhtWeeklyHearingListExcel),
+  CST_WEEKLY_HEARING_LIST: createUploadedExcelGenerator(reformatCareStandardsTribunalWeeklyHearingListExcel),
+  SIAC_WEEKLY_HEARING_LIST: siacPoacPaacUploadedExcelGenerator,
+  POAC_WEEKLY_HEARING_LIST: siacPoacPaacUploadedExcelGenerator,
+  PAAC_WEEKLY_HEARING_LIST: siacPoacPaacUploadedExcelGenerator,
+  GRC_WEEKLY_HEARING_LIST: createUploadedExcelGenerator(reformatGrcWeeklyHearingListExcel),
+  CIC_WEEKLY_HEARING_LIST: createUploadedExcelGenerator(reformatCicWeeklyHearingListExcel),
+  AST_DAILY_HEARING_LIST: createUploadedExcelGenerator(reformatAstDailyHearingListExcel),
+  WPAFCC_WEEKLY_HEARING_LIST: createUploadedExcelGenerator(reformatWpafccWeeklyHearingListExcel),
+  FTT_TAX_WEEKLY_HEARING_LIST: createUploadedExcelGenerator(reformatFttTaxChamberWeeklyHearingListExcel),
+  FTT_LR_WEEKLY_HEARING_LIST: createUploadedExcelGenerator(reformatFttLrtWeeklyHearingListExcel),
+  SEND_DAILY_HEARING_LIST: createUploadedExcelGenerator(reformatSendDailyHearingListExcel),
+  RPT_EASTERN_WEEKLY_HEARING_LIST: fttRptUploadedExcelGenerator,
+  RPT_LONDON_WEEKLY_HEARING_LIST: fttRptUploadedExcelGenerator,
+  RPT_MIDLANDS_WEEKLY_HEARING_LIST: fttRptUploadedExcelGenerator,
+  RPT_NORTHERN_WEEKLY_HEARING_LIST: fttRptUploadedExcelGenerator,
+  RPT_SOUTHERN_WEEKLY_HEARING_LIST: fttRptUploadedExcelGenerator,
+  FTT_RPT_MARKET_RENTS_WEEKLY_HEARING_LIST: fttRptUploadedExcelGenerator
 };
 
 export function listTypeHasExcel(listTypeName: string | undefined): boolean {
@@ -553,7 +594,6 @@ export async function generatePublicationPdf(params: GeneratePdfParams): Promise
       return {
         pdfPath: pdfResult.pdfPath,
         sizeBytes: pdfResult.sizeBytes,
-        exceedsMaxSize: pdfResult.exceedsMaxSize,
         listTypeName
       };
     }
@@ -645,6 +685,8 @@ export async function sendPublicationNotificationsForArtefact(params: SendNotifi
       console.error(`${logPrefix} Notification errors:`, { count: result.errors.length, errors: sanitizedErrors });
     }
 
+    const totals = { totalSubscriptions: result.totalSubscriptions, sent: result.sent, failed: result.failed, skipped: result.skipped };
+
     if (locale) {
       const language = LOCALE_TO_LANGUAGE[locale] ?? "ENGLISH";
       try {
@@ -672,18 +714,17 @@ export async function sendPublicationNotificationsForArtefact(params: SendNotifi
           });
           console.error(`${logPrefix} List type notification errors:`, { count: listTypeResult.errors.length, errors: sanitizedErrors });
         }
+
+        totals.totalSubscriptions += listTypeResult.totalSubscriptions;
+        totals.sent += listTypeResult.sent;
+        totals.failed += listTypeResult.failed;
+        totals.skipped += listTypeResult.skipped;
       } catch (error) {
         console.error(`${logPrefix} Failed to send list type notifications:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
       }
     }
 
-    return {
-      success: true,
-      totalSubscriptions: result.totalSubscriptions,
-      sent: result.sent,
-      failed: result.failed,
-      skipped: result.skipped
-    };
+    return { success: true, ...totals };
   } catch (error) {
     console.error(`${logPrefix} Failed to send notifications:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
     return { success: false };
@@ -743,17 +784,21 @@ interface ProcessPublicationParams {
   sensitivity?: string;
   language?: string;
   isUpdate?: boolean;
-  flatFilePath?: string;
   uploadedExcel?: Buffer;
   skipNotifications?: boolean;
   skipThirdPartyPush?: boolean;
   logPrefix?: string;
 }
 
+// type and sourceArtefactId are read from the artefact row only when a push happens, so no caller has to pass them.
+export interface ThirdPartyPublicationParams extends Omit<ThirdPartyPushParams, "loadFiles" | "loadArtefactFields"> {
+  /** Blob name of the generated PDF in the publications container, if one was generated. */
+  pdfBlobName?: string;
+}
+
 interface ProcessPublicationResult {
   pdfPath?: string;
   pdfSizeBytes?: number;
-  pdfExceedsMaxSize?: boolean;
   excelPath?: string;
   notificationsSent?: number;
   notificationsFailed?: number;
@@ -774,14 +819,16 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     sensitivity = "",
     language = "",
     isUpdate = false,
-    flatFilePath,
     uploadedExcel,
     skipNotifications = false,
     skipThirdPartyPush = false,
     logPrefix = "[Publication]"
   } = params;
 
+  // Taken before file generation, which can run past London midnight, so the decision matches the lastReceivedDate just written.
+  const decisionTime = new Date();
   const result: ProcessPublicationResult = {};
+  let knownListTypeName: string | undefined;
 
   if (isUpdate) {
     await deletePreviousPublicationFiles(artefactId, logPrefix);
@@ -817,13 +864,12 @@ export async function processPublication(params: ProcessPublicationParams): Prom
 
       result.pdfPath = pdfResult.pdfPath;
       result.pdfSizeBytes = pdfResult.sizeBytes;
-      result.pdfExceedsMaxSize = pdfResult.exceedsMaxSize;
       listTypeName = pdfResult.listTypeName ?? "";
     } else {
       console.log(`${logPrefix} PDF skipped generation: source payload ${payloadBytes} bytes exceeds limit ${MAX_PDF_PAYLOAD_BYTES}`, { artefactId });
-      const listType = await prisma.listType.findUnique({ where: { id: listTypeId }, select: { name: true } });
-      listTypeName = listType?.name ?? "";
+      listTypeName = (await resolveListTypeName(artefactId, listTypeId, undefined, logPrefix)) ?? "";
     }
+    knownListTypeName = listTypeName || undefined;
 
     if (payloadBytes < MAX_EXCEL_PAYLOAD_BYTES) {
       const excelResult = await generatePublicationExcel({
@@ -845,7 +891,27 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     }
   }
 
-  if (!skipNotifications) {
+  // Hidden list types must not leak by email or to third parties; the publication is still stored
+  // and its files generated so it is complete when the list type is shown again.
+  const isHidden = await isListTypeHidden(listTypeId);
+  if (isHidden) {
+    console.log(`${logPrefix} List type hidden; notifications and third-party push skipped`, { artefactId, listTypeId });
+  }
+
+  const resolvedListTypeName = await resolveListTypeName(artefactId, listTypeId, knownListTypeName, logPrefix);
+  const decision = getUploadSubscriptionDecision({ displayFrom, displayTo, listTypeName: resolvedListTypeName }, decisionTime);
+
+  if (!decision.notifyEmail || !decision.pushThirdParty) {
+    console.info(`${logPrefix} Subscription notifications not sent at upload:`, {
+      artefactId,
+      listTypeName: resolvedListTypeName,
+      reason: decision.reason,
+      email: decision.notifyEmail,
+      thirdParty: decision.pushThirdParty
+    });
+  }
+
+  if (!skipNotifications && !isHidden && decision.notifyEmail) {
     const notificationResult = await sendPublicationNotificationsForArtefact({
       artefactId,
       locationId,
@@ -863,8 +929,8 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     result.notificationsFailed = notificationResult.failed;
   }
 
-  if (!skipThirdPartyPush) {
-    sendThirdPartyPublications({
+  if (!skipThirdPartyPush && !isHidden && decision.pushThirdParty) {
+    const thirdPartyPush = pushPublicationToThirdParties({
       artefactId,
       locationId,
       listTypeId,
@@ -876,15 +942,69 @@ export async function processPublication(params: ProcessPublicationParams): Prom
       provenance: provenance ?? "",
       isUpdate,
       jsonData,
-      pdfPath: result.pdfPath,
-      flatFilePath,
+      pdfBlobName: result.pdfPath,
       logPrefix
     }).catch((error) => {
       console.error(`${logPrefix} Third-party push failed:`, error);
     });
+    trackBackgroundTask(thirdPartyPush, `thirdPartyPush artefactId=${artefactId}`);
+  }
+
+  if (!skipThirdPartyPush && !isHidden) {
+    const thirdPartyFulfilment = sendPublicationToThirdParties({ artefactId, isUpdate, jsonData, logPrefix }).catch((error) => {
+      console.error(`${logPrefix} Third-party OAuth fulfilment failed:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
+    });
+    trackBackgroundTask(thirdPartyFulfilment, `thirdPartyOAuthFulfilment artefactId=${artefactId}`);
   }
 
   return result;
+}
+
+async function resolveListTypeName(artefactId: string, listTypeId: number, known: string | undefined, logPrefix: string): Promise<string | undefined> {
+  if (known) {
+    return known;
+  }
+
+  try {
+    const listType = await prisma.listType.findUnique({ where: { id: listTypeId }, select: { name: true } });
+    if (!listType) {
+      console.error(`${logPrefix} List type not found, no subscription emails sent at upload:`, { artefactId, listTypeId });
+    }
+    return listType?.name;
+  } catch (error) {
+    console.error(`${logPrefix} List type lookup failed, no subscription emails sent at upload:`, {
+      artefactId,
+      listTypeId,
+      error: error instanceof Error ? error.message : String(error)
+    });
+    return undefined;
+  }
+}
+
+// The files are downloaded here because @hmcts/legacy-third-party-fulfilment must not depend on @hmcts/publication.
+export function pushPublicationToThirdParties(params: ThirdPartyPublicationParams): Promise<ThirdPartyPushOutcome> {
+  const { pdfBlobName, ...pushParams } = params;
+  const logPrefix = params.logPrefix ?? "[ThirdParty]";
+
+  return sendThirdPartyPublications({
+    ...pushParams,
+    loadArtefactFields: () => findArtefactPushFields(params.artefactId),
+    loadFiles: () => loadThirdPartyFiles(params.artefactId, pdfBlobName, logPrefix)
+  });
+}
+
+async function loadThirdPartyFiles(artefactId: string, pdfBlobName: string | undefined, logPrefix: string): Promise<PushFiles | null> {
+  const flatFileResult = await loadFlatFileAttachment(artefactId, logPrefix);
+  if (flatFileResult.status === "missing") {
+    return null;
+  }
+  if (flatFileResult.status === "found") {
+    return { flatFile: flatFileResult.flatFile.buffer };
+  }
+
+  // A JSON publication with no PDF (generation skipped or failed) is still pushed as JSON.
+  const pdf = pdfBlobName ? await downloadBlob(pdfBlobName, CONTAINER.PUBLICATIONS) : null;
+  return pdf ? { pdf } : {};
 }
 
 // An update reuses the artefactId, so files from the previous version would otherwise still be served and

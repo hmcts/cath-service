@@ -14,6 +14,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      # .nvmrc is the single source of the Node version. Renovate no longer edits
+      # workflow files, so a hard-coded version here would silently drift.
+      - name: Check workflows read Node version from .nvmrc
+        run: |
+          if grep -rnE '^\s*node-version:' .github/workflows; then
+            echo "::error::Use node-version-file: '.nvmrc' instead of a hard-coded node-version"
+            exit 1
+          fi
+
       - name: Enable Corepack
         run: corepack enable
 
@@ -21,21 +30,9 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version-file: '.nvmrc'
-          cache: 'yarn'
-          cache-dependency-path: '**/yarn.lock'
-
-      - name: Cache Yarn dependencies
-        uses: actions/cache@v5
-        with:
-          path: |
-            .yarn/cache
-            .yarn/install-state.gz
-          key: ${{ runner.os }}-yarn-${{ hashFiles('yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-
 
       - name: Install dependencies
-        run: yarn install --immutable
+        uses: ./.github/actions/yarn-install
 
       - name: Generate Prisma client
         run: yarn db:generate
@@ -44,6 +41,16 @@ jobs:
         run: yarn workspace @hmcts/postgres-prisma exec prisma validate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      # Packages with no image build (perf-tests) opt in with a type-check script. `gatling build` is not used:
+      # it downloads Gatling's ~400 MB JVM bundle on every run.
+      - name: Type-check changed packages
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            npx turbo type-check --filter="...[origin/${{ github.base_ref }}]"
+          else
+            npx turbo type-check
+          fi
 
       - name: Run lint for changed packages
         run: |

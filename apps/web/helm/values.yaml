@@ -19,12 +19,36 @@ nodejs:
   additionalIngressHosts:
     - cath.{{ .Values.global.environment }}.platform.hmcts.net
   image: 'hmctsprod.azurecr.io/cath/cath-web:latest'
+  # Pods wait up to 100s on SIGTERM for in-flight publication work (10s delay + 90s drain in
+  # libs/web-core/src/shutdown/graceful-shutdown.ts); this must cover that, with headroom before SIGKILL
+  terminationGracePeriodSeconds: 120
+  # Chromium renders PDFs inside this pod (admin uploads). The chart default 25m request made the
+  # HPA's CPU target meaningless (80% of 25m is 20m) and starved PDF renders into timeouts
+  cpuRequests: 250m
+  cpuLimits: 1000m
+  memoryRequests: 512Mi
+  memoryLimits: 1Gi
+  # Every environment gets these replica counts: the chart reads them as-is, so they can't vary by environment here.
+  # replicas must equal minReplicas: the chart renders replicas on the Deployment even with the HPA on, so any
+  # other value makes each helm upgrade either reset the HPA's count or fail on a Helm 4 .spec.replicas conflict
+  replicas: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 4
+    cpu:
+      averageUtilization: 70
+    # Chromium memory spikes would scale the app without real load, as pip-frontend found
+    memory:
+      enabled: false
   environment:
     NODE_ENV: 'production'
     ENVIRONMENT: '{{ .Values.global.environment }}'
     POSTGRES_DATABASE: cath
     THIRD_PARTY_KEY_VAULT: 'cath-tp-{{ .Values.global.environment }}'
     SSO_ALLOW_HTTP_REDIRECT: 'false'
+    # Authenticate to Managed Redis as cath-<env>-mi (Entra ID) rather than with
+    # an access key. REDIS_URL is managed-redis-entra-url, which has no credentials.
+    REDIS_MI: 'true'
     # Public hostname, not the ingress host. OIDC redirect URIs are built from
     # this (libs/auth/src/config/sso-config.ts, b2c-config.ts, crime-idam-config.ts),
     # so it must match what is registered on the app registrations and what the
@@ -34,14 +58,33 @@ nodejs:
     # Production hmcts-access sits on service.gov.uk rather than the platform domain
     CFT_IDAM_URL: 'https://hmcts-access.{{ if eq .Values.global.environment `prod` }}service.gov.uk{{ else }}{{ .Values.global.environment }}.platform.hmcts.net{{ end }}'
     CATH_SERVICE_URL: https://cath.{{ .Values.global.environment }}.platform.hmcts.net
+    # The API's ingress host (apps/api/helm/values.yaml, and the Flux prod overlay), for
+    # /health/deployment (#1099), so it checks the ingress and DNS as well as the pod.
+    # The pipeline's umbrella chart overrides this with its release-scoped host.
+    CATH_API_URL: 'https://cath-api.{{ if ne .Values.global.environment `prod` }}{{ .Values.global.environment }}.{{ end }}platform.hmcts.net'
     MEDIA_PASSWORD_RESET_LINK: 'https://sign-in.pip-frontend.staging.platform.hmcts.net/pip-frontend.staging.platform.hmcts.net/oauth2/v2.0/authorize?p=B2C_1A_PASSWORD_RESET&client_id=cae650ba-431b-4fc8-be14-22d476ebd31b&nonce=defaultNonce&redirect_uri=https://pip-frontend.staging.platform.hmcts.net/password-change-confirmation&scope=openid&response_type=code&prompt=login&response_mode=query'
     MEDIA_SIGN_IN_LINK: 'https://pip-frontend.staging.platform.hmcts.net/login?p=B2C_1_SignInUserFlow'
-    CRIME_IDAM_BASE_URL: https://login.sit.cjscp.org.uk
+    # Must match the CJSCP environment the crime-idam-client-id client is registered in. Set here
+    # rather than only in Flux so the pipeline's cath-service-<env> release uses the same IdP as
+    # Flux's cath-web: it previously fell back to SIT on aat while Flux used PRP. Full hostnames,
+    # not prefixes: default treats an empty string as unset, so an empty prod entry would yield SIT.
+    CRIME_IDAM_BASE_URL: 'https://{{ get (dict `aat` `login.prp.cjscp.org.uk` `prod` `login.cjscp.org.uk`) .Values.global.environment | default `login.sit.cjscp.org.uk` }}'
     # One B2C tenant, one custom domain per PIP environment. PIP names aat
     # "staging" and perftest "test"; demo matches. Backtick literals because the
     # chart quotes the value before tpl, which would escape double quotes.
     B2C_CUSTOM_DOMAIN: 'sign-in.pip-frontend.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
     B2C_CUSTOM_DOMAIN_PATH: 'pip-frontend.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+    # OG CaTH's account management API, the source for System admin > Migration > Users (#1483). Same PIP
+    # environment-name mapping as B2C_CUSTOM_DOMAIN. PROD has no environment segment:
+    # https://pip-account-management.platform.hmcts.net
+    PIP_ACCOUNT_MANAGEMENT_URL: 'https://pip-account-management.{{ if ne .Values.global.environment `prod` }}{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.{{ end }}platform.hmcts.net'
+    MIGRATION_USER_SOURCE: 'http'
+    # OG CaTH data management, read by System Admin > Migration > Locations (#1839). Same environment names as B2C.
+    PIP_DATA_MANAGEMENT_URL: 'https://pip-data-management.{{ get (dict `aat` `staging` `perftest` `test`) .Values.global.environment | default .Values.global.environment }}.platform.hmcts.net'
+    # OG CaTH system admin user sent as x-requester-id to GET /locations/download/csv (#1839). It differs per environment
+    # and is not known yet; until it is set the Locations migration reports "not configured". Not a Key Vault entry yet:
+    # listing a secret that does not exist in the vault fails the secrets mount and stops the pod starting.
+    # PIP_REQUESTER_ID: '<UUID of an OG system admin user in this environment>'
     # Source-payload size gates for publication output generation (KB). Keep in sync with apps/api/helm/values.yaml
     MAX_PDF_PAYLOAD_KB: 256 # 256 KB
     MAX_EXCEL_PAYLOAD_KB: 10240 # 10 MB
@@ -59,7 +102,7 @@ nodejs:
           alias: APPLICATION_INSIGHTS_CONNECTION_STRING
         - name: session-secret
           alias: SESSION_SECRET
-        - name: redis-url
+        - name: managed-redis-entra-url
           alias: REDIS_URL
         - name: postgres-url
           alias: DATABASE_URL
@@ -79,8 +122,13 @@ nodejs:
           alias: SSO_INTERNAL_ADMIN_LOCAL_GROUP_ID
         - name: cft-idam-client-secret
           alias: CFT_IDAM_CLIENT_SECRET
+        # Crime IDAM (CJSCP) client credentials
+        - name: crime-idam-client-id
+          alias: CRIME_IDAM_CLIENT_ID
+        - name: crime-idam-client-secret
+          alias: CRIME_IDAM_CLIENT_SECRET
         # Third-party push secrets (Courtel)
-        - name: auto-pip-stg-courtel-api
+        - name: auto-pip-<ENV>-courtel-api
           alias: COURTEL_API_URL
         - name: courtel-certificate
           alias: COURTEL_CERTIFICATE
@@ -99,7 +147,17 @@ nodejs:
         - name: b2c-<ENV>-client-secret
           alias: B2C_CLIENT_SECRET
         # Azure Blob Storage
-        - name: storageaccount-connection-string
-          alias: AZURE_STORAGE_CONNECTION_STRING
         - name: storageaccount-name
           alias: AZURE_STORAGE_ACCOUNT_NAME
+        # PIP frontend's client for the system admin PIP connection check (#1482). It holds api.request.admin
+        # on PIP data and account management; CaTH's own client does not yet.
+        - name: app-tenant-id
+          alias: AZURE_TENANT_ID
+        - name: pip-frontend-id
+          alias: PIP_API_CLIENT_ID
+        - name: pip-frontend-pwd
+          alias: PIP_API_CLIENT_SECRET
+        - name: pip-data-management-scope
+          alias: PIP_DATA_MANAGEMENT_SCOPE
+        - name: pip-account-management-scope
+          alias: PIP_ACCOUNT_MANAGEMENT_SCOPE

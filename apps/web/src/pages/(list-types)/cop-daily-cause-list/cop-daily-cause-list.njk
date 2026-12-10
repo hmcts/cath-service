@@ -1,4 +1,5 @@
 {% extends "layouts/base-template.njk" %}
+{% from "components/back-to-top.njk" import appBackToTop %}
 
 {% block head %}
   {{ super() }}
@@ -55,7 +56,7 @@
         <p class="govuk-body">
           {{ t.openJusticeMoreInfo }}
           <a href="{{ t.openJusticeLink }}" class="govuk-link" target="_blank" rel="noopener noreferrer">
-            {{ t.openJusticeLinkText }}
+            {{ t.openJusticeLinkText }} {{ opensInNewTab }}
           </a>.
         </p>
       </div>
@@ -162,9 +163,7 @@
       {{ t.dataSource }}: {{ dataSource }}
     </p>
 
-    <div class="back-to-top">
-      <a href="#top" class="govuk-link">{{ t.backToTop }}</a>
-    </div>
+    {{ appBackToTop({ text: t.backToTop }) }}
 
   </div>
 </div>

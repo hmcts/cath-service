@@ -36,6 +36,7 @@
           <th>{{ t.tableHeaders.caseType }}</th>
           <th>{{ t.tableHeaders.hearingType }}</th>
           <th class="no-wrap">{{ t.tableHeaders.hearingTime }}</th>
+          <th>{{ t.tableHeaders.tribunal }}</th>
           <th>{{ t.tableHeaders.additionalInformation }}</th>
         </tr>
       </thead>
@@ -47,6 +48,7 @@
             <td>{{ hearing.caseType }}</td>
             <td>{{ hearing.hearingType }}</td>
             <td class="no-wrap">{{ hearing.hearingTime }}</td>
+            <td>{{ hearing.tribunal }}</td>
             <td>{{ hearing.additionalInformation }}</td>
           </tr>
         {% endfor %}
@@ -60,6 +62,11 @@
     {% if dataSource %}
     <p>{{ t.dataSource }}: {{ dataSource }}</p>
     {% endif %}
+    <div class="caution-box">
+      <p>{{ t.cautionNote }}</p>
+      <p>{{ t.cautionReporting }}</p>
+    </div>
+    <p>{{ t.thanks }}</p>
   </div>
 </body>
 </html>

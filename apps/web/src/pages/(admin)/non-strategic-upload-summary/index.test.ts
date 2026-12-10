@@ -77,7 +77,8 @@ vi.mock("@hmcts/web-core", async () => {
     ...actual,
     formatDate: vi.fn((date) => `${date.day} Month ${date.year}`),
     formatDateRange: vi.fn((from, to) => `${from.day} Month ${from.year} to ${to.day} Month ${to.year}`),
-    parseDate: vi.fn((date) => new Date(Number.parseInt(date.year, 10), Number.parseInt(date.month, 10) - 1, Number.parseInt(date.day, 10)))
+    parseDate: vi.fn((date) => new Date(Number.parseInt(date.year, 10), Number.parseInt(date.month, 10) - 1, Number.parseInt(date.day, 10))),
+    trackBackgroundTask: vi.fn()
   };
 });
 
@@ -103,6 +104,7 @@ vi.mock("@hmcts/publication", () => ({
 import { getNonStrategicUpload, saveUploadedFile } from "@hmcts/admin-pages";
 import { createArtefact, extractAndStoreArtefactSearch, processPublication, updateSourceArtefactId } from "@hmcts/publication";
 import { findListTypeById } from "@hmcts/system-admin-pages";
+import { trackBackgroundTask } from "@hmcts/web-core";
 
 describe("non-strategic-upload-summary page", () => {
   beforeEach(() => {
@@ -386,6 +388,7 @@ describe("non-strategic-upload-summary page", () => {
           logPrefix: "[Non-Strategic Upload]"
         })
       );
+      expect(trackBackgroundTask).toHaveBeenCalledWith(expect.any(Promise), "processPublication artefactId=artefact-id-123");
       expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload-success");
     });
 
@@ -552,7 +555,7 @@ describe("non-strategic-upload-summary page", () => {
       expect(res.send).toHaveBeenCalledWith("Upload not found");
     });
 
-    it("should handle errors and display error message", async () => {
+    it("should show the generic upload error instead of the raw error message", async () => {
       const mockUploadData = {
         file: Buffer.from("test"),
         fileName: "test.xlsx",
@@ -583,7 +586,7 @@ describe("non-strategic-upload-summary page", () => {
       expect(res.render).toHaveBeenCalledWith(
         "non-strategic-upload-summary/index",
         expect.objectContaining({
-          errors: expect.arrayContaining([expect.objectContaining({ text: "Database error" })])
+          errors: [{ text: "Unable to upload publication, please verify that provided fields are correct", href: "#" }]
         })
       );
     });

@@ -2,6 +2,9 @@
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 
 {% set govukRebrand = true %}
+{% set bodyAttributes = {
+  "data-session-idle-ms": { value: sessionIdleMs if isAuthenticated else false, optional: true }
+} %}
 
 {% block head %}
   <link href="{{ web_css }}" rel="stylesheet">
@@ -58,6 +61,9 @@
 {% endblock %}
 
 {% block bodyEnd %}
+  {% if isAuthenticated and sessionIdleMs and sessionTimeout %}
+    {% include "components/session-timeout-dialog.njk" %}
+  {% endif %}
   {% include "components/body-end-scripts.njk" %}
   <script nonce="{{ cspNonce }}">
     const backLink = document.getElementsByClassName("govuk-back-link").item(0);

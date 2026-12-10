@@ -1,9 +1,18 @@
 // Business logic exports
 
+export * from "./audit-log/blob-explorer-download.js";
+export { recordBlobExplorerResend } from "./audit-log/blob-explorer-resend.js";
 export * from "./audit-log/logger.js";
 export * from "./audit-log/middleware.js";
 export * from "./audit-log/repository.js";
 export * from "./audit-log/service.js";
+export {
+  buildPublicationPageUrl,
+  buildResendButtons,
+  buildResendConfirmUrl,
+  buildResendSuccessUrl,
+  type ResendButton
+} from "./blob-explorer/resend-urls.js";
 export * from "./delete-court/service.js";
 export {
   type ErrorItem as DeleteCourtErrorItem,
@@ -19,8 +28,10 @@ export * from "./list-type/types.js";
 // Explicit exports to avoid naming conflicts
 export {
   type ListTypeDetailsInput,
+  type VisibilityConfirmation,
   validateListTypeDetails,
-  validateSubJurisdictions
+  validateSubJurisdictions,
+  validateVisibilityConfirmation
 } from "./list-type/validation.js";
 export { buildMiReport, type MiReport } from "./mi-report/service.js";
 export {
@@ -55,7 +66,6 @@ export * from "./reference-data-upload/validation/sub-jurisdiction-validation.js
 export { validateLocationData } from "./reference-data-upload/validation/validation.js";
 
 export * from "./services/formatting.js";
-export * from "./services/service.js";
 export type { JurisdictionDataSession, LocationMetadataSession } from "./session-types.js";
 export * from "./third-party-user/queries.js";
 

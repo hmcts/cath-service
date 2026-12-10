@@ -25,13 +25,13 @@ export const FUTURE_JUDGMENTS_CONFIG: ExcelConverterConfig = {
     {
       header: "Venue",
       fieldName: "venue",
-      required: true,
+      required: false,
       validators: [(value: string, rowNumber: number) => validateNoHtmlTags(value, "Venue", rowNumber)]
     },
     {
       header: "Judge",
       fieldName: "judge",
-      required: true,
+      required: false,
       validators: [(value: string, rowNumber: number) => validateNoHtmlTags(value, "Judge", rowNumber)]
     },
     {
@@ -43,19 +43,19 @@ export const FUTURE_JUDGMENTS_CONFIG: ExcelConverterConfig = {
     {
       header: "Case Number",
       fieldName: "caseNumber",
-      required: true,
+      required: false,
       validators: [(value: string, rowNumber: number) => validateNoHtmlTags(value, "Case Number", rowNumber)]
     },
     {
       header: "Case Details",
       fieldName: "caseDetails",
-      required: true,
+      required: false,
       validators: [(value: string, rowNumber: number) => validateNoHtmlTags(value, "Case Details", rowNumber)]
     },
     {
       header: "Hearing Type",
       fieldName: "hearingType",
-      required: true,
+      required: false,
       validators: [(value: string, rowNumber: number) => validateNoHtmlTags(value, "Hearing Type", rowNumber)]
     },
     {
@@ -69,7 +69,7 @@ export const FUTURE_JUDGMENTS_CONFIG: ExcelConverterConfig = {
 };
 
 export const COURT_OF_APPEAL_CIVIL_SHEETS: SheetConfig[] = [
-  { worksheetName: "Daily hearings", worksheetIndex: 0, dataKey: "dailyHearings", config: DAILY_HEARINGS_CONFIG },
+  { worksheetName: "Daily hearings", worksheetIndex: 0, dataKey: "hearingList", config: DAILY_HEARINGS_CONFIG },
   { worksheetName: "Notice for future judgments", worksheetIndex: 1, dataKey: "futureJudgments", config: FUTURE_JUDGMENTS_CONFIG }
 ];
 
@@ -77,6 +77,7 @@ const convertCivilAppealExcel = (buffer: Buffer) => createMultiSheetConverter(bu
 
 const converter = {
   config: DAILY_HEARINGS_CONFIG,
+  sheets: COURT_OF_APPEAL_CIVIL_SHEETS,
   convertExcelToJson: convertCivilAppealExcel as any
 };
 

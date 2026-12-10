@@ -1,3 +1,10 @@
+export {
+  type ArchiveFailure,
+  type ArchiveSummary,
+  archiveExpiredArtefacts,
+  type PurgeSummary,
+  purgeArtefactArchive
+} from "./artefact-archive/service.js";
 export { extractAndStoreArtefactSearch } from "./artefact-search-extractor.js";
 export { ArtefactType } from "./artefact-type.js";
 export { requirePublicationAccess, requirePublicationDataAccess } from "./authorisation/middleware.js";
@@ -13,6 +20,16 @@ export {
 export { isWithinDisplayWindow } from "./display-window.js";
 export { getContentTypeFromExtension } from "./file-storage/content-type.js";
 export { getContentType, getFileBuffer, getFileExtension, getFileName, getPublicationJson, getSourceArtefactId } from "./file-storage/file-retrieval.js";
+export {
+  formatFileSize,
+  GENERATED_FILE_TYPES,
+  type GeneratedFile,
+  type GeneratedFileAvailability,
+  type GeneratedFileType,
+  getGeneratedFile,
+  getGeneratedFileAvailability,
+  isGeneratedFileType
+} from "./file-storage/generated-files.js";
 export { Language } from "./language.js";
 export { mockPublications, type Publication } from "./mock-publications.js";
 export { buildNoMatchLocationId, getLocationIdForNoMatch, isNoMatchLocationId } from "./no-match-location.js";
@@ -39,11 +56,21 @@ export {
   getArtefactType,
   getLatestSjpArtefacts,
   getLocationsWithPublicationCount,
+  isListTypeHidden,
   type LocationWithPublicationCount,
   updateSourceArtefactId
 } from "./repository/queries.js";
 export { getFlatFileUrl, getJsonContent, getRenderedTemplateUrl } from "./repository/service.js";
+export { parseResendAction, RESEND_ACTIONS, type ResendAction } from "./resend/resend-action.js";
+export { type ChannelOutcome, type ResendChannel, type ResendResult, resendPublication } from "./resend/service.js";
 export { Sensitivity } from "./sensitivity.js";
+export {
+  type DisplayFromTriggerSummary,
+  type ThirdPartyTriggerSummary,
+  type TriggerSummary,
+  triggerDisplayFromSubscriptions,
+  triggerScheduledListTypeSubscriptions
+} from "./subscription-schedule/service.js";
 export {
   type ValidationResult,
   validateJson

@@ -1,21 +1,33 @@
+// Tiles stack vertically on small screens and at high zoom so the dashboard
+// reflows at 320px (WCAG 1.4.10), and sit side by side from tablet up.
 .verified-tiles-container {
   display: flex;
+  flex-direction: column;
   gap: 1.5em;
   margin-bottom: 1.5em;
   align-items: stretch;
+
+  @media (min-width: 40.0625em) {
+    flex-direction: row;
+  }
 }
 
+// Clickable card: see .admin-tile in admin-pages.scss.
 .verified-tile {
+  position: relative;
   background-color: #f3f2f1;
   border: solid 1px #b1b4b6;
   padding: 20px;
-  flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
   transition: box-shadow 0.2s ease;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40.0625em) {
+  .verified-tile {
+    flex: 1 1 0;
+  }
 }
 
 .verified-tile:hover {
@@ -23,17 +35,18 @@
   border-color: #0b0c0c;
 }
 
-.verified-tile:focus {
-  outline: 3px solid #ffdd00;
-  outline-offset: 0;
-  box-shadow: inset 0 0 0 4px #0b0c0c;
+.verified-tile__link::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
 .verified-tile-heading {
   margin-top: 0;
   margin-bottom: 10px;
-  color: #1d70b8;
-  text-decoration: none;
   font-weight: bold;
 }
 

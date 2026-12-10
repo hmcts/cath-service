@@ -19,7 +19,7 @@ export const en = {
     "Sometimes it is necessary for hearings to be held in private and you will not be able to observe remotely or in person. Members of the press are able to attend some private hearings.",
   openJusticeMoreInfo: "For more information, please visit",
   openJusticeLink: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
-  openJusticeLinkText: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
+  openJusticeLinkText: "Observe a court or tribunal hearing",
   courtroom: "Courtroom",
   time: "Time",
   beforeJudge: "Before",
@@ -37,10 +37,12 @@ export const en = {
   reportingRestrictions: "Reporting Restriction",
   searchCases: "Search Cases",
   dataSource: "Data Source",
+  linkToTop: "Back to top",
   cautionNote:
     "Note this document contains Special Category Data as defined by Data Protection Act 2018, formally known as Sensitive Personal Data, and should be handled appropriately.",
   cautionReporting:
     "This document contains information intended to assist the accurate reporting of court proceedings. It is vital you ensure that you safeguard the Special Category Data included and abide by reporting restrictions (for example on victims and children). HMCTS will stop sending the data if there is concern about how it will be used.",
+  thanks: "Thank you for reading this document thoroughly.",
   errorTitle: "Publication not available",
   errorMessage:
     "This publication cannot be viewed at the moment. Please check again later. If the problem persists, contact the court directly for assistance.",

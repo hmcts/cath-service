@@ -19,7 +19,7 @@ export const cy = {
     "Weithiau mae'n angenrheidiol cynnal gwrandawiadau yn breifat ac ni fyddwch yn gallu arsylwi o bell nac yn bersonol. Mae aelodau o'r wasg yn gallu mynychu rhai gwrandawiadau preifat.",
   openJusticeMoreInfo: "I gael rhagor o wybodaeth, ewch i",
   openJusticeLink: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
-  openJusticeLinkText: "https://www.gov.uk/guidance/observe-a-court-or-tribunal-hearing",
+  openJusticeLinkText: "Arsylwi gwrandawiad llys neu dribiwnlys",
   courtroom: "Ystafell Llys",
   time: "Amser",
   beforeJudge: "Gerbron",
@@ -37,10 +37,12 @@ export const cy = {
   reportingRestrictions: "Cyfyngiad Adrodd",
   searchCases: "Chwilio Achosion",
   dataSource: "Ffynhonnell Data",
+  linkToTop: "Yn ôl i'r brig",
   cautionNote:
     "Noder bod y ddogfen hon yn cynnwys Data Categori Arbennig fel y’i diffinnir yn Neddf Gwarchod Data 2018, a elwid gynt yn Ddata Personol Sensitif, a dylid ei drin yn y ffordd briodol.",
   cautionReporting:
     "Mae’r ddogfen hon yn cynnwys gwybodaeth a fwriedir i gynorthwyo i roi adroddiad manwl-gywir am achosion llys. Mae’n hanfodol eich bod yn sicrhau eich bod yn gwarchod y Data Categori Arbennig sydd ynddi ac yn cadw at gyfyngiadau adrodd (er enghraifft yn achos dioddefwyr a phlant). Bydd GLlTEF yn rhoi’r gorau i anfon y data os cyfyd pryder ynghylch sut y’i defnyddir.",
+  thanks: "Diolch am ddarllen y ddogfen hon yn fanwl.",
   errorTitle: "Cyhoeddiad ddim ar gael",
   errorMessage:
     "Ni ellir gweld y cyhoeddiad hwn ar hyn o bryd. Gwiriwch eto yn nes ymlaen. Os yw'r broblem yn parhau, cysylltwch â'r llys yn uniongyrchol am gymorth.",

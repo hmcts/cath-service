@@ -65,6 +65,14 @@ describe("create-media-account template", () => {
       expect($(".govuk-hint").text()).toContain(en.openingText3);
     });
 
+    it("should replace the history entry inline so Back does not resubmit an error page", () => {
+      const { $ } = render(env, TEMPLATE, { ...buildData(en), cspNonce: "test-nonce" });
+
+      const historyScript = $("script").filter((_, el) => $(el).html()?.includes("history.replaceState") ?? false);
+      expect(historyScript).toHaveLength(1);
+      expect(historyScript.attr("nonce")).toBe("test-nonce");
+    });
+
     it("should render the form fields with labels and hints", () => {
       const data = buildData(en);
 
@@ -142,7 +150,7 @@ describe("create-media-account template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       expect($("button").text()).toContain(en.continueButton);
-      const backToTop = $('a[href="#top"]');
+      const backToTop = $('a.app-back-to-top__link[href="#main-content"]');
       expect(backToTop.text()).toContain(en.backToTop);
     });
 
@@ -193,7 +201,7 @@ describe("create-media-account template", () => {
       expect($('label[for="fullName"]').text()).toContain(cy.fullNameLabel);
       expect($('label[for="email"]').text()).toContain(cy.emailLabel);
       expect($("button").text()).toContain(cy.continueButton);
-      expect($('a[href="#top"]').text()).toContain(cy.backToTop);
+      expect($('a.app-back-to-top__link[href="#main-content"]').text()).toContain(cy.backToTop);
     });
 
     it("should render the Welsh opening text, hints and terms content", () => {

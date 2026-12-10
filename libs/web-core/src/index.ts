@@ -1,5 +1,6 @@
 import "./types/express.js";
 
+export { deploymentHealthCheck } from "./health/deployment-health-check.js";
 export { cy as accessibilityStatementCy } from "./locales/accessibility-statement/cy.js";
 // Page locale exports
 export { en as accessibilityStatementEn } from "./locales/accessibility-statement/en.js";
@@ -26,14 +27,14 @@ export type { LocaleMiddlewareOptions } from "./middleware/i18n/locale-middlewar
 export { localeMiddleware, translationMiddleware } from "./middleware/i18n/locale-middleware.js";
 export type { Translations } from "./middleware/i18n/translation-loader.js";
 export { getTranslation, loadTranslations } from "./middleware/i18n/translation-loader.js";
-export type { ExpressSessionPostgresOptions } from "./middleware/session-stores/postgres-session.js";
-export { expressSessionPostgres } from "./middleware/session-stores/postgres-session.js";
-export { PostgresStore } from "./middleware/session-stores/postgres-store.js";
+export { NO_STORE_CACHE_CONTROL, noStore } from "./middleware/no-store/no-store-middleware.js";
 // Session stores - these have optional peer dependencies
 export type { ExpressSessionRedisOptions } from "./middleware/session-stores/redis-store.js";
 export { expressSessionRedis } from "./middleware/session-stores/redis-store.js";
 export { getParam, getParamAsNumber } from "./params-helper.js";
 export { ALLOWED_HTML_TAGS, findDisallowedHtmlTags, sanitiseHtml } from "./sanitisation/html-sanitisation.js";
+export { trackBackgroundTask } from "./shutdown/background-tasks.js";
+export { registerGracefulShutdown } from "./shutdown/graceful-shutdown.js";
 export type { DateInput } from "./utils/date-utils.js";
 export { formatDate, formatDateAndLocale, formatDateRange, parseDate } from "./utils/date-utils.js";
 export { saveSession } from "./utils/session-utils.js";

@@ -1,4 +1,4 @@
-import { DefaultAzureCredential } from "@azure/identity";
+import { ManagedIdentityCredential } from "@azure/identity";
 import { BlobServiceClient, StorageSharedKeyCredential } from "@azure/storage-blob";
 
 export const CONTAINER = {
@@ -9,9 +9,13 @@ export const CONTAINER = {
 
 export type ContainerName = (typeof CONTAINER)[keyof typeof CONTAINER];
 
+let managedIdentityCredential: ManagedIdentityCredential | undefined;
+let hasLoggedAuthMode = false;
+
 function createBlobServiceClient(): BlobServiceClient {
   const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;
   if (connectionString) {
+    logAuthMode("connection-string");
     return BlobServiceClient.fromConnectionString(connectionString);
   }
 
@@ -22,14 +26,32 @@ function createBlobServiceClient(): BlobServiceClient {
 
   const accountKey = process.env.AZURE_STORAGE_ACCOUNT_KEY;
   if (accountKey) {
+    logAuthMode("shared-key");
     const credential = new StorageSharedKeyCredential(accountName, accountKey);
     return new BlobServiceClient(`https://${accountName}.blob.core.windows.net`, credential);
   }
 
-  const credential = new DefaultAzureCredential({
-    managedIdentityClientId: process.env.MANAGED_IDENTITY_CLIENT_ID
-  });
-  return new BlobServiceClient(`https://${accountName}.blob.core.windows.net`, credential);
+  logAuthMode("managed-identity");
+  return new BlobServiceClient(`https://${accountName}.blob.core.windows.net`, getManagedIdentityCredential());
+}
+
+function logAuthMode(mode: AuthMode): void {
+  if (hasLoggedAuthMode) {
+    return;
+  }
+  hasLoggedAuthMode = true;
+  console.info(`[AzureBlob] Blob Storage auth mode: ${mode}`);
+}
+
+// Not DefaultAzureCredential: its EnvironmentCredential step always fails in the pod
+// and is recorded as an exception on every token fetch.
+function getManagedIdentityCredential(): ManagedIdentityCredential {
+  if (!managedIdentityCredential) {
+    managedIdentityCredential = new ManagedIdentityCredential({
+      clientId: process.env.MANAGED_IDENTITY_CLIENT_ID || undefined
+    });
+  }
+  return managedIdentityCredential;
 }
 
 export async function uploadBlob(blobName: string, buffer: Buffer, contentType?: string, containerName: ContainerName = CONTAINER.ARTEFACT): Promise<void> {
@@ -97,3 +119,5 @@ export async function deleteBlob(blobName: string, containerName: ContainerName 
     throw error;
   }
 }
+
+type AuthMode = "connection-string" | "shared-key" | "managed-identity";

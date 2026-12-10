@@ -54,7 +54,7 @@ function buildHeader(overrides: Record<string, unknown> = {}) {
 function renderList(hearings: unknown[], overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
   const importantInformationText = buildImportantInformationText(
     locale.importantInformationTextTemplate,
-    locale.rptRegionalEmail.FTT_RPT_EASTERN_WEEKLY_HEARING_LIST
+    locale.rptRegionalEmail.RPT_EASTERN_WEEKLY_HEARING_LIST
   );
   return render(env, TEMPLATE, {
     t: locale,
@@ -163,7 +163,7 @@ describe("ftt-rpt-weekly-hearing-list template", () => {
       expect(details.attr("open")).toBeDefined();
       expect(details.find(".govuk-details__summary-text").text()).toContain(en.importantInformationTitle);
       const detailsText = details.find(".govuk-details__text").text();
-      expect(detailsText).toContain(en.rptRegionalEmail.FTT_RPT_EASTERN_WEEKLY_HEARING_LIST);
+      expect(detailsText).toContain(en.rptRegionalEmail.RPT_EASTERN_WEEKLY_HEARING_LIST);
       expect(detailsText).toContain(en.importantInformationSecondParagraph);
     });
 
@@ -376,10 +376,10 @@ describe("ftt-rpt-weekly-hearing-list template", () => {
       expect(footer.text()).toContain("RPT Data Platform");
     });
 
-    it("should render a back-to-top link pointing at the top anchor", () => {
+    it("should render a back-to-top link pointing at the main content", () => {
       const { $ } = renderList([buildHearing()]);
 
-      const backToTop = $("a.govuk-link[href='#top']");
+      const backToTop = $("a.app-back-to-top__link[href='#main-content']");
       expect(backToTop.text()).toContain(en.backToTop);
       expect($("#top")).toHaveLength(1);
     });
@@ -398,7 +398,7 @@ describe("ftt-rpt-weekly-hearing-list template", () => {
       const headers = headerTexts($);
       expect(headers).toContain(cy.tableHeaders.date);
       expect(headers).toContain(cy.tableHeaders.caseReferenceNumber);
-      expect($("a.govuk-link[href='#top']").text()).toContain(cy.backToTop);
+      expect($("a.app-back-to-top__link[href='#main-content']").text()).toContain(cy.backToTop);
     });
   });
 });

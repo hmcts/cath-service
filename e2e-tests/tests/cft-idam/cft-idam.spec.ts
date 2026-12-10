@@ -51,7 +51,10 @@ test.describe("CFT IDAM Login Flow", () => {
     await expect(page.getByText(/you have successfully signed into your myhmcts account/i)).toBeVisible();
   });
 
-  test("Language and query parameters are preserved through CFT IDAM flow @nightly", async ({ page }) => {
+  // Skipped until https://github.com/hmcts/cath-service/issues/1395 (item 5) is fixed; re-enable then.
+  test.fixme("Language and query parameters are preserved through CFT IDAM flow @nightly", {
+    annotation: { type: "issue", description: "https://github.com/hmcts/cath-service/issues/1395" }
+  }, async ({ page }) => {
     // Test 1: Language parameter is preserved through CFT IDAM redirect
     await page.goto("/sign-in?lng=cy");
 
@@ -102,34 +105,28 @@ test.describe("CFT IDAM Login Flow", () => {
 
     // Test 2: Authorization flow handles missing code parameter
     await page.goto("/cft-login/return");
-    await expect(page).toHaveURL(/sign-in.*error/);
-    let url = new URL(page.url());
-    expect(url.searchParams.get("error")).toBeTruthy();
+    await expect(page).toHaveURL(/\/sign-in\?error=no_code/);
 
-    // Test 3: Authorization flow handles invalid code parameter
-    await page.goto("/cft-login/return?code=invalid-code-12345");
-    await expect(page).toHaveURL(/sign-in.*error/);
-    url = new URL(page.url());
-    expect(url.searchParams.get("error")).toBeTruthy();
+    // Test 3: Callback is rejected when the OAuth state does not match the session
+    await page.goto("/cft-login/return?code=some-code&state=wrong-state");
+    await expect(page).toHaveURL(/\/sign-in\?error=invalid_state/);
   });
 
-  test("CFT IDAM login preserves original destination URL", async ({ page }) => {
-    // Try to access a specific protected page
-    await page.goto("/account-home");
+  test("CFT IDAM login returns to the original destination in the chosen language", async ({ page }) => {
+    // The deep link carries no lng, so Welsh after sign-in can only come from the locale cookie
+    await page.goto("/?lng=cy");
+    await page.goto("/subscription-management");
 
-    // Should redirect to sign-in
     await expect(page).toHaveURL(/sign-in/);
 
-    // Complete login
-    const hmctsRadio = page.getByRole("radio", { name: /with a myhmcts account/i });
+    const hmctsRadio = page.getByRole("radio", { name: /myhmcts/i });
     await hmctsRadio.check();
-    const continueButton = page.getByRole("button", { name: /continue/i });
-    await continueButton.click();
+    await page.getByRole("button", { name: /^(continue|parhau)$/i }).click();
 
     await loginWithCftIdam(page, process.env.CFT_VALID_TEST_ACCOUNT!, process.env.CFT_VALID_TEST_ACCOUNT_PASSWORD!);
 
-    // Should be redirected back to original destination
-    await expect(page).toHaveURL(/\/account-home/);
+    await expect(page).toHaveURL(/\/subscription-management$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Eich tanysgrifiadau e-bost" })).toBeVisible();
   });
 
   test("CFT login endpoint redirects to IDAM when configured", async ({ page }) => {
@@ -142,7 +139,10 @@ test.describe("CFT IDAM Login Flow", () => {
 });
 
 test.describe("CFT IDAM Session Management", () => {
-  test("Complete session lifecycle: login, navigation, reload, and logout @nightly", async ({ page }) => {
+  // Skipped until app-cath-frontend registers post_logout_redirect_uris in hmcts/idam-access-config; re-enable then.
+  test.fixme("Complete session lifecycle: login, navigation, reload, and logout @nightly", {
+    annotation: { type: "issue", description: "https://hmcts.atlassian.net/browse/VIBE-737" }
+  }, async ({ page }) => {
     // Test 1: Accessing protected route without session redirects to sign-in
     await page.goto("/account-home");
     await expect(page).toHaveURL(/sign-in/);

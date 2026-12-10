@@ -51,10 +51,7 @@ describe("Web Core Module Exports", () => {
   });
 
   it("should export session store functions", () => {
-    expect(webCore.expressSessionPostgres).toBeDefined();
-    expect(webCore.PostgresStore).toBeDefined();
     expect(webCore.expressSessionRedis).toBeDefined();
-    expect(typeof webCore.expressSessionPostgres).toBe("function");
     expect(typeof webCore.expressSessionRedis).toBe("function");
   });
 
@@ -63,5 +60,10 @@ describe("Web Core Module Exports", () => {
     expect(webCore.parseDate).toBeDefined();
     expect(typeof webCore.formatDateAndLocale).toBe("function");
     expect(typeof webCore.parseDate).toBe("function");
+  });
+
+  it("should export background task tracking and graceful shutdown", () => {
+    expect(typeof webCore.trackBackgroundTask).toBe("function");
+    expect(typeof webCore.registerGracefulShutdown).toBe("function");
   });
 });
