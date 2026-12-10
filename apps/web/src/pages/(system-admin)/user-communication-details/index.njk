@@ -1,0 +1,133 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/character-count/macro.njk" import govukCharacterCount %}
+{% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+
+{% macro characterCount(id, label, hint, value) %}
+  {{ govukCharacterCount({
+    id: id,
+    name: id,
+    maxlength: maxMessageLength,
+    rows: 5,
+    label: { text: label, classes: "govuk-label--m" },
+    hint: { text: hint } if hint else undefined,
+    value: value,
+    errorMessage: fieldErrors[id],
+    textareaDescriptionText: t.characterCount.textareaDescription,
+    charactersUnderLimitText: t.characterCount.underLimit,
+    charactersAtLimitText: t.characterCount.atLimit,
+    charactersOverLimitText: t.characterCount.overLimit
+  }) }}
+{% endmacro %}
+
+{% block backLink %}
+  {{ govukBackLink({
+    text: back,
+    href: "/user-communication-management"
+  }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: t.errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ title }}</h1>
+
+    <form method="post" novalidate>
+      {% set rolesHtml %}
+        {{ govukCheckboxes({
+          idPrefix: "userRoles",
+          name: "userRoles",
+          fieldset: { legend: { text: t.rolesLegend, classes: "govuk-fieldset__legend--s" } },
+          items: roleItems,
+          values: values.userRoles,
+          errorMessage: fieldErrors.userRoles
+        }) }}
+      {% endset %}
+
+      {% set provenancesHtml %}
+        {{ govukCheckboxes({
+          idPrefix: "userProvenances",
+          name: "userProvenances",
+          fieldset: { legend: { text: t.provenancesLegend, classes: "govuk-fieldset__legend--s" } },
+          items: provenanceItems,
+          values: values.userProvenances,
+          errorMessage: fieldErrors.userProvenances
+        }) }}
+      {% endset %}
+
+      {% set locationsHtml %}
+        {{ govukInput({
+          id: "locationIds",
+          name: "locationIds",
+          label: { text: t.locationIdsLabel, classes: "govuk-label--s" },
+          hint: { text: t.locationIdsHint },
+          classes: "govuk-!-width-two-thirds",
+          spellcheck: false,
+          value: values.locationIds,
+          errorMessage: fieldErrors.locationIds
+        }) }}
+      {% endset %}
+
+      {% set subJurisdictionsHtml %}
+        {{ govukCheckboxes({
+          idPrefix: "subJurisdictionIds",
+          name: "subJurisdictionIds",
+          fieldset: { legend: { text: t.subJurisdictionsLegend, classes: "govuk-fieldset__legend--s" } },
+          classes: "govuk-checkboxes--small",
+          items: subJurisdictionItems,
+          values: values.subJurisdictionIds,
+          errorMessage: fieldErrors.subJurisdictionIds
+        }) }}
+      {% endset %}
+
+      {% set conditionals = {
+        USER_ROLE: rolesHtml,
+        USER_PROVENANCE: provenancesHtml,
+        VENUE: locationsHtml,
+        JURISDICTION: subJurisdictionsHtml
+      } %}
+
+      {% set typeRadioItems = [] %}
+      {% for option in typeItems %}
+        {% set _ = typeRadioItems.push({
+          value: option.value,
+          text: option.text,
+          conditional: { html: conditionals[option.value] } if conditionals[option.value] else undefined
+        }) %}
+      {% endfor %}
+
+      {{ govukRadios({
+        idPrefix: "communicationType",
+        name: "communicationType",
+        fieldset: { legend: { text: t.typeLegend, classes: "govuk-fieldset__legend--m" } },
+        items: typeRadioItems,
+        value: values.communicationType,
+        errorMessage: fieldErrors.communicationType
+      }) }}
+
+      {{ characterCount("message", t.messageLabel, undefined, values.message) }}
+      {{ characterCount("welshMessage", t.welshMessageLabel, t.welshMessageHint, values.welshMessage) }}
+
+      <div class="govuk-button-group">
+        {{ govukButton({
+          text: t.changeButton if isChange else t.addButton
+        }) }}
+        <a href="/user-communication-management" class="govuk-link">{{ t.cancelLink }}</a>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

@@ -78,6 +78,43 @@ describe("system-admin-dashboard page", () => {
     );
   });
 
+  describe("User Communication Management tile", () => {
+    it("should include the tile linking to the user communication management page in English", async () => {
+      // Arrange
+      const handler = GET[GET.length - 1];
+
+      // Act
+      await handler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith(
+        "system-admin-dashboard/index",
+        expect.objectContaining({
+          tiles: expect.arrayContaining([expect.objectContaining({ title: "User Communication Management", href: "/user-communication-management" })])
+        })
+      );
+    });
+
+    it("should include the tile linking to the user communication management page in Welsh", async () => {
+      // Arrange
+      req.query = { lng: "cy" };
+      const handler = GET[GET.length - 1];
+
+      // Act
+      await handler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith(
+        "system-admin-dashboard/index",
+        expect.objectContaining({
+          tiles: expect.arrayContaining([
+            expect.objectContaining({ title: "[WELSH TRANSLATION REQUIRED: 'User Communication Management']", href: "/user-communication-management" })
+          ])
+        })
+      );
+    });
+  });
+
   describe("Communication banner", () => {
     it("should append the user's targeted messages to the all-users messages", async () => {
       // Arrange

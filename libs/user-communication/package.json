@@ -18,6 +18,8 @@
     "lint:fix": "biome check --write --unsafe ."
   },
   "dependencies": {
+    "@hmcts/account": "workspace:*",
+    "@hmcts/location": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*"
   },
   "peerDependencies": {

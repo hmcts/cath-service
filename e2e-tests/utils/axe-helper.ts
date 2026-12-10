@@ -5,6 +5,8 @@ import type { Page } from "@playwright/test";
 // This is a known third-party issue outside our control.
 const DISABLED_RULES = ["target-size"];
 
-export function axeCheck(page: Page): AxeBuilder {
-  return new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).disableRules(DISABLED_RULES);
+// AxeBuilder.disableRules replaces any previously disabled rules, so extra rules must be merged here
+// rather than chained onto the returned builder.
+export function axeCheck(page: Page, extraDisabledRules: string[] = []): AxeBuilder {
+  return new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).disableRules([...DISABLED_RULES, ...extraDisabledRules]);
 }

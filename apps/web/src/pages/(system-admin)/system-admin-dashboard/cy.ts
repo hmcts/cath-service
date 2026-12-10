@@ -60,6 +60,11 @@ export const cy = {
       title: "[WELSH TRANSLATION REQUIRED: 'Migration']",
       description: "[WELSH TRANSLATION REQUIRED: 'Tools for the PIP to CaTH migration, including checking connections to PIP']",
       href: "/migration"
+    },
+    {
+      title: "[WELSH TRANSLATION REQUIRED: 'User Communication Management']",
+      description: "[WELSH TRANSLATION REQUIRED: 'View, create, update and remove communication banners for groups of users']",
+      href: "/user-communication-management"
     }
   ]
 };

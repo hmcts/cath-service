@@ -30,7 +30,8 @@ test.describe("System Admin Dashboard", () => {
       { title: "Manage List Types", href: "/manage-list-types" },
       { title: "Manage Jurisdiction Data", href: "/jurisdiction-data" },
       { title: "Download MI Report", href: "/mi-report" },
-      { title: "Migration", href: "/migration" }
+      { title: "Migration", href: "/migration" },
+      { title: "User Communication Management", href: "/user-communication-management" }
     ];
 
     const tiles = page.locator(".admin-tile");
@@ -66,7 +67,7 @@ test.describe("System Admin Dashboard", () => {
 
   test("dashboard is keyboard accessible @nightly", async ({ page }) => {
     const tileLinks = page.locator(".admin-tile").getByRole("link");
-    await expect(tileLinks).toHaveCount(12);
+    await expect(tileLinks).toHaveCount(13);
 
     // Tab to the first tile, then each further Tab moves to the next tile: one stop per tile
     let isFirstTileFocused = false;
