@@ -3,7 +3,10 @@ name: Nightly Tests
 # To run on a branch, add the `run-nightly` label to its PR. See "Nightly E2E tests" in the README.
 on:
   schedule:
-    - cron: '0 2 * * *'  # Run at 2:00 AM UTC daily
+    # Staging (AAT), which hosts CFT IDAM, is auto-shut down 20:00-06:21 UK time and all weekend:
+    # https://hmcts.github.io/cloud-native-platform/live-service/auto-shutdown.html
+    - cron: '30 7 * * 1-5'
+      timezone: "Europe/London"
   workflow_dispatch:  # Master only: the Azure federated credential doesn't trust branch refs
   pull_request:
     types: [labeled, synchronize]
