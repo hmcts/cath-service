@@ -163,3 +163,34 @@ describe("E2E target releases run a single pod", () => {
     expect(nodejs.replicas).toBe(1);
   });
 });
+
+describe("Crime IDAM base URL per environment", () => {
+  // Flux's cath-web and the pipeline's cath-service-<env> release share the crime-idam-client-id
+  // secret, so both must take the IdP host from this chart default. Hardcoding SIT sent the aat
+  // pipeline release to SIT while Flux sent the same client to PRP.
+  // Mirrors Sprig: get returns the entry or "", and default replaces "" with the fallback.
+  const value: string = parse(readFileSync(path.join(REPO_ROOT, "apps/web/helm/values.yaml"), "utf8")).nodejs.environment.CRIME_IDAM_BASE_URL;
+  const template = value.match(/^https:\/\/\{\{ get \(dict ((?:`[^`]*` ?)+)\) \.Values\.global\.environment \| default `([^`]+)` \}\}$/);
+  const pairs = [...(template?.[1] ?? "").matchAll(/`([^`]*)`/g)].map(([, token]) => token);
+  const hosts = new Map(Array.from({ length: pairs.length / 2 }, (_, i) => [pairs[2 * i], pairs[2 * i + 1]]));
+  const resolve = (environment: string) => `https://${hosts.get(environment) || template?.[2]}`;
+
+  it("should be a get/dict lookup on global.environment with a default", () => {
+    expect(template).not.toBeNull();
+  });
+
+  it.each([
+    ["aat", "https://login.prp.cjscp.org.uk"],
+    ["prod", "https://login.cjscp.org.uk"],
+    ["demo", "https://login.sit.cjscp.org.uk"],
+    ["perftest", "https://login.sit.cjscp.org.uk"],
+    ["ithc", "https://login.sit.cjscp.org.uk"],
+    ["preview", "https://login.sit.cjscp.org.uk"]
+  ])("should resolve %s to %s", (environment, expected) => {
+    expect(resolve(environment)).toBe(expected);
+  });
+
+  it("should not map any environment to an empty host, which default would turn into SIT", () => {
+    expect([...hosts.values()].filter((host) => host === "")).toEqual([]);
+  });
+});
