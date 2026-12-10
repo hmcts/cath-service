@@ -92,6 +92,7 @@ describe("planReverseUser", () => {
         ],
         listTypes: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH"] },
         addedListTypes: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH"] },
+        removedListLanguages: [],
         subscriptionSkips: {},
         subscriptionFailures: [],
         listTypeFailures: [],
@@ -210,20 +211,47 @@ describe("planReverseUser", () => {
       expect(plan(buildAiUser({ lastVerifiedDate: new Date("2000-01-01T00:00:00Z") })).kind).toBe("unchanged");
     });
 
-    it("should send the union of OG CaTH's list types and languages and the new ones, because configure replaces the set", () => {
+    it("should add AI CaTH's new list types to OG CaTH's and replace the language with AI CaTH's, because configure replaces the set", () => {
       // Act
       const result = plan(buildAiUser({ subscriptionListTypes: [{ listTypeIds: [12], listLanguage: ["WELSH"] }] }));
 
       // Assert
-      expect(writeOf(result).listTypes).toEqual({ listType: ["CIVIL_DAILY_CAUSE_LIST", "FAMILY_DAILY_CAUSE_LIST"], listLanguage: ["ENGLISH", "WELSH"] });
+      expect(writeOf(result).listTypes).toEqual({ listType: ["CIVIL_DAILY_CAUSE_LIST", "FAMILY_DAILY_CAUSE_LIST"], listLanguage: ["WELSH"] });
       expect(writeOf(result).addedListTypes).toEqual({ listType: ["FAMILY_DAILY_CAUSE_LIST"], listLanguage: ["WELSH"] });
+      expect(writeOf(result).removedListLanguages).toEqual(["ENGLISH"]);
     });
 
-    it("should send the whole set when only a language is new", () => {
-      expect(writeOf(plan(buildAiUser({ subscriptionListTypes: [{ listTypeIds: [11], listLanguage: ["WELSH"] }] }))).listTypes).toEqual({
-        listType: ["CIVIL_DAILY_CAUSE_LIST"],
-        listLanguage: ["ENGLISH", "WELSH"]
-      });
+    it.each([
+      { change: "English to Welsh", og: ["ENGLISH"], ai: ["WELSH"], added: ["WELSH"], removed: ["ENGLISH"] },
+      { change: "Welsh to English", og: ["WELSH"], ai: ["ENGLISH"], added: ["ENGLISH"], removed: ["WELSH"] },
+      { change: "both to Welsh", og: ["ENGLISH", "WELSH"], ai: ["WELSH"], added: [], removed: ["ENGLISH"] },
+      { change: "English to both", og: ["ENGLISH"], ai: ["ENGLISH", "WELSH"], added: ["WELSH"], removed: [] }
+    ])("should send AI CaTH's language when only the language changed from $change", ({ og, ai, added, removed }) => {
+      // Act
+      const result = writeOf(
+        plan(buildAiUser({ subscriptionListTypes: [{ listTypeIds: [11], listLanguage: ai }] }), [
+          ogUser({ subscriptionListType: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: og } })
+        ])
+      );
+
+      // Assert
+      expect(result.listTypes).toEqual({ listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ai });
+      expect(result.addedListTypes).toEqual({ listType: [], listLanguage: added });
+      expect(result.removedListLanguages).toEqual(removed);
+    });
+
+    it("should treat the same languages in a different order as unchanged", () => {
+      // Act
+      const result = plan(buildAiUser({ subscriptionListTypes: [{ listTypeIds: [11], listLanguage: ["ENGLISH", "WELSH"] }] }), [
+        ogUser({ subscriptionListType: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ["WELSH", "ENGLISH"] } })
+      ]);
+
+      // Assert
+      expect(result.kind).toBe("unchanged");
+    });
+
+    it("should keep OG CaTH's language when AI CaTH has no language to send", () => {
+      expect(plan(buildAiUser({ subscriptionListTypes: [{ listTypeIds: [11], listLanguage: [] }] })).kind).toBe("unchanged");
     });
 
     it("should create the set when OG CaTH has no list type row", () => {

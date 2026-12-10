@@ -171,13 +171,15 @@ export const cy = {
         subscriptionsFailed: "[WELSH TRANSLATION REQUIRED: 'Subscriptions failed']",
         listTypesAdded: "[WELSH TRANSLATION REQUIRED: 'List types added to OG CaTH']",
         listLanguagesAdded: "[WELSH TRANSLATION REQUIRED: 'List languages added to OG CaTH']",
+        listLanguagesRemoved: "[WELSH TRANSLATION REQUIRED: 'List languages removed from OG CaTH']",
         listTypesFailed: "[WELSH TRANSLATION REQUIRED: 'List type preferences failed']"
       },
       dryRunHeadings: {
         datesUpdated: "[WELSH TRANSLATION REQUIRED: 'OG CaTH dates to be updated']",
         subscriptionsAdded: "[WELSH TRANSLATION REQUIRED: 'Subscriptions to be added to OG CaTH']",
         listTypesAdded: "[WELSH TRANSLATION REQUIRED: 'List types to be added to OG CaTH']",
-        listLanguagesAdded: "[WELSH TRANSLATION REQUIRED: 'List languages to be added to OG CaTH']"
+        listLanguagesAdded: "[WELSH TRANSLATION REQUIRED: 'List languages to be added to OG CaTH']",
+        listLanguagesRemoved: "[WELSH TRANSLATION REQUIRED: 'List languages to be removed from OG CaTH']"
       },
       dateFields: {
         LAST_SIGNED_IN_DATE: "[WELSH TRANSLATION REQUIRED: 'Last signed in']",

@@ -25,7 +25,8 @@ const COLUMN = {
   subscriptionsFailed: 12,
   listTypesAdded: 13,
   listLanguagesAdded: 14,
-  listTypesFailed: 15
+  listLanguagesRemoved: 15,
+  listTypesFailed: 16
 } as const;
 
 function buildUser(overrides: Partial<RunUserRecord> = {}): RunUserRecord {
@@ -130,6 +131,15 @@ describe("buildReverseUserRunWorkbook", () => {
       COLUMN.listLanguagesAdded
     ]);
     expect(fillOf(sheet, 2, COLUMN.subscriptionsAdded)).toBe(YELLOW);
+  });
+
+  it("should list and colour a language removed by AI CaTH's choice, marking the user updated", async () => {
+    const sheet = await readSheet([buildUser({ listLanguagesAdded: ["WELSH"], listLanguagesRemoved: ["ENGLISH"] })]);
+
+    expect(cell(sheet, 1, COLUMN.listLanguagesRemoved)).toBe(en.reverseUsers.workbook.headings.listLanguagesRemoved);
+    expect(cell(sheet, 2, COLUMN.listLanguagesRemoved)).toBe("ENGLISH");
+    expect(cell(sheet, 2, COLUMN.change)).toBe(en.userWorkbook.changes.UPDATED);
+    expect(filledColumns(sheet, 2)).toEqual([COLUMN.status, COLUMN.change, COLUMN.listLanguagesAdded, COLUMN.listLanguagesRemoved]);
   });
 
   it("should leave an unchanged existing user uncoloured", async () => {

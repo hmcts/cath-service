@@ -15,8 +15,9 @@ export const REVERSE_DATE_FIELD = {
   LAST_VERIFIED_DATE: "LAST_VERIFIED_DATE"
 } as const;
 
-// One row per AI CaTH user for the run's users Excel. Nothing is ever removed from OG CaTH (Decision U2), so the
-// removed columns stay empty. This one is for a user with nothing to write
+// One row per AI CaTH user for the run's users Excel. Subscriptions and list types are never removed from OG CaTH
+// (Decision U2), so those removed columns stay empty; only a language AI CaTH's choice drops is (Decision U21). This one
+// is for a user with nothing to write
 export function reportPlannedUser(user: AiUser, plan: Exclude<ReversePlan, WritePlan>): NewRunUser {
   const report = emptyReport(user);
   if (plan.kind === "skip") return { ...report, reason: plan.reason, subscriptionsSkipped: plan.subscriptionCount };
@@ -51,7 +52,8 @@ export function reportWrittenUser(user: AiUser, plan: WritePlan, written: Writte
     outcome: plan.create ? RUN_USER_OUTCOME.NEW : RUN_USER_OUTCOME.EXISTING,
     differingFields: toDateFields(plan),
     listTypesAdded: sorted(plan.addedListTypes?.listType ?? []),
-    listLanguagesAdded: sorted(plan.addedListTypes?.listLanguage ?? [])
+    listLanguagesAdded: sorted(plan.addedListTypes?.listLanguage ?? []),
+    listLanguagesRemoved: sorted(plan.removedListLanguages ?? [])
   };
 }
 

@@ -104,9 +104,26 @@ describe("reverse users run report", () => {
         subscriptionsAdded: 2,
         listTypesAdded: ["FAMILY_DAILY_CAUSE_LIST"],
         listLanguagesAdded: [],
+        listLanguagesRemoved: [],
         subscriptionsRemoved: 0,
         listTypesRemoved: []
       });
+    });
+
+    it("should record a language replaced by AI CaTH's choice as added and removed", () => {
+      // Arrange
+      const written = { ...countUser({ kind: "migrated" }, { migrated: 0 }), failures: [], ogUserId: "og-1" };
+      const plan = updatePlan({
+        listTypes: { listType: ["CIVIL_DAILY_CAUSE_LIST"], listLanguage: ["WELSH"] },
+        addedListTypes: { listType: [], listLanguage: ["WELSH"] },
+        removedListLanguages: ["ENGLISH"]
+      });
+
+      // Act
+      const result = reportWrittenUser(buildAiUser(), plan, written);
+
+      // Assert
+      expect(result).toMatchObject({ listLanguagesAdded: ["WELSH"], listLanguagesRemoved: ["ENGLISH"], listTypesRemoved: [] });
     });
 
     it("should keep the OG CaTH user ID and what was written when the account went part-way, and record the user as failed", () => {

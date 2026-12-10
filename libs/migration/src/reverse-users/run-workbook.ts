@@ -23,6 +23,7 @@ const COLUMNS = [
   "subscriptionsFailed",
   "listTypesAdded",
   "listLanguagesAdded",
+  "listLanguagesRemoved",
   "listTypesFailed"
 ] as const;
 
@@ -61,6 +62,7 @@ export async function buildReverseUserRunWorkbook(users: RunUserRecord[], { isDr
       subscriptionsFailed: user.subscriptionsFailed,
       listTypesAdded: user.listTypesAdded.join("; "),
       listLanguagesAdded: user.listLanguagesAdded.join("; "),
+      listLanguagesRemoved: user.listLanguagesRemoved.join("; "),
       listTypesFailed: user.listTypesFailed
     };
     colourRow(sheet.addRow(COLUMNS.map((column) => values[column])), user);
@@ -70,7 +72,7 @@ export async function buildReverseUserRunWorkbook(users: RunUserRecord[], { isDr
 }
 
 // A new, failed or skipped user is coloured across the row. An existing user is coloured only where OG CaTH gets
-// something added. A subscription or list type that cannot be sent is red on any row
+// something added or a language replaced. A subscription or list type that cannot be sent is red on any row
 function colourRow(row: ExcelJS.Row, user: RunUserRecord): void {
   const rowFill = ROW_FILL[user.outcome];
   if (rowFill) {
@@ -93,7 +95,8 @@ function addedColumns(user: RunUserRecord): Column[] {
     ...(user.differingFields.length > 0 ? (["datesUpdated"] as const) : []),
     ...(user.subscriptionsAdded > 0 ? (["subscriptionsAdded"] as const) : []),
     ...(user.listTypesAdded.length > 0 ? (["listTypesAdded"] as const) : []),
-    ...(user.listLanguagesAdded.length > 0 ? (["listLanguagesAdded"] as const) : [])
+    ...(user.listLanguagesAdded.length > 0 ? (["listLanguagesAdded"] as const) : []),
+    ...(user.listLanguagesRemoved.length > 0 ? (["listLanguagesRemoved"] as const) : [])
   ];
 }
 

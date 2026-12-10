@@ -173,13 +173,15 @@ export const en = {
         subscriptionsFailed: "Subscriptions failed",
         listTypesAdded: "List types added to OG CaTH",
         listLanguagesAdded: "List languages added to OG CaTH",
+        listLanguagesRemoved: "List languages removed from OG CaTH",
         listTypesFailed: "List type preferences failed"
       },
       dryRunHeadings: {
         datesUpdated: "OG CaTH dates to be updated",
         subscriptionsAdded: "Subscriptions to be added to OG CaTH",
         listTypesAdded: "List types to be added to OG CaTH",
-        listLanguagesAdded: "List languages to be added to OG CaTH"
+        listLanguagesAdded: "List languages to be added to OG CaTH",
+        listLanguagesRemoved: "List languages to be removed from OG CaTH"
       },
       dateFields: {
         LAST_SIGNED_IN_DATE: "Last signed in",
