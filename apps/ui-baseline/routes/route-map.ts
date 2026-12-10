@@ -13,6 +13,7 @@ const PAGE_ROOTS = [path.join(REPO_DIR, "apps/web/src/pages"), path.join(REPO_DI
 const OUTPUT = path.join(ROUTES_DIR, "route-map.json");
 const SUGGESTION_THRESHOLD = 0.5;
 const HANDLER_EXPORT = /export\s+(const|async\s+function|function)\s+(GET|POST)\b/;
+const ROUTES_EXPORT = /export\s+const\s+ROUTES\s*=\s*\[([^\]]*)\]/;
 
 // Word-level renames seen between pip's and CaTH's route names
 const SYNONYMS: Record<string, string> = {
@@ -70,7 +71,8 @@ const counts = routes.reduce<Record<string, number>>((acc, e) => {
   acc[key] = (acc[key] ?? 0) + 1;
   return acc;
 }, {});
-const mappedCath = new Set(routes.map((e) => e.cath).filter(Boolean));
+// List pages are compared through the publication fixtures, so a CaTH path pip serves as a list is not CaTH-only
+const mappedCath = new Set([...routes.map((e) => e.cath).filter(Boolean), ...inventory.routes.map((route) => route.path)]);
 const cathOnly = cathRoutes.filter((cath) => !mappedCath.has(cath.path)).map((cath) => cath.path);
 await writeFile(
   OUTPUT,
@@ -119,6 +121,7 @@ async function cathRouteList(): Promise<CathRoute[]> {
     return { roles, title: await pageTitle(content) };
   };
   // As simple-router does, every .ts file is a route; the ones that are pages export a handler.
+  // A page that exports ROUTES is served at those paths instead of its own.
   // Named pages (approve.ts) keep their content beside them as approve-en.ts
   const walk = async (dir: string, root: string): Promise<void> => {
     for (const item of await readdir(dir, { withFileTypes: true })) {
@@ -128,8 +131,13 @@ async function cathRouteList(): Promise<CathRoute[]> {
         continue;
       }
       if (!item.name.endsWith(".ts") || /(?:\.(test|spec)\.)|(?:\.d\.ts$)/.test(item.name)) continue;
-      if (!HANDLER_EXPORT.test(await readFile(full, "utf-8"))) continue;
-      if (item.name === "index.ts") {
+      const source = await readFile(full, "utf-8");
+      if (!HANDLER_EXPORT.test(source)) continue;
+      const servedAt = source.match(ROUTES_EXPORT)?.[1].match(/["'`][^"'`]+["'`]/g);
+      if (servedAt) {
+        const details = await describe(full, dir);
+        for (const route of servedAt) found.push({ path: route.slice(1, -1), ...details });
+      } else if (item.name === "index.ts") {
         found.push({ path: path.relative(root, dir) ? toPath(path.relative(root, dir)) : "/", ...(await describe(full, dir)) });
       } else {
         const name = item.name.replace(/\.ts$/, "");
