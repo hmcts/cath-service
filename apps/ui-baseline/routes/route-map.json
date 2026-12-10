@@ -215,8 +215,8 @@
       "decision": "renamed",
       "cathWas": "/publication/[id]",
       "urlExpect": {
-        "status": 501,
-        "reason": "Answers 501 'not yet available', as CaTH's /publication/[id] did; pip served the flat file here."
+        "status": 500,
+        "reason": "Answers 500, as CaTH's /publication/[id] did: both render publication-not-implemented, which no template provides. pip served the flat file here."
       }
     },
     {
