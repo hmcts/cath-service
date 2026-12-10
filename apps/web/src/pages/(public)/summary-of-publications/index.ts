@@ -2,6 +2,7 @@ import { getLocationById, getLocationMetadataByLocationId } from "@hmcts/locatio
 import { prisma } from "@hmcts/postgres-prisma";
 import { filterPublicationsForSummary, type ListType } from "@hmcts/publication";
 import { findAllListTypes } from "@hmcts/system-admin-pages";
+import { getLocationMessages } from "@hmcts/user-communication";
 import { formatDateAndLocale } from "@hmcts/web-core";
 import type { Request, Response } from "express";
 import { cy } from "./cy.js";
@@ -125,12 +126,14 @@ export const GET = async (req: Request, res: Response) => {
     return a.language.localeCompare(b.language);
   });
 
-  // Fetch location metadata for caution and no-list messages
-  const locationMetadata = await getLocationMetadataByLocationId(locationId);
+  // Fetch location metadata for caution and no-list messages, and the venue and jurisdiction banner messages
+  const [locationMetadata, locationMessages] = await Promise.all([getLocationMetadataByLocationId(locationId), getLocationMessages(location, locale)]);
 
   // Determine which messages to display based on locale
   const cautionMessage = locale === "cy" ? locationMetadata?.welshCautionMessage : locationMetadata?.cautionMessage;
   const noListMessage = locale === "cy" ? locationMetadata?.welshNoListMessage : locationMetadata?.noListMessage;
+
+  const communicationMessages = [...(res.locals.communicationMessages ?? []), ...locationMessages];
 
   res.render("summary-of-publications/index", {
     en,
@@ -143,6 +146,7 @@ export const GET = async (req: Request, res: Response) => {
     noListMessage,
     factLinkText: t.factLinkText,
     factLinkUrl: t.factLinkUrl,
-    factAdditionalText: t.factAdditionalText
+    factAdditionalText: t.factAdditionalText,
+    communicationMessages
   });
 };

@@ -31,7 +31,12 @@ vi.mock("@hmcts/location", () => ({
   getLocationMetadataByLocationId: vi.fn()
 }));
 
+vi.mock("@hmcts/user-communication", () => ({
+  getLocationMessages: vi.fn()
+}));
+
 import { getLocationMetadataByLocationId } from "@hmcts/location";
+import { getLocationMessages } from "@hmcts/user-communication";
 
 // Mock the postgres module
 vi.mock("@hmcts/postgres-prisma", () => ({
@@ -90,6 +95,7 @@ describe("Summary of Publications - GET handler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getLocationMetadataByLocationId).mockResolvedValue(null);
+    vi.mocked(getLocationMessages).mockResolvedValue([]);
     renderSpy = vi.fn();
     mockRequest = {
       query: {}
@@ -830,6 +836,59 @@ describe("Summary of Publications - GET handler", () => {
 
       const publications = renderSpy.mock.calls[0][1].publications;
       expect(publications.map((p: any) => p.id)).toEqual(["daily-id", "additional-id"]);
+    });
+  });
+
+  describe("Communication banner", () => {
+    it("should append venue and jurisdiction messages to the all-users messages", async () => {
+      // Arrange
+      mockRequest.query = { locationId: "1" };
+      mockResponse.locals = { locale: "cy", communicationMessages: ["All users"] };
+      vi.mocked(getLocationMessages).mockResolvedValue(["Venue message", "Jurisdiction message"]);
+
+      // Act
+      await GET(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(getLocationMessages).toHaveBeenCalledWith(expect.objectContaining({ locationId: 1, subJurisdictions: [] }), "cy");
+      expect(renderSpy.mock.calls[0][1].communicationMessages).toEqual(["All users", "Venue message", "Jurisdiction message"]);
+    });
+
+    it("should render only the all-users messages when the location lookup returns none", async () => {
+      // Arrange
+      mockRequest.query = { locationId: "1" };
+      mockResponse.locals = { locale: "en", communicationMessages: ["All users"] };
+
+      // Act
+      await GET(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(renderSpy.mock.calls[0][1].communicationMessages).toEqual(["All users"]);
+    });
+
+    it("should render an empty list when the middleware did not set any messages", async () => {
+      // Arrange
+      mockRequest.query = { locationId: "1" };
+      mockResponse.locals = { locale: "en" };
+
+      // Act
+      await GET(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(renderSpy.mock.calls[0][1].communicationMessages).toEqual([]);
+    });
+
+    it.each([{}, { locationId: "abc" }, { locationId: "999" }])("should not look up location messages when redirecting to 400 for %j", async (query) => {
+      // Arrange
+      mockRequest.query = query;
+      mockResponse.redirect = vi.fn();
+
+      // Act
+      await GET(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(mockResponse.redirect).toHaveBeenCalledWith("/400");
+      expect(getLocationMessages).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,4 +1,5 @@
 import { getApiAuthToken } from "./api-auth-helpers.js";
+import { prefixName } from "./test-prefix.js";
 
 export const API_BASE_URL = process.env.CATH_SERVICE_API_URL || process.env.API_URL || "http://localhost:3001";
 
@@ -634,4 +635,29 @@ export async function deleteTestThirdPartyUsers(ids: string[]): Promise<{ delete
 export async function findTestThirdPartyUserByName(name: string): Promise<ThirdPartyUserRecord | null> {
   const users = await getTestThirdPartyUsers();
   return (users.find((u) => u.name === name) as ThirdPartyUserRecord) || null;
+}
+
+// User communications (banner messages)
+interface CreateUserCommunicationInput {
+  communicationType: "ALL_USERS" | "USER_ROLE" | "USER_PROVENANCE" | "VENUE" | "JURISDICTION";
+  message: string;
+  welshMessage?: string;
+  userRoles?: string[];
+  userProvenances?: string[];
+  locationIds?: number[];
+  subJurisdictionIds?: number[];
+}
+
+interface CreatedUserCommunication {
+  id: string;
+  message: string;
+  welshMessage?: string;
+}
+
+// Messages carry the run prefix so global teardown removes the rows; the returned text is what the banner shows
+export async function createTestUserCommunication(data: CreateUserCommunicationInput): Promise<CreatedUserCommunication> {
+  const message = prefixName(data.message);
+  const welshMessage = data.welshMessage === undefined ? undefined : prefixName(data.welshMessage);
+  const { id } = await callTestSupportApi<{ id: string }>("POST", "/test-support/user-communications", { ...data, message, welshMessage });
+  return { id, message, welshMessage };
 }

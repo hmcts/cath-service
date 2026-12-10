@@ -62,5 +62,9 @@ export const en = {
     seconds: "seconds",
     continue: "Continue",
     keepAliveError: "We could not keep you signed in. Try again."
+  },
+  communicationBanner: {
+    title: "Important",
+    hiddenTitleSuffix: "service update"
   }
 };
