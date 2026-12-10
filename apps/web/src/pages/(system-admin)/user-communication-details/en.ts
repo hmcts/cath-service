@@ -28,6 +28,7 @@ export const en = {
     locationsInvalid: "Location IDs must be numbers, separated by commas",
     locationsNotFound: "No court or tribunal found for location ID {ids}",
     subJurisdictionsRequired: "Select at least one jurisdiction",
+    subJurisdictionsNotFound: "A selected jurisdiction no longer exists. Select the jurisdictions again",
     messageRequired: "Enter a message in English",
     messageTooLong: "Message in English must be 1,000 characters or fewer",
     welshMessageTooLong: "Message in Welsh must be 1,000 characters or fewer"

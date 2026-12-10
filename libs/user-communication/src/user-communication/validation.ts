@@ -80,28 +80,28 @@ async function validateLocations(values: string[]): Promise<FormError[]> {
     return [{ field: "locationIds", code: "locationsRequired" }];
   }
 
-  const ids = values.map(toDatabaseId);
-  if (ids.some((id) => id === null)) {
+  if (!values.every((value) => POSITIVE_INTEGER_PATTERN.test(value))) {
     return [{ field: "locationIds", code: "locationsInvalid" }];
   }
 
-  const uniqueIds = [...new Set(ids as number[])];
-  const foundIds = new Set((await getLocationsByIds(uniqueIds)).map((location) => location.locationId));
-  const missingIds = uniqueIds.filter((id) => !foundIds.has(id));
+  const uniqueValues = [...new Set(values)];
+  // Values above the int4 limit cannot exist in the table, so they are reported as not found without a query
+  const queryIds = uniqueValues.map(toDatabaseId).filter((id): id is number => id !== null);
+  const foundIds = new Set((await getLocationsByIds(queryIds)).map((location) => String(location.locationId)));
+  const missingValues = uniqueValues.filter((value) => !foundIds.has(value));
 
-  return missingIds.length > 0 ? [{ field: "locationIds", code: "locationsNotFound", values: missingIds.map(String) }] : [];
+  return missingValues.length > 0 ? [{ field: "locationIds", code: "locationsNotFound", values: missingValues }] : [];
 }
 
 async function validateSubJurisdictions(values: string[]): Promise<FormError[]> {
-  const error: FormError = { field: "subJurisdictionIds", code: "subJurisdictionsRequired" };
-  const ids = values.map(toDatabaseId);
-
-  if (ids.length === 0 || ids.some((id) => id === null)) {
-    return [error];
+  if (values.length === 0) {
+    return [{ field: "subJurisdictionIds", code: "subJurisdictionsRequired" }];
   }
 
   const knownIds = new Set((await getAllSubJurisdictions()).map((subJurisdiction) => subJurisdiction.subJurisdictionId));
-  return ids.every((id) => knownIds.has(id as number)) ? [] : [error];
+  const isAllKnown = values.map(toDatabaseId).every((id) => id !== null && knownIds.has(id));
+
+  return isAllKnown ? [] : [{ field: "subJurisdictionIds", code: "subJurisdictionsNotFound" }];
 }
 
 function validateMessages(form: CommunicationForm): FormError[] {
@@ -128,6 +128,7 @@ export type FormErrorCode =
   | "locationsInvalid"
   | "locationsNotFound"
   | "subJurisdictionsRequired"
+  | "subJurisdictionsNotFound"
   | "messageRequired"
   | "messageTooLong"
   | "welshMessageTooLong";

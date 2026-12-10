@@ -34,6 +34,7 @@ export const cy = {
     locationsInvalid: "[WELSH TRANSLATION REQUIRED: 'Location IDs must be numbers, separated by commas']",
     locationsNotFound: "[WELSH TRANSLATION REQUIRED: 'No court or tribunal found for location ID {ids}']",
     subJurisdictionsRequired: "[WELSH TRANSLATION REQUIRED: 'Select at least one jurisdiction']",
+    subJurisdictionsNotFound: "[WELSH TRANSLATION REQUIRED: 'A selected jurisdiction no longer exists. Select the jurisdictions again']",
     messageRequired: "[WELSH TRANSLATION REQUIRED: 'Enter a message in English']",
     messageTooLong: "[WELSH TRANSLATION REQUIRED: 'Message in English must be 1,000 characters or fewer']",
     welshMessageTooLong: "[WELSH TRANSLATION REQUIRED: 'Message in Welsh must be 1,000 characters or fewer']"

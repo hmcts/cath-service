@@ -214,6 +214,18 @@ describe("user communication validation", () => {
       expect(getLocationsByIds).toHaveBeenCalledWith([12, 99, 100]);
     });
 
+    it("should return locationsNotFound for an ID above the database integer limit without querying it", async () => {
+      // Arrange
+      vi.mocked(getLocationsByIds).mockResolvedValue([location(12)]);
+
+      // Act
+      const errors = await validateCommunication(buildForm({ communicationType: "VENUE", locationIds: ["12", "3000000000"] }));
+
+      // Assert
+      expect(errors).toEqual([{ field: "locationIds", code: "locationsNotFound", values: ["3000000000"] }]);
+      expect(getLocationsByIds).toHaveBeenCalledWith([12]);
+    });
+
     it("should accept location IDs that all exist", async () => {
       // Arrange
       vi.mocked(getLocationsByIds).mockResolvedValue([location(12), location(34)]);
@@ -234,20 +246,20 @@ describe("user communication validation", () => {
       expect(getAllSubJurisdictions).not.toHaveBeenCalled();
     });
 
-    it("should return subJurisdictionsRequired when a sub-jurisdiction ID is not a number", async () => {
+    it("should return subJurisdictionsNotFound when a sub-jurisdiction ID is not a number", async () => {
       // Act
       const errors = await validateCommunication(buildForm({ communicationType: "JURISDICTION", subJurisdictionIds: ["three"] }));
 
       // Assert
-      expect(errors).toEqual([{ field: "subJurisdictionIds", code: "subJurisdictionsRequired" }]);
+      expect(errors).toEqual([{ field: "subJurisdictionIds", code: "subJurisdictionsNotFound" }]);
     });
 
-    it("should return subJurisdictionsRequired when a sub-jurisdiction does not exist", async () => {
+    it("should return subJurisdictionsNotFound when a selected sub-jurisdiction no longer exists", async () => {
       // Act
       const errors = await validateCommunication(buildForm({ communicationType: "JURISDICTION", subJurisdictionIds: ["3", "999"] }));
 
       // Assert
-      expect(errors).toEqual([{ field: "subJurisdictionIds", code: "subJurisdictionsRequired" }]);
+      expect(errors).toEqual([{ field: "subJurisdictionIds", code: "subJurisdictionsNotFound" }]);
     });
 
     it("should accept sub-jurisdictions that exist", async () => {
