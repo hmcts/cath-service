@@ -8,12 +8,7 @@
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
 
-    {% set panelHtml %}
-      <span class="govuk-!-display-block">{{ courtName }}</span>
-      <span class="govuk-!-display-block">{{ locationIdText }}</span>
-    {% endset %}
-
-    {{ govukPanel({ titleText: t.panelTitle, html: panelHtml }) }}
+    {{ govukPanel({ titleText: t.panelTitle, text: courtName }) }}
 
     {% if not hasReference %}
       {{ govukInsetText({ text: t.noReferenceText }) }}

@@ -78,13 +78,13 @@ export async function createCourtRecord(data: CourtRecordData): Promise<void> {
         contactNo: data.contactNo || null,
         locationRegions: { create: data.regionIds.map((regionId) => ({ regionId })) },
         locationSubJurisdictions: { create: data.subJurisdictionIds.map((subJurisdictionId) => ({ subJurisdictionId })) },
-        ...(data.newReference ? { locationReferences: { create: [data.newReference] } } : {})
+        ...(data.newReferences.length > 0 ? { locationReferences: { create: data.newReferences } } : {})
       }
     });
   });
 }
 
-// Removed references are deleted before the new one is created, so a reference can be replaced with a different type in one save
+// Removed references are deleted before the new ones are created, so a reference can be replaced with a different type in one save
 export async function updateCourtRecord(data: CourtRecordData & { removeReferenceIds: string[] }): Promise<number> {
   return prisma.$transaction(async (tx) => {
     const { locationId } = data;
@@ -100,8 +100,8 @@ export async function updateCourtRecord(data: CourtRecordData & { removeReferenc
       await tx.locationReference.deleteMany({ where: { locationId, locationReferenceId: { in: data.removeReferenceIds } } });
     }
 
-    if (data.newReference) {
-      await tx.locationReference.create({ data: { locationId, ...data.newReference } });
+    if (data.newReferences.length > 0) {
+      await tx.locationReference.createMany({ data: data.newReferences.map((reference) => ({ locationId, ...reference })) });
     }
 
     return tx.locationReference.count({ where: { locationId } });
@@ -120,5 +120,5 @@ export interface CourtRecordData {
   contactNo: string;
   regionIds: number[];
   subJurisdictionIds: number[];
-  newReference: CourtReferenceInput | null;
+  newReferences: CourtReferenceInput[];
 }

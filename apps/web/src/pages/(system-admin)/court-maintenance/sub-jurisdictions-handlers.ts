@@ -14,8 +14,9 @@ import {
   validateSubJurisdictionsStep,
   withLocale
 } from "@hmcts/system-admin-pages";
+import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { getJourneyState, getLocale, isChangingAnswer, setJourneyState } from "./court-journey-session.js";
+import { getJourneyState, getLocale, isChangingAnswer, redirectWithFormErrors, setJourneyState, takeFormErrors } from "./court-journey-session.js";
 import type { CourtStepPageContent, PageContent } from "./details-handlers.js";
 
 const TEMPLATE = "add-court-sub-jurisdictions/index";
@@ -28,7 +29,13 @@ export function createCourtSubJurisdictionsHandlers(mode: CourtJourneyMode, cont
       return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, getLocale(res)));
     }
 
-    await renderPage(req, res, state.subJurisdictionIds ?? [], getStepErrors(state.pendingErrors, "subJurisdictions"));
+    const formErrors = takeFormErrors<number[]>(req, COURT_JOURNEY_PATHS[mode].subJurisdictions);
+    await renderPage(
+      req,
+      res,
+      formErrors?.data ?? state.subJurisdictionIds ?? [],
+      formErrors?.errors ?? getStepErrors(state.pendingErrors, "subJurisdictions")
+    );
   };
 
   const postHandler = async (req: Request, res: Response) => {
@@ -42,7 +49,7 @@ export function createCourtSubJurisdictionsHandlers(mode: CourtJourneyMode, cont
     const subJurisdictionIds = toIdArray(req.body?.subJurisdictionIds);
     const errors = await validateSubJurisdictionsStep(subJurisdictionIds);
     if (errors.length > 0) {
-      return renderPage(req, res, subJurisdictionIds, errors);
+      return redirectWithFormErrors(req, res, COURT_JOURNEY_PATHS[mode].subJurisdictions, subJurisdictionIds, errors);
     }
 
     const nextState = saveStepAnswers(state, "subJurisdictions", { subJurisdictionIds });
@@ -72,7 +79,7 @@ export function createCourtSubJurisdictionsHandlers(mode: CourtJourneyMode, cont
   }
 
   return {
-    GET: [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler] as RequestHandler[],
-    POST: [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler] as RequestHandler[]
+    GET: [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), getHandler] as RequestHandler[],
+    POST: [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), postHandler] as RequestHandler[]
   };
 }

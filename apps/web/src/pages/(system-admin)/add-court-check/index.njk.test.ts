@@ -19,8 +19,7 @@ const STATE = {
   contactNo: "0123",
   regionIds: [1],
   subJurisdictionIds: [3],
-  addReference: false,
-  newReference: null,
+  newReferences: [],
   removeReferenceIds: ["ref-1"],
   completedSteps: ["details", "regions", "subJurisdictions", "provenance"] as ("details" | "regions" | "subJurisdictions" | "provenance")[]
 };
@@ -47,7 +46,8 @@ describe("add-court-check template", () => {
   it("should render a row for every answer with its Change link", () => {
     const { $ } = renderCheck("add", en);
 
-    expect($("h1").text().trim()).toBe(en.check.heading);
+    expect($("h1").text().trim()).toBe("Check location details");
+    expect(en.pageTitle).toBe("Check location details");
     expect($(".govuk-summary-list__row")).toHaveLength(8);
     const hrefs = $(".govuk-summary-list__actions a")
       .map((_, el) => $(el).attr("href"))
@@ -74,6 +74,16 @@ describe("add-court-check template", () => {
     expect($(".govuk-summary-list__key").last().text().trim()).toBe(updateEn.check.referencesToRemove);
     expect($(".govuk-summary-list__value").last().text().trim()).toBe("SNL, 1, Venue");
     expect($("form button").text().trim()).toBe("Save changes");
+  });
+
+  it("should not have the removal row when nothing is being removed", () => {
+    const { $ } = renderCheck("update", updateEn, { rows: buildCheckAnswerRows({ ...STATE, removeReferenceIds: [] }, "update", LOOKUPS, updateEn) });
+
+    expect($(".govuk-summary-list__row")).toHaveLength(8);
+    const keys = $(".govuk-summary-list__key")
+      .map((_, el) => $(el).text().trim())
+      .get();
+    expect(keys).not.toContain(updateEn.check.referencesToRemove);
   });
 
   it("should not have the removal row in add mode", () => {

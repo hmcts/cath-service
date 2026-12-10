@@ -14,7 +14,7 @@ const TEMPLATE = "(system-admin)/add-court-success/index.njk";
 let env: nunjucks.Environment;
 
 function renderSuccess(t: typeof en, hasReference: boolean, courtName = "Newport Court") {
-  return render(env, TEMPLATE, { t, courtName, locationIdText: t.locationIdText(390), hasReference, referenceDataLink: "/reference-data" });
+  return render(env, TEMPLATE, { t, courtName, hasReference, referenceDataLink: "/reference-data" });
 }
 
 beforeEach(() => {
@@ -22,12 +22,12 @@ beforeEach(() => {
 });
 
 describe("add-court-success template", () => {
-  it("should render the panel with the court name and location ID", () => {
+  it("should render the panel with the court name and no location ID", () => {
     const { $ } = renderSuccess(en, true);
 
     expect($(".govuk-panel__title").text().trim()).toBe("Court added");
-    expect($(".govuk-panel__body").text()).toContain("Newport Court");
-    expect($(".govuk-panel__body").text()).toContain("Location ID: 390");
+    expect($(".govuk-panel__body").text().trim()).toBe("Newport Court");
+    expect($(".govuk-panel__body").text()).not.toContain("Location ID");
   });
 
   it("should escape the court name", () => {

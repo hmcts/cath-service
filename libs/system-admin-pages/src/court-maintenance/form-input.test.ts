@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normaliseText, parseCourtDetailsForm, parseProvenanceForm, parseRemoveReferenceIds, selectOwnReferenceIds, toIdArray } from "./form-input.js";
+import { normaliseText, parseCourtDetailsForm, parseProvenanceForm, selectOwnReferenceIds, toIdArray } from "./form-input.js";
 
 describe("court form input", () => {
   describe("normaliseText", () => {
@@ -74,37 +74,20 @@ describe("court form input", () => {
   });
 
   describe("parseProvenanceForm", () => {
-    it("should keep the reference fields when the answer is yes", () => {
+    it("should trim the reference fields", () => {
       // Act
-      const result = parseProvenanceForm({ addReference: "yes", provenance: "SNL", provenanceLocationId: " 123 ", provenanceLocationType: "VENUE" });
+      const result = parseProvenanceForm({ provenance: "SNL", provenanceLocationId: " 123 ", provenanceLocationType: "VENUE" });
 
       // Assert
-      expect(result).toEqual({ addReference: "yes", provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" });
+      expect(result).toEqual({ provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" });
     });
 
-    it("should discard the reference fields when the answer is no", () => {
-      // Act
-      const result = parseProvenanceForm({ addReference: "no", provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" });
-
-      // Assert
-      expect(result).toEqual({ addReference: "no", provenance: "", provenanceLocationId: "", provenanceLocationType: "" });
-    });
-
-    it("should return an empty answer when nothing is posted", () => {
+    it("should return empty fields when nothing is posted", () => {
       // Act
       const result = parseProvenanceForm({});
 
       // Assert
-      expect(result.addReference).toBe("");
-    });
-  });
-
-  describe("parseRemoveReferenceIds", () => {
-    it("should accept a single value or a list and drop blanks and duplicates", () => {
-      // Act & Assert
-      expect(parseRemoveReferenceIds({ removeReferenceIds: "ref-1" })).toEqual(["ref-1"]);
-      expect(parseRemoveReferenceIds({ removeReferenceIds: ["ref-1", "", "ref-2", "ref-1"] })).toEqual(["ref-1", "ref-2"]);
-      expect(parseRemoveReferenceIds({})).toEqual([]);
+      expect(result).toEqual({ provenance: "", provenanceLocationId: "", provenanceLocationType: "" });
     });
   });
 

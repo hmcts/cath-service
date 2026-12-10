@@ -43,12 +43,12 @@ const ADD_STATE: CourtJourneyState = {
   contactNo: "",
   regionIds: [1],
   subJurisdictionIds: [5],
-  addReference: false,
-  newReference: null,
+  newReferences: [REFERENCE],
   completedSteps: ["details", "regions", "subJurisdictions", "provenance"]
 };
 
-const UPDATE_STATE: CourtJourneyState = { ...ADD_STATE, locationIdInput: undefined, removeReferenceIds: [] };
+const UPDATE_STATE: CourtJourneyState = { ...ADD_STATE, locationIdInput: undefined, newReferences: [], removeReferenceIds: [] };
+const OTHER_REFERENCE = { provenance: "PDDA", provenanceLocationId: "456", provenanceLocationType: "REGION" };
 
 const COURT_ROW = {
   locationId: 390,
@@ -213,13 +213,30 @@ describe("court maintenance service", () => {
   });
 
   describe("validateProvenanceStep", () => {
-    it("should accept no without a database check", async () => {
+    it("should accept a reference nobody holds", async () => {
       // Act
-      const errors = await validateProvenanceStep({ addReference: "no", provenance: "", provenanceLocationId: "", provenanceLocationType: "" });
+      const errors = await validateProvenanceStep(REFERENCE, 390);
 
       // Assert
       expect(errors).toEqual([]);
+      expect(queries.findLocationReference).toHaveBeenCalledWith("SNL", "123");
+    });
+
+    it("should report a reference already added in this journey without a database check", async () => {
+      // Act
+      const errors = await validateProvenanceStep({ ...REFERENCE, provenanceLocationType: "REGION" }, 390, [], [OTHER_REFERENCE, REFERENCE]);
+
+      // Assert
+      expect(errors).toEqual([{ field: "provenanceLocationId", key: "referenceAlreadyAdded" }]);
       expect(queries.findLocationReference).not.toHaveBeenCalled();
+    });
+
+    it("should accept a reference with the same ID as a staged one but a different provenance", async () => {
+      // Act
+      const errors = await validateProvenanceStep({ ...REFERENCE, provenance: "PDDA" }, 390, [], [REFERENCE]);
+
+      // Assert
+      expect(errors).toEqual([]);
     });
 
     it("should report a reference held by another court", async () => {
@@ -227,7 +244,7 @@ describe("court maintenance service", () => {
       vi.mocked(queries.findLocationReference).mockResolvedValue({ locationReferenceId: "x", locationId: 7, location: { name: "Cardiff Court" } });
 
       // Act
-      const errors = await validateProvenanceStep({ addReference: "yes", ...REFERENCE }, 390);
+      const errors = await validateProvenanceStep(REFERENCE, 390);
 
       // Assert
       expect(errors).toEqual([{ field: "provenanceLocationId", key: "referenceInUse", params: { courtName: "Cardiff Court" } }]);
@@ -238,8 +255,8 @@ describe("court maintenance service", () => {
       vi.mocked(queries.findLocationReference).mockResolvedValue({ locationReferenceId: "ref-1", locationId: 390, location: { name: "Newport Court" } });
 
       // Act
-      const kept = await validateProvenanceStep({ addReference: "yes", ...REFERENCE }, 390, []);
-      const removed = await validateProvenanceStep({ addReference: "yes", ...REFERENCE }, 390, ["ref-1"]);
+      const kept = await validateProvenanceStep(REFERENCE, 390, []);
+      const removed = await validateProvenanceStep(REFERENCE, 390, ["ref-1"]);
 
       // Assert
       expect(kept).toEqual([{ field: "provenanceLocationId", key: "referenceAlreadyOnCourt" }]);
@@ -248,7 +265,7 @@ describe("court maintenance service", () => {
 
     it("should return the pure errors without a database check", async () => {
       // Act
-      const errors = await validateProvenanceStep({ addReference: "yes", provenance: "", provenanceLocationId: "1", provenanceLocationType: "VENUE" });
+      const errors = await validateProvenanceStep({ provenance: "", provenanceLocationId: "1", provenanceLocationType: "VENUE" });
 
       // Assert
       expect(errors).toEqual([{ field: "provenance", key: "provenanceRequired" }]);
@@ -264,18 +281,53 @@ describe("court maintenance service", () => {
       vi.mocked(queries.findLocationReference).mockResolvedValue({ locationReferenceId: "x", locationId: 7, location: { name: "Cardiff Court" } });
 
       // Act
-      const errors = await validateCourt({ ...ADD_STATE, addReference: true, newReference: REFERENCE }, "add");
+      const errors = await validateCourt(ADD_STATE, "add");
 
       // Assert
       expect(errors.map((error) => error.key)).toEqual(["nameInUse", "regionUnknown", "referenceInUse"]);
     });
 
-    it("should require the provenance answer", async () => {
+    it("should require at least one reference for a new court", async () => {
       // Act
-      const errors = await validateCourt({ ...ADD_STATE, addReference: undefined }, "add");
+      const errors = await validateCourt({ ...ADD_STATE, newReferences: [] }, "add");
 
       // Assert
-      expect(errors).toEqual([{ field: "addReference", key: "addReferenceRequired" }]);
+      expect(errors).toEqual([{ field: "provenance", key: "provenanceRequired" }]);
+      expect(queries.findLocationReference).not.toHaveBeenCalled();
+    });
+
+    it("should not require a new reference when updating a court", async () => {
+      // Arrange
+      givenCourtExists();
+
+      // Act
+      const errors = await validateCourt(UPDATE_STATE, "update");
+
+      // Assert
+      expect(errors).toEqual([]);
+    });
+
+    it("should validate every new reference, each against the ones added before it", async () => {
+      // Arrange
+      givenCourtExists();
+      vi.mocked(queries.findLocationReference)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ locationReferenceId: "x", locationId: 7, location: { name: "Cardiff Court" } });
+
+      // Act
+      const errors = await validateCourt(
+        { ...UPDATE_STATE, newReferences: [REFERENCE, OTHER_REFERENCE, { ...REFERENCE, provenanceLocationType: "NATIONAL" }] },
+        "update"
+      );
+
+      // Assert
+      expect(errors).toEqual([
+        { field: "provenanceLocationId", key: "referenceInUse", params: { courtName: "Cardiff Court" } },
+        { field: "provenanceLocationId", key: "referenceAlreadyAdded" }
+      ]);
+      expect(queries.findLocationReference).toHaveBeenCalledTimes(2);
+      expect(queries.findLocationReference).toHaveBeenNthCalledWith(1, "SNL", "123");
+      expect(queries.findLocationReference).toHaveBeenNthCalledWith(2, "PDDA", "456");
     });
 
     it("should stop at court not found in update mode", async () => {
@@ -289,12 +341,12 @@ describe("court maintenance service", () => {
   });
 
   describe("createCourt", () => {
-    it("should save the court and report it has no reference", async () => {
+    it("should save the court with its reference", async () => {
       // Act
       const outcome = await createCourt(ADD_STATE);
 
       // Assert
-      expect(outcome).toEqual({ ok: true, result: { mode: "add", locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd", hasReference: false } });
+      expect(outcome).toEqual({ ok: true, result: { mode: "add", locationId: 390, name: "Newport Court", welshName: "Llys Casnewydd", hasReference: true } });
       expect(queries.createCourtRecord).toHaveBeenCalledWith({
         locationId: 390,
         name: "Newport Court",
@@ -303,17 +355,17 @@ describe("court maintenance service", () => {
         contactNo: "",
         regionIds: [1],
         subJurisdictionIds: [5],
-        newReference: null
+        newReferences: [REFERENCE]
       });
     });
 
-    it("should save the reference when the answer is yes", async () => {
+    it("should save every new reference", async () => {
       // Act
-      const outcome = await createCourt({ ...ADD_STATE, addReference: true, newReference: REFERENCE });
+      const outcome = await createCourt({ ...ADD_STATE, newReferences: [REFERENCE, OTHER_REFERENCE] });
 
       // Assert
       expect(outcome).toMatchObject({ ok: true, result: { hasReference: true } });
-      expect(queries.createCourtRecord).toHaveBeenCalledWith(expect.objectContaining({ newReference: REFERENCE }));
+      expect(queries.createCourtRecord).toHaveBeenCalledWith(expect.objectContaining({ newReferences: [REFERENCE, OTHER_REFERENCE] }));
     });
 
     it("should write nothing when validation fails", async () => {
@@ -467,7 +519,7 @@ describe("court maintenance service", () => {
       });
 
       // Act
-      const outcome = await updateCourt({ ...UPDATE_STATE, addReference: true, newReference: REFERENCE });
+      const outcome = await updateCourt({ ...UPDATE_STATE, newReferences: [REFERENCE] });
 
       // Assert
       expect(outcome).toEqual({ ok: false, errors: [{ field: "provenanceLocationId", key: "referenceInUse" }] });
@@ -484,7 +536,7 @@ describe("court maintenance service", () => {
         .mockResolvedValueOnce({ locationReferenceId: "x", locationId: 7, location: { name: "Cardiff Court" } });
 
       // Act
-      const outcome = await updateCourt({ ...UPDATE_STATE, addReference: true, newReference: REFERENCE });
+      const outcome = await updateCourt({ ...UPDATE_STATE, newReferences: [REFERENCE] });
 
       // Assert
       expect(outcome).toEqual({
@@ -506,7 +558,7 @@ describe("court maintenance service", () => {
       });
 
       // Act
-      const outcome = await updateCourt({ ...UPDATE_STATE, addReference: true, newReference: REFERENCE });
+      const outcome = await updateCourt({ ...UPDATE_STATE, newReferences: [REFERENCE] });
 
       // Assert
       const [message] = buildErrorSummary(outcome.ok ? [] : outcome.errors, en).errorList;

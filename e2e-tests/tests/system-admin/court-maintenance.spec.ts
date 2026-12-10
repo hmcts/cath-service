@@ -92,6 +92,7 @@ test.describe("Court maintenance", () => {
     const courtName = prefixName(`Add Court E2E ${testId}`);
     const welshCourtName = prefixName(`Llys Ychwanegu E2E ${testId}`);
     const renamedCourtName = `${courtName} Renamed`;
+    const referenceId = prefixName(`SNL-add-${testId}`);
     const locationId = await findUnusedCsvLocationId();
     const [existingCourt] = (await getTestLocations()) as { locationId: number; name: string }[];
 
@@ -169,35 +170,29 @@ test.describe("Court maintenance", () => {
     await pressContinue(page);
     await expectPath(page, "/add-court-provenance");
 
-    // Page 4: the question is required, a partial reference errors on each missing field, and No discards it.
-    // Space on Yes opens the conditional reveal; the arrow key moves the answer to No
+    // Page 4: there is no yes or no question, the reference fields are shown straight away and a partial reference
+    // errors on each missing field
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Select provenance reference");
+    await expect(page.getByRole("radio", { name: "Yes" })).toHaveCount(0);
     await expectNoAxeViolationsOnProvenancePage(page);
-    await pressContinue(page);
-    await expect(page.locator(".govuk-error-summary")).toContainText("Select yes if you want to add a provenance reference");
-    await expectNoAxeViolationsOnProvenancePage(page);
-    const yes = page.getByRole("radio", { name: "Yes" });
-    await tabTo(page, yes);
-    await page.keyboard.press("Space");
-    await expect(page.getByLabel("Provenance location ID")).toBeVisible();
     await tabTo(page, page.getByLabel("Provenance location ID"));
-    await page.keyboard.type("partial-reference");
+    await page.keyboard.type(referenceId);
     await pressContinue(page);
     await expect(page.locator(".govuk-error-summary")).toContainText("Select a provenance");
     await expect(page.locator(".govuk-error-summary")).toContainText("Select a location type");
     await expectNoAxeViolationsOnProvenancePage(page);
-    await tabTo(page, yes);
-    await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("radio", { name: "No" })).toBeChecked();
+    await page.getByRole("radio", { name: "SNL" }).check();
+    await page.getByRole("radio", { name: "Venue", exact: true }).check();
     await pressContinue(page);
     await expectPath(page, "/add-court-check");
 
-    // Check your answers lists every answer; Change on the name returns here
+    // Check location details lists every answer; Change on the name returns here
     const summary = page.locator(".govuk-summary-list");
     await expect(summary).toContainText(String(locationId));
     await expect(summary).toContainText(courtName);
     await expect(summary).toContainText(welshCourtName);
     await expect(summary).toContainText("add-court-e2e@test.hmcts.net");
-    await expect(page.locator(".govuk-summary-list__row").filter({ hasText: "Provenance reference" })).toContainText("None");
+    await expect(page.locator(".govuk-summary-list__row").filter({ hasText: "Provenance reference" })).toContainText(referenceId);
     await expectNoAxeViolations(page);
     await tabTo(page, page.getByRole("link", { name: "Change Court or tribunal name" }));
     await page.keyboard.press("Enter");
@@ -215,11 +210,11 @@ test.describe("Court maintenance", () => {
     const panel = page.locator(".govuk-panel");
     await expect(panel).toContainText("Court added");
     await expect(panel).toContainText(renamedCourtName);
-    await expect(panel).toContainText(`Location ID: ${locationId}`);
-    await expect(page.locator(".govuk-inset-text")).toBeVisible();
+    await expect(panel).not.toContainText("Location ID");
+    await expect(page.locator(".govuk-inset-text")).toHaveCount(0);
     await expectNoAxeViolations(page);
     await page.reload();
-    await expect(panel).toContainText(`Location ID: ${locationId}`);
+    await expect(panel).toContainText(renamedCourtName);
     expect(await findLocationsNamed(renamedCourtName)).toHaveLength(1);
 
     // The court is public in English and Welsh
@@ -250,10 +245,15 @@ test.describe("Court maintenance", () => {
     const testId = generateTestId();
     const ownReferenceId = prefixName(`SNL-upd-${testId}`);
     const clashingReferenceId = prefixName(`SNL-clash-${testId}`);
+    const keptReferenceId = prefixName(`SNL-kept-${testId}`);
     const newReferenceId = prefixName(`SNL-new-${testId}`);
+    const discardedReferenceId = prefixName(`SNL-discard-${testId}`);
     const court = await createUniqueTestLocation({
       namePrefix: "Update Court E2E",
-      locationReferences: [{ provenance: "SNL", provenanceLocationId: ownReferenceId }]
+      locationReferences: [
+        { provenance: "SNL", provenanceLocationId: ownReferenceId },
+        { provenance: "SNL", provenanceLocationId: keptReferenceId }
+      ]
     });
     const otherCourt = await createUniqueTestLocation({
       namePrefix: "Other Court E2E",
@@ -333,12 +333,23 @@ test.describe("Court maintenance", () => {
     await expectNoAxeViolations(page);
     await page.getByRole("button", { name: "Continue" }).click();
 
-    // Page 4: remove the existing reference; a reference held by another court is refused
+    // Page 4 lists both references with a Remove link each; removing one keeps the other
     await expectPath(page, "/update-court-provenance");
-    await expect(page.getByRole("table")).toContainText(ownReferenceId);
+    const references = page.getByRole("table");
+    await expect(references).toContainText(ownReferenceId);
+    await expect(references).toContainText(keptReferenceId);
+    await expect(page.getByRole("radio", { name: "Yes" })).toHaveCount(0);
+    await expect(page.locator(".govuk-hint")).toHaveCount(0);
+    await expectNoAxeViolations(page);
+    await page.getByRole("button", { name: `Remove SNL reference ${ownReferenceId}` }).click();
+    await expectPath(page, "/update-court-provenance");
+    await expect(references).not.toContainText(ownReferenceId);
+    await expect(references).toContainText(keptReferenceId);
+
+    // Add another: a reference held by another court is refused, then two are added and one of them removed again
+    await page.getByRole("button", { name: "Add another provenance" }).click();
+    await expectPath(page, "/update-court-add-provenance");
     await expectNoAxeViolationsOnProvenancePage(page);
-    await page.getByRole("checkbox", { name: `Remove SNL reference ${ownReferenceId}` }).check();
-    await page.getByRole("radio", { name: "Yes" }).check();
     await page.getByRole("radio", { name: "SNL" }).check();
     await page.getByLabel("Provenance location ID").fill(clashingReferenceId);
     await page.getByRole("radio", { name: "Venue", exact: true }).check();
@@ -347,18 +358,34 @@ test.describe("Court maintenance", () => {
     await expectNoAxeViolationsOnProvenancePage(page);
     await page.getByLabel("Provenance location ID").fill(newReferenceId);
     await page.getByRole("button", { name: "Continue" }).click();
+    await expectPath(page, "/update-court-provenance");
+    await expect(references).toContainText(newReferenceId);
 
-    // Check your answers shows the contact number, the removal and the new reference
+    await page.getByRole("button", { name: "Add another provenance" }).click();
+    await page.getByRole("radio", { name: "SNL" }).check();
+    await page.getByLabel("Provenance location ID").fill(discardedReferenceId);
+    await page.getByRole("radio", { name: "Venue", exact: true }).check();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(references).toContainText(discardedReferenceId);
+    await page.getByRole("button", { name: `Remove SNL reference ${discardedReferenceId}` }).click();
+    await expect(references).not.toContainText(discardedReferenceId);
+    await expect(references).toContainText(keptReferenceId);
+    await expect(references).toContainText(newReferenceId);
+    await expectNoAxeViolations(page);
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    // Check location details shows the contact number, the removal and the new reference
     await expectPath(page, "/update-court-check");
     const summary = page.locator(".govuk-summary-list");
     await expect(summary).toContainText("02920 123456");
     await expect(page.locator(".govuk-summary-list__row").filter({ hasText: "Provenance references to remove" })).toContainText(ownReferenceId);
-    await expect(page.locator(".govuk-summary-list__row").filter({ hasText: "New provenance reference" })).toContainText(newReferenceId);
+    await expect(page.locator(".govuk-summary-list__row").filter({ hasText: "New provenance references" })).toContainText(newReferenceId);
     await expectNoAxeViolations(page);
     await page.getByRole("button", { name: "Save changes" }).click();
 
     await expectPath(page, "/update-court-success");
     await expect(page.locator(".govuk-panel")).toContainText("Court updated");
+    await expect(page.locator(".govuk-panel")).not.toContainText("Location ID");
     await expect(page.locator(".govuk-inset-text")).toHaveCount(0);
     await expectNoAxeViolations(page);
 
@@ -371,7 +398,9 @@ test.describe("Court maintenance", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.getByRole("table")).toContainText(newReferenceId);
+    await expect(page.getByRole("table")).toContainText(keptReferenceId);
     await expect(page.getByRole("table")).not.toContainText(ownReferenceId);
+    await expect(page.getByRole("table")).not.toContainText(discardedReferenceId);
 
     await expectAuditEntry(page, "UPDATE_COURT", "Update Court", court.locationId);
   });

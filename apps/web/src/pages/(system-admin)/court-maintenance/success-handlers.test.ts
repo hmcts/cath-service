@@ -13,7 +13,6 @@ const { createCourtSuccessHandlers } = await import("./success-handlers.js");
 const content = {
   pageTitle: "Court added",
   panelTitle: "Court added",
-  locationIdText: (locationId: number) => `Location ID: ${locationId}`,
   noReferenceText: "No reference",
   anotherCourtLinkText: "Add another court",
   anotherCourtLinkHref: "/add-court-details?new=true",
@@ -68,7 +67,7 @@ describe("court success handlers", () => {
     expect(res.render).toHaveBeenCalledTimes(2);
     expect(res.render).toHaveBeenCalledWith(
       "add-court-success/index",
-      expect.objectContaining({ courtName: "Newport Court", locationIdText: "Location ID: 390", hasReference: false, referenceDataLink: "/reference-data" })
+      expect.objectContaining({ courtName: "Newport Court", hasReference: false, referenceDataLink: "/reference-data" })
     );
     expect(session.addCourtSuccess).toEqual(RESULT);
   });

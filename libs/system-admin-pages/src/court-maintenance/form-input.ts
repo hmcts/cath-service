@@ -25,24 +25,12 @@ export function parseCourtDetailsForm(body: Record<string, unknown>, mode: Court
   };
 }
 
-// Answering "no" discards the reference fields, so values left in the collapsed conditional are never saved
 export function parseProvenanceForm(body: Record<string, unknown>): ProvenanceFormInput {
-  const addReference = normaliseText(body.addReference);
-
-  if (addReference === "no") {
-    return { addReference, provenance: "", provenanceLocationId: "", provenanceLocationType: "" };
-  }
-
   return {
-    addReference,
     provenance: normaliseText(body.provenance),
     provenanceLocationId: normaliseText(body.provenanceLocationId),
     provenanceLocationType: normaliseText(body.provenanceLocationType)
   };
-}
-
-export function parseRemoveReferenceIds(body: Record<string, unknown>): string[] {
-  return [...new Set(toStringArray(body.removeReferenceIds).filter((id) => id.length > 0))];
 }
 
 export function selectOwnReferenceIds(ids: string[], ownReferences: { locationReferenceId: string }[]): string[] {
@@ -67,7 +55,6 @@ export interface CourtDetailsInput {
 }
 
 export interface ProvenanceFormInput {
-  addReference: string;
   provenance: string;
   provenanceLocationId: string;
   provenanceLocationType: string;

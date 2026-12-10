@@ -13,7 +13,6 @@ const FIELD_HREF: Partial<Record<CourtField, string>> = {
   contactNo: "#contactNo",
   regionIds: "#regionIds",
   subJurisdictionIds: "#subJurisdictionIds",
-  addReference: "#addReference",
   provenance: "#provenance",
   provenanceLocationId: "#provenanceLocationId",
   provenanceLocationType: "#provenanceLocationType"
@@ -43,11 +42,11 @@ export function buildCourtSubJurisdictionGroups(jurisdictions: NamedJurisdiction
     }));
 }
 
-export function buildProvenanceRadios(selected: string, t: CourtMaintenanceContent): RadioItem[] {
+export function buildProvenanceRadios(selected: string, t: CourtMaintenanceContent): CheckboxItem[] {
   return LOCATION_REFERENCE_PROVENANCES.map((value) => buildCodeRadio(value, t.provenance.provenanceNames[value], selected));
 }
 
-export function buildLocationTypeRadios(selected: string, t: CourtMaintenanceContent): RadioItem[] {
+export function buildLocationTypeRadios(selected: string, t: CourtMaintenanceContent): CheckboxItem[] {
   return LOCATION_REFERENCE_TYPES.map((value) => buildCodeRadio(value, t.provenance.locationTypeNames[value], selected));
 }
 
@@ -73,7 +72,7 @@ export function buildCheckAnswerRows(state: CourtJourneyState, mode: CourtJourne
     .flatMap((jurisdiction) => jurisdiction.subJurisdictions)
     .filter((subJurisdiction) => state.subJurisdictionIds?.includes(subJurisdiction.subJurisdictionId))
     .map((subJurisdiction) => pickName(subJurisdiction, lookups.locale));
-  const newReference = state.addReference && state.newReference ? formatReference(state.newReference, t) : "";
+  const newReferences = (state.newReferences ?? []).map((reference) => formatReference(reference, t)).join("; ");
 
   const rows = [
     row(check.locationId, String(state.locationId ?? ""), mode === "add" ? "details" : undefined),
@@ -83,17 +82,18 @@ export function buildCheckAnswerRows(state: CourtJourneyState, mode: CourtJourne
     row(check.contactNo, state.contactNo ?? "", "details"),
     row(check.regions, regionNames.join(", "), "regions"),
     row(check.subJurisdictions, subJurisdictionNames.join(", "), "subJurisdictions"),
-    row(mode === "add" ? check.reference : check.newReference, newReference, "provenance")
+    row(mode === "add" ? check.reference : check.newReferences, newReferences, "provenance")
   ];
 
   if (mode === "add") {
     return rows;
   }
 
+  // Only shown when something is being removed; a row saying "None" adds nothing to the answers
   const removed = lookups.existingReferences
     .filter((reference) => state.removeReferenceIds?.includes(reference.locationReferenceId))
     .map((reference) => formatReference(reference, t));
-  return [...rows, row(check.referencesToRemove, removed.join("; "), "provenance")];
+  return removed.length > 0 ? [...rows, row(check.referencesToRemove, removed.join("; "), "provenance")] : rows;
 }
 
 export function buildErrorSummary(errors: CourtFieldError[], t: CourtMaintenanceContent, firstSubJurisdictionGroupId?: number): ErrorSummary {
@@ -118,9 +118,8 @@ function pickName(item: { name: string; welshName: string }, locale: string): st
   return locale === "cy" ? item.welshName : item.name;
 }
 
-// The code is the hint so admins can still match an option against the codes in the reference data CSV
-function buildCodeRadio(value: string, name: string, selected: string): RadioItem {
-  return { value, text: name, ...(name === value ? {} : { hint: { text: value } }), checked: value === selected };
+function buildCodeRadio(value: string, name: string, selected: string): CheckboxItem {
+  return { value, text: name, checked: value === selected };
 }
 
 function formatReference(reference: CourtReferenceInput, t: CourtMaintenanceContent): string {
@@ -160,10 +159,6 @@ export interface CheckboxItem {
   value: string;
   text: string;
   checked: boolean;
-}
-
-export interface RadioItem extends CheckboxItem {
-  hint?: { text: string };
 }
 
 export interface SubJurisdictionGroup {

@@ -25,8 +25,8 @@ const { courtMaintenanceCy, courtMaintenanceEn, createCourt, getCourtReferences,
 const { createCourtCheckHandlers } = await import("./check-handlers.js");
 
 const content = {
-  en: { ...courtMaintenanceEn, pageTitle: "Check your answers", caption: "Add a court", submitButton: "Add court" },
-  cy: { ...courtMaintenanceCy, pageTitle: "Gwirio", caption: "Ychwanegu llys", submitButton: "Ychwanegu llys" }
+  en: { ...courtMaintenanceEn, pageTitle: "Check location details", submitButton: "Add court" },
+  cy: { ...courtMaintenanceCy, pageTitle: "Gwirio", submitButton: "Ychwanegu llys" }
 };
 
 const COMPLETE_STATE = () => ({
@@ -38,8 +38,7 @@ const COMPLETE_STATE = () => ({
   contactNo: "",
   regionIds: [1],
   subJurisdictionIds: [7],
-  addReference: false,
-  newReference: null,
+  newReferences: [],
   completedSteps: ["details", "regions", "subJurisdictions", "provenance"]
 });
 
@@ -50,7 +49,7 @@ function lastHandler(handlers: RequestHandler[]) {
 }
 
 function buildRequest(session: Record<string, unknown> = {}, overrides: Partial<Request> = {}) {
-  Object.defineProperty(session, "save", { value: vi.fn((callback: (error?: Error) => void) => callback()), enumerable: false });
+  Object.defineProperty(session, "save", { value: vi.fn((callback: (error?: Error) => void) => callback()), enumerable: false, configurable: true });
   return { session, query: {}, body: {}, ...overrides } as unknown as Request & { auditMetadata?: unknown };
 }
 
@@ -173,16 +172,23 @@ describe("court check handlers", () => {
       vi.mocked(createCourt).mockRejectedValue(new Error("connection lost"));
       const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
       const session = { addCourt: COMPLETE_STATE() } as Record<string, unknown>;
+      const postRes = buildResponse();
       const res = buildResponse();
+      const refreshRes = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest(session), res);
+      await lastHandler(POST)(buildRequest(session), postRes);
+      await lastHandler(GET)(buildRequest(session), res);
+      await lastHandler(GET)(buildRequest(session), refreshRes);
 
       // Assert
+      expect(postRes.render).not.toHaveBeenCalled();
+      expect(postRes.redirect).toHaveBeenCalledWith(303, "/add-court-check");
       expect(res.render).toHaveBeenCalledWith(
         "add-court-check/index",
         expect.objectContaining({ errors: [{ text: courtMaintenanceEn.errorMessages.saveFailed }] })
       );
+      expect(refreshRes.render).toHaveBeenCalledWith("add-court-check/index", expect.objectContaining({ errors: undefined }));
       expect(session.addCourt).toBeDefined();
       expect(consoleError).toHaveBeenCalledWith("Failed to save court 390:", "connection lost");
       consoleError.mockRestore();

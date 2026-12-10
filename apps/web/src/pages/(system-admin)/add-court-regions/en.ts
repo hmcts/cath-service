@@ -3,6 +3,5 @@ import type { CourtStepPageContent } from "../court-maintenance/details-handlers
 
 export const en: CourtStepPageContent = {
   ...courtMaintenanceEn,
-  pageTitle: "Regions",
-  caption: "Add a court or tribunal"
+  pageTitle: "Regions"
 };

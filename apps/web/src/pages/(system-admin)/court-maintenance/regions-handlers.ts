@@ -14,8 +14,9 @@ import {
   validateRegionsStep,
   withLocale
 } from "@hmcts/system-admin-pages";
+import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { getJourneyState, getLocale, isChangingAnswer, setJourneyState } from "./court-journey-session.js";
+import { getJourneyState, getLocale, isChangingAnswer, redirectWithFormErrors, setJourneyState, takeFormErrors } from "./court-journey-session.js";
 import type { CourtStepPageContent, PageContent } from "./details-handlers.js";
 
 const TEMPLATE = "add-court-regions/index";
@@ -28,7 +29,8 @@ export function createCourtRegionsHandlers(mode: CourtJourneyMode, content: Page
       return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, getLocale(res)));
     }
 
-    await renderPage(req, res, state.regionIds ?? [], getStepErrors(state.pendingErrors, "regions"));
+    const formErrors = takeFormErrors<number[]>(req, COURT_JOURNEY_PATHS[mode].regions);
+    await renderPage(req, res, formErrors?.data ?? state.regionIds ?? [], formErrors?.errors ?? getStepErrors(state.pendingErrors, "regions"));
   };
 
   const postHandler = async (req: Request, res: Response) => {
@@ -42,7 +44,7 @@ export function createCourtRegionsHandlers(mode: CourtJourneyMode, content: Page
     const regionIds = toIdArray(req.body?.regionIds);
     const errors = await validateRegionsStep(regionIds);
     if (errors.length > 0) {
-      return renderPage(req, res, regionIds, errors);
+      return redirectWithFormErrors(req, res, COURT_JOURNEY_PATHS[mode].regions, regionIds, errors);
     }
 
     const nextState = saveStepAnswers(state, "regions", { regionIds });
@@ -71,7 +73,7 @@ export function createCourtRegionsHandlers(mode: CourtJourneyMode, content: Page
   }
 
   return {
-    GET: [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler] as RequestHandler[],
-    POST: [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler] as RequestHandler[]
+    GET: [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), getHandler] as RequestHandler[],
+    POST: [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), postHandler] as RequestHandler[]
   };
 }

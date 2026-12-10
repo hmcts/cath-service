@@ -37,8 +37,6 @@ const errorMessages: Record<CourtErrorKey, CourtErrorMessage> = {
   regionUnknown: "[WELSH TRANSLATION REQUIRED: 'Select regions from the list']",
   subJurisdictionsRequired: "[WELSH TRANSLATION REQUIRED: 'Select at least one sub-jurisdiction']",
   subJurisdictionUnknown: "[WELSH TRANSLATION REQUIRED: 'Select sub-jurisdictions from the list']",
-  addReferenceRequired: "[WELSH TRANSLATION REQUIRED: 'Select yes if you want to add a provenance reference']",
-  addReferenceInvalid: "[WELSH TRANSLATION REQUIRED: 'Select yes or no']",
   provenanceRequired: "[WELSH TRANSLATION REQUIRED: 'Select a provenance']",
   provenanceInvalid: "[WELSH TRANSLATION REQUIRED: 'Select a provenance from the list']",
   provenanceLocationIdRequired: "[WELSH TRANSLATION REQUIRED: 'Enter the provenance location ID']",
@@ -51,6 +49,7 @@ const errorMessages: Record<CourtErrorKey, CourtErrorMessage> = {
       ? `[WELSH TRANSLATION REQUIRED: 'This provenance reference is already used by ${params.courtName}']`
       : "[WELSH TRANSLATION REQUIRED: 'This provenance reference is already used by another court or tribunal']",
   referenceAlreadyOnCourt: "[WELSH TRANSLATION REQUIRED: 'This court already has this provenance reference']",
+  referenceAlreadyAdded: "[WELSH TRANSLATION REQUIRED: 'You have already added this provenance reference']",
   courtNotFound: "[WELSH TRANSLATION REQUIRED: 'Court not found']",
   saveFailed: "[WELSH TRANSLATION REQUIRED: 'The court could not be saved. Try again.']"
 };
@@ -77,14 +76,9 @@ export const cy: typeof en = {
     hint: "[WELSH TRANSLATION REQUIRED: 'Select all that apply']"
   },
   provenance: {
-    addReferenceQuestion: "[WELSH TRANSLATION REQUIRED: 'Do you want to add a provenance reference?']",
-    addNewReferenceQuestion: "[WELSH TRANSLATION REQUIRED: 'Do you want to add a new provenance reference?']",
-    addReferenceHint: "[WELSH TRANSLATION REQUIRED: 'Lists from upstream systems can only be matched to a court that has a provenance reference']",
-    yes: "[WELSH TRANSLATION REQUIRED: 'Yes']",
-    no: "[WELSH TRANSLATION REQUIRED: 'No']",
+    addAnother: "[WELSH TRANSLATION REQUIRED: 'Add another provenance']",
     provenanceLabel: "[WELSH TRANSLATION REQUIRED: 'Provenance']",
     provenanceLocationIdLabel: "[WELSH TRANSLATION REQUIRED: 'Provenance location ID']",
-    provenanceLocationIdHint: "[WELSH TRANSLATION REQUIRED: 'The ID the upstream system uses for this court or tribunal']",
     provenanceLocationTypeLabel: "[WELSH TRANSLATION REQUIRED: 'Location type']",
     provenanceNames,
     locationTypeNames,
@@ -93,11 +87,12 @@ export const cy: typeof en = {
     provenanceColumn: "[WELSH TRANSLATION REQUIRED: 'Provenance']",
     provenanceLocationIdColumn: "[WELSH TRANSLATION REQUIRED: 'Provenance location ID']",
     provenanceLocationTypeColumn: "[WELSH TRANSLATION REQUIRED: 'Location type']",
-    removeColumn: "[WELSH TRANSLATION REQUIRED: 'Remove']",
-    removeLabel: (provenance: string, provenanceLocationId: string) => `[WELSH TRANSLATION REQUIRED: 'Remove ${provenance} reference ${provenanceLocationId}']`
+    actionsColumn: "[WELSH TRANSLATION REQUIRED: 'Actions']",
+    remove: "[WELSH TRANSLATION REQUIRED: 'Remove']",
+    removeHiddenText: (provenance: string, provenanceLocationId: string) => `[WELSH TRANSLATION REQUIRED: '${provenance} reference ${provenanceLocationId}']`
   },
   check: {
-    heading: "[WELSH TRANSLATION REQUIRED: 'Check your answers']",
+    heading: "[WELSH TRANSLATION REQUIRED: 'Check location details']",
     locationId: "[WELSH TRANSLATION REQUIRED: 'Location ID']",
     name: "[WELSH TRANSLATION REQUIRED: 'Court or tribunal name']",
     welshName: "[WELSH TRANSLATION REQUIRED: 'Welsh court or tribunal name']",
@@ -106,7 +101,7 @@ export const cy: typeof en = {
     regions: "[WELSH TRANSLATION REQUIRED: 'Regions']",
     subJurisdictions: "[WELSH TRANSLATION REQUIRED: 'Sub-jurisdictions']",
     reference: "[WELSH TRANSLATION REQUIRED: 'Provenance reference']",
-    newReference: "[WELSH TRANSLATION REQUIRED: 'New provenance reference']",
+    newReferences: "[WELSH TRANSLATION REQUIRED: 'New provenance references']",
     referencesToRemove: "[WELSH TRANSLATION REQUIRED: 'Provenance references to remove']",
     none: "[WELSH TRANSLATION REQUIRED: 'None']",
     change: "[WELSH TRANSLATION REQUIRED: 'Change']"

@@ -18,7 +18,6 @@ export {
   type ProvenanceFormInput,
   parseCourtDetailsForm,
   parseProvenanceForm,
-  parseRemoveReferenceIds,
   selectOwnReferenceIds,
   toIdArray
 } from "./court-maintenance/form-input.js";
@@ -38,6 +37,7 @@ export {
   getStepErrors,
   REFERENCE_DATA_PATH,
   saveStepAnswers,
+  UPDATE_COURT_ADD_PROVENANCE_PATH,
   withLocale
 } from "./court-maintenance/journey.js";
 export { cy as courtMaintenanceCy } from "./court-maintenance/locales/cy.js";

@@ -14,14 +14,15 @@ vi.mock("@hmcts/system-admin-pages", async (importOriginal) => {
 });
 
 const { courtMaintenanceCy, courtMaintenanceEn, getCourtReferences, validateProvenanceStep } = await import("@hmcts/system-admin-pages");
-const { createCourtProvenanceHandlers } = await import("./provenance-handlers.js");
+const { createCourtProvenanceFormHandlers, createCourtProvenanceListHandlers } = await import("./provenance-handlers.js");
 
 const content = {
-  en: { ...courtMaintenanceEn, pageTitle: "Provenance reference", caption: "Add a court" },
-  cy: { ...courtMaintenanceCy, pageTitle: "Cyfeirnod", caption: "Ychwanegu llys" }
+  en: { ...courtMaintenanceEn, pageTitle: "Provenance reference" },
+  cy: { ...courtMaintenanceCy, pageTitle: "Cyfeirnod" }
 };
 
-const REFERENCE_BODY = { addReference: "yes", provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" };
+const REFERENCE = { provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" };
+const STAGED = { provenance: "PDDA", provenanceLocationId: "77", provenanceLocationType: "NATIONAL" };
 const EXISTING = [
   { locationReferenceId: "ref-1", provenance: "SNL", provenanceLocationId: "1", provenanceLocationType: "VENUE" },
   { locationReferenceId: "ref-2", provenance: "PDDA", provenanceLocationId: "2", provenanceLocationType: "REGION" }
@@ -49,8 +50,8 @@ describe("court provenance handlers", () => {
     vi.mocked(getCourtReferences).mockResolvedValue(EXISTING);
   });
 
-  describe("add mode", () => {
-    const { GET, POST } = createCourtProvenanceHandlers("add", content);
+  describe("add journey form", () => {
+    const { GET, POST } = createCourtProvenanceFormHandlers("add", content);
 
     it("should put the role guard first", () => {
       // Assert
@@ -58,7 +59,7 @@ describe("court provenance handlers", () => {
       expect(POST[0]).toBe(roleGuard);
     });
 
-    it("should render the question with no answer and the radios from the allowed lists", async () => {
+    it("should render empty reference fields from the allowed lists without loading references", async () => {
       // Arrange
       const res = buildResponse();
 
@@ -70,75 +71,59 @@ describe("court provenance handlers", () => {
       expect(res.render).toHaveBeenCalledWith(
         "add-court-provenance/index",
         expect.objectContaining({
-          mode: "add",
-          existingReferences: [],
-          data: { addReference: "", provenance: "", provenanceLocationId: "", provenanceLocationType: "" },
+          data: { provenance: "", provenanceLocationId: "", provenanceLocationType: "" },
           provenanceItems: expect.arrayContaining([expect.objectContaining({ value: "PDDA" })]),
-          locationTypeItems: expect.arrayContaining([expect.objectContaining({ value: "NATIONAL" })])
+          locationTypeItems: expect.arrayContaining([expect.objectContaining({ value: "NATIONAL" })]),
+          backLink: "/add-court-sub-jurisdictions"
         })
       );
     });
 
-    it("should pre-fill a previous yes answer", async () => {
+    it("should pre-fill the saved reference", async () => {
       // Arrange
       const res = buildResponse();
-      const state = {
-        completedSteps: [...PRIOR_STEPS, "provenance"],
-        addReference: true,
-        newReference: { provenance: "SNL", provenanceLocationId: "9", provenanceLocationType: "VENUE" }
-      };
 
       // Act
-      await lastHandler(GET)(buildRequest({ addCourt: state }), res);
+      await lastHandler(GET)(buildRequest({ addCourt: { completedSteps: [...PRIOR_STEPS, "provenance"], newReferences: [REFERENCE] } }), res);
 
       // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "add-court-provenance/index",
-        expect.objectContaining({ data: { addReference: "yes", provenance: "SNL", provenanceLocationId: "9", provenanceLocationType: "VENUE" } })
-      );
+      expect(res.render).toHaveBeenCalledWith("add-court-provenance/index", expect.objectContaining({ data: REFERENCE }));
     });
 
-    it("should save a new reference and go to the check page", async () => {
+    it("should save the reference as the court's only reference and go to the check page", async () => {
       // Arrange
-      const session = { addCourt: { completedSteps: PRIOR_STEPS } } as Record<string, any>;
+      const session = { addCourt: { completedSteps: PRIOR_STEPS, newReferences: [STAGED] } } as Record<string, any>;
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest(session, { body: REFERENCE_BODY }), res);
+      await lastHandler(POST)(buildRequest(session, { body: { ...REFERENCE, addReference: "no" } }), res);
 
       // Assert
-      expect(validateProvenanceStep).toHaveBeenCalledWith(REFERENCE_BODY, undefined, []);
-      expect(session.addCourt.addReference).toBe(true);
-      expect(session.addCourt.newReference).toEqual({ provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" });
+      expect(validateProvenanceStep).toHaveBeenCalledWith(REFERENCE);
+      expect(session.addCourt.newReferences).toEqual([REFERENCE]);
+      expect(session.addCourt.completedSteps).toContain("provenance");
       expect(session.addCourt.removeReferenceIds).toBeUndefined();
       expect(res.redirect).toHaveBeenCalledWith("/add-court-check");
     });
 
-    it("should discard the reference fields when the answer is no", async () => {
-      // Arrange
-      const session = { addCourt: { completedSteps: PRIOR_STEPS } } as Record<string, any>;
-      const res = buildResponse();
-
-      // Act
-      await lastHandler(POST)(buildRequest(session, { body: { ...REFERENCE_BODY, addReference: "no" } }), res);
-
-      // Assert
-      expect(session.addCourt.addReference).toBe(false);
-      expect(session.addCourt.newReference).toBeNull();
-    });
-
-    it("should re-render with an error on each missing field", async () => {
+    it("should redirect back and then show an error on each missing field", async () => {
       // Arrange
       vi.mocked(validateProvenanceStep).mockResolvedValue([
         { field: "provenance", key: "provenanceRequired" },
         { field: "provenanceLocationType", key: "provenanceLocationTypeRequired" }
       ]);
+      const session = { addCourt: { completedSteps: PRIOR_STEPS } } as Record<string, any>;
+      const postRes = buildResponse();
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest({ addCourt: { completedSteps: PRIOR_STEPS } }, { body: { addReference: "yes", provenanceLocationId: "1" } }), res);
+      await lastHandler(POST)(buildRequest(session, { body: { provenanceLocationId: "1" } }), postRes);
+      await lastHandler(GET)(buildRequest(session), res);
 
       // Assert
+      expect(postRes.render).not.toHaveBeenCalled();
+      expect(postRes.redirect).toHaveBeenCalledWith(303, "/add-court-provenance");
+      expect(session.addCourt.newReferences).toBeUndefined();
       expect(res.render).toHaveBeenCalledWith(
         "add-court-provenance/index",
         expect.objectContaining({
@@ -146,7 +131,7 @@ describe("court provenance handlers", () => {
             { text: "Select a provenance", href: "#provenance" },
             { text: "Select a location type", href: "#provenanceLocationType" }
           ],
-          data: { addReference: "yes", provenance: "", provenanceLocationId: "1", provenanceLocationType: "" }
+          data: { provenance: "", provenanceLocationId: "1", provenanceLocationType: "" }
         })
       );
     });
@@ -156,18 +141,99 @@ describe("court provenance handlers", () => {
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest({ addCourt: { completedSteps: ["details"] } }, { body: REFERENCE_BODY }), res);
+      await lastHandler(POST)(buildRequest({ addCourt: { completedSteps: ["details"] } }, { body: REFERENCE }), res);
 
       // Assert
       expect(res.redirect).toHaveBeenCalledWith("/add-court-regions");
+      expect(validateProvenanceStep).not.toHaveBeenCalled();
     });
   });
 
-  describe("update mode", () => {
-    const { GET, POST } = createCourtProvenanceHandlers("update", content);
-    const updateState = () => ({ locationId: 390, completedSteps: PRIOR_STEPS, removeReferenceIds: ["ref-2"] });
+  describe("update journey add another form", () => {
+    const { GET, POST } = createCourtProvenanceFormHandlers("update", content);
+    const updateState = () => ({ locationId: 390, completedSteps: PRIOR_STEPS, removeReferenceIds: ["ref-2"], newReferences: [STAGED] });
 
-    it("should show the court's references with their remove state", async () => {
+    it("should render empty fields with a back link to the list, keeping the change flag", async () => {
+      // Arrange
+      const res = buildResponse();
+
+      // Act
+      await lastHandler(GET)(buildRequest({ updateCourt: updateState() }, { query: { change: "true" } } as Partial<Request>), res);
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith(
+        "add-court-provenance/index",
+        expect.objectContaining({
+          data: { provenance: "", provenanceLocationId: "", provenanceLocationType: "" },
+          backLink: "/update-court-provenance?change=true"
+        })
+      );
+    });
+
+    it("should add the reference to the ones already added and go back to the list without completing the step", async () => {
+      // Arrange
+      const session = { updateCourt: updateState() } as Record<string, any>;
+      const res = buildResponse("cy");
+
+      // Act
+      await lastHandler(POST)(buildRequest(session, { body: REFERENCE }), res);
+
+      // Assert
+      expect(validateProvenanceStep).toHaveBeenCalledWith(REFERENCE, 390, ["ref-2"], [STAGED]);
+      expect(session.updateCourt.newReferences).toEqual([STAGED, REFERENCE]);
+      expect(session.updateCourt.completedSteps).toEqual(PRIOR_STEPS);
+      expect(res.redirect).toHaveBeenCalledWith("/update-court-provenance?lng=cy");
+    });
+
+    it("should redirect back with the clash and keep what was typed", async () => {
+      // Arrange
+      vi.mocked(validateProvenanceStep).mockResolvedValue([{ field: "provenanceLocationId", key: "referenceInUse", params: { courtName: "Cardiff Court" } }]);
+      const session = { updateCourt: updateState() } as Record<string, any>;
+      const postRes = buildResponse();
+      const res = buildResponse();
+
+      // Act
+      await lastHandler(POST)(buildRequest(session, { body: REFERENCE }), postRes);
+      await lastHandler(GET)(buildRequest(session), res);
+
+      // Assert
+      expect(postRes.redirect).toHaveBeenCalledWith(303, "/update-court-add-provenance");
+      expect(session.updateCourt.newReferences).toEqual([STAGED]);
+      expect(res.render).toHaveBeenCalledWith(
+        "add-court-provenance/index",
+        expect.objectContaining({
+          errors: [{ text: "This provenance reference is already used by Cardiff Court", href: "#provenanceLocationId" }],
+          data: REFERENCE
+        })
+      );
+    });
+
+    it("should render court not found when the court has gone", async () => {
+      // Arrange
+      vi.mocked(getCourtReferences).mockResolvedValue(null);
+      const session = { updateCourt: updateState() } as Record<string, any>;
+      const res = buildResponse();
+
+      // Act
+      await lastHandler(POST)(buildRequest(session, { body: REFERENCE }), res);
+
+      // Assert
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(validateProvenanceStep).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("update journey list", () => {
+    const { GET, POST } = createCourtProvenanceListHandlers(content);
+    const updateState = () => ({ locationId: 390, completedSteps: PRIOR_STEPS, removeReferenceIds: ["ref-2"], newReferences: [STAGED] });
+
+    it("should put the role guard first", () => {
+      // Assert
+      expect(GET[0]).toBe(roleGuard);
+      expect(POST[0]).toBe(roleGuard);
+    });
+
+    it("should list the court's references not yet removed, then the added ones, each with its Remove action", async () => {
       // Arrange
       const res = buildResponse();
 
@@ -177,49 +243,120 @@ describe("court provenance handlers", () => {
       // Assert
       expect(getCourtReferences).toHaveBeenCalledWith(390);
       expect(res.render).toHaveBeenCalledWith(
-        "add-court-provenance/index",
+        "update-court-provenance/index",
         expect.objectContaining({
-          existingReferences: [
-            expect.objectContaining({
-              locationReferenceId: "ref-1",
+          references: [
+            {
               provenanceName: "SNL",
+              provenanceLocationId: "1",
               locationTypeName: "Venue",
-              isRemoved: false,
-              removeLabel: "Remove SNL reference 1"
-            }),
-            expect.objectContaining({ locationReferenceId: "ref-2", isRemoved: true, removeLabel: "Remove PDDA reference 2" })
-          ]
+              removeHiddenText: "SNL reference 1",
+              removeAction: "remove-reference",
+              removeField: "locationReferenceId",
+              removeValue: "ref-1"
+            },
+            expect.objectContaining({
+              provenanceName: "PDDA",
+              provenanceLocationId: "77",
+              removeAction: "remove-new-reference",
+              removeField: "newReferenceIndex",
+              removeValue: "0"
+            })
+          ],
+          addAnotherHref: "/update-court-add-provenance",
+          errors: undefined
         })
       );
     });
 
-    it("should keep only the court's own references in the removal list", async () => {
+    it("should link errors sent back from the check page to the references", async () => {
+      // Arrange
+      const state = { ...updateState(), pendingErrors: [{ field: "provenanceLocationId", key: "referenceInUse", params: { courtName: "Cardiff Court" } }] };
+      const res = buildResponse();
+
+      // Act
+      await lastHandler(GET)(buildRequest({ updateCourt: state }, { query: { change: "true" } } as Partial<Request>), res);
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith(
+        "update-court-provenance/index",
+        expect.objectContaining({
+          errors: [{ text: "This provenance reference is already used by Cardiff Court", href: "#provenance-references" }],
+          addAnotherHref: "/update-court-add-provenance?change=true"
+        })
+      );
+    });
+
+    it("should stage the removal of one of the court's references without saving the step or auditing", async () => {
+      // Arrange
+      const session = { updateCourt: updateState() } as Record<string, any>;
+      const req = buildRequest(session, { body: { action: "remove-reference", locationReferenceId: "ref-1", change: "true" } });
+      const res = buildResponse("cy");
+
+      // Act
+      await lastHandler(POST)(req, res);
+
+      // Assert
+      expect(session.updateCourt.removeReferenceIds).toEqual(["ref-2", "ref-1"]);
+      expect(session.updateCourt.newReferences).toEqual([STAGED]);
+      expect(session.updateCourt.completedSteps).toEqual(PRIOR_STEPS);
+      expect((req as Request & { auditMetadata?: unknown }).auditMetadata).toEqual({ shouldLog: false });
+      expect(res.redirect).toHaveBeenCalledWith(303, "/update-court-provenance?change=true&lng=cy");
+    });
+
+    it("should ignore a removal of a reference that belongs to another court", async () => {
       // Arrange
       const session = { updateCourt: updateState() } as Record<string, any>;
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest(session, { body: { addReference: "no", removeReferenceIds: ["ref-1", "another-court"] } }), res);
+      await lastHandler(POST)(buildRequest(session, { body: { action: "remove-reference", locationReferenceId: "another-court" } }), res);
 
       // Assert
-      expect(validateProvenanceStep).toHaveBeenCalledWith(expect.objectContaining({ addReference: "no" }), 390, ["ref-1"]);
-      expect(session.updateCourt.removeReferenceIds).toEqual(["ref-1"]);
-      expect(res.redirect).toHaveBeenCalledWith("/update-court-check");
+      expect(session.updateCourt.removeReferenceIds).toEqual(["ref-2"]);
+      expect(res.redirect).toHaveBeenCalledWith(303, "/update-court-provenance");
     });
 
-    it("should render the reference clash linked to the provenance location ID", async () => {
+    it("should drop an added reference by its position", async () => {
       // Arrange
-      vi.mocked(validateProvenanceStep).mockResolvedValue([{ field: "provenanceLocationId", key: "referenceInUse", params: { courtName: "Cardiff Court" } }]);
+      const session = { updateCourt: { ...updateState(), newReferences: [STAGED, REFERENCE] } } as Record<string, any>;
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest({ updateCourt: updateState() }, { body: REFERENCE_BODY }), res);
+      await lastHandler(POST)(buildRequest(session, { body: { action: "remove-new-reference", newReferenceIndex: "0" } }), res);
 
       // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "add-court-provenance/index",
-        expect.objectContaining({ errors: [{ text: "This provenance reference is already used by Cardiff Court", href: "#provenanceLocationId" }] })
-      );
+      expect(session.updateCourt.newReferences).toEqual([REFERENCE]);
+      expect(session.updateCourt.removeReferenceIds).toEqual(["ref-2"]);
+      expect(res.redirect).toHaveBeenCalledWith(303, "/update-court-provenance");
+    });
+
+    it.each(["", "abc", "5"])("should drop nothing when the posted position is %j", async (newReferenceIndex) => {
+      // Arrange
+      const session = { updateCourt: updateState() } as Record<string, any>;
+      const res = buildResponse();
+
+      // Act
+      await lastHandler(POST)(buildRequest(session, { body: { action: "remove-new-reference", newReferenceIndex } }), res);
+
+      // Assert
+      expect(session.updateCourt.newReferences).toEqual([STAGED]);
+    });
+
+    it("should complete the step with the court's own staged removals and go to the check page on Continue", async () => {
+      // Arrange
+      const session = { updateCourt: { ...updateState(), removeReferenceIds: ["ref-2", "another-court"] } } as Record<string, any>;
+      const res = buildResponse();
+
+      // Act
+      await lastHandler(POST)(buildRequest(session, { body: { removeReferenceIds: ["ref-1"] } }), res);
+
+      // Assert
+      expect(validateProvenanceStep).not.toHaveBeenCalled();
+      expect(session.updateCourt.removeReferenceIds).toEqual(["ref-2"]);
+      expect(session.updateCourt.newReferences).toEqual([STAGED]);
+      expect(session.updateCourt.completedSteps).toContain("provenance");
+      expect(res.redirect).toHaveBeenCalledWith("/update-court-check");
     });
 
     it("should render court not found when the court has gone", async () => {
@@ -237,17 +374,15 @@ describe("court provenance handlers", () => {
       expect(session.updateCourt).toBeUndefined();
     });
 
-    it("should render court not found on POST when the court has gone", async () => {
+    it("should send a deep link without journey state to the search", async () => {
       // Arrange
-      vi.mocked(getCourtReferences).mockResolvedValue(null);
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest({ updateCourt: updateState() }, { body: REFERENCE_BODY }), res);
+      await lastHandler(POST)(buildRequest({}), res);
 
       // Assert
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(validateProvenanceStep).not.toHaveBeenCalled();
+      expect(res.redirect).toHaveBeenCalledWith("/update-court-search");
     });
   });
 });

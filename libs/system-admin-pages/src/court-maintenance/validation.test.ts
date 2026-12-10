@@ -11,7 +11,6 @@ const VALID_DETAILS: CourtDetailsInput = {
 };
 
 const VALID_REFERENCE: ProvenanceFormInput = {
-  addReference: "yes",
   provenance: "SNL",
   provenanceLocationId: "123",
   provenanceLocationType: "VENUE"
@@ -136,21 +135,6 @@ describe("court validation", () => {
   });
 
   describe("validateProvenanceReference", () => {
-    it("should require an answer to the yes or no question", () => {
-      // Act & Assert
-      expect(validateProvenanceReference({ ...VALID_REFERENCE, addReference: "" })).toEqual([{ field: "addReference", key: "addReferenceRequired" }]);
-    });
-
-    it("should reject a tampered answer", () => {
-      // Act & Assert
-      expect(validateProvenanceReference({ ...VALID_REFERENCE, addReference: "maybe" })).toEqual([{ field: "addReference", key: "addReferenceInvalid" }]);
-    });
-
-    it("should accept no, whatever is in the reference fields", () => {
-      // Act & Assert
-      expect(validateProvenanceReference({ addReference: "no", provenance: "BAD", provenanceLocationId: "<b>", provenanceLocationType: "" })).toEqual([]);
-    });
-
     it("should accept a complete reference", () => {
       // Act & Assert
       expect(validateProvenanceReference(VALID_REFERENCE)).toEqual([]);
@@ -158,7 +142,7 @@ describe("court validation", () => {
 
     it("should give an error for each missing reference field", () => {
       // Act
-      const errors = validateProvenanceReference({ addReference: "yes", provenance: "", provenanceLocationId: "", provenanceLocationType: "" });
+      const errors = validateProvenanceReference({ provenance: "", provenanceLocationId: "", provenanceLocationType: "" });
 
       // Assert
       expect(keysFor(errors)).toEqual(["provenanceRequired", "provenanceLocationIdRequired", "provenanceLocationTypeRequired"]);
@@ -166,7 +150,7 @@ describe("court validation", () => {
 
     it("should give errors on both radios when only the provenance location ID is filled", () => {
       // Act
-      const errors = validateProvenanceReference({ addReference: "yes", provenance: "", provenanceLocationId: "123", provenanceLocationType: "" });
+      const errors = validateProvenanceReference({ provenance: "", provenanceLocationId: "123", provenanceLocationType: "" });
 
       // Assert
       expect(errors).toEqual([

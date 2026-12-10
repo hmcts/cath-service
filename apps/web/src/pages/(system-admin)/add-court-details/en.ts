@@ -4,6 +4,5 @@ import type { CourtDetailsPageContent } from "../court-maintenance/details-handl
 export const en: CourtDetailsPageContent = {
   ...courtMaintenanceEn,
   pageTitle: "Add a court or tribunal",
-  caption: "Add a court or tribunal",
   heading: (_courtName: string) => "Add a court or tribunal"
 };

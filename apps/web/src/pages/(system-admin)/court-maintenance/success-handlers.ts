@@ -26,7 +26,6 @@ export function createCourtSuccessHandlers(mode: CourtJourneyMode, content: Page
       cy: content.cy,
       t,
       courtName: locale === "cy" ? result.welshName : result.name,
-      locationIdText: t.locationIdText(result.locationId),
       hasReference: result.hasReference,
       referenceDataLink: REFERENCE_DATA_PATH
     });
@@ -40,7 +39,6 @@ export function createCourtSuccessHandlers(mode: CourtJourneyMode, content: Page
 export interface CourtSuccessPageContent {
   pageTitle: string;
   panelTitle: string;
-  locationIdText: (locationId: number) => string;
   noReferenceText: string;
   anotherCourtLinkText: string;
   anotherCourtLinkHref: string;

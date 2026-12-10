@@ -48,7 +48,7 @@ describe("court maintenance locales", () => {
     expect(typeof enMessage === "function" && enMessage(params)).toBe("Location ID 390 is already used by Cardiff Court");
     expect(typeof cyMessage === "function" && cyMessage(params)).toContain("Location ID 390 is already used by Cardiff Court");
     expect(en.details.locationIdHint(389)).toBe("The highest location ID in use is 389");
-    expect(cy.provenance.removeLabel("SNL", "1")).toContain("Remove SNL reference 1");
+    expect(cy.provenance.removeHiddenText("SNL", "1")).toContain("SNL reference 1");
   });
 
   it("should never render undefined from a parameterised error message, even without params", () => {

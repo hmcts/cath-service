@@ -27,6 +27,9 @@ export const COURT_JOURNEY_PATHS = {
 
 export const REFERENCE_DATA_PATH = "/reference-data";
 
+// In the update journey the provenance step lists the court's references, and each new one is added on this page
+export const UPDATE_COURT_ADD_PROVENANCE_PATH = "/update-court-add-provenance";
+
 export const FIELD_STEP: Record<CourtField, CourtJourneyStep> = {
   locationId: "details",
   name: "details",
@@ -35,7 +38,6 @@ export const FIELD_STEP: Record<CourtField, CourtJourneyStep> = {
   contactNo: "details",
   regionIds: "regions",
   subJurisdictionIds: "subJurisdictions",
-  addReference: "provenance",
   provenance: "provenance",
   provenanceLocationId: "provenance",
   provenanceLocationType: "provenance",
@@ -143,8 +145,7 @@ export interface CourtJourneyState {
   contactNo?: string;
   regionIds?: number[];
   subJurisdictionIds?: number[];
-  addReference?: boolean;
-  newReference?: CourtReferenceInput | null;
+  newReferences?: CourtReferenceInput[];
   removeReferenceIds?: string[];
   completedSteps: CourtQuestionStep[];
   pendingErrors?: CourtFieldError[];

@@ -65,14 +65,19 @@ export async function validateSubJurisdictionsStep(subJurisdictionIds: number[])
   return validateSubJurisdictionSelection(subJurisdictionIds, await findExistingSubJurisdictionIds(subJurisdictionIds.filter(Number.isFinite)));
 }
 
+// stagedReferences are the new references already added in this journey, which are not in the database yet
 export async function validateProvenanceStep(
   input: ProvenanceFormInput,
   courtLocationId?: number,
-  removeReferenceIds: string[] = []
+  removeReferenceIds: string[] = [],
+  stagedReferences: CourtReferenceInput[] = []
 ): Promise<CourtFieldError[]> {
   const errors = validateProvenanceReference(input);
-  if (errors.length > 0 || input.addReference !== "yes") {
+  if (errors.length > 0) {
     return errors;
+  }
+  if (stagedReferences.some((reference) => isSameReference(reference, input))) {
+    return [{ field: "provenanceLocationId", key: "referenceAlreadyAdded" }];
   }
 
   const existing = await findLocationReference(input.provenance, input.provenanceLocationId);
@@ -95,7 +100,7 @@ export async function validateCourt(state: CourtJourneyState, mode: CourtJourney
     validateCourtDetailsStep(toDetailsInput(state), mode, courtLocationId),
     validateRegionsStep(state.regionIds ?? []),
     validateSubJurisdictionsStep(state.subJurisdictionIds ?? []),
-    validateProvenanceStep(toProvenanceInput(state), courtLocationId, state.removeReferenceIds ?? [])
+    validateNewReferences(state, mode, courtLocationId)
   ]);
 
   return results.flat();
@@ -167,16 +172,22 @@ function toDetailsInput(state: CourtJourneyState): CourtDetailsInput {
   };
 }
 
-function toProvenanceInput(state: CourtJourneyState): ProvenanceFormInput {
-  if (state.addReference === undefined) {
-    return { addReference: "", provenance: "", provenanceLocationId: "", provenanceLocationType: "" };
+// Every new court needs a provenance reference. Each new reference is checked against the database and against the
+// ones added before it in the same journey
+async function validateNewReferences(state: CourtJourneyState, mode: CourtJourneyMode, courtLocationId?: number): Promise<CourtFieldError[]> {
+  const newReferences = state.newReferences ?? [];
+  if (mode === "add" && newReferences.length === 0) {
+    return [{ field: "provenance", key: "provenanceRequired" }];
   }
-  return {
-    addReference: state.addReference ? "yes" : "no",
-    provenance: state.newReference?.provenance ?? "",
-    provenanceLocationId: state.newReference?.provenanceLocationId ?? "",
-    provenanceLocationType: state.newReference?.provenanceLocationType ?? ""
-  };
+
+  const results = await Promise.all(
+    newReferences.map((reference, index) => validateProvenanceStep(reference, courtLocationId, state.removeReferenceIds ?? [], newReferences.slice(0, index)))
+  );
+  return results.flat();
+}
+
+function isSameReference(first: CourtReferenceInput, second: CourtReferenceInput): boolean {
+  return first.provenance === second.provenance && first.provenanceLocationId === second.provenanceLocationId;
 }
 
 function toRecordData(state: CourtJourneyState) {
@@ -188,12 +199,12 @@ function toRecordData(state: CourtJourneyState) {
     contactNo: state.contactNo ?? "",
     regionIds: state.regionIds ?? [],
     subJurisdictionIds: state.subJurisdictionIds ?? [],
-    newReference: state.addReference && state.newReference ? state.newReference : null
+    newReferences: state.newReferences ?? []
   };
 }
 
 function toAddResult(data: ReturnType<typeof toRecordData>): CourtSaveResult {
-  return { mode: "add", locationId: data.locationId, name: data.name, welshName: data.welshName, hasReference: data.newReference !== null };
+  return { mode: "add", locationId: data.locationId, name: data.name, welshName: data.welshName, hasReference: data.newReferences.length > 0 };
 }
 
 // A unique clash in the transaction means another save won the race. Validating again finds that clash with the court

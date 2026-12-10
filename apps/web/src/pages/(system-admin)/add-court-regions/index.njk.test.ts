@@ -30,7 +30,7 @@ describe("add-court-regions template", () => {
 
     expect($("legend h1").text().trim()).toBe(en.regions.heading);
     expect($("#regionIds-hint").text().trim()).toBe(en.regions.hint);
-    expect($(".govuk-caption-l").text().trim()).toBe(en.caption);
+    expect($(".govuk-caption-l")).toHaveLength(0);
   });
 
   it("should render a checkbox per region with the first one linkable from the error summary", () => {
@@ -60,8 +60,8 @@ describe("add-court-regions template", () => {
     expect($("#regionIds-error").text()).toContain("Select at least one region");
   });
 
-  it("should render the update caption and Welsh content", () => {
-    expect(renderRegions({ mode: "update" }, updateEn).$(".govuk-caption-l").text().trim()).toBe("Update a court or tribunal");
+  it("should render no caption in update mode and Welsh content", () => {
+    expect(renderRegions({ mode: "update" }, updateEn).$(".govuk-caption-l")).toHaveLength(0);
     expect(renderRegions({}, cy).$("legend h1").text().trim()).toBe(cy.regions.heading);
   });
 

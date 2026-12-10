@@ -1,5 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { COURT_JOURNEY_PATHS, loadCourtForUpdate, parseLocationId, withLocale } from "@hmcts/system-admin-pages";
+import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { clearSaveResult, getLocale, setJourneyState } from "../court-maintenance/court-journey-session.js";
 import { cy } from "./cy.js";
@@ -40,5 +41,5 @@ const postHandler = async (req: Request, res: Response) => {
   res.redirect(withLocale(COURT_JOURNEY_PATHS.update.details, locale));
 };
 
-export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
-export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
+export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), getHandler];
+export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), postHandler];

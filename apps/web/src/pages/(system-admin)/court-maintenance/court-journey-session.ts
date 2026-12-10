@@ -1,5 +1,5 @@
-import type { CourtJourneyMode, CourtJourneyState, CourtSaveResult } from "@hmcts/system-admin-pages";
-import { courtMaintenanceCy, courtMaintenanceEn } from "@hmcts/system-admin-pages";
+import type { CourtFieldError, CourtJourneyMode, CourtJourneyState, CourtSaveResult } from "@hmcts/system-admin-pages";
+import { courtMaintenanceCy, courtMaintenanceEn, withLocale } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 
 const STATE_KEY = { add: "addCourt", update: "updateCourt" } as const;
@@ -34,6 +34,36 @@ export function clearSaveResult(req: Request, mode: CourtJourneyMode): void {
   delete req.session[SUCCESS_KEY[mode]];
 }
 
+// A failed submit redirects back to its page instead of rendering the POST response. Otherwise the error page stays in
+// the browser history as a POST, and going Back to it from the next page shows "Confirm Form Resubmission".
+// The errors are kept as an array under a key ending in "Errors", which is how the audit middleware recognises a
+// redirect as a validation error rather than a cancellation
+export function redirectWithFormErrors<T>(req: Request, res: Response, path: string, data: T, errors: CourtFieldError[]): void {
+  req.session.courtFormErrors = errors;
+  req.session.courtFormData = { path, data };
+  redirectToPage(req, res, path);
+}
+
+// Read once: a refresh or a later visit to the page shows the saved answers, not the failed submit
+export function takeFormErrors<T>(req: Request, path: string): CourtFormErrors<T> | undefined {
+  const errors = req.session.courtFormErrors;
+  const formData = req.session.courtFormData;
+  delete req.session.courtFormErrors;
+  delete req.session.courtFormData;
+  if (!errors || !formData || formData.path !== path) {
+    return undefined;
+  }
+  return { data: formData.data as T, errors };
+}
+
+export function redirectToPage(req: Request, res: Response, path: string): void {
+  res.redirect(303, withLocale(withChangeFlag(req, path), getLocale(res)));
+}
+
+export function withChangeFlag(req: Request, path: string): string {
+  return isChangingAnswer(req) ? `${path}?change=true` : path;
+}
+
 // The flag is only ever read as a boolean, never as a redirect target
 export function isChangingAnswer(req: Request): boolean {
   return req.query.change === "true" || req.body?.change === "true";
@@ -55,4 +85,9 @@ export function renderCourtNotFound(req: Request, res: Response): void {
     cy: courtMaintenanceCy.courtNotFound,
     t
   });
+}
+
+export interface CourtFormErrors<T> {
+  data: T;
+  errors: CourtFieldError[];
 }

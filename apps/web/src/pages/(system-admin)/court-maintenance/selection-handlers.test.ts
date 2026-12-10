@@ -25,8 +25,8 @@ const { createCourtRegionsHandlers } = await import("./regions-handlers.js");
 const { createCourtSubJurisdictionsHandlers } = await import("./sub-jurisdictions-handlers.js");
 
 const content = {
-  en: { ...courtMaintenanceEn, pageTitle: "Regions", caption: "Add a court" },
-  cy: { ...courtMaintenanceCy, pageTitle: "Rhanbarthau", caption: "Ychwanegu llys" }
+  en: { ...courtMaintenanceEn, pageTitle: "Regions" },
+  cy: { ...courtMaintenanceCy, pageTitle: "Rhanbarthau" }
 };
 
 const REGIONS = [
@@ -135,13 +135,17 @@ describe("court selection handlers", () => {
       // Arrange
       vi.mocked(validateRegionsStep).mockResolvedValue([{ field: "regionIds", key: "regionsRequired" }]);
       const session = { addCourt: { completedSteps: ["details"] } } as Record<string, any>;
+      const postRes = buildResponse();
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest(session, { body: {} }), res);
+      await lastHandler(POST)(buildRequest(session, { body: {} }), postRes);
+      await lastHandler(GET)(buildRequest(session), res);
 
       // Assert
       expect(session.addCourt.regionIds).toBeUndefined();
+      expect(postRes.render).not.toHaveBeenCalled();
+      expect(postRes.redirect).toHaveBeenCalledWith(303, "/add-court-regions");
       expect(res.render).toHaveBeenCalledWith(
         "add-court-regions/index",
         expect.objectContaining({
@@ -163,7 +167,7 @@ describe("court selection handlers", () => {
       // Assert
       expect(validateRegionsStep).toHaveBeenCalledWith([1, 999]);
       expect(session.addCourt.regionIds).toBeUndefined();
-      expect(res.redirect).not.toHaveBeenCalled();
+      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-regions");
     });
   });
 
@@ -208,12 +212,16 @@ describe("court selection handlers", () => {
     it("should link the error to the first checkbox of the first group", async () => {
       // Arrange
       vi.mocked(validateSubJurisdictionsStep).mockResolvedValue([{ field: "subJurisdictionIds", key: "subJurisdictionsRequired" }]);
+      const session = { updateCourt: { completedSteps: ["details", "regions"] } };
+      const postRes = buildResponse();
       const res = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest({ updateCourt: { completedSteps: ["details", "regions"] } }), res);
+      await lastHandler(POST)(buildRequest(session), postRes);
+      await lastHandler(GET)(buildRequest(session), res);
 
       // Assert
+      expect(postRes.redirect).toHaveBeenCalledWith(303, "/update-court-sub-jurisdictions");
       expect(res.render).toHaveBeenCalledWith(
         "add-court-sub-jurisdictions/index",
         expect.objectContaining({ errors: [{ text: "Select at least one sub-jurisdiction", href: "#subJurisdictionIds-4" }] })

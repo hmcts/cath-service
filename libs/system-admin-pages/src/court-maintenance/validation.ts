@@ -43,16 +43,6 @@ export function validateSubJurisdictionSelection(ids: number[], knownIds: number
 }
 
 export function validateProvenanceReference(input: ProvenanceFormInput): CourtFieldError[] {
-  if (input.addReference === "") {
-    return [error("addReference", "addReferenceRequired")];
-  }
-  if (input.addReference !== "yes" && input.addReference !== "no") {
-    return [error("addReference", "addReferenceInvalid")];
-  }
-  if (input.addReference === "no") {
-    return [];
-  }
-
   return [
     ...validateProvenance(input.provenance),
     ...validateProvenanceLocationId(input.provenanceLocationId),
@@ -125,7 +115,6 @@ export type CourtField =
   | "contactNo"
   | "regionIds"
   | "subJurisdictionIds"
-  | "addReference"
   | "provenance"
   | "provenanceLocationId"
   | "provenanceLocationType"
@@ -150,8 +139,6 @@ export type CourtErrorKey =
   | "regionUnknown"
   | "subJurisdictionsRequired"
   | "subJurisdictionUnknown"
-  | "addReferenceRequired"
-  | "addReferenceInvalid"
   | "provenanceRequired"
   | "provenanceInvalid"
   | "provenanceLocationIdRequired"
@@ -161,6 +148,7 @@ export type CourtErrorKey =
   | "provenanceLocationTypeInvalid"
   | "referenceInUse"
   | "referenceAlreadyOnCourt"
+  | "referenceAlreadyAdded"
   | "courtNotFound"
   | "saveFailed";
 

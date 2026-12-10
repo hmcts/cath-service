@@ -1,7 +1,7 @@
 import type { LocationReferenceProvenance, LocationReferenceType } from "@hmcts/location";
 import type { CourtErrorKey } from "../validation.js";
 
-// Display names for the reference codes. The radios show the code as hint text, because the reference data CSV uses the codes.
+// Display names for the reference codes.
 // Placeholders until content design confirms them (CP_CATH is "Libra" and SNL "ListAssist" on the public list pages)
 const provenanceNames: Record<LocationReferenceProvenance, string> = {
   SNL: "SNL",
@@ -38,8 +38,6 @@ const errorMessages: Record<CourtErrorKey, CourtErrorMessage> = {
   regionUnknown: "Select regions from the list",
   subJurisdictionsRequired: "Select at least one sub-jurisdiction",
   subJurisdictionUnknown: "Select sub-jurisdictions from the list",
-  addReferenceRequired: "Select yes if you want to add a provenance reference",
-  addReferenceInvalid: "Select yes or no",
   provenanceRequired: "Select a provenance",
   provenanceInvalid: "Select a provenance from the list",
   provenanceLocationIdRequired: "Enter the provenance location ID",
@@ -52,6 +50,7 @@ const errorMessages: Record<CourtErrorKey, CourtErrorMessage> = {
       ? `This provenance reference is already used by ${params.courtName}`
       : "This provenance reference is already used by another court or tribunal",
   referenceAlreadyOnCourt: "This court already has this provenance reference",
+  referenceAlreadyAdded: "You have already added this provenance reference",
   courtNotFound: "Court not found",
   saveFailed: "The court could not be saved. Try again."
 };
@@ -78,14 +77,9 @@ export const en = {
     hint: "Select all that apply"
   },
   provenance: {
-    addReferenceQuestion: "Do you want to add a provenance reference?",
-    addNewReferenceQuestion: "Do you want to add a new provenance reference?",
-    addReferenceHint: "Lists from upstream systems can only be matched to a court that has a provenance reference",
-    yes: "Yes",
-    no: "No",
+    addAnother: "Add another provenance",
     provenanceLabel: "Provenance",
     provenanceLocationIdLabel: "Provenance location ID",
-    provenanceLocationIdHint: "The ID the upstream system uses for this court or tribunal",
     provenanceLocationTypeLabel: "Location type",
     provenanceNames,
     locationTypeNames,
@@ -94,11 +88,12 @@ export const en = {
     provenanceColumn: "Provenance",
     provenanceLocationIdColumn: "Provenance location ID",
     provenanceLocationTypeColumn: "Location type",
-    removeColumn: "Remove",
-    removeLabel: (provenance: string, provenanceLocationId: string) => `Remove ${provenance} reference ${provenanceLocationId}`
+    actionsColumn: "Actions",
+    remove: "Remove",
+    removeHiddenText: (provenance: string, provenanceLocationId: string) => `${provenance} reference ${provenanceLocationId}`
   },
   check: {
-    heading: "Check your answers",
+    heading: "Check location details",
     locationId: "Location ID",
     name: "Court or tribunal name",
     welshName: "Welsh court or tribunal name",
@@ -107,7 +102,7 @@ export const en = {
     regions: "Regions",
     subJurisdictions: "Sub-jurisdictions",
     reference: "Provenance reference",
-    newReference: "New provenance reference",
+    newReferences: "New provenance references",
     referencesToRemove: "Provenance references to remove",
     none: "None",
     change: "Change"

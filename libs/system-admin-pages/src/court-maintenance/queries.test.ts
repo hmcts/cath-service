@@ -39,7 +39,7 @@ const RECORD = {
   contactNo: "",
   regionIds: [1, 2],
   subJurisdictionIds: [5],
-  newReference: null
+  newReferences: []
 };
 
 function createTx(calls: string[] = []) {
@@ -52,7 +52,7 @@ function createTx(calls: string[] = []) {
     location: { create: track("location.create"), update: track("location.update") },
     locationReference: {
       deleteMany: track("locationReference.deleteMany"),
-      create: track("locationReference.create"),
+      createMany: track("locationReference.createMany"),
       count: track("locationReference.count", 2)
     }
   };
@@ -221,18 +221,21 @@ describe("court maintenance queries", () => {
       });
     });
 
-    it("should include the reference when there is one", async () => {
+    it("should include every new reference", async () => {
       // Arrange
       const tx = createTx();
       mockTransaction.mockImplementation(async (fn) => fn(tx));
-      const newReference = { provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" };
+      const newReferences = [
+        { provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" },
+        { provenance: "PDDA", provenanceLocationId: "456", provenanceLocationType: "REGION" }
+      ];
 
       // Act
-      await createCourtRecord({ ...RECORD, email: "a@b.com", newReference });
+      await createCourtRecord({ ...RECORD, email: "a@b.com", newReferences });
 
       // Assert
       expect(tx.location.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ email: "a@b.com", locationReferences: { create: [newReference] } })
+        data: expect.objectContaining({ email: "a@b.com", locationReferences: { create: newReferences } })
       });
     });
 
@@ -246,7 +249,7 @@ describe("court maintenance queries", () => {
   });
 
   describe("updateCourtRecord", () => {
-    it("should update, replace jurisdictions, remove scoped references and add one, in that order", async () => {
+    it("should update, replace jurisdictions, remove scoped references and add the new ones, in that order", async () => {
       // Arrange
       const calls: string[] = [];
       const tx = createTx(calls);
@@ -254,10 +257,13 @@ describe("court maintenance queries", () => {
         calls.push("replaceLocationJurisdictions");
       });
       mockTransaction.mockImplementation(async (fn) => fn(tx));
-      const newReference = { provenance: "SNL", provenanceLocationId: "X", provenanceLocationType: "REGION" };
+      const newReferences = [
+        { provenance: "SNL", provenanceLocationId: "X", provenanceLocationType: "REGION" },
+        { provenance: "PDDA", provenanceLocationId: "Y", provenanceLocationType: "VENUE" }
+      ];
 
       // Act
-      const result = await updateCourtRecord({ ...RECORD, contactNo: "0123", newReference, removeReferenceIds: ["ref-1"] });
+      const result = await updateCourtRecord({ ...RECORD, contactNo: "0123", newReferences, removeReferenceIds: ["ref-1"] });
 
       // Assert
       expect(result).toBe(2);
@@ -265,7 +271,7 @@ describe("court maintenance queries", () => {
         "location.update",
         "replaceLocationJurisdictions",
         "locationReference.deleteMany",
-        "locationReference.create",
+        "locationReference.createMany",
         "locationReference.count"
       ]);
       expect(tx.location.update).toHaveBeenCalledWith({
@@ -274,7 +280,12 @@ describe("court maintenance queries", () => {
       });
       expect(replaceLocationJurisdictions).toHaveBeenCalledWith(tx, 390, [5], [1, 2]);
       expect(tx.locationReference.deleteMany).toHaveBeenCalledWith({ where: { locationId: 390, locationReferenceId: { in: ["ref-1"] } } });
-      expect(tx.locationReference.create).toHaveBeenCalledWith({ data: { locationId: 390, ...newReference } });
+      expect(tx.locationReference.createMany).toHaveBeenCalledWith({
+        data: [
+          { locationId: 390, ...newReferences[0] },
+          { locationId: 390, ...newReferences[1] }
+        ]
+      });
     });
 
     it("should not delete or create references when none are changed", async () => {
@@ -287,7 +298,7 @@ describe("court maintenance queries", () => {
 
       // Assert
       expect(tx.locationReference.deleteMany).not.toHaveBeenCalled();
-      expect(tx.locationReference.create).not.toHaveBeenCalled();
+      expect(tx.locationReference.createMany).not.toHaveBeenCalled();
     });
 
     it("should let a failure inside the transaction propagate", async () => {

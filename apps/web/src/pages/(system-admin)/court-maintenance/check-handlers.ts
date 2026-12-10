@@ -16,8 +16,19 @@ import {
   updateCourt,
   withLocale
 } from "@hmcts/system-admin-pages";
+import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { clearJourneyState, getJourneyState, getLocale, renderCourtNotFound, saveSessionNow, setJourneyState, setSaveResult } from "./court-journey-session.js";
+import {
+  clearJourneyState,
+  getJourneyState,
+  getLocale,
+  redirectWithFormErrors,
+  renderCourtNotFound,
+  saveSessionNow,
+  setJourneyState,
+  setSaveResult,
+  takeFormErrors
+} from "./court-journey-session.js";
 import type { CourtStepPageContent, PageContent } from "./details-handlers.js";
 
 const TEMPLATE = "add-court-check/index";
@@ -33,6 +44,7 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
 
     // Errors from an earlier submit are only for the step they were sent to. If the admin comes back here without fixing
     // them, a later Change link must not send them to that step again; the next submit validates everything anyway
+    const checkErrors = takeFormErrors<null>(req, COURT_JOURNEY_PATHS[mode].check)?.errors ?? [];
     if (state.pendingErrors) {
       setJourneyState(req, mode, { ...state, pendingErrors: undefined });
     }
@@ -42,7 +54,7 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
       return renderCourtNotFound(req, res);
     }
 
-    await renderPage(res, state, existingReferences, []);
+    await renderPage(res, state, existingReferences, checkErrors);
   };
 
   const postHandler = async (req: Request, res: Response) => {
@@ -70,7 +82,7 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
       const errorStep = getFirstErrorStep(outcome.errors);
       if (!errorStep || errorStep === "check") {
         setJourneyState(req, mode, state);
-        return renderPage(res, state, (await loadExistingReferences(state)) ?? [], outcome.errors);
+        return redirectWithFormErrors(req, res, COURT_JOURNEY_PATHS[mode].check, null, outcome.errors);
       }
       setJourneyState(req, mode, { ...state, pendingErrors: outcome.errors });
       return res.redirect(withLocale(buildChangeHref(mode, errorStep), locale));
@@ -121,8 +133,8 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
   }
 
   return {
-    GET: [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler] as RequestHandler[],
-    POST: [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler] as RequestHandler[]
+    GET: [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), getHandler] as RequestHandler[],
+    POST: [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), postHandler] as RequestHandler[]
   };
 }
 

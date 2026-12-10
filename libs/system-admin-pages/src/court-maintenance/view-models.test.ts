@@ -40,8 +40,6 @@ const STATE: CourtJourneyState = {
   contactNo: "0123",
   regionIds: [2],
   subJurisdictionIds: [1, 3],
-  addReference: false,
-  newReference: null,
   removeReferenceIds: ["ref-1"],
   completedSteps: ["details", "regions", "subJurisdictions", "provenance"]
 };
@@ -113,17 +111,17 @@ describe("court maintenance view models", () => {
       expect(types.some((item) => item.checked)).toBe(false);
     });
 
-    it("should label each option with its name and show the code as a hint only when they differ", () => {
+    it("should label each option with its name and give no hint", () => {
       // Act
       const provenances = buildProvenanceRadios("", en);
       const types = buildLocationTypeRadios("", en);
 
       // Assert
-      expect(provenances.find((item) => item.value === "COMMON_PLATFORM")).toMatchObject({ text: "Common Platform", hint: { text: "COMMON_PLATFORM" } });
-      expect(provenances.find((item) => item.value === "SNL")).toEqual({ value: "SNL", text: "SNL", checked: false });
-      expect(types.find((item) => item.value === "OWNING_HEARING_LOCATION")).toMatchObject({
+      expect(provenances.find((item) => item.value === "COMMON_PLATFORM")).toEqual({ value: "COMMON_PLATFORM", text: "Common Platform", checked: false });
+      expect(types.find((item) => item.value === "OWNING_HEARING_LOCATION")).toEqual({
+        value: "OWNING_HEARING_LOCATION",
         text: "Owning hearing location",
-        hint: { text: "OWNING_HEARING_LOCATION" }
+        checked: false
       });
     });
 
@@ -132,7 +130,7 @@ describe("court maintenance view models", () => {
       const types = buildLocationTypeRadios("", cy);
 
       // Assert
-      expect(types.find((item) => item.value === "VENUE")).toMatchObject({ text: cy.provenance.locationTypeNames.VENUE, hint: { text: "VENUE" } });
+      expect(types.find((item) => item.value === "VENUE")).toMatchObject({ text: cy.provenance.locationTypeNames.VENUE });
     });
   });
 
@@ -188,7 +186,7 @@ describe("court maintenance view models", () => {
     it("should show the new reference", () => {
       // Act
       const rows = buildCheckAnswerRows(
-        { ...STATE, addReference: true, newReference: { provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" } },
+        { ...STATE, newReferences: [{ provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" }] },
         "add",
         LOOKUPS,
         en
@@ -198,18 +196,50 @@ describe("court maintenance view models", () => {
       expect(rows[7].value.text).toBe("SNL, 123, Venue");
     });
 
+    it("should list every new reference in the update journey", () => {
+      // Act
+      const rows = buildCheckAnswerRows(
+        {
+          ...STATE,
+          newReferences: [
+            { provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" },
+            { provenance: "PDDA", provenanceLocationId: "456", provenanceLocationType: "REGION" }
+          ]
+        },
+        "update",
+        LOOKUPS,
+        en
+      );
+
+      // Assert
+      expect(rows[7]).toMatchObject({
+        key: { text: "New provenance references" },
+        value: { text: "SNL, 123, Venue; PDDA, 456, Region" },
+        actions: { items: [{ href: "/update-court-provenance?change=true" }] }
+      });
+    });
+
     it("should have no Change link on the update location ID and add the removal row", () => {
       // Act
       const rows = buildCheckAnswerRows(STATE, "update", LOOKUPS, en);
 
       // Assert
       expect(rows[0].actions).toBeUndefined();
-      expect(rows[7].key.text).toBe("New provenance reference");
+      expect(rows[7]).toMatchObject({ key: { text: "New provenance references" }, value: { text: "None" } });
       expect(rows[8]).toMatchObject({
         key: { text: "Provenance references to remove" },
         value: { text: "SNL, 1, Venue" },
         actions: { items: [{ href: "/update-court-provenance?change=true" }] }
       });
+    });
+
+    it("should leave out the removal row when no reference is being removed", () => {
+      // Act
+      const rows = buildCheckAnswerRows({ ...STATE, removeReferenceIds: [] }, "update", LOOKUPS, en);
+
+      // Assert
+      expect(rows).toHaveLength(8);
+      expect(rows.map((row) => row.key.text)).not.toContain("Provenance references to remove");
     });
 
     it("should use Welsh content and names for cy", () => {

@@ -1,5 +1,5 @@
 import "express-session";
-import type { CourtJourneyState, CourtSaveResult, UploadSessionData } from "@hmcts/system-admin-pages";
+import type { CourtFieldError, CourtJourneyState, CourtSaveResult, UploadSessionData } from "@hmcts/system-admin-pages";
 
 declare module "express-session" {
   interface SessionData {
@@ -39,5 +39,7 @@ declare module "express-session" {
     addCourtSuccess?: CourtSaveResult;
     updateCourtSuccess?: CourtSaveResult;
     updateCourtSearchErrors?: Array<{ text: string; href: string }>;
+    courtFormErrors?: CourtFieldError[];
+    courtFormData?: { path: string; data: unknown };
   }
 }

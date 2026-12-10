@@ -3,6 +3,5 @@ import type { CourtStepPageContent } from "../court-maintenance/details-handlers
 
 export const cy: CourtStepPageContent = {
   ...courtMaintenanceCy,
-  pageTitle: "[WELSH TRANSLATION REQUIRED: 'Do you want to add a provenance reference?']",
-  caption: "[WELSH TRANSLATION REQUIRED: 'Add a court or tribunal']"
+  pageTitle: "[WELSH TRANSLATION REQUIRED: 'Select provenance reference']"
 };

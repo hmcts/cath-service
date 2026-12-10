@@ -3,6 +3,5 @@ import type { CourtStepPageContent } from "../court-maintenance/details-handlers
 
 export const en: CourtStepPageContent = {
   ...courtMaintenanceEn,
-  pageTitle: "Do you want to add a provenance reference?",
-  caption: "Add a court or tribunal"
+  pageTitle: "Select provenance reference"
 };

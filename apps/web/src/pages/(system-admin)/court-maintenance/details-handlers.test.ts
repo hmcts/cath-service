@@ -17,8 +17,8 @@ const { requireRole } = await import("@hmcts/auth");
 const { courtMaintenanceCy, courtMaintenanceEn, getHighestLocationId, validateCourtDetailsStep } = await import("@hmcts/system-admin-pages");
 const { createCourtDetailsHandlers } = await import("./details-handlers.js");
 
-const en = { ...courtMaintenanceEn, pageTitle: "Add", caption: "Add a court", heading: (name: string) => `Update ${name}` };
-const cy = { ...courtMaintenanceCy, pageTitle: "Ychwanegu", caption: "Ychwanegu llys", heading: (name: string) => `Diweddaru ${name}` };
+const en = { ...courtMaintenanceEn, pageTitle: "Add", heading: (name: string) => `Update ${name}` };
+const cy = { ...courtMaintenanceCy, pageTitle: "Ychwanegu", heading: (name: string) => `Diweddaru ${name}` };
 
 const VALID_BODY = { locationId: "390", name: " Newport  Court ", welshName: "Llys Casnewydd", email: "", contactNo: "0123" };
 
@@ -145,7 +145,7 @@ describe("court details handlers", () => {
   });
 
   describe("add mode POST", () => {
-    const { POST } = createCourtDetailsHandlers("add", { en, cy });
+    const { GET, POST } = createCourtDetailsHandlers("add", { en, cy });
 
     it("should save the answers and go to the regions page", async () => {
       // Arrange
@@ -181,21 +181,26 @@ describe("court details handlers", () => {
       expect(res.redirect).toHaveBeenCalledWith("/add-court-check");
     });
 
-    it("should re-render with the errors and posted values and keep the session unchanged", async () => {
+    it("should redirect back to the page and show the errors and posted values once, keeping the answers unchanged", async () => {
       // Arrange
       vi.mocked(validateCourtDetailsStep).mockResolvedValue([
         { field: "locationId", key: "locationIdInUse", params: { locationId: 390, courtName: "Cardiff" } }
       ]);
-      const session = { addCourt: { completedSteps: [] } };
-      const res = buildResponse();
+      const session = { addCourt: { completedSteps: [] } } as Record<string, any>;
+      const postRes = buildResponse();
+      const getRes = buildResponse();
+      const refreshRes = buildResponse();
 
       // Act
-      await lastHandler(POST)(buildRequest(session, { body: VALID_BODY }), res);
+      await lastHandler(POST)(buildRequest(session, { body: VALID_BODY }), postRes);
+      await lastHandler(GET)(buildRequest(session), getRes);
+      await lastHandler(GET)(buildRequest(session), refreshRes);
 
       // Assert
       expect(session.addCourt).toEqual({ completedSteps: [] });
-      expect(res.redirect).not.toHaveBeenCalled();
-      expect(res.render).toHaveBeenCalledWith(
+      expect(postRes.render).not.toHaveBeenCalled();
+      expect(postRes.redirect).toHaveBeenCalledWith(303, "/add-court-details");
+      expect(getRes.render).toHaveBeenCalledWith(
         "add-court-details/index",
         expect.objectContaining({
           errors: [{ text: "Location ID 390 is already used by Cardiff", href: "#locationId" }],
@@ -203,6 +208,20 @@ describe("court details handlers", () => {
           data: { locationIdInput: "390", name: "Newport Court", welshName: "Llys Casnewydd", email: "", contactNo: "0123" }
         })
       );
+      expect(refreshRes.render).toHaveBeenCalledWith("add-court-details/index", expect.objectContaining({ errors: undefined }));
+    });
+
+    it("should keep the change flag and the Welsh locale when redirecting back with errors", async () => {
+      // Arrange
+      vi.mocked(validateCourtDetailsStep).mockResolvedValue([{ field: "name", key: "nameRequired" }]);
+      const session = { addCourt: { completedSteps: ["details"] } };
+      const res = buildResponse("cy");
+
+      // Act
+      await lastHandler(POST)(buildRequest(session, { body: { ...VALID_BODY, change: "true" } }), res);
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-details?change=true&lng=cy");
     });
 
     it("should redirect to the first page when the journey has not started", async () => {

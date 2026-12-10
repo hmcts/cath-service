@@ -13,8 +13,18 @@ import {
   validateCourtDetailsStep,
   withLocale
 } from "@hmcts/system-admin-pages";
+import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { clearSaveResult, getJourneyState, getLocale, isChangingAnswer, renderCourtNotFound, setJourneyState } from "./court-journey-session.js";
+import {
+  clearSaveResult,
+  getJourneyState,
+  getLocale,
+  isChangingAnswer,
+  redirectWithFormErrors,
+  renderCourtNotFound,
+  setJourneyState,
+  takeFormErrors
+} from "./court-journey-session.js";
 
 const TEMPLATE = "add-court-details/index";
 
@@ -37,7 +47,8 @@ export function createCourtDetailsHandlers(mode: CourtJourneyMode, content: Page
       return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, locale));
     }
 
-    await renderPage(req, res, state, toFormData(state), getStepErrors(state.pendingErrors, "details"));
+    const formErrors = takeFormErrors<CourtDetailsInput>(req, COURT_JOURNEY_PATHS[mode].details);
+    await renderPage(req, res, state, formErrors?.data ?? toFormData(state), formErrors?.errors ?? getStepErrors(state.pendingErrors, "details"));
   };
 
   const postHandler = async (req: Request, res: Response) => {
@@ -55,7 +66,7 @@ export function createCourtDetailsHandlers(mode: CourtJourneyMode, content: Page
       return renderCourtNotFound(req, res);
     }
     if (errors.length > 0) {
-      return renderPage(req, res, state, input, errors);
+      return redirectWithFormErrors(req, res, COURT_JOURNEY_PATHS[mode].details, input, errors);
     }
 
     const answers =
@@ -91,8 +102,8 @@ export function createCourtDetailsHandlers(mode: CourtJourneyMode, content: Page
   }
 
   return {
-    GET: [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler] as RequestHandler[],
-    POST: [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler] as RequestHandler[]
+    GET: [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), getHandler] as RequestHandler[],
+    POST: [requireRole([USER_ROLES.SYSTEM_ADMIN]), noStore(), postHandler] as RequestHandler[]
   };
 }
 
@@ -117,7 +128,6 @@ export interface PageContent<T> {
 
 export interface CourtStepPageContent extends CourtMaintenanceContent {
   pageTitle: string;
-  caption: string;
 }
 
 export interface CourtDetailsPageContent extends CourtStepPageContent {

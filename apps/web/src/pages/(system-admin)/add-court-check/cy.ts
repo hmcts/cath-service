@@ -3,7 +3,6 @@ import type { CourtCheckPageContent } from "../court-maintenance/check-handlers.
 
 export const cy: CourtCheckPageContent = {
   ...courtMaintenanceCy,
-  pageTitle: "[WELSH TRANSLATION REQUIRED: 'Check your answers']",
-  caption: "[WELSH TRANSLATION REQUIRED: 'Add a court or tribunal']",
+  pageTitle: "[WELSH TRANSLATION REQUIRED: 'Check location details']",
   submitButton: "[WELSH TRANSLATION REQUIRED: 'Add court']"
 };

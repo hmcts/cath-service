@@ -3,7 +3,6 @@ import type { CourtCheckPageContent } from "../court-maintenance/check-handlers.
 
 export const en: CourtCheckPageContent = {
   ...courtMaintenanceEn,
-  pageTitle: "Check your answers",
-  caption: "Add a court or tribunal",
+  pageTitle: "Check location details",
   submitButton: "Add court"
 };

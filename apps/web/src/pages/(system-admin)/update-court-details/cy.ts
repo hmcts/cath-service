@@ -4,6 +4,5 @@ import type { CourtDetailsPageContent } from "../court-maintenance/details-handl
 export const cy: CourtDetailsPageContent = {
   ...courtMaintenanceCy,
   pageTitle: "[WELSH TRANSLATION REQUIRED: 'Update a court or tribunal']",
-  caption: "[WELSH TRANSLATION REQUIRED: 'Update a court or tribunal']",
   heading: (courtName: string) => `[WELSH TRANSLATION REQUIRED: 'Update ${courtName}']`
 };

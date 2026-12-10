@@ -3,6 +3,5 @@ import type { CourtStepPageContent } from "../court-maintenance/details-handlers
 
 export const cy: CourtStepPageContent = {
   ...courtMaintenanceCy,
-  pageTitle: "[WELSH TRANSLATION REQUIRED: 'Regions']",
-  caption: "[WELSH TRANSLATION REQUIRED: 'Update a court or tribunal']"
+  pageTitle: "[WELSH TRANSLATION REQUIRED: 'Regions']"
 };

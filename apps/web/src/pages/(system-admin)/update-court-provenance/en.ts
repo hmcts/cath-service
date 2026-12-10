@@ -3,6 +3,5 @@ import type { CourtStepPageContent } from "../court-maintenance/details-handlers
 
 export const en: CourtStepPageContent = {
   ...courtMaintenanceEn,
-  pageTitle: "Provenance reference",
-  caption: "Update a court or tribunal"
+  pageTitle: "Provenance references"
 };

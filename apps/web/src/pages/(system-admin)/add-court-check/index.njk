@@ -1,4 +1,5 @@
 {% extends "layouts/base-template.njk" %}
+{% from "components/back-button-history.njk" import backButtonHistory %}
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
@@ -16,7 +17,6 @@
       {{ govukErrorSummary({ titleText: t.errorSummaryTitle, errorList: errors }) }}
     {% endif %}
 
-    <span class="govuk-caption-l">{{ t.caption }}</span>
     <h1 class="govuk-heading-l">{{ t.check.heading }}</h1>
 
     {{ govukSummaryList({ rows: rows }) }}
@@ -27,4 +27,9 @@
 
   </div>
 </div>
+{% endblock %}
+
+{% block bodyEnd %}
+  {{ super() }}
+  {{ backButtonHistory(cspNonce) }}
 {% endblock %}
