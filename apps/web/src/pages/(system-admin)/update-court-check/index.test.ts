@@ -1,0 +1,47 @@
+import type { Request, RequestHandler, Response } from "express";
+import { describe, expect, it, vi } from "vitest";
+
+const { roleGuard } = vi.hoisted(() => ({ roleGuard: vi.fn((_req: unknown, _res: unknown, next: () => void) => next()) }));
+
+vi.mock("@hmcts/auth", () => ({
+  requireRole: vi.fn(() => roleGuard),
+  USER_ROLES: { SYSTEM_ADMIN: "SYSTEM_ADMIN" }
+}));
+
+const { requireRole } = await import("@hmcts/auth");
+const { GET, POST } = await import("./index.js");
+// Read before the global clearMocks resets the call history
+const requestedRoles = vi.mocked(requireRole).mock.calls.map(([roles]) => roles);
+const { cy } = await import("./cy.js");
+const { en } = await import("./en.js");
+
+function lastHandler(handlers: RequestHandler[]) {
+  return handlers[handlers.length - 1] as (req: Request, res: Response) => Promise<void>;
+}
+
+describe("update-court-check page", () => {
+  it("should refuse anyone who is not a system admin before the handler runs", () => {
+    // Assert
+    expect(requestedRoles.every((roles) => roles.length === 1 && roles[0] === "SYSTEM_ADMIN")).toBe(true);
+    expect(requestedRoles.length).toBeGreaterThan(0);
+    expect(GET[0]).toBe(roleGuard);
+    expect(POST[0]).toBe(roleGuard);
+  });
+
+  it("should send a submit without journey state to the success page, which handles a missing result", async () => {
+    // Arrange
+    const res = { locals: { locale: "en" }, redirect: vi.fn(), render: vi.fn() } as unknown as Response;
+
+    // Act
+    await lastHandler(POST)({ session: {}, query: {}, body: {} } as unknown as Request, res);
+
+    // Assert
+    expect(res.redirect).toHaveBeenCalledWith(303, "/update-court-success");
+    expect(res.render).not.toHaveBeenCalled();
+  });
+
+  it("should have the same content keys in English and Welsh", () => {
+    // Assert
+    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
+  });
+});

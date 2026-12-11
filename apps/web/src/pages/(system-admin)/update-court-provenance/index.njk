@@ -1,0 +1,74 @@
+{% extends "layouts/base-template.njk" %}
+{% from "components/back-button-history.njk" import backButtonHistory %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+
+{% block backLink %}
+  {{ govukBackLink({ text: t.back, href: backLink }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: t.errorSummaryTitle, errorList: errors }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ t.pageTitle }}</h1>
+
+    {% if references | length %}
+      <table class="govuk-table" id="provenance-references">
+        <caption class="govuk-table__caption govuk-table__caption--m">{{ t.provenance.existingReferencesCaption }}</caption>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header">{{ t.provenance.provenanceColumn }}</th>
+            <th scope="col" class="govuk-table__header">{{ t.provenance.provenanceLocationIdColumn }}</th>
+            <th scope="col" class="govuk-table__header">{{ t.provenance.provenanceLocationTypeColumn }}</th>
+            <th scope="col" class="govuk-table__header govuk-!-text-align-right">{{ t.provenance.actionsColumn }}</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          {% for reference in references %}
+            <tr class="govuk-table__row">
+              <td class="govuk-table__cell">{{ reference.provenanceName }}</td>
+              <td class="govuk-table__cell">{{ reference.provenanceLocationId }}</td>
+              <td class="govuk-table__cell">{{ reference.locationTypeName }}</td>
+              <td class="govuk-table__cell govuk-!-text-align-right">
+                <form method="post" novalidate>
+                  <input type="hidden" name="action" value="{{ reference.removeAction }}">
+                  <input type="hidden" name="{{ reference.removeField }}" value="{{ reference.removeValue }}">
+                  {% if isChanging %}
+                    <input type="hidden" name="change" value="true">
+                  {% endif %}
+                  <button type="submit" class="app-link-button">
+                    {{ t.provenance.remove }}<span class="govuk-visually-hidden"> {{ reference.removeHiddenText }}</span>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="govuk-body" id="provenance-references">{{ t.provenance.noExistingReferences }}</p>
+    {% endif %}
+
+    {{ govukButton({ text: t.provenance.addAnother, href: addAnotherHref, classes: "govuk-button--secondary" }) }}
+
+    <form method="post" novalidate>
+      {% if isChanging %}
+        <input type="hidden" name="change" value="true">
+      {% endif %}
+      {{ govukButton({ text: t.continueButton }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block bodyEnd %}
+  {{ super() }}
+  {{ backButtonHistory(cspNonce) }}
+{% endblock %}

@@ -35,6 +35,23 @@ describe("reference-data landing page", () => {
       );
     });
 
+    it("should offer six options including adding and updating a court", async () => {
+      const { en } = await import("./en.js");
+      const { cy } = await import("./cy.js");
+
+      expect(en.options).toHaveLength(6);
+      expect(en.options.map((option) => option.href)).toEqual([
+        "/reference-data-upload",
+        "/region-data",
+        "/location-jurisdiction-search",
+        "/location-metadata-search",
+        "/add-court-details?new=true",
+        "/update-court-search"
+      ]);
+      expect(en.options.slice(4).map((option) => option.label)).toEqual(["Add a court or tribunal", "Update a court or tribunal"]);
+      expect(cy.options.map((option) => option.href)).toEqual(en.options.map((option) => option.href));
+    });
+
     it("should render in Welsh when locale is cy", async () => {
       res.locals = { locale: "cy" };
 
@@ -85,6 +102,24 @@ describe("reference-data landing page", () => {
       await handler(req as Request, res as Response, vi.fn());
 
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search");
+    });
+
+    it("should redirect to the add court journey when add-court selected", async () => {
+      req.body = { action: "add-court" };
+
+      const handler = POST[POST.length - 1];
+      await handler(req as Request, res as Response, vi.fn());
+
+      expect(res.redirect).toHaveBeenCalledWith("/add-court-details?new=true");
+    });
+
+    it("should redirect to the court search when update-court selected", async () => {
+      req.body = { action: "update-court" };
+
+      const handler = POST[POST.length - 1];
+      await handler(req as Request, res as Response, vi.fn());
+
+      expect(res.redirect).toHaveBeenCalledWith("/update-court-search");
     });
 
     it("should re-render with error when no selection made", async () => {

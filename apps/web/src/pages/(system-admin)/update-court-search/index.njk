@@ -1,0 +1,47 @@
+{% extends "layouts/base-template.njk" %}
+{% from "components/back-button-history.njk" import backButtonHistory %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+
+{% block backLink %}
+  {{ govukBackLink({ text: back or "Back", href: t.backLink }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: t.errorSummaryTitle, errorList: errors }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ t.heading }}</h1>
+
+    <form method="post" novalidate>
+      {{ govukInput({
+        id: "location-search",
+        name: "locationId",
+        type: "text",
+        label: { text: t.searchLabel, classes: "govuk-label--m" },
+        hint: { text: t.searchHint },
+        errorMessage: { text: errors[0].text } if errors else undefined,
+        attributes: {
+          "data-autocomplete": "true",
+          "data-locale": locale or "en",
+          "data-search-label": t.locationNameLabel
+        }
+      }) }}
+
+      {{ govukButton({ text: t.continueButtonText }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block bodyEnd %}
+  {{ super() }}
+  {{ backButtonHistory(cspNonce) }}
+{% endblock %}
