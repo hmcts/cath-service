@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseCsv } from "./csv-parser.js";
 
 const VALID_HEADERS =
@@ -6,6 +6,36 @@ const VALID_HEADERS =
 const VALID_ROW = "1,Test Court,Llys Prawf,test@example.com,01234567890,Civil Court,London,SNL,ext-123,VENUE";
 
 describe("parseCsv", () => {
+  it("should not log the row's email or phone number", () => {
+    // Arrange
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const buffer = Buffer.from(`${VALID_HEADERS}\n${VALID_ROW}`);
+
+    // Act
+    parseCsv(buffer);
+
+    // Assert
+    const loggedText = logSpy.mock.calls.map((call) => JSON.stringify(call)).join(" ");
+    expect(loggedText).not.toContain("test@example.com");
+    expect(loggedText).not.toContain("01234567890");
+    logSpy.mockRestore();
+  });
+
+  it("should not log the email or phone number when the file has no header row", () => {
+    // Arrange
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const buffer = Buffer.from(`${VALID_ROW}\n${VALID_ROW}`);
+
+    // Act
+    parseCsv(buffer);
+
+    // Assert
+    const loggedText = logSpy.mock.calls.map((call) => JSON.stringify(call)).join(" ");
+    expect(loggedText).not.toContain("test@example.com");
+    expect(loggedText).not.toContain("01234567890");
+    logSpy.mockRestore();
+  });
+
   it("should parse valid CSV with all required columns", () => {
     const csv = `${VALID_HEADERS}\n${VALID_ROW}`;
     const buffer = Buffer.from(csv);

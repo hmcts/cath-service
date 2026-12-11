@@ -11,6 +11,7 @@ vi.mock("@hmcts/system-admin-pages", async (importOriginal) => {
     parseCsv: vi.fn(),
     validateLocationData: vi.fn(),
     enrichLocationData: vi.fn(),
+    classifyUploadRows: vi.fn(),
     upsertLocations: vi.fn()
   };
 });
@@ -23,6 +24,25 @@ vi.mock("@hmcts/auth", () => ({
     SYSTEM_ADMIN: "SYSTEM_ADMIN"
   }
 }));
+
+const buildParsedRow = (locationId: number, locationName: string) => ({
+  locationId,
+  locationName,
+  welshLocationName: `Llys ${locationId}`,
+  email: `court${locationId}@court.gov.uk`,
+  contactNo: `0123456789${locationId}`,
+  subJurisdictionNames: ["Civil"],
+  regionNames: ["London"],
+  locationReferences: []
+});
+
+const enrich = (row: ReturnType<typeof buildParsedRow>) => ({
+  ...row,
+  jurisdictionNames: [],
+  jurisdictionWelshNames: [],
+  subJurisdictionWelshNames: [],
+  regionWelshNames: []
+});
 
 describe("reference-data-upload-summary page", () => {
   let mockRequest: Partial<Request>;
@@ -47,6 +67,103 @@ describe("reference-data-upload-summary page", () => {
       render: vi.fn(),
       redirect: vi.fn()
     };
+
+    vi.mocked(systemAdminPages.classifyUploadRows).mockResolvedValue({ newCount: 0, overwriteCount: 0, existingNames: {} });
+  });
+
+  describe("upload outcome", () => {
+    const uploadedRows = [buildParsedRow(390, "Newport Court"), buildParsedRow(16, "Asylum Support Tribunal"), buildParsedRow(391, "Swansea Court")];
+
+    beforeEach(() => {
+      mockRequest.session!.uploadData = { fileBuffer: Buffer.from("test"), fileName: "test.csv", mimeType: "text/csv" };
+      vi.mocked(systemAdminPages.parseCsv).mockReturnValue({ success: true, data: uploadedRows, errors: [] });
+      vi.mocked(systemAdminPages.enrichLocationData).mockResolvedValue(uploadedRows.map(enrich));
+      vi.mocked(systemAdminPages.classifyUploadRows).mockResolvedValue({
+        newCount: 2,
+        overwriteCount: 1,
+        existingNames: { 16: "Birmingham Civil and Family Justice Centre" }
+      });
+    });
+
+    it("should pass the totals and each row's existing name to the template, listing overwrites first", async () => {
+      // Arrange
+      const { GET } = await import("./index.js");
+
+      // Act
+      await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
+
+      // Assert
+      expect(systemAdminPages.classifyUploadRows).toHaveBeenCalledWith(uploadedRows);
+      const [, renderData] = vi.mocked(mockResponse.render!).mock.calls[0] as unknown as [string, Record<string, any>];
+      expect(renderData.newCount).toBe(2);
+      expect(renderData.overwriteCount).toBe(1);
+      expect(renderData.previewData.map((row: any) => [row.locationId, row.existingName])).toEqual([
+        [16, "Birmingham Civil and Family Justice Centre"],
+        [390, undefined],
+        [391, undefined]
+      ]);
+    });
+
+    it("should put overwrite rows on the first page when the file spans several pages", async () => {
+      // Arrange
+      const manyRows = Array.from({ length: 12 }, (_, i) => buildParsedRow(i + 1, `Court ${i + 1}`));
+      vi.mocked(systemAdminPages.parseCsv).mockReturnValue({ success: true, data: manyRows, errors: [] });
+      vi.mocked(systemAdminPages.enrichLocationData).mockResolvedValue(manyRows.map(enrich));
+      vi.mocked(systemAdminPages.classifyUploadRows).mockResolvedValue({ newCount: 11, overwriteCount: 1, existingNames: { 12: "Existing Court" } });
+      const { GET } = await import("./index.js");
+
+      // Act
+      await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
+
+      // Assert
+      const [, renderData] = vi.mocked(mockResponse.render!).mock.calls[0] as unknown as [string, Record<string, any>];
+      expect(renderData.previewData).toHaveLength(10);
+      expect(renderData.previewData[0]).toMatchObject({ locationId: 12, existingName: "Existing Court" });
+      expect(renderData.showPagination).toBe(true);
+    });
+
+    it("should not write to the database on GET", async () => {
+      // Arrange
+      const { GET } = await import("./index.js");
+
+      // Act
+      await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
+
+      // Assert
+      expect(systemAdminPages.upsertLocations).not.toHaveBeenCalled();
+    });
+
+    it("should not log any court email address or phone number on GET", async () => {
+      // Arrange
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const { GET } = await import("./index.js");
+
+      // Act
+      await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
+
+      // Assert
+      const loggedText = logSpy.mock.calls.map((call) => JSON.stringify(call)).join(" ");
+      for (const row of uploadedRows) {
+        expect(loggedText).not.toContain(row.email);
+        expect(loggedText).not.toContain(row.contactNo);
+      }
+      logSpy.mockRestore();
+    });
+
+    it("should keep the totals and tags when POST re-renders with validation errors", async () => {
+      // Arrange
+      vi.mocked(systemAdminPages.validateLocationData).mockResolvedValue([{ text: "Row 1: error", href: "#file" }]);
+      const { POST } = await import("./index.js");
+
+      // Act
+      await POST[1](mockRequest as Request, mockResponse as Response, vi.fn());
+
+      // Assert
+      const [, renderData] = vi.mocked(mockResponse.render!).mock.calls[0] as unknown as [string, Record<string, any>];
+      expect(renderData).toMatchObject({ hasErrors: true, newCount: 2, overwriteCount: 1 });
+      expect(renderData.previewData[0].existingName).toBe("Birmingham Civil and Family Justice Centre");
+      expect(systemAdminPages.upsertLocations).not.toHaveBeenCalled();
+    });
   });
 
   describe("GET", () => {

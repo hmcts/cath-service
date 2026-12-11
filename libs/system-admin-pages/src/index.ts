@@ -60,6 +60,7 @@ export * from "./reference-data-upload/repository/upload-repository.js";
 export * from "./reference-data-upload/services/download-service.js";
 export { generateReferenceDataCsv } from "./reference-data-upload/services/download-service.js";
 export * from "./reference-data-upload/services/enrichment-service.js";
+export * from "./reference-data-upload/services/upload-outcome-service.js";
 export * from "./reference-data-upload/validation/jurisdiction-validation.js";
 export * from "./reference-data-upload/validation/region-validation.js";
 export * from "./reference-data-upload/validation/sub-jurisdiction-validation.js";

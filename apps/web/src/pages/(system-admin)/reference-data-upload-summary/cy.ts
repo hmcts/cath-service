@@ -17,5 +17,12 @@ export const cy = {
   provenanceLocationIdHeader: "Welsh placeholder",
   provenanceLocationTypeHeader: "Welsh placeholder",
   errorSummaryTitle: "Welsh placeholder",
-  errorTitle: "Welsh placeholder"
+  errorTitle: "Welsh placeholder",
+  outcomeHeader: "Welsh placeholder",
+  newCourtTag: "Welsh placeholder",
+  overwritesTagPrefix: "Welsh placeholder",
+  newCourtSingular: "Welsh placeholder",
+  newCourtsPlural: "Welsh placeholder",
+  overwriteCourtSingular: "Welsh placeholder",
+  overwriteCourtsPlural: "Welsh placeholder"
 };

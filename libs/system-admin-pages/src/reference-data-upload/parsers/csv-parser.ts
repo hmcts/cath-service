@@ -29,7 +29,6 @@ export function parseCsv(fileBuffer: Buffer): ParseResult {
     csvText = csvText.substring(1);
   }
 
-  console.log("First 200 chars of CSV:", csvText.substring(0, 200));
   console.log("File size:", fileBuffer.length, "bytes");
 
   const parseResult = Papa.parse<CsvRow>(csvText, {
@@ -51,8 +50,6 @@ export function parseCsv(fileBuffer: Buffer): ParseResult {
   }
 
   const headers = parseResult.meta.fields || [];
-  console.log("Detected headers:", headers);
-  console.log("Required headers:", REQUIRED_HEADERS);
 
   const missingHeaders = REQUIRED_HEADERS.filter((required) => !headers.includes(required));
 
