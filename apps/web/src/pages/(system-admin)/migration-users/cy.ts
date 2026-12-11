@@ -1,4 +1,4 @@
-import type { DatePart } from "@hmcts/migration";
+import { type DatePart, migrationCy } from "@hmcts/migration";
 
 const datePartNames: Record<DatePart, string> = { day: "diwrnod", month: "mis", year: "blwyddyn" };
 
@@ -41,33 +41,15 @@ export const cy = {
   startButton: "[WELSH TRANSLATION REQUIRED: 'Start migration']",
   dryRunHint:
     "[WELSH TRANSLATION REQUIRED: 'A dry run checks every selected record and reports what would be migrated, skipped or fail, without changing anything.']",
-  viewActiveRun: "[WELSH TRANSLATION REQUIRED: 'View the migration in progress']",
-  latestRunProblem: "[WELSH TRANSLATION REQUIRED: 'The latest run needs attention']",
-  latestRunFailed: (time: string, status: string) => `[WELSH TRANSLATION REQUIRED: 'The run started at ${time} finished as ${status.toLowerCase()}.']`,
-  viewRun: "[WELSH TRANSLATION REQUIRED: 'View run details and failures']",
-  historyHeading: "[WELSH TRANSLATION REQUIRED: 'Run history']",
-  noRuns: "[WELSH TRANSLATION REQUIRED: 'No migrations or dry runs have been run yet.']",
-  historyLabels: {
-    started: "[WELSH TRANSLATION REQUIRED: 'Started']",
-    type: "Math",
-    options: "[WELSH TRANSLATION REQUIRED: 'Users selected']",
-    status: "Statws",
-    users: "Defnyddwyr",
-    subscriptions: "Tanysgrifiadau",
-    details: "Manylion",
-    view: "Gweld",
-    viewRunLabel: (time: string) => `[WELSH TRANSLATION REQUIRED: 'run started at ${time}']`
-  },
-  counts: {
-    migrated: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} migrated']`,
-    skipped: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} skipped']`,
-    failed: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} failed']`
-  },
-  dryRunCounts: {
-    migrated: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} would migrate']`,
-    skipped: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} skipped']`,
-    failed: (count: number) => `[WELSH TRANSLATION REQUIRED: '${count} would fail']`
-  },
+  historyHeading: migrationCy.history.heading,
+  noRuns: migrationCy.history.noRuns,
+  historyLabels: { ...migrationCy.history.labels, options: "[WELSH TRANSLATION REQUIRED: 'Users selected']" },
+  counts: migrationCy.history.counts,
+  dryRunCounts: migrationCy.history.dryRunCounts,
+  viewActiveRun: migrationCy.history.viewActiveRun,
+  latestRunProblem: migrationCy.history.latestRunProblem,
+  latestRunFailed: migrationCy.history.latestRunFailed,
+  viewRun: migrationCy.history.viewRun,
   lookupErrors: {
     notFound: "[WELSH TRANSLATION REQUIRED: 'No user found in OG CaTH with that email address or user ID']",
     ambiguous: "[WELSH TRANSLATION REQUIRED: 'More than one user has this email address. Search by user ID instead.']"
