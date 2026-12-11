@@ -1,0 +1,38 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block backLink %}
+  <a href="/migration-reverse-users{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    <h2 class="govuk-heading-m">{{ selectionHeading }}</h2>
+    {{ govukSummaryList({ rows: selectionRows, attributes: { id: "selection" } }) }}
+
+    {% if isReady %}
+      {{ govukWarningText({ text: warning, iconFallbackText: warningIconText, attributes: { id: "confirm-warning" } }) }}
+
+      <form method="post" action="/migration-reverse-users-confirm{{ lngParam }}" novalidate>
+        <div class="govuk-button-group">
+          {{ govukButton({ text: confirmButton, name: "action", value: "confirm", classes: "govuk-button--warning", preventDoubleClick: true }) }}
+          {{ govukButton({ text: cancelButton, name: "action", value: "cancel", classes: "govuk-button--secondary" }) }}
+        </div>
+      </form>
+    {% else %}
+      {# No Confirm button: the server refuses to start without a matching dry run from the last hour #}
+      {% set blockedHtml %}
+        <p class="govuk-body">{{ blockedText }}</p>
+        <p class="govuk-body"><a class="govuk-link" href="/migration-reverse-users{{ lngParam }}" id="run-dry-run-link">{{ gate.backLink }}</a></p>
+      {% endset %}
+      {{ govukInsetText({ html: blockedHtml, attributes: { id: "dry-run-needed" } }) }}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

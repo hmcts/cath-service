@@ -1,4 +1,4 @@
-import type { DatePart } from "@hmcts/migration";
+import { type DatePart, migrationEn } from "@hmcts/migration";
 
 const datePartNames: Record<DatePart, string> = { day: "day", month: "month", year: "year" };
 
@@ -39,33 +39,15 @@ export const en = {
   dryRunButton: "Dry run",
   startButton: "Start migration",
   dryRunHint: "A dry run checks every selected record and reports what would be migrated, skipped or fail, without changing anything.",
-  viewActiveRun: "View the migration in progress",
-  latestRunProblem: "The latest run needs attention",
-  latestRunFailed: (time: string, status: string) => `The run started at ${time} finished as ${status.toLowerCase()}.`,
-  viewRun: "View run details and failures",
-  historyHeading: "Run history",
-  noRuns: "No migrations or dry runs have been run yet.",
-  historyLabels: {
-    started: "Started",
-    type: "Type",
-    options: "Users selected",
-    status: "Status",
-    users: "Users",
-    subscriptions: "Subscriptions",
-    details: "Details",
-    view: "View",
-    viewRunLabel: (time: string) => `run started at ${time}`
-  },
-  counts: {
-    migrated: (count: number) => `${count} migrated`,
-    skipped: (count: number) => `${count} skipped`,
-    failed: (count: number) => `${count} failed`
-  },
-  dryRunCounts: {
-    migrated: (count: number) => `${count} would migrate`,
-    skipped: (count: number) => `${count} skipped`,
-    failed: (count: number) => `${count} would fail`
-  },
+  historyHeading: migrationEn.history.heading,
+  noRuns: migrationEn.history.noRuns,
+  historyLabels: { ...migrationEn.history.labels, options: "Users selected" },
+  counts: migrationEn.history.counts,
+  dryRunCounts: migrationEn.history.dryRunCounts,
+  viewActiveRun: migrationEn.history.viewActiveRun,
+  latestRunProblem: migrationEn.history.latestRunProblem,
+  latestRunFailed: migrationEn.history.latestRunFailed,
+  viewRun: migrationEn.history.viewRun,
   lookupErrors: {
     notFound: "No user found in OG CaTH with that email address or user ID",
     ambiguous: "More than one user has this email address. Search by user ID instead."
