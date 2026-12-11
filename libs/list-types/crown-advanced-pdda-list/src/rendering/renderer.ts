@@ -1,11 +1,11 @@
-import { formatCrownLastUpdated, formatPddaDefendantName } from "@hmcts/list-types-common";
+import { formatCrownLastUpdated } from "@hmcts/list-types-common";
 import { getLocationById } from "@hmcts/location";
 import { DateTime } from "luxon";
 import { formatShortDate } from "../date-formatting.js";
-import type { CrownAdvanceCaseRow, CrownAdvanceListData, GroupedHearingCategory, PddaCase, PddaDefendant, RenderOptions } from "../models/types.js";
+import type { CrownAdvanceCaseRow, CrownAdvanceListData, GroupedHearingCategory, PddaCase, RenderOptions } from "../models/types.js";
+import { formatCrownAdvanceDefendantNames } from "./defendant-formatting.js";
 
 export const TO_BE_ALLOCATED_KEY = "TO_BE_ALLOCATED";
-const CUSTODY_STATUSES = ["On remand", "In custody", "In care"];
 
 export async function renderCrownAdvanceListData(jsonData: CrownAdvanceListData, options: RenderOptions) {
   const { WarnedList } = jsonData;
@@ -96,29 +96,17 @@ function formatLongDate(dateStr: string | undefined, locale: string): string {
   return dt.toJSDate().toLocaleDateString(localeCode, { day: "numeric", month: "long", year: "numeric" });
 }
 
-function formatDefendantName(defendant: PddaDefendant): string {
-  return formatPddaDefendantName(defendant.PersonalDetails);
-}
-
-function isDefendantInCustody(defendant: PddaDefendant): boolean {
-  return CUSTODY_STATUSES.includes(defendant.PersonalDetails.CustodyStatus ?? "");
-}
-
 type Hearing = NonNullable<PddaCase["Hearing"]>[0];
 
 function processCase(caseItem: PddaCase, fixedDate: string | undefined, hearing: Hearing | undefined): CrownAdvanceCaseRow {
-  const defendants = caseItem.Defendants ?? [];
-  const names = defendants.map(formatDefendantName).filter((n) => n.length > 0);
-  const inCustody = defendants.some(isDefendantInCustody);
   const linkedCases = (caseItem.LinkedCases ?? []).map((lc) => lc.CaseNumber ?? "").filter((n) => n.length > 0);
 
   return {
     fixedFor: formatShortDate(fixedDate),
     caseNumber: caseItem.CaseNumberCaTH ?? caseItem.CaseNumber ?? "",
-    defendants: names.join(", "),
+    defendants: formatCrownAdvanceDefendantNames(caseItem.Defendants ?? []),
     prosecutingAuthority: caseItem.Prosecution?.ProsecutingAuthority ?? "",
     linkedCases: linkedCases.join(", "),
-    listingNotes: hearing?.ListNote ?? "",
-    isInCustody: inCustody
+    listingNotes: hearing?.ListNote ?? ""
   };
 }

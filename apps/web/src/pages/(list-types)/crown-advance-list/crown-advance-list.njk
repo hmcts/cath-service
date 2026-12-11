@@ -114,9 +114,7 @@
                     <tr class="govuk-table__row">
                       <td class="govuk-table__cell no-wrap">{{ case.fixedFor }}</td>
                       <td class="govuk-table__cell no-wrap">{{ case.caseNumber }}</td>
-                      <td class="govuk-table__cell">
-                        {% if case.isInCustody %}<span aria-hidden="true">*</span>{% endif %}{{ case.defendants }}
-                      </td>
+                      <td class="govuk-table__cell">{{ case.defendants }}</td>
                       <td class="govuk-table__cell">{{ case.prosecutingAuthority }}</td>
                       <td class="govuk-table__cell">{{ case.linkedCases }}</td>
                       <td class="govuk-table__cell">{{ case.listingNotes }}</td>

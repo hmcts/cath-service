@@ -140,7 +140,7 @@ describe("renderCrownDailyListData", () => {
                       {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["Jane"], CitizenNameSurname: "Doe" },
-                          IsMasked: "NO" as const
+                          IsMasked: "no" as const
                         }
                       }
                     ]
@@ -213,7 +213,7 @@ describe("renderCrownDailyListData", () => {
                       {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["John"], CitizenNameSurname: "Smith" },
-                          IsMasked: "NO" as const
+                          IsMasked: "no" as const
                         }
                       }
                     ]
@@ -258,7 +258,7 @@ describe("renderCrownDailyListData", () => {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["John"], CitizenNameSurname: "Smith" },
                           MaskedName: "Defendant A",
-                          IsMasked: "YES" as const
+                          IsMasked: "yes" as const
                         }
                       }
                     ]
@@ -279,6 +279,52 @@ describe("renderCrownDailyListData", () => {
 
     const caseItem = result.listData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].case[0];
     expect(caseItem.defendants).toBe("Defendant A");
+    expect(caseItem.defendants).not.toContain("Smith");
+  });
+
+  it("should not show the real name when IsMasked is yes but MaskedName is absent", async () => {
+    // Arrange
+    const input = {
+      ...baseInput,
+      DailyList: {
+        ...baseInput.DailyList,
+        CourtLists: [
+          {
+            Sittings: [
+              {
+                CourtRoomNumber: 1,
+                Judiciary: { Judge: {} },
+                Hearings: [
+                  {
+                    HearingDetails: {},
+                    CaseNumber: "T20250004",
+                    Defendants: [
+                      {
+                        PersonalDetails: {
+                          Name: { CitizenNameForename: ["John"], CitizenNameSurname: "Smith" },
+                          IsMasked: "yes" as const
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    };
+
+    // Act
+    const result = await renderCrownDailyListData(input, {
+      locationId: "100",
+      contentDate: new Date("2025-01-01"),
+      locale: "en"
+    });
+
+    // Assert
+    const caseItem = result.listData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].case[0];
+    expect(caseItem.defendants).toBe("");
   });
 
   it("should use MaskedName over CitizenNameRequestedName when IsMasked is yes", async () => {
@@ -305,7 +351,7 @@ describe("renderCrownDailyListData", () => {
                             CitizenNameRequestedName: "RequestedName"
                           },
                           MaskedName: "Defendant A",
-                          IsMasked: "YES" as const
+                          IsMasked: "yes" as const
                         }
                       }
                     ]
