@@ -24,6 +24,7 @@ const { values: args } = parseArgs({
     compare: { type: "string" }, // compare.json from `parity compare` of the list pages
     review: { type: "string", multiple: true }, // review.json files from `parity review`
     "files-compare": { type: "string" }, // files-compare.json from `parity compare-files`, with the PDF texts beside it
+    urls: { type: "string" }, // urls.json: pip's URLs requested in CaTH (urls.ts)
     govuk: { type: "string" }, // node_modules/govuk-frontend/dist/govuk
     only: { type: "string" }, // comma-separated publication and page ids to include (a focused check)
     title: { type: "string" }, // overview heading
@@ -52,6 +53,7 @@ const reviewItemsFor = (id, locale) =>
   );
 const filesComparison = args["files-compare"] && existsSync(args["files-compare"]) ? JSON.parse(readFileSync(args["files-compare"], "utf-8")) : null;
 const pagesComparison = args["pages-compare"] && existsSync(args["pages-compare"]) ? JSON.parse(readFileSync(args["pages-compare"], "utf-8")) : null;
+const urlsChecked = args.urls && existsSync(args.urls) ? JSON.parse(readFileSync(args.urls, "utf-8")) : null;
 const journeysComparison =
   args["journeys-compare"] && existsSync(args["journeys-compare"]) ? JSON.parse(readFileSync(args["journeys-compare"], "utf-8")) : null;
 const journeyResultFor = (id, locale) => journeysComparison?.results.find((r) => r.journey === id && r.locale === locale) ?? null;
@@ -116,7 +118,7 @@ function layout({ file, title, active, body, depth = 0 }) {
     body,
     depth,
     active,
-    has: { comparison: Boolean(comparison), ...FILE_SECTIONS, accessibility: hasAccessibility },
+    has: { comparison: Boolean(comparison), ...FILE_SECTIONS, accessibility: hasAccessibility, urls: Boolean(urlsChecked) },
     footerMeta: FOOTER_META,
     filterScript: FILTER_SCRIPT
   });
@@ -911,6 +913,45 @@ if (comparison) {
 // ---------- accessibility ----------
 // Each check's findings across the report, grouped by check: the same check failing on many pages
 // usually has one cause in a shared template
+if (urlsChecked) {
+  const VERDICT = {
+    mismatch: ["does not work", "red"],
+    "not-checked": ["not checked", "grey"],
+    explained: ["explained", "blue"],
+    redirects: ["redirects", "green"],
+    serves: ["works", "green"]
+  };
+  const order = Object.keys(VERDICT);
+  const rows = [...urlsChecked.results]
+    .sort((a, b) => order.indexOf(a.verdict) - order.indexOf(b.verdict) || a.pip.localeCompare(b.pip) || a.locale.localeCompare(b.locale))
+    .map((r) => {
+      const [label, colour] = VERDICT[r.verdict];
+      const route = r.hops
+        .slice(0, -1)
+        .map((hop) => `${hop.status} → ${esc(hop.location ?? "")}`)
+        .join("<br>");
+      return `<tr class="govuk-table__row"><td class="govuk-table__cell"><code class="parity-break">${esc(r.pip)}</code><br><span class="govuk-hint parity-inline-hint">${r.kind === "list" ? "List page" : "Page"}${r.viewAs ? ` · as ${esc(r.viewAs)}` : ""}</span></td><td class="govuk-table__cell">${r.locale === "cy" ? "Welsh" : "English"}</td><td class="govuk-table__cell">${tag(label, colour)}</td><td class="govuk-table__cell">${r.landed ? `<code>${esc(r.landed)}</code>` : ""}${route ? `<br><span class="govuk-hint parity-inline-hint">${route}</span>` : ""}</td><td class="govuk-table__cell">${esc(r.detail)}</td></tr>`;
+    })
+    .join("");
+  const t = urlsChecked.totals;
+  layout({
+    file: "urls.html",
+    active: "urls.html",
+    title: "pip's URLs",
+    body: `<h1 class="govuk-heading-xl">pip's URLs in CaTH</h1>
+    <p class="govuk-body-l">Each address pip served, with its query and CaTH's ids, requested on CaTH as the user pip showed it to, in English and Welsh. It works where CaTH serves the page at the same address, or redirects permanently to it keeping the query.</p>
+    <div class="parity-stats">
+      ${statCard(t.mismatch, plural(t.mismatch, "does not work", "do not work"), "an error, the wrong page, or a temporary redirect")}
+      ${statCard(t.explained, "explained", "a dropped page, as the route map records")}
+      ${statCard(t.serves + t.redirects, "work", `${t.redirects} by a permanent redirect`)}
+      ${t.notChecked ? statCard(t.notChecked, "not checked", "no CaTH sign-in for the user") : ""}
+    </div>
+    <div class="govuk-form-group"><label class="govuk-label" for="url-filter">Filter</label><input class="govuk-input govuk-!-width-one-half" id="url-filter" type="text" data-filter-for="url-table"></div>
+    <table class="govuk-table" id="url-table" data-filterable><thead class="govuk-table__head"><tr class="govuk-table__row"><th class="govuk-table__header">pip URL</th><th class="govuk-table__header">Language</th><th class="govuk-table__header">Result</th><th class="govuk-table__header">Landed on</th><th class="govuk-table__header">Why</th></tr></thead>
+    <tbody class="govuk-table__body">${rows}</tbody></table>`
+  });
+}
+
 if (hasAccessibility) {
   const pageLink = (area, page) => {
     const [id, locale] = page.split(" ");
@@ -996,6 +1037,7 @@ if (ONLY) {
       ${reviews.length ? statCard(count("needs-human"), "need a human", "e.g. Welsh wording the ticket does not give") : ""}
       ${reviews.length ? statCard(count("intended"), "intended", "backed by a quoted ticket line or known pip defect") : ""}
       ${statCard(checked.length, plural(checked.length, "page checked", "pages checked"), "in English and Welsh")}
+      ${urlsChecked ? statCard(urlsChecked.totals.mismatch, plural(urlsChecked.totals.mismatch, "pip URL does not work", "pip URLs do not work"), `of ${urlsChecked.totals.urls}: see <a class="govuk-link" href="urls.html">URLs</a>`) : ""}
     </div>
     <table class="govuk-table"><thead class="govuk-table__head"><tr class="govuk-table__row"><th class="govuk-table__header">Checked</th><th class="govuk-table__header">English</th><th class="govuk-table__header">Welsh</th><th class="govuk-table__header">Review</th></tr></thead>
     <tbody class="govuk-table__body">${rows}</tbody></table>

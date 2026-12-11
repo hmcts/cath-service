@@ -1,5 +1,5 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { createLocationMetadata, getLocationMetadataByLocationId, updateLocationMetadata } from "@hmcts/location";
+import { createLocationMetadata, getLocationMetadataByLocationId, getLocationWithDetails, updateLocationMetadata } from "@hmcts/location";
 import type { LocationMetadataSession } from "@hmcts/system-admin-pages";
 import { findDisallowedHtmlTags } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
@@ -52,6 +52,14 @@ const getHandler = async (req: Request, res: Response) => {
   const language = getLanguage(req);
   const content = getContent(language);
   const session = req.session as LocationMetadataSession;
+
+  if (typeof req.query.locationId === "string") {
+    const location = /^\d+$/.test(req.query.locationId) ? await getLocationWithDetails(Number(req.query.locationId)) : null;
+    if (!location) {
+      return res.redirect(`/location-metadata-search${getLanguageParam(language)}`);
+    }
+    session.locationMetadata = { locationId: location.locationId, locationName: location.name, locationWelshName: location.welshName };
+  }
 
   if (!session.locationMetadata) {
     return res.redirect(`/location-metadata-search${getLanguageParam(language)}`);
@@ -114,13 +122,11 @@ const postHandler = async (req: Request, res: Response) => {
   try {
     if (action === "create") {
       await createLocationMetadata({ locationId, ...formData });
-      session.locationMetadata.operation = "created";
     } else if (action === "update") {
       await updateLocationMetadata(locationId, formData);
-      session.locationMetadata.operation = "updated";
     }
 
-    res.redirect(`/location-metadata-success${getLanguageParam(language)}`);
+    res.redirect(`/location-metadata-${action === "update" ? "update" : "create"}-confirmed${getLanguageParam(language)}`);
   } catch (error) {
     return renderWithErrors([{ text: (error as Error).message, href: "#cautionMessage" }]);
   }

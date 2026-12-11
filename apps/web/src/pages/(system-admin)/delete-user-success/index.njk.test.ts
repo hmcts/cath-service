@@ -26,7 +26,7 @@ describe("delete-user-success template", () => {
 
       expect($(".govuk-panel--confirmation .govuk-panel__title").text()).toContain(en.panelTitle);
       expect($("p.govuk-body").first().text()).toContain(en.successMessage);
-      const link = $('a[href="/find-users"]');
+      const link = $('a[href="/user-management"]');
       expect(link).toHaveLength(1);
       expect(link.text()).toContain(en.returnLink);
       assertNoErrors($);
@@ -41,7 +41,7 @@ describe("delete-user-success template", () => {
 
       expect($(".govuk-panel--confirmation .govuk-panel__title").text()).toContain(cy.panelTitle);
       expect($("p.govuk-body").first().text()).toContain(cy.successMessage);
-      const link = $('a[href="/find-users?lng=cy"]');
+      const link = $('a[href="/user-management?lng=cy"]');
       expect(link).toHaveLength(1);
       expect(link.text()).toContain(cy.returnLink);
     });

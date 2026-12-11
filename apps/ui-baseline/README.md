@@ -510,11 +510,20 @@ pip's ids in the baseline's page URLs (publications, users, and the records in
 `fixtures/records.json`) are swapped for the CaTH ids of the same fixtures. Both apps are seeded with
 the same records (`pip/records.ts`, `cath/records.ts`) and the baseline keeps pip's ids in
 `seed.json`. Where CaTH takes a value under another name or in the path, the route's `cathParams`
-in `route-map.json` says where it comes from: `{ "id": "applicantId" }` fills
-`/media-applications/[id]` from pip's `applicantId`, and `publication:<fixture>` names the list for
-a page CaTH offers for one list only. A page CaTH still does not serve as asked, an error or a
-redirect elsewhere, is reported as not compared rather than as a difference: for example
-`/location-metadata-manage`, which CaTH only reaches by submitting its search form.
+in `route-map.json` says where it comes from: `{ "id": "applicantId" }` fills an `[id]` segment
+from pip's `applicantId`, and `publication:<fixture>` names the list for a page CaTH offers for one
+list only. A page CaTH still does not serve as asked, an error or a redirect elsewhere, is reported
+as not compared rather than as a difference.
+
+### Checking pip's URLs
+
+Each check also requests every pip URL in scope on CaTH (`urls.ts`), as pip's baseline captured it
+with CaTH's ids, signed in as pip's user, in English and Welsh. A URL works when CaTH serves the page
+at the same address, or redirects permanently to it keeping the query. A pip page CaTH has not kept
+is judged by its `decision` in `route-map.json` (`build`, or `drop` with an optional `redirectTo`),
+and `urlExpect` records any other right answer, such as a status other than 200; pip list types CaTH has
+no page for are decided under `lists`. The report's **URLs** page lists each URL and where it
+landed. `--skip urls` leaves it out.
 
 ## The hosted check (`src/`)
 

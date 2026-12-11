@@ -35,7 +35,7 @@ describe("search template", () => {
       expect($("h1").text()).toContain(en.title);
       expect($(".govuk-hint").text()).toContain(en.searchHint);
       expect($(".govuk-button").text()).toContain(en.continueButton);
-      const azLink = $('a[href="/courts-tribunals-list"]');
+      const azLink = $('a[href="/alphabetical-search"]');
       expect(azLink.text()).toContain(en.azListLink);
       assertNoErrors($);
     });
@@ -61,7 +61,7 @@ describe("search template", () => {
       expect($("h1").text()).toContain(cy.title);
       expect($(".govuk-hint").text()).toContain(cy.searchHint);
       expect($(".govuk-button").text()).toContain(cy.continueButton);
-      expect($('a[href="/courts-tribunals-list"]').text()).toContain(cy.azListLink);
+      expect($('a[href="/alphabetical-search"]').text()).toContain(cy.azListLink);
     });
 
     it("should prefill the input with the preselected location name in English", () => {
@@ -156,7 +156,7 @@ describe("search template", () => {
       const link = items.eq(1).find("a.govuk-link");
       expect(link).toHaveLength(1);
       expect(link.text().trim()).toBe(en.noResultsAzLinkText);
-      expect(link.attr("href")).toBe("/courts-tribunals-list");
+      expect(link.attr("href")).toBe("/alphabetical-search");
     });
 
     it.each([
@@ -179,14 +179,14 @@ describe("search template", () => {
       expect(block.find("li").eq(0).text().trim()).toBe(cy.noResultsSpellingText);
       const link = block.find("li").eq(1).find("a");
       expect(link.text().trim()).toBe(cy.noResultsAzLinkText);
-      expect(link.attr("href")).toBe("/courts-tribunals-list");
+      expect(link.attr("href")).toBe("/alphabetical-search");
     });
 
     it("should render the no-results guidance after the A-Z link paragraph", () => {
       const { $ } = render(env, TEMPLATE, { ...en, locale: "en", noResultsError: true });
 
       const preceding = $("#no-results").prevAll("p");
-      expect(preceding.find('a[href="/courts-tribunals-list"]').text()).toContain(en.azListLink);
+      expect(preceding.find('a[href="/alphabetical-search"]').text()).toContain(en.azListLink);
       expect($("#no-results").nextAll("p")).toHaveLength(0);
     });
   });

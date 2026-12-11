@@ -33,7 +33,7 @@ describe("pending-subscriptions template", () => {
       expect($("table td").first().text()).toContain("Birmingham Civil Court");
       expect($('input[name="locationId"]').attr("value")).toBe("42");
       expect($('button[type="submit"]').text()).toContain(en.removeLink);
-      expect($('a[href="/add-email-subscription"]').text()).toContain(en.addAnotherSubscription);
+      expect($('a[href="/subscription-add"]').text()).toContain(en.addAnotherSubscription);
       assertNoErrors($);
     });
 
@@ -83,7 +83,7 @@ describe("pending-subscriptions template", () => {
 
       expect($("h1").text()).toContain(en.heading);
       assertErrorSummary($, [en.errorAtLeastOne]);
-      const addForm = $('form[action="/add-email-subscription"]');
+      const addForm = $('form[action="/subscription-add"]');
       expect(addForm.find("button").text()).toContain(en.addSubscriptions);
     });
   });

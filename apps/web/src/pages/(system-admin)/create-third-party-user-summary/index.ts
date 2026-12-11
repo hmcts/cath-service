@@ -36,7 +36,7 @@ const postHandler = async (req: Request, res: Response) => {
   }
 
   if (session.createThirdPartyUser.createdUserId) {
-    return res.redirect(`/third-party-user-created${language === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect(`/create-third-party-user-success${language === "cy" ? "?lng=cy" : ""}`);
   }
 
   const user = await createThirdPartyUser(session.createThirdPartyUser.name);
@@ -49,7 +49,7 @@ const postHandler = async (req: Request, res: Response) => {
     entityInfo: `ID: ${user.id}, Name: ${user.name}`
   };
 
-  res.redirect(`/third-party-user-created${language === "cy" ? "?lng=cy" : ""}`);
+  res.redirect(`/create-third-party-user-success${language === "cy" ? "?lng=cy" : ""}`);
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

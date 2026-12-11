@@ -139,7 +139,7 @@ describe("case-name-search", () => {
       expect(mockReq.session?.emailSubscriptions?.caseSearchResults).toEqual(results);
       expect(mockReq.session?.emailSubscriptions?.caseNameSearch).toBe("Smith");
       expect(mockReq.session?.emailSubscriptions?.searchSource).toBe("/case-name-search");
-      expect(mockRes.redirect).toHaveBeenCalledWith("/case-search-results");
+      expect(mockRes.redirect).toHaveBeenCalledWith("/case-name-search-results?search=Smith");
     });
   });
 });

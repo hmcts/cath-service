@@ -181,13 +181,13 @@ test.describe("User Management", () => {
     await page.waitForLoadState("networkidle");
 
     // Verify user was deleted by searching for them and confirming no results
-    await page.goto("/find-users");
+    await page.goto("/user-management");
     await page.getByLabel("Email").fill(testEmail);
     await page.getByRole("button", { name: "Apply filters" }).click();
     await expect(page.getByText("No users could be found matching your search criteria")).toBeVisible();
 
     // The deleted user is archived, so it appears in the 'Deleted accounts' MI report
-    await page.goto("/mi-report");
+    await page.goto("/download-mi-report");
     await page.getByLabel("Reporting period").selectOption("all");
     await page.getByLabel("Report type").selectOption("deleted-accounts");
     const deletedAccountsDownloadPromise = page.waitForEvent("download");
@@ -229,7 +229,7 @@ test.describe("User Management", () => {
     await expect(page.getByRole("heading", { name: `Manage ${testEmail}`, level: 1 })).toBeVisible();
 
     // Verify user still exists by searching for them
-    await page.goto("/find-users");
+    await page.goto("/user-management");
     await page.getByLabel("Email").fill(testEmail);
     await page.getByRole("button", { name: "Apply filters" }).click();
     await expect(page.getByText(/1 users? found/)).toBeVisible();

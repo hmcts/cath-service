@@ -41,7 +41,7 @@ describe("subscription-configure-list-confirmed template", () => {
 
       const { $ } = render(env, TEMPLATE, data);
 
-      expect($('a[href="/add-email-subscription"]').text()).toContain(en.addNewSubscriptionLink);
+      expect($('a[href="/subscription-add"]').text()).toContain(en.addNewSubscriptionLink);
       expect($('a[href="/subscription-management"]').text()).toContain(en.manageSubscriptionsLink);
       expect($('a[href="/search"]').text()).toContain(en.findCourtLink);
       expect($('a[href="/subscription-configure-list"]').text()).toContain(en.selectListTypeLink);
@@ -56,7 +56,7 @@ describe("subscription-configure-list-confirmed template", () => {
 
       expect($(".govuk-panel--confirmation .govuk-panel__title").text()).toContain(cy.panelTitle);
       expect($('a[href="/account-home"]').text()).toContain(cy.yourAccountLink);
-      expect($('a[href="/add-email-subscription"]').text()).toContain(cy.addNewSubscriptionLink);
+      expect($('a[href="/subscription-add"]').text()).toContain(cy.addNewSubscriptionLink);
       expect($('a[href="/subscription-management"]').text()).toContain(cy.manageSubscriptionsLink);
       expect($('a[href="/search"]').text()).toContain(cy.findCourtLink);
       expect($('a[href="/subscription-configure-list"]').text()).toContain(cy.selectListTypeLink);

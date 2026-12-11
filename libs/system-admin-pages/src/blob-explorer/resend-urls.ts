@@ -1,7 +1,7 @@
 import { RESEND_ACTIONS, type ResendAction } from "@hmcts/publication";
 
-const CONFIRM_PATH = "/blob-explorer-confirm-resubmission";
-const SUCCESS_PATH = "/blob-explorer-resubmission-success";
+const CONFIRM_PATH = "/blob-view-subscription-resubmit-confirmation";
+const SUCCESS_PATH = "/blob-view-subscription-resubmit-confirmed";
 const PRIMARY_BUTTON_CLASSES = "govuk-button";
 const SECONDARY_BUTTON_CLASSES = "govuk-button govuk-button--secondary";
 
@@ -22,7 +22,7 @@ export function buildResendSuccessUrl(action: ResendAction, locale: string): str
 }
 
 export function buildPublicationPageUrl(artefactId: string, artefactType: "json" | "flat-file", locale: string): string {
-  const path = artefactType === "flat-file" ? "/blob-explorer-flat-file" : "/blob-explorer-json-file";
+  const path = artefactType === "flat-file" ? "/blob-view-publication-download" : "/blob-view-publication";
   return `${path}?${buildQuery({ artefactId }, locale)}`;
 }
 

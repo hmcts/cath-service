@@ -164,7 +164,7 @@ function generateActionName(req: Request): string {
 
   // Convert path to action name
   // e.g., POST /reference-data-upload -> REFERENCE_DATA_UPLOAD
-  // e.g., POST /delete-court -> DELETE_COURT
+  // e.g., POST /delete-court-reference-data -> DELETE_COURT_REFERENCE_DATA
   // e.g., POST /add-jurisdiction -> ADD_JURISDICTION
   const pathPart = path
     .replace(/^\//, "") // Remove leading slash

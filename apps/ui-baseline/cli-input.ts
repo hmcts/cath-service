@@ -20,8 +20,8 @@ export const ARTEFACT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 // What a file comparison is named, which names the files it writes
 export const NAME = /^[a-z0-9][a-z0-9-]{0,59}$/;
 // The parts of a check that --skip can leave out: list pages, other pages, journeys, the PDF and
-// Excel files lists make, and the files CaTH answers with rather than a page
-export const CHECK_PARTS = ["lists", "pages", "journeys", "files", "downloads"] as const;
+// Excel files lists make, the files CaTH answers with rather than a page, and pip's URLs in CaTH
+export const CHECK_PARTS = ["lists", "pages", "journeys", "files", "downloads", "urls"] as const;
 
 // The value, if it has the expected shape; otherwise an error naming the option
 export function matching(value: string, pattern: RegExp, option: string): string {

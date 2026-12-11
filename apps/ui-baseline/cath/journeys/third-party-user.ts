@@ -19,7 +19,7 @@ export const thirdPartyUser: Journey = {
     const continueButton = () => primaryButton(page);
     const viewUser = async () => {
       await goto("/manage-third-party-users");
-      await page.locator("main tr").filter({ hasText: name }).locator('a[href^="/manage-third-party-user?id="]').first().click();
+      await page.locator("main tr").filter({ hasText: name }).locator('a[href^="/manage-third-party-users/view?userId="]').first().click();
     };
     // CaTH refuses a name already in use, so one left by a run that stopped early would block this one
     await records.removeLegacyThirdPartyUsers(name);
@@ -41,7 +41,7 @@ export const thirdPartyUser: Journey = {
 
     await act("view the new user", viewUser);
     await checkpoint("manage-third-party-users-view");
-    await act("manage subscriptions", () => page.locator('main a[href^="/manage-third-party-subscriptions?id="]').click());
+    await act("manage subscriptions", () => page.locator('main a[href^="/manage-third-party-users/subscriptions?userId="]').click());
     await checkpoint("manage-third-party-users-subscriptions");
     await act(`choose ${LIST_TYPE} and save`, async () => {
       await page.locator(`input[name="listTypes"][value="${listTypeId}"]`).check();
@@ -50,7 +50,7 @@ export const thirdPartyUser: Journey = {
     await checkpoint("manage-third-party-users-subscriptions-saved");
 
     await act("view the user again", viewUser);
-    await act("delete user", () => page.locator('main a[href^="/delete-third-party-user?id="]').click());
+    await act("delete user", () => page.locator('main a[href^="/delete-third-party-user-confirmation?userId="]').click());
     await checkpoint("delete-third-party-user-confirmation");
     await act("continue with no answer", () => continueButton().click());
     await checkpoint("delete-third-party-user-confirmation-error");

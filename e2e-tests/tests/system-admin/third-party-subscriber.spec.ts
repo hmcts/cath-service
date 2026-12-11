@@ -30,7 +30,7 @@ test.describe("Third party subscriber", () => {
     const subscriberName = `${getTestPrefix().replace(/_/g, "-")}Subscriber Corp ${testInfo.retry}`;
 
     // Subscriber list
-    await page.goto("/third-party-subscribers");
+    await page.goto("/manage-third-party-subscribers");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage third-party subscribers");
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
     await switchLanguage(page, "cy");
@@ -39,7 +39,7 @@ test.describe("Third party subscriber", () => {
 
     // Create: validation, Welsh, summary and change link
     await page.getByRole("button", { name: "Create new subscriber" }).click();
-    await page.waitForURL("**/third-party-subscribers/create");
+    await page.waitForURL(atPath("/create-third-party-subscriber"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create third party subscriber");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.locator(".govuk-error-summary")).toBeVisible();
@@ -50,28 +50,27 @@ test.describe("Third party subscriber", () => {
 
     await page.getByLabel("Name").fill(subscriberName);
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.waitForURL("**/third-party-subscribers/create/summary");
+    await page.waitForURL(atPath("/create-third-party-subscriber-summary"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create third party subscriber summary");
     await expect(page.locator(".govuk-summary-list")).toContainText(subscriberName);
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
 
     await page.getByRole("link", { name: `Change ${subscriberName}` }).click();
-    await page.waitForURL("**/third-party-subscribers/create");
+    await page.waitForURL(atPath("/create-third-party-subscriber"));
     await expect(page.getByLabel("Name")).toHaveValue(subscriberName);
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.waitForURL("**/third-party-subscribers/create/summary");
+    await page.waitForURL(atPath("/create-third-party-subscriber-summary"));
     await page.getByRole("button", { name: "Confirm" }).click();
 
-    await page.waitForURL("**/third-party-subscribers/create/confirmation");
+    await page.waitForURL(atPath("/create-third-party-subscriber-success"));
     await expect(page.locator(".govuk-panel--confirmation")).toContainText("Third party subscriber created");
     const subscriberId = (await findTestThirdPartyUserByName(subscriberName))?.id;
     expect(subscriberId).toBeDefined();
     await page.getByRole("link", { name: "Manage third party subscribers" }).click();
-    await page.waitForURL("**/third-party-subscribers");
+    await page.waitForURL(atPath("/manage-third-party-subscribers"));
     await expect(page.locator(".govuk-table")).toContainText(subscriberName);
 
-    const manageUrl = `/third-party-subscribers/${subscriberId}/manage`;
-    const statusUrl = `/third-party-subscribers/${subscriberId}/status`;
+    const manageUrl = `/manage-third-party-subscribers/view?userId=${subscriberId}`;
     const statusValue = page
       .locator(".govuk-summary-list__row")
       .filter({ has: page.locator(".govuk-summary-list__key", { hasText: /^\s*Status\s*$/ }) })
@@ -107,7 +106,7 @@ test.describe("Third party subscriber", () => {
 
     // Status: pre-selected, cancel does not save
     await page.getByRole("link", { name: "Change Status" }).click();
-    await page.waitForURL(`**${statusUrl}`);
+    await page.waitForURL(atPath("/manage-third-party-subscriber-status"));
     await expect(page).toHaveTitle(/Manage User Status/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage User Status");
     const statusSelect = page.getByLabel("Status", { exact: true });
@@ -116,17 +115,17 @@ test.describe("Third party subscriber", () => {
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
     await statusSelect.selectOption("SUSPENDED");
     await page.getByRole("button", { name: "Cancel" }).click();
-    await page.waitForURL(`**${manageUrl}`);
+    await page.waitForURL(atPath("/manage-third-party-subscribers/view"));
     await expect(statusValue).toHaveText("Pending");
 
     // Status in Welsh
     await page.getByRole("link", { name: "Change Status" }).click();
-    await page.waitForURL(`**${statusUrl}`);
+    await page.waitForURL(atPath("/manage-third-party-subscriber-status"));
     await switchLanguage(page, "cy");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rheoli Statws Defnyddiwr");
     await expect(page.getByLabel("Statws", { exact: true })).toHaveValue("PENDING");
     await expect(page.getByRole("button", { name: "Cadarnhau" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Canslo" })).toHaveAttribute("href", `${manageUrl}?lng=cy`);
+    await expect(page.getByRole("button", { name: "Canslo" })).toHaveAttribute("href", `${manageUrl}&lng=cy`);
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
     await switchLanguage(page, "en");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage User Status");
@@ -135,20 +134,20 @@ test.describe("Third party subscriber", () => {
     await page.getByLabel("Status", { exact: true }).selectOption("ACTIVE");
     await page.getByRole("button", { name: "Confirm" }).focus();
     await page.keyboard.press("Enter");
-    await page.waitForURL(`**${statusUrl}/success`);
+    await page.waitForURL(atPath("/manage-third-party-subscriber-status-success"));
     await expect(page.locator(".govuk-panel__title")).toHaveText("Third Party Account Status Updated");
     await expect(page.locator(".govuk-panel__body")).toHaveText("Third party account status has been successfully updated.");
     await expect(page.getByText("To further update third party account, you can go to:")).toBeVisible();
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
     await page.getByRole("link", { name: "Manage third party subscriber" }).click();
-    await page.waitForURL("**/third-party-subscribers");
+    await page.waitForURL(atPath("/manage-third-party-subscribers"));
     expect((await getTestThirdPartyUser(subscriberId!)).status).toBe("ACTIVE");
     await page.goto(manageUrl);
     await expect(statusValue).toHaveText("Active");
 
     // Subscriptions
     await page.getByRole("button", { name: "Manage subscriptions" }).click();
-    await page.waitForURL(`**/third-party-subscribers/${subscriberId}/subscriptions/manage**`);
+    await page.waitForURL(atPath("/manage-third-party-subscriptions"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage subscriptions");
     await switchLanguage(page, "cy");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rheoli tanysgrifiadau");
@@ -160,7 +159,7 @@ test.describe("Third party subscriber", () => {
     // Save is offered on every page, so subscriptions can be saved without paging to the end
     await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
     await page.getByRole("button", { name: "Save subscriptions" }).click();
-    await page.waitForURL(`**/third-party-subscribers/${subscriberId}/subscriptions/success`);
+    await page.waitForURL(atPath("/manage-third-party-subscriptions-created-success"));
     await expect(page.locator(".govuk-panel--confirmation")).toContainText("Third Party Subscriptions Updated");
     await expect(page.getByRole("link", { name: "Manage third party subscribers" })).toBeVisible();
     const savedSubscriptions = (await getTestThirdPartyUser(subscriberId!)).subscriptions;
@@ -168,10 +167,9 @@ test.describe("Third party subscriber", () => {
     expect(savedSubscriptions[0].sensitivity).toBe("PUBLIC");
 
     // OAuth configuration stops before Confirm: saving writes Key Vault secrets that global teardown cannot remove
-    const oauthUrl = `/third-party-subscribers/${subscriberId}/oauth-config`;
     await page.goto(manageUrl);
     await page.getByRole("button", { name: "Manage OAuth configuration" }).click();
-    await page.waitForURL(`**${oauthUrl}`);
+    await page.waitForURL(atPath("/manage-third-party-subscriber-oauth-config"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Configure OAuth credentials");
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
     await page.getByRole("button", { name: "Create" }).click();
@@ -192,7 +190,7 @@ test.describe("Third party subscriber", () => {
     await page.locator("#clientSecret").fill(OAUTH_CONFIG.clientSecret);
     await page.getByRole("button", { name: "Create" }).click();
 
-    await page.waitForURL(`**${oauthUrl}/summary`);
+    await page.waitForURL(atPath("/manage-third-party-subscriber-oauth-config-summary"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Check your answers");
     const oauthSummary = page.locator(".govuk-summary-list");
     for (const value of [OAUTH_CONFIG.destinationUrl, OAUTH_CONFIG.tokenUrl, OAUTH_CONFIG.scope, OAUTH_CONFIG.clientId]) {
@@ -202,16 +200,16 @@ test.describe("Third party subscriber", () => {
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
 
     await page.getByRole("link", { name: "Change Scope" }).click();
-    await page.waitForURL(`**${oauthUrl}`);
+    await page.waitForURL(atPath("/manage-third-party-subscriber-oauth-config"));
     await expect(page.getByLabel("Scope")).toHaveValue(OAUTH_CONFIG.scope);
     await page.getByRole("button", { name: "Create" }).click();
-    await page.waitForURL(`**${oauthUrl}/summary`);
+    await page.waitForURL(atPath("/manage-third-party-subscriber-oauth-config-summary"));
     await expect(page.getByRole("button", { name: "Confirm" })).toBeVisible();
 
     // Delete: validation, Welsh, No returns to manage page, Yes deletes
     await page.goto(manageUrl);
     await page.getByRole("button", { name: "Delete subscriber" }).click();
-    await page.waitForURL(`**/third-party-subscribers/${subscriberId}/delete/confirmation`);
+    await page.waitForURL(atPath("/delete-third-party-subscriber-confirmation"));
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Are you sure you want to delete");
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
     await switchLanguage(page, "cy");
@@ -221,22 +219,26 @@ test.describe("Third party subscriber", () => {
     await expect(page.locator(".govuk-error-summary")).toBeVisible();
     await page.getByRole("radio", { name: "No" }).check();
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.waitForURL(`**${manageUrl}`);
+    await page.waitForURL(atPath("/manage-third-party-subscribers/view"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage subscriber");
 
     await page.getByRole("button", { name: "Delete subscriber" }).click();
-    await page.waitForURL(`**/third-party-subscribers/${subscriberId}/delete/confirmation`);
+    await page.waitForURL(atPath("/delete-third-party-subscriber-confirmation"));
     await page.getByRole("radio", { name: "Yes" }).check();
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.waitForURL(`**/third-party-subscribers/${subscriberId}/delete/success`);
+    await page.waitForURL(atPath("/delete-third-party-subscriber-success"));
     await expect(page.locator(".govuk-panel--confirmation")).toContainText("Third party subscriber deleted");
     await expect(page.getByRole("heading", { name: "What do you want to do next?" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Home" })).toBeVisible();
     await page.getByRole("link", { name: "Manage another third party subscriber" }).click();
-    await page.waitForURL("**/third-party-subscribers");
+    await page.waitForURL(atPath("/manage-third-party-subscribers"));
     await expect(page.locator("body")).not.toContainText(subscriberName);
   });
 });
+
+function atPath(pathname: string) {
+  return (url: URL) => url.pathname === pathname;
+}
 
 // The radio layout is behind a LaunchDarkly flag; without it each list type has a sensitivity dropdown
 async function subscribeFirstListTypeAsPublic(page: Page) {

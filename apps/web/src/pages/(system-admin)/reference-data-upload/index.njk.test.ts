@@ -47,7 +47,7 @@ describe("reference-data-upload template", () => {
 
       const { $ } = render(env, "(system-admin)/reference-data-upload/index.njk", data);
 
-      const downloadLink = $('a[href="/reference-data-download"]');
+      const downloadLink = $('a[href="/manual-reference-data-download"]');
       expect(downloadLink).toHaveLength(1);
       expect(downloadLink.text()).toBe(en.downloadLinkText);
     });
@@ -171,7 +171,7 @@ describe("reference-data-upload template", () => {
 
       const { $ } = render(env, "(system-admin)/reference-data-upload/index.njk", data);
 
-      const downloadLink = $('a[href="/reference-data-download"]');
+      const downloadLink = $('a[href="/manual-reference-data-download"]');
       expect(downloadLink.text()).toBe(cy.downloadLinkText);
     });
 

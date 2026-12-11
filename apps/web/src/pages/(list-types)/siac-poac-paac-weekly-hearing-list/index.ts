@@ -10,6 +10,8 @@ import { schemaPath } from "@hmcts/siac-poac-paac-weekly-hearing-list/config";
 import type { Response } from "express";
 import { createSimpleListTypeHandler, resolveDataSource } from "../list-type-handler.js";
 
+export const ROUTES = ["/siac-weekly-hearing-list", "/poac-weekly-hearing-list", "/paac-weekly-hearing-list"];
+
 const validate = createJsonValidator(schemaPath);
 
 const LIST_TYPE_CONFIG: Record<string, { enCourtName: string; cyCourtName: string; enTitle: string; cyTitle: string }> = {
