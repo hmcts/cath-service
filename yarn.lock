@@ -841,10 +841,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@biomejs/cli-linux-arm64@npm:2.5.12, @biomejs/cli-linux-arm64@npm:^2.3.6":
+"@biomejs/cli-linux-arm64@npm:2.5.12":
   version: 2.5.12
   resolution: "@biomejs/cli-linux-arm64@npm:2.5.12"
   checksum: 10c0/dad0e20db4eec42f913b8f69cf0253f35f550ec3c6b246b4ae6873e5416f984feb02c1a610a25a92528010e56b266c7c62b5eb9c4e1005c0f99f2db320e61c50
+  conditions: os=linux & cpu=arm64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@biomejs/cli-linux-arm64@npm:^2.3.6":
+  version: 2.6.10
+  resolution: "@biomejs/cli-linux-arm64@npm:2.6.10"
+  checksum: 10c0/c44eb87679324cd3827d7bf305cbb50933c612304c81212b69287f42203cedc65808dd8f7dd336998d8407233ccdee73381aad314433374c29095019c49c66bf
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
