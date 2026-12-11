@@ -1,13 +1,11 @@
 import { validateEmail } from "@hmcts/system-admin-pages";
-import { parseDate } from "@hmcts/web-core";
+import { type DateMessages, type DatePart, validateDateRange } from "../run/date-range-validation.js";
 import type { UserSourceFilter } from "./source.js";
 
 export const USER_MIGRATION_SCOPES = ["ALL", "DATE_RANGE", "INDIVIDUAL"] as const;
 
 const MAX_QUERY_LENGTH = 254;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DIGITS = /^\d+$/;
-const DATE_PARTS = ["day", "month", "year"] as const;
 const DATE_FIELDS = ["lastSignedInFrom", "lastSignedInTo"] as const;
 
 export function validateUserMigrationOptions(body: unknown, messages: OptionsValidationMessages, today = new Date()): OptionsValidationResult {
@@ -28,19 +26,10 @@ export function validateUserMigrationOptions(body: unknown, messages: OptionsVal
     return error ? invalid([{ field: "individualQuery", href: "#individualQuery", text: error }]) : { kind: "valid", options: { scope, query } };
   }
 
-  const todayIso = toLondonIsoDate(today);
-  const dates = DATE_FIELDS.map((field) => ({ field, result: validateDate(input, field, messages[field], todayIso) }));
-  const errors = dates.flatMap(({ field, result }) =>
-    result.kind === "invalid" ? [{ field, href: `#${field}-${result.highlight[0]}`, text: result.text, highlight: result.highlight }] : []
-  );
-  if (errors.length > 0) return invalid(errors);
+  const range = validateDateRange(input, DATE_FIELDS, messages, today);
+  if (range.kind === "invalid") return invalid(range.errors);
 
-  const [from, to] = dates.map(({ result }) => (result.kind === "valid" ? result.isoDate : ""));
-  if (from > to) {
-    return invalid([{ field: "lastSignedInFrom", href: "#lastSignedInFrom-day", text: messages.fromAfterTo, highlight: [...DATE_PARTS] }]);
-  }
-
-  return { kind: "valid", options: { scope, lastSignedInFrom: from, lastSignedInTo: to } };
+  return { kind: "valid", options: { scope, lastSignedInFrom: range.from, lastSignedInTo: range.to } };
 }
 
 export function toSourceFilter(options: UserMigrationOptions): UserSourceFilter {
@@ -82,27 +71,6 @@ function validateQuery(query: string, messages: OptionsValidationMessages): stri
   return UUID.test(query) ? undefined : messages.userIdFormat;
 }
 
-function validateDate(input: Record<string, unknown>, field: DateField, messages: DateMessages, todayIso: string): DateResult {
-  const parts = Object.fromEntries(DATE_PARTS.map((part) => [part, readString(input[`${field}-${part}`]).trim()])) as Record<DatePart, string>;
-  const missing = DATE_PARTS.filter((part) => parts[part] === "");
-
-  if (missing.length === DATE_PARTS.length) return { kind: "invalid", text: messages.required, highlight: [...DATE_PARTS] };
-  if (missing.length > 0) return { kind: "invalid", text: messages.missingParts(missing), highlight: missing };
-
-  const isWellFormed = DATE_PARTS.every((part) => DIGITS.test(parts[part])) && parts.year.length === 4;
-  const date = isWellFormed ? parseDate(parts) : null;
-  if (!date) return { kind: "invalid", text: messages.invalid, highlight: [...DATE_PARTS] };
-
-  const isoDate = date.toISOString().slice(0, 10);
-  if (isoDate > todayIso) return { kind: "invalid", text: messages.future, highlight: [...DATE_PARTS] };
-
-  return { kind: "valid", isoDate };
-}
-
-function toLondonIsoDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
-
 export type UserMigrationScope = (typeof USER_MIGRATION_SCOPES)[number];
 
 export type UserMigrationOptions =
@@ -110,15 +78,7 @@ export type UserMigrationOptions =
   | { scope: "DATE_RANGE"; lastSignedInFrom: string; lastSignedInTo: string }
   | { scope: "INDIVIDUAL"; query: string };
 
-export type DatePart = (typeof DATE_PARTS)[number];
-type DateField = (typeof DATE_FIELDS)[number];
-
-export interface DateMessages {
-  required: string;
-  missingParts: (parts: DatePart[]) => string;
-  invalid: string;
-  future: string;
-}
+export type { DateMessages, DatePart };
 
 export interface OptionsValidationMessages {
   scopeRequired: string;
@@ -134,8 +94,6 @@ export interface OptionsValidationMessages {
 export type OptionsValidationResult =
   | { kind: "valid"; options: UserMigrationOptions }
   | { kind: "invalid"; errors: { text: string; href: string }[]; fieldErrors: Record<string, { text: string; highlight: string[] }> };
-
-type DateResult = { kind: "valid"; isoDate: string } | { kind: "invalid"; text: string; highlight: DatePart[] };
 
 interface FieldError {
   field: string;
