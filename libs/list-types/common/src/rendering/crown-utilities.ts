@@ -68,9 +68,9 @@ export function formatPddaCitizenName(name: PddaCitizenName): string {
   return [name.CitizenNameTitle, forenames, name.CitizenNameSurname, name.CitizenNameSuffix].filter(Boolean).join(" ");
 }
 
-export function formatPddaDefendantName(personalDetails: { Name: PddaCitizenName; MaskedName?: string; IsMasked: "YES" | "NO" }): string {
-  if (personalDetails.IsMasked === "YES" && personalDetails.MaskedName) {
-    return personalDetails.MaskedName;
+export function formatPddaDefendantName(personalDetails: { Name: PddaCitizenName; MaskedName?: string; IsMasked?: "yes" | "no" }): string {
+  if (personalDetails.IsMasked === "yes") {
+    return personalDetails.MaskedName ?? "";
   }
   return formatPddaCitizenName(personalDetails.Name);
 }
@@ -90,7 +90,7 @@ export function formatPddaSittingTime(timeStr: string | undefined): string {
 
 interface PddaSittingLike {
   Hearings?: Array<{
-    Defendants?: Array<{ PersonalDetails: { Name: PddaCitizenName; MaskedName?: string; IsMasked: "YES" | "NO" } }>;
+    Defendants?: Array<{ PersonalDetails: { Name: PddaCitizenName; MaskedName?: string; IsMasked?: "yes" | "no" } }>;
     HearingDetails: { HearingDescription?: string; HearingType?: string };
     CaseNumber: string;
     CaseNumberCaTH?: string;

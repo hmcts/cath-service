@@ -27,7 +27,7 @@ describe("formatPddaDefendantName", () => {
   it("should use MaskedName when IsMasked is yes and no RequestedName", () => {
     expect(
       formatPddaDefendantName({
-        IsMasked: "YES",
+        IsMasked: "yes",
         MaskedName: "Reporting Restriction Applied",
         Name: { CitizenNameForename: ["Real"], CitizenNameSurname: "Name" }
       })
@@ -37,35 +37,43 @@ describe("formatPddaDefendantName", () => {
   it("should use MaskedName over RequestedName when IsMasked is yes", () => {
     expect(
       formatPddaDefendantName({
-        IsMasked: "YES",
+        IsMasked: "yes",
         MaskedName: "Masked",
         Name: { CitizenNameRequestedName: "RequestedOverride", CitizenNameForename: ["Real"], CitizenNameSurname: "Name" }
       })
     ).toBe("Masked");
   });
 
-  it("should use RequestedName when IsMasked is yes but no MaskedName", () => {
+  it("should return empty string rather than the RequestedName when IsMasked is yes but no MaskedName", () => {
     expect(
       formatPddaDefendantName({
-        IsMasked: "YES",
+        IsMasked: "yes",
         Name: { CitizenNameRequestedName: "RequestedOverride", CitizenNameForename: ["Real"], CitizenNameSurname: "Name" }
       })
-    ).toBe("RequestedOverride");
+    ).toBe("");
   });
 
   it("should format citizen name when IsMasked is no", () => {
     expect(
       formatPddaDefendantName({
-        IsMasked: "NO",
+        IsMasked: "no",
         Name: { CitizenNameTitle: "Mr", CitizenNameForename: ["John"], CitizenNameSurname: "Doe" }
       })
     ).toBe("Mr John Doe");
   });
 
-  it("should return citizen name when IsMasked is yes but no MaskedName", () => {
+  it("should return empty string rather than the real name when IsMasked is yes but no MaskedName", () => {
     expect(
       formatPddaDefendantName({
-        IsMasked: "YES",
+        IsMasked: "yes",
+        Name: { CitizenNameForename: ["Jane"], CitizenNameSurname: "Smith" }
+      })
+    ).toBe("");
+  });
+
+  it("should format citizen name when IsMasked is missing", () => {
+    expect(
+      formatPddaDefendantName({
         Name: { CitizenNameForename: ["Jane"], CitizenNameSurname: "Smith" }
       })
     ).toBe("Jane Smith");

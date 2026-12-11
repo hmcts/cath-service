@@ -34,7 +34,7 @@ const JSON_DATA = {
                   {
                     CaseNumber: "T20250001",
                     Hearing: [{ HearingDescription: "Trial", ListNote: "" }],
-                    Defendants: [{ PersonalDetails: { Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Williams" }, IsMasked: "NO" as const } }],
+                    Defendants: [{ PersonalDetails: { Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Williams" }, IsMasked: "no" as const } }],
                     Prosecution: { ProsecutingAuthority: "CPS" }
                   }
                 ]
