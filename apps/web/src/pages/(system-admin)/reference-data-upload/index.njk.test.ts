@@ -36,6 +36,14 @@ describe("reference-data-upload template", () => {
       expect($(".govuk-warning-text__text").text()).toContain(en.warningText);
     });
 
+    it("should render guidance to upload only the rows being added or changed", () => {
+      const data = { pageTitle: en.pageTitle, uploadGuidanceText: en.uploadGuidanceText };
+
+      const { $ } = render(env, "(system-admin)/reference-data-upload/index.njk", data);
+
+      expect($("#upload-guidance").text().trim()).toBe(en.uploadGuidanceText);
+    });
+
     it("should render download link", () => {
       const data = {
         pageTitle: en.pageTitle,

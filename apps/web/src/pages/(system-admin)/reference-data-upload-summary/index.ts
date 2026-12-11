@@ -1,6 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import type { UploadSessionData } from "@hmcts/system-admin-pages";
-import { AuditLogAction, enrichLocationData, parseCsv, upsertLocations, validateLocationData } from "@hmcts/system-admin-pages";
+import type { ParsedLocationData, UploadSessionData } from "@hmcts/system-admin-pages";
+import { AuditLogAction, classifyUploadRows, enrichLocationData, parseCsv, upsertLocations, validateLocationData } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -13,13 +13,18 @@ function saveSession(session: any): Promise<void> {
   });
 }
 
-async function buildPreviewData(data: any[], page: number) {
-  const enrichedData = await enrichLocationData(data);
+async function buildPreviewData(data: ParsedLocationData[], page: number) {
+  const [enrichedData, outcome] = await Promise.all([enrichLocationData(data), classifyUploadRows(data)]);
+  const rows = enrichedData.map((row) => {
+    const existingName = outcome.existingNames[row.locationId];
+    return { ...row, existingName, isOverwrite: existingName !== undefined };
+  });
+  const orderedRows = [...rows.filter((row) => row.isOverwrite), ...rows.filter((row) => !row.isOverwrite)];
   const itemsPerPage = 10;
-  const totalItems = enrichedData.length;
+  const totalItems = orderedRows.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const startIndex = (page - 1) * itemsPerPage;
-  const paginatedData = enrichedData.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedData = orderedRows.slice(startIndex, startIndex + itemsPerPage);
 
   const paginationItems = [];
   for (let i = 1; i <= totalPages; i++) {
@@ -32,6 +37,8 @@ async function buildPreviewData(data: any[], page: number) {
 
   return {
     previewData: paginatedData,
+    newCount: outcome.newCount,
+    overwriteCount: outcome.overwriteCount,
     pagination: {
       items: paginationItems,
       previous: page > 1 ? { href: `/reference-data-upload-summary?page=${page - 1}` } : undefined,
@@ -67,8 +74,6 @@ const getHandler = async (req: Request, res: Response) => {
     await saveSession(req.session);
     return res.redirect("/reference-data-upload");
   }
-
-  console.log("Parsed data:", JSON.stringify(parseResult.data, null, 2));
 
   const page = Number.parseInt((req.query.page as string) || "1", 10);
   const preview = await buildPreviewData(parseResult.data, page);

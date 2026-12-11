@@ -5,6 +5,7 @@ import { createUniqueTestLocation } from "../../utils/dynamic-test-data.js";
 import { buildLocationCsv } from "../../utils/location-csv.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { prefixName } from "../../utils/test-prefix.js";
+import { getTestLocations } from "../../utils/test-support-api.js";
 
 // Helper function to authenticate as System Admin
 async function authenticateSystemAdmin(page: Page) {
@@ -1607,19 +1608,25 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
 
   test.describe("Complete End-to-End Journey", () => {
     test("should complete full upload flow from upload to confirmation", async ({ page }) => {
-      const validCsvContent = await validCsv();
       test.setTimeout(120000); // Increase timeout for SSO authentication
+      const existingCourt = await createUniqueTestLocation({ namePrefix: "Overwritten Upload Court" });
+      const { content: mixedCsvContent } = await buildLocationCsv(3, [
+        {},
+        {},
+        { LOCATION_ID: String(existingCourt.locationId), LOCATION_NAME: prefixName(`Renamed ${existingCourt.locationId}`) }
+      ]);
 
       // Step 1: Navigate to upload page
       await page.goto("/reference-data-upload");
       await expect(page.locator("h1")).toContainText("Manually upload a csv file");
+      await expect(page.getByText("Only upload the rows for courts you are adding or changing.")).toBeVisible();
 
       // Step 2: Upload CSV file
       const fileInput = page.locator('input[name="file"]');
       await fileInput.setInputFiles({
         name: "test-data.csv",
         mimeType: "text/csv",
-        buffer: Buffer.from(validCsvContent)
+        buffer: Buffer.from(mixedCsvContent)
       });
 
       await page.getByRole("button", { name: /continue/i }).click();
@@ -1637,6 +1644,21 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
 
       // Verify some data is displayed in the table
       await expect(table.locator("tbody tr").first()).toBeVisible();
+
+      // Overwrites are listed first and named by the court's current name
+      await expect(page.getByText("2 new courts")).toBeVisible();
+      await expect(page.getByText("1 existing court will be overwritten")).toBeVisible();
+      const overwriteRow = table.locator("tbody tr").first();
+      await expect(overwriteRow).toContainText(String(existingCourt.locationId));
+      await expect(overwriteRow.locator(".govuk-tag")).toHaveText(`Overwrites ${existingCourt.name}`);
+      await expect(table.locator("tbody tr").filter({ hasText: "New court" })).toHaveCount(2);
+
+      const summaryScanResults = await axeCheck(page).analyze();
+      expect(summaryScanResults.violations).toEqual([]);
+
+      // Nothing is written until the admin confirms
+      const locationsBeforeConfirm = (await getTestLocations()) as { locationId: number; name: string }[];
+      expect(locationsBeforeConfirm.find((location) => location.locationId === existingCourt.locationId)?.name).toBe(existingCourt.name);
 
       // Step 4: Confirm upload
       await page.getByRole("button", { name: /confirm/i }).click();
@@ -1870,7 +1892,7 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
       const firstRow = table.locator("tbody tr").first();
 
       // Check sub-jurisdiction cell has multiple values
-      const subJurisdictionCell = firstRow.locator("td").nth(6);
+      const subJurisdictionCell = firstRow.locator("td").nth(7);
       await expect(subJurisdictionCell).toContainText("Civil Court");
       await expect(subJurisdictionCell).toContainText("Crown Court");
     });
@@ -1914,6 +1936,22 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
 
       // Should show the change file link back to the upload page
       await expect(page.getByRole("link", { name: "change file" })).toHaveAttribute("href", "/reference-data-upload");
+
+      // A provenance reference held by another court is a row-numbered error, not a 500
+      const ownerReference = prefixName(`SNL-owner-${Date.now()}`);
+      const provenanceOwner = await createUniqueTestLocation({
+        namePrefix: "Provenance Owner Court",
+        locationReferences: [{ provenance: "SNL", provenanceLocationId: ownerReference }]
+      });
+      await uploadCsvFile(page, (await buildLocationCsv(1, [{ PROVENANCE: "SNL", PROVENANCE_LOCATION_ID: ownerReference }])).content);
+      await page.waitForURL("/reference-data-upload-summary", { timeout: 10000 });
+      await page.getByRole("button", { name: "Confirm" }).click();
+
+      const provenanceErrorSummary = page.locator(".govuk-error-summary");
+      await expect(provenanceErrorSummary).toBeVisible();
+      await expect(provenanceErrorSummary).toContainText(
+        `Row 1: PROVENANCE, PROVENANCE_LOCATION_ID "SNL, ${ownerReference}" is already used by location ID ${provenanceOwner.locationId}`
+      );
     });
 
     test("should reject a location name that already exists in the database under another id @nightly", async ({ page }) => {
@@ -2122,8 +2160,7 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
       await uploadCsvFile(page, validCsvContent);
       await page.waitForURL("/reference-data-upload-summary", { timeout: 10000 });
 
-      // scrollable-region-focusable: pre-existing issue in template table
-      const accessibilityScanResults = await axeCheck(page).disableRules(["scrollable-region-focusable"]).analyze();
+      const accessibilityScanResults = await axeCheck(page).analyze();
 
       expect(accessibilityScanResults.violations).toEqual([]);
     });

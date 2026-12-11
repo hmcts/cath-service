@@ -3,6 +3,7 @@ export const cy = {
   pageTitle: "Welsh placeholder",
   warningText: "Welsh placeholder",
   downloadLinkText: "Welsh placeholder",
+  uploadGuidanceText: "Welsh placeholder",
   fileUploadLabel: "Welsh placeholder",
   continueButtonText: "Welsh placeholder",
   errorSummaryTitle: "Welsh placeholder",
