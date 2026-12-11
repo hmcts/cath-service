@@ -1,0 +1,25 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+
+{% block backLink %}{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {{ govukPanel({
+      titleText: title
+    }) }}
+
+    <p class="govuk-body">{{ t.cacheNote }}</p>
+
+    <h2 class="govuk-heading-m">{{ t.nextStepsTitle }}</h2>
+
+    <ul class="govuk-list">
+      <li><a href="/user-communication-management" class="govuk-link">{{ t.manageLink }}</a></li>
+      <li><a href="/system-admin-dashboard" class="govuk-link">{{ t.dashboardLink }}</a></li>
+    </ul>
+
+  </div>
+</div>
+{% endblock %}

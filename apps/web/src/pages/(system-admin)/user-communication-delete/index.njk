@@ -1,0 +1,75 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block backLink %}
+  {{ govukBackLink({
+    text: back,
+    href: "/user-communication-management"
+  }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: t.errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ t.title }}</h1>
+
+    {% set targetsHtml %}
+      {% if communication.targets.length %}
+        <ul class="govuk-list">
+          {% for target in communication.targets %}
+            <li>{{ target }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        {{ t.allUsersTarget }}
+      {% endif %}
+    {% endset %}
+
+    {{ govukSummaryList({
+      attributes: { id: "communication-summary" },
+      rows: [
+        { key: { text: t.typeLabel }, value: { text: communication.type } },
+        { key: { text: t.targetsLabel }, value: { html: targetsHtml } },
+        { key: { text: t.messageLabel }, value: { text: communication.message } },
+        { key: { text: t.welshMessageLabel }, value: { text: communication.welshMessage or t.noWelshMessage } }
+      ]
+    }) }}
+
+    <form method="post" novalidate>
+      {{ govukRadios({
+        idPrefix: "confirmation",
+        name: "confirmation",
+        classes: "govuk-radios--inline",
+        fieldset: {
+          legend: {
+            text: t.title,
+            classes: "govuk-visually-hidden"
+          }
+        },
+        items: [
+          { value: "yes", text: t.yesOption },
+          { value: "no", text: t.noOption }
+        ],
+        errorMessage: radioError
+      }) }}
+
+      {{ govukButton({
+        text: t.continueButton
+      }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}

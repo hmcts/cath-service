@@ -10,6 +10,7 @@ export enum AuditLogAction {
   BLOB_EXPLORER_SEND_TO_COURTEL = "Blob explorer send to Courtel",
   BLOB_EXPLORER_SEND_TO_THIRD_PARTY = "Blob explorer send to third party subscribers",
   CREATE_THIRD_PARTY_USER = "Create third party user",
+  CREATE_USER_COMMUNICATION = "Create user communication",
   DELETE_COURT = "Delete court",
   DELETE_COURT_PUBLICATIONS = "Delete court publications",
   DELETE_COURT_SUBSCRIPTIONS = "Delete court subscriptions",
@@ -19,6 +20,7 @@ export enum AuditLogAction {
   DELETE_SUB_JURISDICTION = "Delete sub-jurisdiction",
   DELETE_THIRD_PARTY_USER = "Delete third party user",
   DELETE_USER = "Delete user",
+  DELETE_USER_COMMUNICATION = "Delete user communication",
   DOWNLOAD_MI_REPORT = "Download MI report",
   HIDE_LIST_TYPE = "Hide list type",
   LOCATION_MIGRATION = "Location migration",
@@ -36,6 +38,7 @@ export enum AuditLogAction {
   UPDATE_THIRD_PARTY_OAUTH_CONFIG = "Update third party OAuth config",
   UPDATE_THIRD_PARTY_SUBSCRIBER_STATUS = "Update third party subscriber status",
   UPDATE_THIRD_PARTY_SUBSCRIPTIONS = "Update third party subscriptions",
+  UPDATE_USER_COMMUNICATION = "Update user communication",
   VIEW_THIRD_PARTY_SUBSCRIBER_STATUS = "View third party subscriber status"
 }
 

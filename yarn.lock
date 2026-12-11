@@ -2804,6 +2804,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@hmcts/user-communication@workspace:libs/user-communication"
   dependencies:
+    "@hmcts/account": "workspace:*"
+    "@hmcts/location": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     typescript: "npm:6.0.3"
   peerDependencies:

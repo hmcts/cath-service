@@ -60,6 +60,11 @@ export const en = {
       title: "Migration",
       description: "Tools for the PIP to CaTH migration, including checking connections to PIP",
       href: "/migration"
+    },
+    {
+      title: "User Communication Management",
+      description: "View, create, update and remove communication banners for groups of users",
+      href: "/user-communication-management"
     }
   ]
 };
