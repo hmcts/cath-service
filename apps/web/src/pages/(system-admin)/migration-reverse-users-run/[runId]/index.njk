@@ -1,0 +1,47 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "migration/run-detail.njk" import migrationRunFailures, migrationRunSkipReasons, migrationRunStatus, migrationRunTallies with context %}
+
+{% block backLink %}
+  <a href="/migration-reverse-users{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    {{ migrationRunStatus(run) }}
+
+    {% if canStartMigration %}
+      <form method="post" action="{{ startMigrationAction }}" id="start-migration-form" novalidate>
+        <p class="govuk-body" id="start-migration-hint">{{ startMigrationHint }}</p>
+        {{ govukButton({ text: startMigrationButton, preventDoubleClick: true, attributes: { id: "start-migration" } }) }}
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    {{ govukSummaryList({ rows: detailRows, attributes: { id: "run-details" } }) }}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    {{ migrationRunTallies(run) }}
+
+    {{ migrationRunSkipReasons(run) }}
+
+    {% if hasUsersExcel %}
+      <h2 class="govuk-heading-m" id="run-users-heading">{{ usersHeading }}</h2>
+      <p class="govuk-body" id="run-users-hint">{{ usersHint }}</p>
+      <p class="govuk-body"><a class="govuk-link" href="{{ usersExcelHref }}" id="download-users-excel" download>{{ downloadUsersExcel }}</a></p>
+    {% endif %}
+
+    {{ migrationRunFailures() }}
+  </div>
+</div>
+{% endblock %}
