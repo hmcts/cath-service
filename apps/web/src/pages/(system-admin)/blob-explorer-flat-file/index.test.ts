@@ -59,32 +59,7 @@ describe("blob-explorer-flat-file page", () => {
         "blob-explorer-flat-file/index",
         expect.objectContaining({
           metadata: mockMetadata,
-          flatFileUrl: mockUrl,
-          locale: "en"
-        })
-      );
-    });
-
-    it("should render the blob-explorer-flat-file page with Welsh content when lng=cy", async () => {
-      mockRequest.query = { artefactId: "abc-123", lng: "cy" };
-
-      const mockMetadata = {
-        locationName: "Test Court",
-        listType: "Civil Daily Cause List",
-        displayFrom: "2024-01-01T00:00:00Z",
-        displayTo: "2024-01-02T00:00:00Z"
-      };
-
-      vi.mocked(publication.getArtefactMetadata).mockResolvedValue(mockMetadata);
-      vi.mocked(publication.getFlatFileUrl).mockResolvedValue("https://example.com/file.pdf");
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "blob-explorer-flat-file/index",
-        expect.objectContaining({
-          locale: "cy"
+          flatFileUrl: mockUrl
         })
       );
     });
@@ -154,24 +129,6 @@ describe("blob-explorer-flat-file page", () => {
           href: "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=email",
           classes: "govuk-button govuk-button--secondary"
         }
-      ]);
-    });
-
-    it("should keep lng=cy on the button hrefs when Welsh is selected", async () => {
-      // Arrange
-      mockRequest.query = { artefactId: "abc-123", lng: "cy" };
-      vi.mocked(publication.getArtefactMetadata).mockResolvedValue({ locationName: "Test Court" } as any);
-
-      // Act
-      await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      const renderCall = vi.mocked(mockResponse.render).mock.calls[0];
-      expect(renderCall[1].resendButtons.map((button: { href: string }) => button.href)).toEqual([
-        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=resubmit&lng=cy",
-        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=courtel&lng=cy",
-        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=third-party&lng=cy",
-        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=email&lng=cy"
       ]);
     });
   });

@@ -2,7 +2,6 @@ import { stat } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { createUniqueTestLocation } from "../../utils/dynamic-test-data.js";
-import { switchLanguage } from "../../utils/language-helpers.js";
 import { loadListTypeFixture } from "../../utils/publication-payloads.js";
 import { uploadTestPublication } from "../../utils/publication-upload.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
@@ -55,12 +54,6 @@ test.describe("Blob Explorer", () => {
     let accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // Test Welsh translation on locations page
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Switch back to English
-    await switchLanguage(page, "en");
-
     // STEP 3: Verify table structure
     const locationTable = page.locator("table.govuk-table");
     await expect(locationTable).toBeVisible();
@@ -82,11 +75,6 @@ test.describe("Blob Explorer", () => {
     // Check accessibility on publications page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
-
-    // Test Welsh on publications page
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await switchLanguage(page, "en");
 
     // STEP 6: Verify publications table
     const publicationsTable = page.locator("table.govuk-table");
@@ -135,22 +123,6 @@ test.describe("Blob Explorer", () => {
     // Check accessibility on JSON file page
     accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
-
-    // Test Welsh on JSON file page: the download links and resend buttons keep the language
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Llwytho’r PDF \(.+\) i lawr$/ })).toHaveAttribute("href", /lng=cy/);
-    await expect(page.getByRole("link", { name: /^Llwytho’r daenlen Excel \(.+\) i lawr$/ })).toHaveAttribute("href", /lng=cy/);
-    accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(["region"]).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-    await expect(resendButtons).toHaveCount(4);
-    await expect(page.getByRole("button", { name: "[WELSH TRANSLATION REQUIRED: 'Send to Courtel']" })).toBeVisible();
-    await page.getByRole("button", { name: "[WELSH TRANSLATION REQUIRED: 'Send to Courtel']" }).click();
-    await expect(page).toHaveURL(/blob-explorer-confirm-resubmission.*action=courtel.*lng=cy/);
-    await expect(page.getByRole("heading", { level: 1, name: "[WELSH TRANSLATION REQUIRED: 'Confirm send to Courtel']" })).toBeVisible();
-    accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(["region"]).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-    await page.goto(`/blob-explorer-json-file?artefactId=${artefactId}&lng=en`);
 
     // STEP 10: Send to Courtel, then Cancel back to the publication page without sending
     await page.getByRole("button", { name: "Send to Courtel" }).click();

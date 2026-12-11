@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -97,31 +96,6 @@ describe("delete-list-type template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertErrorSummary($, [en.errorConfirmationRequired]);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and controls", () => {
-      const data = { ...cy, id: LIST_TYPE_ID, listTypeName: LIST_TYPE_NAME, data: {} };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1.govuk-heading-xl").text().trim()).toBe(cy.title);
-      expect($("button.govuk-button").text().trim()).toBe(cy.confirmButton);
-    });
-
-    it("should render the Welsh error summary", () => {
-      const data = {
-        ...cy,
-        errorSummaryTitle: cy.common.errorSummaryTitle,
-        listTypeName: LIST_TYPE_NAME,
-        data: {},
-        errors: [{ text: cy.errorCannotDelete, href: "#confirmDelete" }]
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.errorCannotDelete]);
     });
   });
 });

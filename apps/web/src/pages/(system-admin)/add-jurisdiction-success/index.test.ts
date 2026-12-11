@@ -45,19 +45,5 @@ describe("add-jurisdiction-success page", () => {
       expect(mockResponse.redirect).toHaveBeenCalledWith("/add-jurisdiction");
       expect(mockResponse.render).not.toHaveBeenCalled();
     });
-
-    it("should render with Welsh content when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-      mockRequest.session = { jurisdictionSuccess: { name: "Civil", welshName: "Sifil" } } as any;
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "add-jurisdiction-success/index",
-        expect.objectContaining({
-          successBannerTitle: "Ychwanegwyd yn Llwyddiannus"
-        })
-      );
-    });
   });
 });

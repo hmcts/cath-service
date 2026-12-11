@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -27,11 +26,11 @@ const mockMetadata = {
 
 const ACTIONS = ["resubmit", "courtel", "third-party", "email"] as const;
 
-function buildResendButtons(locale: typeof en | typeof cy, lng = "") {
-  const labels = [locale.resubmitButton, locale.sendToCourtelButton, locale.sendToThirdPartyButton, locale.sendSubscriptionEmailButton];
+function buildResendButtons() {
+  const labels = [en.resubmitButton, en.sendToCourtelButton, en.sendToThirdPartyButton, en.sendSubscriptionEmailButton];
   return ACTIONS.map((action, index) => ({
     text: labels[index],
-    href: `/blob-explorer-confirm-resubmission?artefactId=abc-123&action=${action}${lng}`,
+    href: `/blob-explorer-confirm-resubmission?artefactId=abc-123&action=${action}`,
     classes: index === 0 ? "govuk-button" : "govuk-button govuk-button--secondary"
   }));
 }
@@ -58,7 +57,7 @@ describe("blob-explorer-flat-file template", () => {
     });
 
     it("should render the metadata heading and the resend buttons", () => {
-      const data = { ...en, metadata: mockMetadata, resendButtons: buildResendButtons(en), flatFileUrl: "https://example.com/file.pdf", formatDateTime };
+      const data = { ...en, metadata: mockMetadata, resendButtons: buildResendButtons(), flatFileUrl: "https://example.com/file.pdf", formatDateTime };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -109,35 +108,9 @@ describe("blob-explorer-flat-file template", () => {
     });
   });
 
-  describe("Welsh content", () => {
-    it("should render Welsh page heading and metadata", () => {
-      const data = {
-        ...cy,
-        metadata: mockMetadata,
-        resendButtons: buildResendButtons(cy, "&lng=cy"),
-        flatFileUrl: "https://example.com/file.pdf",
-        formatDateTime
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1.govuk-heading-xl").text().trim()).toBe(cy.header);
-      expect($("h2.govuk-heading-m").text()).toContain(cy.flatFileMetadataHeading);
-      expect($(".govuk-button-group a.govuk-button").first().text()).toContain(cy.resubmitButton);
-    });
-
-    it("should render Welsh error summary", () => {
-      const data = { ...cy, error: cy.flatFileError };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.flatFileError]);
-    });
-  });
-
   describe("resend buttons", () => {
     it("should render the four buttons in order, primary first then secondary, as links to their confirmation pages", () => {
-      const { $ } = render(env, TEMPLATE, { ...en, metadata: mockMetadata, resendButtons: buildResendButtons(en), formatDateTime, locale: "en" });
+      const { $ } = render(env, TEMPLATE, { ...en, metadata: mockMetadata, resendButtons: buildResendButtons(), formatDateTime });
 
       const buttons = $(".govuk-button-group a.govuk-button");
       expect(buttons).toHaveLength(4);
@@ -159,25 +132,6 @@ describe("blob-explorer-flat-file template", () => {
       }
       expect(buttons.eq(0).attr("role")).toBe("button");
       expect($("form")).toHaveLength(0);
-    });
-
-    it("should render the Welsh button labels with lng=cy hrefs", () => {
-      const { $ } = render(env, TEMPLATE, { ...cy, metadata: mockMetadata, resendButtons: buildResendButtons(cy, "&lng=cy"), formatDateTime, locale: "cy" });
-
-      const buttons = $(".govuk-button-group a.govuk-button");
-      expect(buttons.map((_, el) => $(el).text().trim()).get()).toEqual([
-        cy.resubmitButton,
-        cy.sendToCourtelButton,
-        cy.sendToThirdPartyButton,
-        cy.sendSubscriptionEmailButton
-      ]);
-      expect(buttons.eq(1).attr("href")).toBe("/blob-explorer-confirm-resubmission?artefactId=abc-123&action=courtel&lng=cy");
-    });
-  });
-
-  describe("locale files", () => {
-    it("should have the same keys in en and cy", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
     });
   });
 });

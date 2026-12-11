@@ -38,7 +38,7 @@ describe("region-data-update page", () => {
       expect(res.render).toHaveBeenCalledWith(
         "region-data-update/index",
         expect.objectContaining({
-          t: expect.objectContaining({ title: "Update Region Data" }),
+          title: "Update Region Data",
           data: { name: "North", welshName: "Gogledd" },
           errors: undefined
         })

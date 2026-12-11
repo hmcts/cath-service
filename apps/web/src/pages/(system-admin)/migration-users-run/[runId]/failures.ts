@@ -1,17 +1,14 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { buildUserMigrationFailureCsv, migrationCy, migrationEn } from "@hmcts/migration";
+import { buildUserMigrationFailureCsv, migrationEn } from "@hmcts/migration";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 
-// Headings and reasons follow the admin's language. A reason narrows the CSV to that reason's failures, keeping the
+// A reason narrows the CSV to that reason's failures, keeping the
 // same columns; a reason with no failures in the run, or a repeated parameter, is not found
 const getHandler = async (req: Request, res: Response) => {
   const runId = getParam(req.params, "runId") ?? "";
   const reason = req.query.reason || undefined;
-  const csv =
-    reason === undefined || typeof reason === "string"
-      ? await buildUserMigrationFailureCsv(runId, res.locals.locale === "cy" ? migrationCy : migrationEn, reason)
-      : undefined;
+  const csv = reason === undefined || typeof reason === "string" ? await buildUserMigrationFailureCsv(runId, migrationEn, reason) : undefined;
 
   if (csv === undefined) {
     return res.status(404).render("errors/404");

@@ -24,10 +24,7 @@ describe("region-data-update-success page", () => {
       await handler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "region-data-update-success/index",
-        expect.objectContaining({ t: expect.objectContaining({ panelTitle: "Region Data Updated" }) })
-      );
+      expect(res.render).toHaveBeenCalledWith("region-data-update-success/index", expect.objectContaining({ panelTitle: "Region Data Updated" }));
       expect((req.session as any).jurisdictionData).toBeUndefined();
     });
 

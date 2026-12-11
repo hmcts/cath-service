@@ -17,6 +17,11 @@ test.describe("System Admin Dashboard", () => {
     await expect(heading).toBeVisible();
     await expect(heading).toHaveText("System Admin Dashboard");
 
+    // Admin pages are English only: there is no language toggle and ?lng=cy is ignored
+    await expect(page.getByRole("link", { name: "Cymraeg" })).toHaveCount(0);
+    await page.goto("/system-admin-dashboard?lng=cy");
+    await expect(heading).toHaveText("System Admin Dashboard");
+
     // Tiles in the order declared by the page content, so this also verifies display order
     const tileData = [
       { title: "Reference Data", href: "/reference-data" },

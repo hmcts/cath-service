@@ -34,21 +34,5 @@ describe("list-search-config-success page", () => {
         })
       );
     });
-
-    it("should render success page in Welsh", async () => {
-      req.query = { lng: "cy" };
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "list-search-config-success/index",
-        expect.objectContaining({
-          pageTitle: "Ffurfweddiad chwilio math rhestr wedi'i ddiweddaru",
-          heading: "Ffurfweddiad chwilio math rhestr wedi'i ddiweddaru",
-          body: "Beth hoffech chi ei wneud nesaf?",
-          returnLink: "Rheoli mathau rhestr"
-        })
-      );
-    });
   });
 });

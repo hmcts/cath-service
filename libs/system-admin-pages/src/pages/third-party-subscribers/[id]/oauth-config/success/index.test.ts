@@ -22,25 +22,7 @@ describe("third-party-subscribers oauth-config success page", () => {
         "third-party-subscribers/[id]/oauth-config/success/index",
         expect.objectContaining({
           pageTitle: "OAuth credentials saved",
-          panelTitle: "OAuth credentials saved",
-          lngParam: ""
-        })
-      );
-    });
-
-    it("should render success page with Welsh content", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "third-party-subscribers/[id]/oauth-config/success/index",
-        expect.objectContaining({
-          pageTitle: "Cymwysterau OAuth wedi'u cadw",
-          lngParam: "?lng=cy"
+          panelTitle: "OAuth credentials saved"
         })
       );
     });

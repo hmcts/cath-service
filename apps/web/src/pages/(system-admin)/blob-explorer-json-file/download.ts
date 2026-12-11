@@ -1,7 +1,7 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { GENERATED_FILE_TYPES, getGeneratedFile, isGeneratedFileType } from "@hmcts/publication";
 import { recordBlobExplorerDownload } from "@hmcts/system-admin-pages";
-import { errorViewsCy, errorViewsEn } from "@hmcts/web-core";
+import { errorViewsEn } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,12 +41,7 @@ const downloadHandler = async (req: Request, res: Response) => {
 };
 
 function renderError(res: Response, status: 400 | 404 | 500, key: "error400" | "error404" | "error500") {
-  const locale = res.locals.locale === "cy" ? "cy" : "en";
-  return res.status(status).render(`errors/${status}`, {
-    en: errorViewsEn[key],
-    cy: errorViewsCy[key],
-    t: locale === "cy" ? errorViewsCy[key] : errorViewsEn[key]
-  });
+  return res.status(status).render(`errors/${status}`, { t: errorViewsEn[key] });
 }
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), downloadHandler];

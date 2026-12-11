@@ -45,14 +45,6 @@ describe("delete-third-party-user page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users");
     });
 
-    it("should redirect to manage users page with Welsh locale when no id", async () => {
-      req.query = { lng: "cy" };
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users?lng=cy");
-    });
-
     it("should render error when user not found", async () => {
       req.query = { id: "non-existent-id" };
       (findThirdPartyUserById as any).mockResolvedValue(null);
@@ -99,22 +91,6 @@ describe("delete-third-party-user page", () => {
         userName: "Test User"
       });
     });
-
-    it("should render page in Welsh", async () => {
-      req.query = { id: "00000000-0000-0000-0000-000000000001", lng: "cy" };
-      const mockUser = { id: "00000000-0000-0000-0000-000000000001", name: "Test User" };
-      (findThirdPartyUserById as any).mockResolvedValue(mockUser);
-
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.render).toHaveBeenCalledWith(
-        "delete-third-party-user/index",
-        expect.objectContaining({
-          userName: "Test User"
-        })
-      );
-    });
   });
 
   describe("POST", () => {
@@ -123,14 +99,6 @@ describe("delete-third-party-user page", () => {
       await handler(req as Request, res as Response, vi.fn());
 
       expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users");
-    });
-
-    it("should redirect with Welsh locale when no session data", async () => {
-      req.query = { lng: "cy" };
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users?lng=cy");
     });
 
     it("should show validation error when no radio selected", async () => {
@@ -169,21 +137,6 @@ describe("delete-third-party-user page", () => {
       expect((req.session as any).deleteThirdPartyUser).toBeUndefined();
     });
 
-    it("should redirect to manage user page with Welsh locale when user selects no", async () => {
-      req.query = { lng: "cy" };
-      (req.session as any).deleteThirdPartyUser = {
-        userId: "00000000-0000-0000-0000-000000000001",
-        userName: "Test User"
-      };
-      req.body = { confirmDelete: "no" };
-      (validateThirdPartyUserRadioSelection as any).mockReturnValue(null);
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-user?id=00000000-0000-0000-0000-000000000001&lng=cy");
-    });
-
     it("should delete user and redirect to success page when confirmed", async () => {
       (req.session as any).deleteThirdPartyUser = {
         userId: "00000000-0000-0000-0000-000000000001",
@@ -199,22 +152,6 @@ describe("delete-third-party-user page", () => {
       expect(deleteThirdPartyUser).toHaveBeenCalledWith("00000000-0000-0000-0000-000000000001");
       expect(res.redirect).toHaveBeenCalledWith("/third-party-user-deleted");
       expect((req.session as any).deleteThirdPartyUser).toBeUndefined();
-    });
-
-    it("should redirect to success page with Welsh locale after deletion", async () => {
-      req.query = { lng: "cy" };
-      (req.session as any).deleteThirdPartyUser = {
-        userId: "00000000-0000-0000-0000-000000000001",
-        userName: "Test User"
-      };
-      req.body = { confirmDelete: "yes" };
-      (validateThirdPartyUserRadioSelection as any).mockReturnValue(null);
-      (deleteThirdPartyUser as any).mockResolvedValue(undefined);
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-user-deleted?lng=cy");
     });
 
     it("should set audit metadata on deletion", async () => {

@@ -11,12 +11,11 @@ import {
 } from "@hmcts/pip-api-client";
 import { AuditLogAction } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const TEMPLATE = "migration-connection-check/index";
 
-const ERROR_KEY_BY_VALIDATION_ERROR: Record<UrlValidationError, keyof Locale["errorMessages"]> = {
+const ERROR_KEY_BY_VALIDATION_ERROR: Record<UrlValidationError, keyof (typeof en)["errorMessages"]> = {
   required: "required",
   "too-long": "tooLong",
   "invalid-format": "invalidFormat",
@@ -28,7 +27,6 @@ const getHandler = async (_req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const t = getLocale(res);
   const input = typeof req.body?.url === "string" ? req.body.url : "";
 
   if (!isConfigured()) {
@@ -39,7 +37,7 @@ const postHandler = async (req: Request, res: Response) => {
   const validation = validatePipUrl(input, isAllowedPipHost);
   if (validation.kind === "invalid") {
     req.auditMetadata = { action: AuditLogAction.PIP_CONNECTION_CHECK };
-    return renderPage(res, { url: input, errors: [{ text: t.errorMessages[ERROR_KEY_BY_VALIDATION_ERROR[validation.error]], href: "#url" }] });
+    return renderPage(res, { url: input, errors: [{ text: en.errorMessages[ERROR_KEY_BY_VALIDATION_ERROR[validation.error]], href: "#url" }] });
   }
 
   const result = await checkPipConnection(validation.url);
@@ -51,31 +49,21 @@ const postHandler = async (req: Request, res: Response) => {
     entityInfo: describeForAudit(validation.url, outcome, result)
   };
 
-  renderPage(res, { url: input, connectionResult: toResultView(validation.url, outcome, result, t) });
+  renderPage(res, { url: input, connectionResult: toResultView(validation.url, outcome, result) });
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
 
 function renderPage(res: Response, { url, errors, connectionResult }: PageState) {
-  const t = getLocale(res);
-  const lngParam = t === cy ? "?lng=cy" : "";
-
   res.render(TEMPLATE, {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     isConfigured: isConfigured(),
     allowedHosts: getPipApiHostPatterns(),
     data: { url },
     errors,
     connectionResult
   });
-}
-
-function getLocale(res: Response): Locale {
-  return res.locals.locale === "cy" ? cy : en;
 }
 
 function isConfigured(): boolean {
@@ -108,46 +96,46 @@ function outcomeForStatus(status: number): Outcome {
   return "unexpectedStatus";
 }
 
-function toResultView(url: URL, outcome: Outcome, result: PipConnectionResult, t: Locale): ResultView {
+function toResultView(url: URL, outcome: Outcome, result: PipConnectionResult): ResultView {
   const isSuccess = outcome === "connected";
   const rows: SummaryRow[] = [
-    { key: t.result.urlTested, value: url.toString() },
-    { key: t.result.outcome, value: t.outcomes[outcome] }
+    { key: en.result.urlTested, value: url.toString() },
+    { key: en.result.outcome, value: en.outcomes[outcome] }
   ];
 
   if (result.kind === "response") {
-    rows.push({ key: t.result.httpStatus, value: String(result.status) });
+    rows.push({ key: en.result.httpStatus, value: String(result.status) });
     if (result.bodyPreview) {
-      rows.push({ key: t.result.responsePreview, value: result.bodyPreview });
+      rows.push({ key: en.result.responsePreview, value: result.bodyPreview });
     }
   }
   if ("durationMs" in result) {
-    rows.push({ key: t.result.responseTime, value: `${result.durationMs} ${t.result.milliseconds}` });
+    rows.push({ key: en.result.responseTime, value: `${result.durationMs} ${en.result.milliseconds}` });
   }
   if (result.kind === "token-failure") {
-    rows.push({ key: t.result.reason, value: describeTokenFailure(result.reason, t) });
+    rows.push({ key: en.result.reason, value: describeTokenFailure(result.reason) });
   }
   if (result.kind === "network-error" && result.code) {
-    rows.push({ key: t.result.errorCode, value: result.code });
+    rows.push({ key: en.result.errorCode, value: result.code });
   }
   if (result.kind !== "not-configured") {
-    rows.push({ key: t.result.tokenObtained, value: result.kind === "token-failure" ? t.result.no : t.result.yes });
+    rows.push({ key: en.result.tokenObtained, value: result.kind === "token-failure" ? en.result.no : en.result.yes });
   }
 
-  return { isSuccess, title: isSuccess ? t.result.succeededTitle : t.result.failedTitle, rows };
+  return { isSuccess, title: isSuccess ? en.result.succeededTitle : en.result.failedTitle, rows };
 }
 
-function describeTokenFailure(reason: TokenFailureReason, t: Locale): string {
+function describeTokenFailure(reason: TokenFailureReason): string {
   switch (reason.kind) {
     case "http-status":
-      return `${t.tokenReasons.httpStatus} ${reason.status}`;
+      return `${en.tokenReasons.httpStatus} ${reason.status}`;
     case "invalid-token-response":
-      return t.tokenReasons.invalidTokenResponse;
+      return en.tokenReasons.invalidTokenResponse;
     case "timeout":
-      return t.tokenReasons.timeout;
+      return en.tokenReasons.timeout;
     case "network-error":
     case "invalid-url":
-      return t.tokenReasons.connectionFailed;
+      return en.tokenReasons.connectionFailed;
   }
 }
 
@@ -156,9 +144,7 @@ function describeForAudit(url: URL, outcome: Outcome, result: PipConnectionResul
   return `Host: ${url.hostname}; Path: ${url.pathname}; Result: ${outcome}${status}`;
 }
 
-type Locale = typeof en | typeof cy;
-
-type Outcome = keyof Locale["outcomes"];
+type Outcome = keyof (typeof en)["outcomes"];
 
 interface SummaryRow {
   key: string;

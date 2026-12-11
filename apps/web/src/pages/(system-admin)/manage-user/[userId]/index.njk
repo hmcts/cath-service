@@ -46,7 +46,7 @@
       ]
     }) }}
 
-    <form action="/delete-user-confirm/{{ user.userId }}{% if lng %}?lng={{ lng }}{% endif %}" method="get">
+    <form action="/delete-user-confirm/{{ user.userId }}" method="get">
       {{ govukButton({
         text: deleteUserButton,
         classes: "govuk-button--warning"
@@ -54,7 +54,7 @@
     </form>
 
     <p class="govuk-body">
-      <a href="/find-users{% if lng %}?lng={{ lng }}{% endif %}" class="govuk-link">{{ backLink }}</a>
+      <a href="/find-users" class="govuk-link">{{ backLink }}</a>
     </p>
   </div>
 </div>

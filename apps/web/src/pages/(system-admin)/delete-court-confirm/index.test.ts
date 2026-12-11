@@ -87,29 +87,6 @@ describe("delete-court-confirm page", () => {
         })
       );
     });
-
-    it("should render confirmation page in Welsh", async () => {
-      req.query = { lng: "cy" };
-      req.session = { deleteCourt: { locationId: 123, name: "Test", welshName: "Prawf" } } as any;
-      (getLocationWithDetails as any).mockResolvedValue({
-        locationId: 123,
-        name: "Test Court",
-        welshName: "Llys Prawf",
-        regions: [{ name: "South East", welshName: "De Ddwyrain" }],
-        subJurisdictions: [{ jurisdictionName: "Civil", jurisdictionWelshName: "Sifil" }]
-      });
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "delete-court-confirm/index",
-        expect.objectContaining({
-          locationName: "Llys Prawf",
-          jurisdiction: "Sifil",
-          region: "De Ddwyrain"
-        })
-      );
-    });
   });
 
   describe("postHandler", () => {
@@ -238,21 +215,6 @@ describe("delete-court-confirm page", () => {
 
       expect(performLocationDeletion).toHaveBeenCalledWith(123, "Test", "requester@example.com");
       expect(res.redirect).toHaveBeenCalledWith("/delete-court-success");
-    });
-
-    it("should perform deletion and redirect to success page in Welsh", async () => {
-      req.query = { lng: "cy" };
-      req.session = { deleteCourt: { locationId: 123, name: "Test", welshName: "Prawf" } } as any;
-      req.body = { confirmDelete: "yes" };
-      (validateDeleteCourtRadioSelection as any).mockReturnValue(null);
-      (validateLocationForDeletion as any).mockResolvedValue({
-        isValid: true
-      });
-      (performLocationDeletion as any).mockResolvedValue(undefined);
-
-      await postHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/delete-court-success?lng=cy");
     });
   });
 });

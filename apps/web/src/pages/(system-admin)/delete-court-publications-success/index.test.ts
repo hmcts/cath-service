@@ -31,15 +31,6 @@ describe("delete-court-publications-success page", () => {
     expect(res.render).toHaveBeenCalledWith("delete-court-publications-success/index", expect.objectContaining({ locationName: "Test Court" }));
   });
 
-  it("should render success page with the Welsh court name when locale is cy", async () => {
-    req.query = { lng: "cy" };
-    req.session = { deleteCourt: { locationId: 123, name: "Test Court", welshName: "Llys Prawf" } } as any;
-
-    await getHandler(req as Request, res as Response);
-
-    expect(res.render).toHaveBeenCalledWith("delete-court-publications-success/index", expect.objectContaining({ locationName: "Llys Prawf" }));
-  });
-
   it("should redirect to delete-court when there is no session data", async () => {
     req.session = {} as any;
 
@@ -47,14 +38,5 @@ describe("delete-court-publications-success page", () => {
 
     expect(res.redirect).toHaveBeenCalledWith("/delete-court");
     expect(res.render).not.toHaveBeenCalled();
-  });
-
-  it("should redirect to delete-court in Welsh when there is no session data", async () => {
-    req.query = { lng: "cy" };
-    req.session = {} as any;
-
-    await getHandler(req as Request, res as Response);
-
-    expect(res.redirect).toHaveBeenCalledWith("/delete-court?lng=cy");
   });
 });

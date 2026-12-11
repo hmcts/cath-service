@@ -2,10 +2,7 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { UploadSessionData } from "@hmcts/system-admin-pages";
 import { AuditLogAction, enrichLocationData, parseCsv, upsertLocations, validateLocationData } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
-
-const getTranslations = (locale: string) => (locale === "cy" ? cy : en);
 
 function saveSession(session: any): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -42,9 +39,6 @@ async function buildPreviewData(data: any[], page: number) {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = "en";
-  const t = getTranslations(locale);
-
   const uploadData: UploadSessionData | undefined = req.session.uploadData;
 
   if (!uploadData) {
@@ -74,11 +68,10 @@ const getHandler = async (req: Request, res: Response) => {
   const preview = await buildPreviewData(parseResult.data, page);
 
   res.render("reference-data-upload-summary/index", {
-    ...t,
+    ...en,
     ...preview,
     fileName: uploadData.fileName,
-    hasErrors: false,
-    locale
+    hasErrors: false
   });
 };
 
@@ -108,16 +101,13 @@ const postHandler = async (req: Request, res: Response) => {
   const validationErrors = await validateLocationData(parseResult.data);
 
   if (validationErrors.length > 0) {
-    const locale = "en";
-    const t = getTranslations(locale);
     const preview = await buildPreviewData(parseResult.data, 1);
     return res.render("reference-data-upload-summary/index", {
-      ...t,
+      ...en,
       ...preview,
       fileName: uploadData.fileName,
       errors: validationErrors,
-      hasErrors: true,
-      locale
+      hasErrors: true
     });
   }
 

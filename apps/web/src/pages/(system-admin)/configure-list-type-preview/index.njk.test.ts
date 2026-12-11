@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import * as cy from "./cy.js";
 import * as en from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -109,17 +108,6 @@ describe("configure-list-type-preview template", () => {
       const { $ } = render(env, TEMPLATE, templateData);
 
       assertErrorSummary($, ["Failed to save list type"]);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and confirm button", () => {
-      const templateData = { t: cy, data, subJurisdictionsText: "Sifil, Teulu" };
-
-      const { $ } = render(env, TEMPLATE, templateData);
-
-      expect($("h1").text()).toContain(cy.configureListType.preview.title);
-      expect($("form[method='post'] button").text()).toContain(cy.common.confirm);
     });
   });
 });

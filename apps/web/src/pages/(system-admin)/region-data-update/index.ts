@@ -1,12 +1,9 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { type JurisdictionDataSession, updateJurisdictionData } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.jurisdictionData) {
@@ -16,17 +13,13 @@ const getHandler = async (req: Request, res: Response) => {
   const { name, welshName } = session.jurisdictionData;
 
   res.render("region-data-update/index", {
-    en,
-    cy,
-    t,
+    ...en,
     data: { name, welshName },
     errors: undefined
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.jurisdictionData) {
@@ -44,9 +37,7 @@ const postHandler = async (req: Request, res: Response) => {
 
   if (errors.length > 0) {
     return res.render("region-data-update/index", {
-      en,
-      cy,
-      t,
+      ...en,
       data: formData,
       errors
     });

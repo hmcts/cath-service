@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET } from "./index.js";
 
@@ -50,18 +49,6 @@ describe("list-type-visibility-success page", () => {
       "list-type-visibility-success/index",
       expect.objectContaining({ title: en.successShownTitle, body: en.successShownBody })
     );
-  });
-
-  it("should render Welsh content when the saved locale is cy", async () => {
-    // Arrange
-    const req = { query: { state: "hidden" } } as unknown as Request;
-    res.locals = { locale: "cy" };
-
-    // Act
-    await getHandler(req, res as Response, vi.fn());
-
-    // Assert
-    expect(res.render).toHaveBeenCalledWith("list-type-visibility-success/index", expect.objectContaining({ t: cy, title: cy.successHiddenTitle }));
   });
 
   it("should set no-store cache headers", async () => {

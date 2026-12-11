@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -65,18 +64,6 @@ describe("create-third-party-user template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh heading, label and button", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      expect($('label[for="name"]').text().trim()).toContain(cy.nameLabel);
-      expect($("button.govuk-button").text()).toContain(cy.continueButtonText);
     });
   });
 

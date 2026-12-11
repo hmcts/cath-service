@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -69,28 +68,12 @@ describe("system-admin-dashboard template", () => {
       expect(link).toHaveLength(1);
       expect(link.text()).toBe("Download MI Report");
     });
-
-    it("should render the Welsh heading and tiles", () => {
-      const data = { ...cy, user: { id: "admin-1" } };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.title);
-      expect($("div.admin-tile")).toHaveLength(cy.tiles.length);
-      expect($(`a.admin-tile__link[href="${cy.tiles[0].href}"]`).text()).toBe(cy.tiles[0].title);
-    });
   });
 
   describe("Locale consistency", () => {
-    it("should have same keys in English and Welsh", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-
     it("should have all required keys", () => {
       expect(en).toHaveProperty("title");
       expect(en).toHaveProperty("tiles");
-      expect(cy).toHaveProperty("title");
-      expect(cy).toHaveProperty("tiles");
     });
   });
 });

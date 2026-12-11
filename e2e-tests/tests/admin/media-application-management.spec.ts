@@ -46,7 +46,7 @@ test.describe("Media Application Management", () => {
     proofOfIdApplicationId = proofOfIdApp.id;
   });
 
-  test("CTSC Admin can complete media application approval journey with validation, Welsh, and accessibility", async ({ page }) => {
+  test("CTSC Admin can complete media application approval journey with validation and accessibility", async ({ page }) => {
     // Login as CTSC Admin
     await page.goto("/admin-dashboard");
     await loginWithSSO(page, process.env.SSO_TEST_CTSC_ADMIN_EMAIL!, process.env.SSO_TEST_CTSC_ADMIN_PASSWORD!);
@@ -65,18 +65,14 @@ test.describe("Media Application Management", () => {
     let accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["target-size", "region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 3: Test Welsh on applications list
-    await page.goto("/media-applications?lng=cy");
-    await expect(page.locator("h1")).toContainText("Dewiswch gais i'w asesu");
-
-    // STEP 4: Navigate back to English and verify application in table
+    // STEP 3: Verify application in table
     await page.goto("/media-applications");
     const table = page.locator("table");
     await expect(table).toBeVisible();
     const approvalRow = page.locator('tr:has-text("Test Media User"):has-text("Test News Corp")').first();
     await expect(approvalRow).toBeVisible();
 
-    // STEP 5: View application details and test accessibility
+    // STEP 4: View application details and test accessibility
     // The View link's accessible name includes the applicant, so each link in the table is unique
     const viewLink = page.getByRole("link", { name: `View application for ${approvalApplicantName}`, exact: true });
     await expect(viewLink).toHaveAttribute("href", `/media-applications/${approvalApplicationId}`);
@@ -107,11 +103,7 @@ test.describe("Media Application Management", () => {
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["target-size", "region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 6: Test Welsh on application details
-    await page.goto(`/media-applications/${approvalApplicationId}?lng=cy`);
-    await expect(page.locator("h1")).toContainText("Manylion yr ymgeisydd");
-
-    // STEP 7: Navigate to approval confirmation page
+    // STEP 5: Navigate to approval confirmation page
     await page.goto(`/media-applications/${approvalApplicationId}`);
     const approveButton = page.getByRole("button", { name: /approve application/i });
     await expect(approveButton).toBeVisible();
@@ -119,50 +111,42 @@ test.describe("Media Application Management", () => {
     await page.waitForURL(new RegExp(`/media-applications/${approvalApplicationId}/approve`));
     await expect(page.locator("h1")).toContainText("Are you sure you want to approve this application?");
 
-    // STEP 8: Test validation - no radio option selected
+    // STEP 6: Test validation - no radio option selected
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page.locator(".govuk-error-summary")).toBeVisible();
     await expect(page.locator(".govuk-error-summary")).toContainText("An option must be selected");
 
-    // STEP 9: Test accessibility on approval confirmation page
+    // STEP 7: Test accessibility on approval confirmation page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["target-size", "link-name", "region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 10: Test Welsh on approval confirmation
-    await page.goto(`/media-applications/${approvalApplicationId}/approve?lng=cy`);
-    await expect(page.locator("h1")).toContainText("A ydych yn siŵr eich bod am gymeradwyo'r cais hwn?");
-
-    // STEP 11: Test selecting No returns to details page
+    // STEP 8: Test selecting No returns to details page
     await page.goto(`/media-applications/${approvalApplicationId}/approve`);
     await page.check('input[value="no"]');
     await page.getByRole("button", { name: /continue/i }).click();
     await page.waitForURL(new RegExp(`/media-applications/${approvalApplicationId}$`));
     await expect(page.locator("h1")).toContainText("Applicant's details");
 
-    // STEP 12: Complete approval
+    // STEP 9: Complete approval
     await page.goto(`/media-applications/${approvalApplicationId}/approve`);
     await page.check('input[value="yes"]');
     await page.getByRole("button", { name: /continue/i }).click();
     await page.waitForURL(new RegExp(`/media-applications/${approvalApplicationId}/approved`));
 
-    // STEP 13: Verify success page and test Welsh
+    // STEP 10: Verify success page
     await expect(page.locator(".govuk-panel--confirmation")).toBeVisible();
     await expect(page.locator(".govuk-panel__title")).toContainText("Application has been approved");
 
-    await page.goto(`/media-applications/${approvalApplicationId}/approved?lng=cy`);
-    await expect(page.locator(".govuk-panel__title")).toContainText("gymeradwyo");
-
-    // STEP 14: Test accessibility on success page
-    await page.goto(`/media-applications/${approvalApplicationId}/approved`);
+    // STEP 11: Test accessibility on success page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["target-size", "link-name", "region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 15: Verify database update
+    // STEP 12: Verify database update
     const updatedApplication = (await getTestMediaApplication(approvalApplicationId)) as { status: string } | null;
     expect(updatedApplication?.status).toBe("APPROVED");
   });
 
-  test("CTSC Admin can complete media application rejection journey with validation, Welsh, and accessibility", async ({ page }) => {
+  test("CTSC Admin can complete media application rejection journey with validation and accessibility", async ({ page }) => {
     // Login as CTSC Admin
     await page.goto("/admin-dashboard");
     await loginWithSSO(page, process.env.SSO_TEST_CTSC_ADMIN_EMAIL!, process.env.SSO_TEST_CTSC_ADMIN_PASSWORD!);
@@ -199,11 +183,7 @@ test.describe("Media Application Management", () => {
     let accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["target-size", "link-name", "region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 7: Test Welsh on rejection reasons page
-    await page.goto(`/media-applications/${rejectionApplicationId}/reject-reasons?lng=cy`);
-    await expect(page.locator("h1")).toContainText("Dewiswch resymau dros wrthod");
-
-    // STEP 8: Select reasons and continue
+    // STEP 7: Select reasons and continue
     await page.goto(`/media-applications/${rejectionApplicationId}/reject-reasons`);
     await page.check('input[name="notAccredited"]');
     await page.check('input[name="invalidId"]');
@@ -212,25 +192,16 @@ test.describe("Media Application Management", () => {
     await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}/reject`));
     await expect(page.locator("h1")).toContainText("Are you sure you want to reject this application?");
 
-    // STEP 9: Test validation on confirmation page
+    // STEP 8: Test validation on confirmation page
     await page.getByRole("button", { name: /continue/i }).click();
     await expect(page.locator(".govuk-error-summary")).toBeVisible();
     await expect(page.locator(".govuk-error-summary")).toContainText("An option must be selected");
 
-    // STEP 10: Test accessibility on rejection confirmation page
+    // STEP 9: Test accessibility on rejection confirmation page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["target-size", "link-name", "region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 11: Test Welsh on rejection confirmation page
-    await page.goto(`/media-applications/${rejectionApplicationId}/reject-reasons`);
-    await page.check('input[name="notAccredited"]');
-    await page.getByRole("button", { name: /continue/i }).click();
-    await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}/reject`));
-
-    await page.goto(`/media-applications/${rejectionApplicationId}/reject?lng=cy`);
-    await expect(page.locator("h1")).toContainText("Ydych chi'n siŵr eich bod chi eisiau gwrthod y cais hwn?");
-
-    // STEP 12: Test selecting No returns to details page
+    // STEP 10: Test selecting No returns to details page
     await page.goto(`/media-applications/${rejectionApplicationId}/reject-reasons`);
     await page.check('input[name="notAccredited"]');
     await page.getByRole("button", { name: /continue/i }).click();
@@ -239,7 +210,7 @@ test.describe("Media Application Management", () => {
     await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}$`));
     await expect(page.locator("h1")).toContainText("Applicant's details");
 
-    // STEP 13: Complete rejection
+    // STEP 11: Complete rejection
     await page.goto(`/media-applications/${rejectionApplicationId}/reject-reasons`);
     await page.check('input[name="notAccredited"]');
     await page.check('input[name="invalidId"]');
@@ -249,19 +220,15 @@ test.describe("Media Application Management", () => {
     await page.getByRole("button", { name: /continue/i }).click();
     await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}/rejected`));
 
-    // STEP 14: Verify success page and test Welsh
+    // STEP 12: Verify success page
     await expect(page.locator(".govuk-panel--confirmation")).toBeVisible();
     await expect(page.locator(".govuk-panel__title")).toContainText("Application has been rejected");
 
-    await page.goto(`/media-applications/${rejectionApplicationId}/rejected?lng=cy`);
-    await expect(page.locator(".govuk-panel__title")).toContainText("Mae'r cais wedi cael ei wrthod");
-
-    // STEP 15: Test accessibility on success page
-    await page.goto(`/media-applications/${rejectionApplicationId}/rejected`);
+    // STEP 13: Test accessibility on success page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["target-size", "link-name", "region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 16: Verify database update
+    // STEP 14: Verify database update
     const updatedApplication = (await getTestMediaApplication(rejectionApplicationId)) as { status: string } | null;
     expect(updatedApplication?.status).toBe("REJECTED");
   });

@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./reject-reasons-cy.js";
 import { en } from "./reject-reasons-en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -28,8 +27,7 @@ describe("reject-reasons.njk", () => {
         reasons: en.reasons,
         continueButton: en.continueButton,
         id: "app-123",
-        selectedReasons: {},
-        hideLanguageToggle: true
+        selectedReasons: {}
       };
 
       const { $ } = render(env, TEMPLATE, data);
@@ -62,8 +60,7 @@ describe("reject-reasons.njk", () => {
         reasons: en.reasons,
         continueButton: en.continueButton,
         id: "app-123",
-        selectedReasons: { notAccredited: "on", detailsMismatch: "on" },
-        hideLanguageToggle: true
+        selectedReasons: { notAccredited: "on", detailsMismatch: "on" }
       };
 
       const { $ } = render(env, TEMPLATE, data);
@@ -71,35 +68,6 @@ describe("reject-reasons.njk", () => {
       expect($("input[value='notAccredited']").attr("checked")).toBeDefined();
       expect($("input[value='detailsMismatch']").attr("checked")).toBeDefined();
       expect($("input[value='invalidId']").attr("checked")).toBeUndefined();
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh heading, hint and checkbox labels", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        selectAllText: cy.selectAllText,
-        checkboxLegend: cy.checkboxLegend,
-        reasons: cy.reasons,
-        continueButton: cy.continueButton,
-        id: "app-123",
-        selectedReasons: {},
-        hideLanguageToggle: true
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      expect($(".govuk-hint").text()).toContain(cy.selectAllText);
-
-      const checkboxLabels = $(".govuk-checkboxes__label")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(checkboxLabels).toContain(cy.reasons.notAccredited);
-      expect(checkboxLabels).toContain(cy.reasons.invalidId);
-      expect(checkboxLabels).toContain(cy.reasons.detailsMismatch);
-
-      expect($("button").text()).toContain(cy.continueButton);
     });
   });
 
@@ -113,8 +81,7 @@ describe("reject-reasons.njk", () => {
         continueButton: en.continueButton,
         id: "app-123",
         selectedReasons: {},
-        errors: [{ text: en.errorMessages.selectAtLeastOne, href: "#notAccredited" }],
-        hideLanguageToggle: true
+        errors: [{ text: en.errorMessages.selectAtLeastOne, href: "#notAccredited" }]
       };
 
       const { $ } = render(env, TEMPLATE, data);
@@ -129,8 +96,7 @@ describe("reject-reasons.njk", () => {
     it("should show the load error message and hide the form", () => {
       const data = {
         pageTitle: en.pageTitle,
-        error: en.errorMessages.loadFailed,
-        hideLanguageToggle: true
+        error: en.errorMessages.loadFailed
       };
 
       const { $ } = render(env, TEMPLATE, data);

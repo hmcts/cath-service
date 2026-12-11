@@ -6,7 +6,6 @@ import {
   validateThirdPartyUserRadioSelection as validateRadioSelection
 } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface DeleteThirdPartyUserSession {
@@ -17,20 +16,18 @@ interface DeleteThirdPartyUserSession {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const userId = req.query.id as string | undefined;
 
   if (!userId) {
-    return res.redirect(`/manage-third-party-users${language === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect("/manage-third-party-users");
   }
 
   const user = await findThirdPartyUserById(userId);
 
   if (!user) {
     return res.render("delete-third-party-user/index", {
-      ...content,
-      errors: [{ text: content.userNotFound }]
+      ...en,
+      errors: [{ text: en.userNotFound }]
     });
   }
 
@@ -41,19 +38,17 @@ const getHandler = async (req: Request, res: Response) => {
   };
 
   res.render("delete-third-party-user/index", {
-    ...content,
+    ...en,
     userName: user.name,
     errors: undefined
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const session = req.session as DeleteThirdPartyUserSession;
 
   if (!session.deleteThirdPartyUser) {
-    return res.redirect(`/manage-third-party-users${language === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect("/manage-third-party-users");
   }
 
   const confirmDelete = req.body.confirmDelete as string | undefined;
@@ -61,16 +56,16 @@ const postHandler = async (req: Request, res: Response) => {
 
   if (validationError) {
     return res.render("delete-third-party-user/index", {
-      ...content,
+      ...en,
       userName: session.deleteThirdPartyUser.userName,
-      errors: [{ ...validationError, text: content.noRadioSelected }]
+      errors: [{ ...validationError, text: en.noRadioSelected }]
     });
   }
 
   if (confirmDelete === "no") {
     const userId = session.deleteThirdPartyUser.userId;
     delete session.deleteThirdPartyUser;
-    return res.redirect(`/manage-third-party-user?id=${userId}${language === "cy" ? "&lng=cy" : ""}`);
+    return res.redirect(`/manage-third-party-user?id=${userId}`);
   }
 
   await deleteThirdPartyUser(session.deleteThirdPartyUser.userId);
@@ -83,7 +78,7 @@ const postHandler = async (req: Request, res: Response) => {
 
   delete session.deleteThirdPartyUser;
 
-  res.redirect(`/third-party-user-deleted${language === "cy" ? "?lng=cy" : ""}`);
+  res.redirect("/third-party-user-deleted");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

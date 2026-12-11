@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -45,16 +44,5 @@ describe("reference-data tiles template", () => {
       expect($(tile).find(".admin-tile__description").closest("a")).toHaveLength(0);
     });
     expect($("a.admin-tile")).toHaveLength(0);
-  });
-
-  it("should render Welsh tile headings", () => {
-    const { $ } = render(env, TEMPLATE, { ...cy });
-
-    expect($("h1").text().trim()).toBe(cy.title);
-    expect(
-      $("a.admin-tile__link")
-        .map((_, el) => $(el).text())
-        .get()
-    ).toEqual(cy.options.map((option) => option.label));
   });
 });

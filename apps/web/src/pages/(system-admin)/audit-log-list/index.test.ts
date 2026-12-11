@@ -55,9 +55,8 @@ describe("audit-log-list page", () => {
   });
 
   describe("GET handler", () => {
-    it("should pass the View header and table caption in the current locale", async () => {
+    it("should pass the View header and table caption", async () => {
       // Arrange
-      mockResponse.locals = { locale: "cy" };
       const handler = GET[1];
 
       // Act
@@ -66,7 +65,7 @@ describe("audit-log-list page", () => {
       // Assert
       expect(mockResponse.render).toHaveBeenCalledWith(
         "audit-log-list/index",
-        expect.objectContaining({ viewHeader: "Gweld", tableCaption: "Audit log entries" })
+        expect.objectContaining({ viewHeader: "View", tableCaption: "Audit log entries" })
       );
     });
 
@@ -324,21 +323,6 @@ describe("audit-log-list page", () => {
           actions: ["ADD_JURISDICTION"]
         },
         2
-      );
-    });
-
-    it("should use Welsh content when locale is cy", async () => {
-      mockResponse.locals = { locale: "cy" };
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "audit-log-list/index",
-        expect.objectContaining({
-          cy: expect.any(Object),
-          title: expect.any(String)
-        })
       );
     });
 

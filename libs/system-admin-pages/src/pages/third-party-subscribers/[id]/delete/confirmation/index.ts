@@ -2,62 +2,45 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { deleteSecrets, deleteThirdPartyUser, findThirdPartyUserById } from "@hmcts/third-party-user";
 import type { Request, RequestHandler, Response } from "express";
 import { AuditLogAction } from "../../../../../audit-log/logger.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-function renderDeletePage(
-  res: Response,
-  t: typeof en | typeof cy,
-  userId: string,
-  userName: string,
-  lngParam: string,
-  errors?: Array<{ text: string; href?: string }>
-) {
+function renderDeletePage(res: Response, userId: string, userName: string, errors?: Array<{ text: string; href?: string }>) {
   res.render("third-party-subscribers/[id]/delete/confirmation/index", {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     userId,
     userName,
-    pageTitle: t.pageTitle(userName),
+    pageTitle: en.pageTitle(userName),
     errors
   });
 }
 
 export const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const user = await findThirdPartyUserById(id);
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
-  renderDeletePage(res, t, user.id, user.name, lngParam);
+  renderDeletePage(res, user.id, user.name);
 };
 
 export const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const user = await findThirdPartyUserById(id);
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
   const confirmDelete = req.body.confirmDelete as string | undefined;
 
   if (!confirmDelete) {
-    return renderDeletePage(res, t, user.id, user.name, lngParam, [{ text: t.noRadioSelected, href: "#confirm-delete" }]);
+    return renderDeletePage(res, user.id, user.name, [{ text: en.noRadioSelected, href: "#confirm-delete" }]);
   }
 
   if (confirmDelete === "no") {
-    return res.redirect(`/third-party-subscribers/${id}/manage${lngParam}`);
+    return res.redirect(`/third-party-subscribers/${id}/manage`);
   }
 
   await deleteSecrets(user.name, id);
@@ -69,7 +52,7 @@ export const postHandler = async (req: Request, res: Response) => {
     entityInfo: `Name: ${user.name}, ID: ${id}`
   };
 
-  res.redirect(`/third-party-subscribers/${id}/delete/success${lngParam}`);
+  res.redirect(`/third-party-subscribers/${id}/delete/success`);
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

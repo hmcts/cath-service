@@ -23,19 +23,5 @@ describe("third-party-subscribers subscriptions success page", () => {
         expect.objectContaining({ panelTitle: "Third Party Subscriptions Updated" })
       );
     });
-
-    it("should render the success page in Welsh", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "third-party-subscribers/[id]/subscriptions/success/index",
-        expect.objectContaining({ panelTitle: "Diweddarwyd Tanysgrifiadau Trydydd Parti" })
-      );
-    });
   });
 });

@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -42,20 +41,6 @@ describe("manual-upload-success template", () => {
       expect($('a[href="/admin-dashboard"]').text()).toContain(en.homeLink);
     });
 
-    it("should render the success panel and navigation links in Welsh", () => {
-      const data = { ...cy };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("title").text()).toContain(cy.pageTitle);
-      expect($(".govuk-panel__title").text()).toContain(cy.title);
-      expect($(".govuk-panel__body").text()).toContain(cy.uploadedMessage);
-      expect($("h2").text()).toContain(cy.nextStepsHeading);
-      expect($('a[href="/manual-upload"]').text()).toContain(cy.uploadAnotherLink);
-      expect($('a[href="/remove-list-search"]').text()).toContain(cy.removeFileLink);
-      expect($('a[href="/admin-dashboard"]').text()).toContain(cy.homeLink);
-    });
-
     it("should not render an error summary", () => {
       const data = { ...en };
 
@@ -66,13 +51,10 @@ describe("manual-upload-success template", () => {
   });
 
   describe("Content standards", () => {
-    it("should have page titles following the GOV.UK title convention", () => {
+    it("should have a page title following the GOV.UK title convention", () => {
       expect(en.pageTitle.endsWith("GOV.UK")).toBe(true);
-      expect(cy.pageTitle.endsWith("GOV.UK")).toBe(true);
       expect(en.pageTitle).toContain("Court and tribunal hearings");
-      expect(cy.pageTitle).toContain("Gwrandawiadau llys a thribiwnlys");
       expect(en.pageTitle).toContain("Manual upload");
-      expect(cy.pageTitle).toContain("Uwchlwytho â llaw");
     });
 
     it("should have action-oriented, non-generic link text", () => {
@@ -87,22 +69,15 @@ describe("manual-upload-success template", () => {
     it("should have positive success messaging", () => {
       expect(en.title.toLowerCase()).toContain("successful");
       expect(en.uploadedMessage).toContain("uploaded");
-      expect(cy.title).toContain("llwyddo");
-      expect(cy.uploadedMessage).toContain("huwchlwytho");
     });
   });
 
-  describe("Locale consistency", () => {
-    it("should have same keys in English and Welsh", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-
+  describe("Locale content", () => {
     it("should have all required keys", () => {
       const requiredKeys = ["pageTitle", "title", "uploadedMessage", "nextStepsHeading", "uploadAnotherLink", "removeFileLink", "homeLink"];
 
       requiredKeys.forEach((key) => {
         expect(en).toHaveProperty(key);
-        expect(cy).toHaveProperty(key);
       });
     });
   });

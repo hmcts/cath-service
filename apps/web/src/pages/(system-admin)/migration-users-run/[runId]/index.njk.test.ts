@@ -1,11 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrationCy, migrationEn, toUserRunView } from "@hmcts/migration";
+import { migrationEn, toUserRunView } from "@hmcts/migration";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -37,7 +36,7 @@ function buildRun(overrides = {}) {
 }
 
 // The skip reason rows come from the real view model, so these tests cover its order and zero filtering as rendered
-function skipReasonsFor(skips: { recordType: string; reason: string; count: number }[], locale: typeof migrationEn | typeof migrationCy = migrationEn) {
+function skipReasonsFor(skips: { recordType: string; reason: string; count: number }[]) {
   const record = {
     runId: "run-1",
     area: "USERS",
@@ -51,7 +50,7 @@ function skipReasonsFor(skips: { recordType: string; reason: string; count: numb
     tallies: [],
     skips
   };
-  return toUserRunView(record as unknown as Parameters<typeof toUserRunView>[0], locale).skipReasons;
+  return toUserRunView(record as unknown as Parameters<typeof toUserRunView>[0], migrationEn).skipReasons;
 }
 
 function skip(recordType: string, reason: string, count: number) {
@@ -70,48 +69,44 @@ function buildRow(overrides = {}) {
   };
 }
 
-function buildSection(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function buildSection(overrides: Record<string, unknown> = {}) {
   const label = (overrides.label as string) ?? migrationEn.failureReasons.LOCATION_NOT_FOUND;
   const id = (overrides.id as string) ?? "failures-location-not-found";
   return {
     id,
     reason: "LOCATION_NOT_FOUND",
     label,
-    summary: locale.sectionSummary(1),
-    caption: locale.sectionCaption(label),
+    summary: en.sectionSummary(1),
+    caption: en.sectionCaption(label),
     isExpanded: false,
     hasDetail: false,
     rows: [buildRow()],
     csvHref: `/migration-users-run/run-1/failures?reason=LOCATION_NOT_FOUND`,
-    csvHiddenText: locale.downloadSectionCsvHidden(label),
+    csvHiddenText: en.downloadSectionCsvHidden(label),
     pagination: undefined,
     ...overrides
   };
 }
 
-function roleSection(overrides = {}, locale: typeof en | typeof cy = en) {
-  return buildSection(
-    {
-      id: "failures-unmapped-role",
-      reason: "UNMAPPED_ROLE",
-      label: migrationEn.failureReasons.UNMAPPED_ROLE,
-      hasDetail: true,
-      rows: [buildRow({ ogUserId: "pip-5", recordType: "User", searchType: "", searchValue: "", detail: "role INTERNAL_SUPER_ADMIN_CTSC" })],
-      csvHref: "/migration-users-run/run-1/failures?reason=UNMAPPED_ROLE",
-      ...overrides
-    },
-    locale
-  );
+function roleSection(overrides = {}) {
+  return buildSection({
+    id: "failures-unmapped-role",
+    reason: "UNMAPPED_ROLE",
+    label: migrationEn.failureReasons.UNMAPPED_ROLE,
+    hasDetail: true,
+    rows: [buildRow({ ogUserId: "pip-5", recordType: "User", searchType: "", searchValue: "", detail: "role INTERNAL_SUPER_ADMIN_CTSC" })],
+    csvHref: "/migration-users-run/run-1/failures?reason=UNMAPPED_ROLE",
+    ...overrides
+  });
 }
 
-function renderPage(overrides = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
+    ...en,
     run: buildRun(),
-    detailRows: [{ key: { text: locale.details.startedBy }, value: { text: "admin@example.com" } }],
-    failureSections: [buildSection({}, locale)],
-    failureHeadings: (locale === cy ? migrationCy : migrationEn).csvHeadings,
+    detailRows: [{ key: { text: en.details.startedBy }, value: { text: "admin@example.com" } }],
+    failureSections: [buildSection()],
+    failureHeadings: migrationEn.csvHeadings,
     totalFailures: 1,
     csvHref: "/migration-users-run/run-1/failures",
     refreshHref: "/migration-users-run/run-1",
@@ -390,48 +385,6 @@ describe("migration-users-run template", () => {
       expect(cells.eq(SKIP_COLUMN.users).text().trim()).toBe("0");
       expect(cells.eq(SKIP_COLUMN.subscriptions).text().trim()).toBe("4");
     });
-
-    it("should render the skip reasons in Welsh", () => {
-      const { $ } = renderPage({ lngParam: "?lng=cy", run: buildRun({ skipReasons: skipReasonsFor([skip("USER", "THIRD_PARTY", 1)], migrationCy) }) }, cy);
-
-      expect($("#run-skip-reasons caption").text().trim()).toBe(cy.skipReasonsCaption);
-      expect($("#run-skip-reasons thead th").first().text().trim()).toBe(cy.skipReasonHeadings.reason);
-      expect($("#run-skip-reasons tbody th").text().trim()).toBe(migrationCy.skipReasons.THIRD_PARTY);
-    });
-
-    it("should have the same skip reason keys in English and Welsh", () => {
-      expect(Object.keys(en.skipReasonHeadings).sort()).toEqual(Object.keys(cy.skipReasonHeadings).sort());
-      expect(Object.keys(migrationEn.skipReasons).sort()).toEqual(Object.keys(migrationCy.skipReasons).sort());
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-  });
-
-  it("should render Welsh content", () => {
-    const welshLabel = migrationCy.failureReasons.UNMAPPED_ROLE;
-    const { $ } = renderPage({ failureSections: [roleSection({ label: welshLabel, rows: [buildRow({ detail: "role X" })] }, cy)], totalFailures: 1 }, cy);
-
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('a.govuk-back-link[href="/migration-users?lng=cy"]').text()).toBe(cy.back);
-    expect($("#download-csv").text().trim()).toBe(cy.downloadAllCsv);
-    expect(sectionHeadings($)).toEqual([welshLabel]);
-    expect($("#run-failures .govuk-accordion__section-summary").text().trim()).toBe(cy.sectionSummary(1));
-    expect(columnHeadings($, "failures-unmapped-role")).toEqual([
-      migrationCy.csvHeadings.ogUserId,
-      migrationCy.csvHeadings.recordType,
-      migrationCy.csvHeadings.searchType,
-      migrationCy.csvHeadings.searchValue,
-      migrationCy.csvHeadings.detail
-    ]);
-    expect($("#failures-unmapped-role-table caption").text().trim()).toBe(cy.sectionCaption(welshLabel));
-    expect($("#failures-unmapped-role-csv").text()).toContain(cy.downloadSectionCsv);
-    expect($("#run-failures").attr("data-i18n.show-all-sections")).toBe(cy.accordion.showAllSections);
-    expect($("#run-failures").attr("data-i18n.hide-section")).toBe(cy.accordion.hideSection);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    expect(Object.keys(en.accordion).sort()).toEqual(Object.keys(cy.accordion).sort());
-    expect(Object.keys(en.userChanges).sort()).toEqual(Object.keys(cy.userChanges).sort());
   });
 
   describe("changes to existing users", () => {
@@ -462,13 +415,6 @@ describe("migration-users-run template", () => {
       expect($("#run-user-changes-heading")).toHaveLength(0);
       expect($("#run-user-changes")).toHaveLength(0);
     });
-
-    it("should show the changes in Welsh", () => {
-      const { $ } = renderPage({ hasUserChanges: true, userChangesHeading: cy.userChanges.heading, userChangeRows: [] }, cy);
-
-      expect($("#run-user-changes-heading").text()).toBe(cy.userChanges.heading);
-      expect($("#run-user-changes-hint").text()).toBe(cy.userChanges.hint);
-    });
   });
 
   describe("users Excel", () => {
@@ -488,13 +434,6 @@ describe("migration-users-run template", () => {
       expect($("#run-users-heading")).toHaveLength(0);
       expect($("#download-users-excel")).toHaveLength(0);
     });
-
-    it("should show the users Excel section in Welsh", () => {
-      const { $ } = renderPage({ hasUsersExcel: true, usersExcelHref: "/migration-users-run/run-1/users?lng=cy" }, cy);
-
-      expect($("#run-users-heading").text()).toBe(cy.usersHeading);
-      expect($("#download-users-excel").text().trim()).toBe(cy.downloadUsersExcel);
-    });
   });
 
   describe("start migration", () => {
@@ -513,13 +452,6 @@ describe("migration-users-run template", () => {
 
       expect($("#start-migration-form")).toHaveLength(0);
       expect($("#start-migration")).toHaveLength(0);
-    });
-
-    it("should show the start migration button in Welsh", () => {
-      const { $ } = renderPage({ run: buildRun({ isDryRun: true, canStartMigration: true }), startMigrationAction: "/migration-users-run/run-1?lng=cy" }, cy);
-
-      expect($("#start-migration").text().trim()).toBe(cy.startMigrationButton);
-      expect($("#start-migration-form").attr("action")).toBe("/migration-users-run/run-1?lng=cy");
     });
   });
 });

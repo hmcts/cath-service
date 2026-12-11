@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
-import { switchLanguage } from "../../utils/language-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { getTestPrefix } from "../../utils/test-prefix.js";
 import { findTestThirdPartyUserByName, getTestThirdPartyUser } from "../../utils/test-support-api.js";
@@ -33,20 +32,14 @@ test.describe("Third party subscriber", () => {
     await page.goto("/third-party-subscribers");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage third-party subscribers");
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rheoli tanysgrifwyr trydydd parti");
-    await switchLanguage(page, "en");
 
-    // Create: validation, Welsh, summary and change link
+    // Create: validation, summary and change link
     await page.getByRole("button", { name: "Create new subscriber" }).click();
     await page.waitForURL("**/third-party-subscribers/create");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create third party subscriber");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.locator(".govuk-error-summary")).toBeVisible();
     await expect(page.locator("#main-content .govuk-error-message")).toContainText("Enter a name");
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Creu tanysgrifwr trydydd parti");
-    await switchLanguage(page, "en");
 
     await page.getByLabel("Name").fill(subscriberName);
     await page.getByRole("button", { name: "Continue" }).click();
@@ -97,14 +90,6 @@ test.describe("Third party subscriber", () => {
     await expect(connectionResult).toContainText("No OAuth configuration found. Please supply valid OAuth configuration to enable connection.");
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
 
-    // Switching language reloads the page, so switch first and then run the test again
-    await switchLanguage(page, "cy");
-    await page.getByRole("button", { name: "Profi cysylltiad" }).click();
-    await expect(connectionResult).toContainText("Methodd");
-    await expect(connectionResult).toContainText("Heb ddod o hyd i ffurfweddiad OAuth.");
-    expect((await axeCheck(page).analyze()).violations).toEqual([]);
-    await switchLanguage(page, "en");
-
     // Status: pre-selected, cancel does not save
     await page.getByRole("link", { name: "Change Status" }).click();
     await page.waitForURL(`**${statusUrl}`);
@@ -119,16 +104,9 @@ test.describe("Third party subscriber", () => {
     await page.waitForURL(`**${manageUrl}`);
     await expect(statusValue).toHaveText("Pending");
 
-    // Status in Welsh
+    // Status: change again
     await page.getByRole("link", { name: "Change Status" }).click();
     await page.waitForURL(`**${statusUrl}`);
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rheoli Statws Defnyddiwr");
-    await expect(page.getByLabel("Statws", { exact: true })).toHaveValue("PENDING");
-    await expect(page.getByRole("button", { name: "Cadarnhau" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Canslo" })).toHaveAttribute("href", `${manageUrl}?lng=cy`);
-    expect((await axeCheck(page).analyze()).violations).toEqual([]);
-    await switchLanguage(page, "en");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage User Status");
 
     // Confirm Active using the keyboard
@@ -149,10 +127,6 @@ test.describe("Third party subscriber", () => {
     // Subscriptions
     await page.getByRole("button", { name: "Manage subscriptions" }).click();
     await page.waitForURL(`**/third-party-subscribers/${subscriberId}/subscriptions/manage**`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage subscriptions");
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rheoli tanysgrifiadau");
-    await switchLanguage(page, "en");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Manage subscriptions");
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
 
@@ -180,10 +154,6 @@ test.describe("Third party subscriber", () => {
       await expect(page.locator(".govuk-error-summary")).toContainText(message);
     }
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ffurfweddu cymwysterau OAuth");
-    await expect(page.getByRole("button", { name: "Creu" })).toBeVisible();
-    await switchLanguage(page, "en");
 
     await page.getByLabel("Destination URL").fill(OAUTH_CONFIG.destinationUrl);
     await page.getByLabel("Token URL").fill(OAUTH_CONFIG.tokenUrl);
@@ -208,15 +178,12 @@ test.describe("Third party subscriber", () => {
     await page.waitForURL(`**${oauthUrl}/summary`);
     await expect(page.getByRole("button", { name: "Confirm" })).toBeVisible();
 
-    // Delete: validation, Welsh, No returns to manage page, Yes deletes
+    // Delete: validation, No returns to manage page, Yes deletes
     await page.goto(manageUrl);
     await page.getByRole("button", { name: "Delete subscriber" }).click();
     await page.waitForURL(`**/third-party-subscribers/${subscriberId}/delete/confirmation`);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Are you sure you want to delete");
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Ydych chi'n siŵr");
-    await switchLanguage(page, "en");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page.locator(".govuk-error-summary")).toBeVisible();
     await page.getByRole("radio", { name: "No" }).check();

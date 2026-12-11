@@ -1,6 +1,9 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
-import { localeMiddleware, renderInterceptorMiddleware, translationMiddleware } from "./locale-middleware.js";
+import { listPagePaths, localeMiddleware, renderInterceptorMiddleware, translationMiddleware } from "./locale-middleware.js";
 
 describe("localeMiddleware", () => {
   it("should set locale from query parameter", () => {
@@ -118,6 +121,83 @@ describe("localeMiddleware", () => {
 
     expect(res.locals.locale).toBe("en");
     expect(next).toHaveBeenCalled();
+  });
+  it("should force English on English-only paths without changing the stored preference", () => {
+    const middleware = localeMiddleware({ englishOnlyPaths: ["/system-admin-dashboard"] });
+    const req = {
+      path: "/system-admin-dashboard",
+      query: { lng: "cy" },
+      session: { locale: "cy" },
+      cookies: { locale: "cy" }
+    } as unknown as Request;
+    const res = {
+      locals: {},
+      cookie: vi.fn()
+    } as unknown as Response;
+    const next = vi.fn();
+
+    middleware(req, res, next);
+
+    expect(res.locals.locale).toBe("en");
+    expect(req.session.locale).toBe("cy");
+    expect(res.cookie).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalled();
+  });
+
+  it("should force English on nested routes under an English-only path", () => {
+    const middleware = localeMiddleware({ englishOnlyPaths: ["/media-applications"] });
+    const req = {
+      path: "/media-applications/123/approve",
+      query: { lng: "cy" },
+      session: {},
+      cookies: {}
+    } as unknown as Request;
+    const res = {
+      locals: {},
+      cookie: vi.fn()
+    } as unknown as Response;
+
+    middleware(req, res, vi.fn());
+
+    expect(res.locals.locale).toBe("en");
+  });
+
+  it("should allow Welsh on paths that only share a prefix with an English-only path", () => {
+    const middleware = localeMiddleware({ englishOnlyPaths: ["/manual-upload"] });
+    const req = {
+      path: "/manual-upload-guidance",
+      query: { lng: "cy" },
+      session: {},
+      cookies: {}
+    } as unknown as Request;
+    const res = {
+      locals: {},
+      cookie: vi.fn()
+    } as unknown as Response;
+
+    middleware(req, res, vi.fn());
+
+    expect(res.locals.locale).toBe("cy");
+  });
+});
+
+describe("listPagePaths", () => {
+  it("should return a URL path for each page directory", () => {
+    const pagesDir = mkdtempSync(path.join(os.tmpdir(), "pages-"));
+    mkdirSync(path.join(pagesDir, "admin-dashboard"));
+    mkdirSync(path.join(pagesDir, "manual-upload"));
+    writeFileSync(path.join(pagesDir, "not-a-page.ts"), "");
+
+    const result = listPagePaths([pagesDir]);
+
+    expect(result.sort()).toEqual(["/admin-dashboard", "/manual-upload"]);
+    rmSync(pagesDir, { recursive: true });
+  });
+
+  it("should ignore directories that do not exist", () => {
+    const result = listPagePaths([path.join(os.tmpdir(), "does-not-exist-1946")]);
+
+    expect(result).toEqual([]);
   });
 });
 

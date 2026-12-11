@@ -207,24 +207,5 @@ describe("third-party-subscribers oauth-config form page", () => {
       });
       expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers/00000000-0000-0000-0000-000000000001/oauth-config/summary");
     });
-
-    it("should redirect with Welsh param when language is cy", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-      req.body = {
-        destinationUrl: "https://dest.example.com",
-        tokenUrl: "https://token.example.com",
-        scope: "openid",
-        clientId: "my-client-id",
-        clientSecret: "my-secret",
-        isExisting: "false"
-      };
-
-      // Act
-      await postHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers/00000000-0000-0000-0000-000000000001/oauth-config/summary?lng=cy");
-    });
   });
 });

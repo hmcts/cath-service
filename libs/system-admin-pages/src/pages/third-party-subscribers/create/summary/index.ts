@@ -3,7 +3,6 @@ import { createThirdPartyUser } from "@hmcts/third-party-user";
 import type { Request, RequestHandler, Response } from "express";
 import type { Session } from "express-session";
 import { AuditLogAction } from "../../../../audit-log/logger.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface ThirdPartyCreateSession extends Session {
@@ -15,36 +14,28 @@ interface ThirdPartyCreateSession extends Session {
 }
 
 export const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as ThirdPartyCreateSession;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
 
   if (!session.thirdPartyCreate?.name) {
-    return res.redirect(`/third-party-subscribers/create${lngParam}`);
+    return res.redirect("/third-party-subscribers/create");
   }
 
   res.render("third-party-subscribers/create/summary/index", {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     name: session.thirdPartyCreate.name,
-    changeLinkAriaLabel: t.changeLinkAriaLabel(session.thirdPartyCreate.name)
+    changeLinkAriaLabel: en.changeLinkAriaLabel(session.thirdPartyCreate.name)
   });
 };
 
 export const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
   const session = req.session as ThirdPartyCreateSession;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
 
   if (!session.thirdPartyCreate?.name) {
-    return res.redirect(`/third-party-subscribers/create${lngParam}`);
+    return res.redirect("/third-party-subscribers/create");
   }
 
   if (session.thirdPartyCreate.createdId) {
-    return res.redirect(`/third-party-subscribers/create/confirmation${lngParam}`);
+    return res.redirect("/third-party-subscribers/create/confirmation");
   }
 
   const user = await createThirdPartyUser(session.thirdPartyCreate.name);
@@ -58,7 +49,7 @@ export const postHandler = async (req: Request, res: Response) => {
     entityInfo: `Name: ${user.name}`
   };
 
-  res.redirect(`/third-party-subscribers/create/confirmation${lngParam}`);
+  res.redirect("/third-party-subscribers/create/confirmation");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

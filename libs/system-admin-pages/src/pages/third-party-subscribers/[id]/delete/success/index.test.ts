@@ -26,19 +26,5 @@ describe("third-party-subscribers delete success page", () => {
         })
       );
     });
-
-    it("should render the success page in Welsh", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "third-party-subscribers/[id]/delete/success/index",
-        expect.objectContaining({ panelTitle: "Tanysgrifwr trydydd parti wedi'i ddileu" })
-      );
-    });
   });
 });

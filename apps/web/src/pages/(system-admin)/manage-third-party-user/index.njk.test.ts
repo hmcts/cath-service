@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -64,25 +63,6 @@ describe("manage-third-party-user template", () => {
       expect(manageLink.text().trim()).toBe(en.manageSubscriptionsButton);
       expect(deleteLink.text().trim()).toBe(en.deleteUserButton);
       expect(deleteLink.hasClass("govuk-button--warning")).toBe(true);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh page heading", () => {
-      const data = { ...cy, user: mockUser, locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-    });
-
-    it("should append the Welsh locale query to action links", () => {
-      const data = { ...cy, user: mockUser, locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(`a[href="/manage-third-party-subscriptions?id=${mockUser.id}&lng=cy"]`)).toHaveLength(1);
-      expect($(`a[href="/delete-third-party-user?id=${mockUser.id}&lng=cy"]`)).toHaveLength(1);
     });
   });
 

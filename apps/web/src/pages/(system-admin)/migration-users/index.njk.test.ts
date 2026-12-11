@@ -1,11 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrationCy, migrationEn } from "@hmcts/migration";
+import { migrationEn } from "@hmcts/migration";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -35,8 +34,8 @@ function buildHistoryRow(overrides = {}) {
   };
 }
 
-function newDataRow(locale: typeof en | typeof cy, value: string) {
-  return { key: { text: locale.summary.newData }, value: { text: value } };
+function newDataRow(value: string) {
+  return { key: { text: en.summary.newData }, value: { text: value } };
 }
 
 function summaryValueFor($: CheerioAPI, key: string) {
@@ -44,15 +43,13 @@ function summaryValueFor($: CheerioAPI, key: string) {
   return row.find(".govuk-summary-list__value").text().trim();
 }
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
-  const m = locale === cy ? migrationCy : migrationEn;
+function renderPage(overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
+    ...en,
     isConfigured: true,
-    notConfiguredText: m.notConfigured,
-    summaryRows: [{ key: { text: locale.summary.aiUsers }, value: { text: "40" } }],
-    scopeLabels: m.scopes,
+    notConfiguredText: migrationEn.notConfigured,
+    summaryRows: [{ key: { text: en.summary.aiUsers }, value: { text: "40" } }],
+    scopeLabels: migrationEn.scopes,
     history: [],
     fieldErrors: {},
     data: {},
@@ -117,7 +114,7 @@ describe("migration-users template", () => {
 
   it("should show what the all-users dry run would migrate under New data available", () => {
     const value = en.summary.newDataFromDryRun(6, 7, "30 November 2026 at 10:00", "dry-runner@example.com");
-    const { $ } = renderPage({ summaryRows: [newDataRow(en, value)] });
+    const { $ } = renderPage({ summaryRows: [newDataRow(value)] });
 
     expect(summaryValueFor($, en.summary.newData)).toBe(
       "6 users and 7 subscriptions would be migrated, from the dry run of all users at 30 November 2026 at 10:00 by dry-runner@example.com"
@@ -125,7 +122,7 @@ describe("migration-users template", () => {
   });
 
   it("should ask for a dry run of all users under New data available when there is no up-to-date figure", () => {
-    const { $ } = renderPage({ summaryRows: [newDataRow(en, en.summary.newDataNeedsDryRun)] });
+    const { $ } = renderPage({ summaryRows: [newDataRow(en.summary.newDataNeedsDryRun)] });
 
     expect(summaryValueFor($, en.summary.newData)).toBe("Run a dry run of all users to see what would be migrated");
     expect($("#migration-summary").text()).not.toContain("would be migrated, from");
@@ -254,27 +251,5 @@ describe("migration-users template", () => {
     expect($(".govuk-notification-banner").text()).toContain("The run finished as failed.");
     expect($('.govuk-notification-banner a[href="/migration-users-run/run-1"]').text()).toBe(en.viewRun);
     expect($(".govuk-notification-banner").closest(".govuk-grid-column-full")).toHaveLength(1);
-  });
-
-  it("should render Welsh content and keep the language on form actions", () => {
-    const { $ } = renderPage({ history: [buildHistoryRow()] }, cy);
-
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('form#migration-options[action="/migration-users?lng=cy"]')).toHaveLength(1);
-    expect($("form")).toHaveLength(1);
-    expect($('label[for="scope"]').text()).toContain(migrationCy.scopes.ALL);
-    expect($("#run-history thead th").first().text()).toBe(cy.historyLabels.started);
-    expect($('a.govuk-back-link[href="/migration?lng=cy"]').text()).toBe(cy.back);
-  });
-
-  it("should show the Welsh New data available text", () => {
-    const { $ } = renderPage({ summaryRows: [newDataRow(cy, cy.summary.newDataNeedsDryRun)] }, cy);
-
-    expect(summaryValueFor($, cy.summary.newData)).toBe(cy.summary.newDataNeedsDryRun);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    expect(Object.keys(en.summary).sort()).toEqual(Object.keys(cy.summary).sort());
   });
 });

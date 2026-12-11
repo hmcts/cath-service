@@ -161,8 +161,8 @@ export const GET: RequestHandler[] = [
 - **Controllers live in apps/web/src/pages/** - NOT in libs
 - **Content lives in libs** - import from `@hmcts/[module]` packages
 - **No business logic in controllers** - delegate to service functions
-- **Always provide both `en` and `cy`** - every page must support Welsh
-- **Select translation with locale** - use `const t = locale === "cy" ? cy : en`
+- **Always provide both `en` and `cy`** - every public and verified page must support Welsh. Admin and System Admin pages (`(admin)/`, `(system-admin)/`, `libs/system-admin-pages`, `libs/admin-pages`) are English only: no `cy.ts`, pass `en` only
+- **Select translation with locale** - use `const t = locale === "cy" ? cy : en` (not on Admin or System Admin pages, which use `en` directly)
 - **Preserve user data on errors** - pass `data: req.body` back to template
 - **Use redirects after successful POST** - prevent duplicate submissions
 - **Template name matches directory** - `my-page/index.ts` renders `my-page` template
@@ -257,6 +257,8 @@ export { en as pageNameEn } from "./page-name/en.js";
 ```
 
 ### Welsh Translation Rules
+
+**Admin and System Admin pages are English only.** Pages under `(admin)/` and `(system-admin)/`, and in `libs/system-admin-pages` / `libs/admin-pages`, are internal staff tools. They must not have `cy.ts` files, Welsh content, Welsh tests or a language toggle. The rules below apply to every other page.
 
 - **Identical structure** - `cy` object must mirror `en` exactly
 - **Test with `?lng=cy`** - verify all text translates correctly
@@ -493,7 +495,8 @@ libs/my-module/src/
 
 - ❌ Controllers in libs (they belong in apps/web/src/pages/)
 - ❌ Business logic in controllers
-- ❌ Missing Welsh translations
+- ❌ Missing Welsh translations (on public and verified pages)
+- ❌ Welsh content, `cy.ts` files or Welsh tests on Admin or System Admin pages
 - ❌ Hardcoded strings in templates or controllers
 - ❌ Not preserving form data on errors
 - ❌ Multiple form fields asking different questions per page

@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -25,7 +24,7 @@ describe("blob-explorer-locations template", () => {
 
   describe("English content", () => {
     it("should render a visually hidden table caption", () => {
-      const { $ } = render(env, TEMPLATE, { ...en, tableRows: buildTableRows(), locale: "en" });
+      const { $ } = render(env, TEMPLATE, { ...en, tableRows: buildTableRows() });
 
       const caption = $("table caption");
       expect(caption).toHaveLength(1);
@@ -34,7 +33,7 @@ describe("blob-explorer-locations template", () => {
     });
 
     it("should render the page heading and description", () => {
-      const data = { ...en, tableRows: buildTableRows(), locale: "en" };
+      const data = { ...en, tableRows: buildTableRows() };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -43,7 +42,7 @@ describe("blob-explorer-locations template", () => {
     });
 
     it("should render a table row per location with publication links and counts", () => {
-      const data = { ...en, tableRows: buildTableRows(), locale: "en" };
+      const data = { ...en, tableRows: buildTableRows() };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -59,7 +58,7 @@ describe("blob-explorer-locations template", () => {
     });
 
     it("should not render an error summary when there is no error", () => {
-      const data = { ...en, tableRows: buildTableRows(), locale: "en" };
+      const data = { ...en, tableRows: buildTableRows() };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -67,7 +66,7 @@ describe("blob-explorer-locations template", () => {
     });
 
     it("should render an empty state message when there are no rows", () => {
-      const data = { ...en, tableRows: [], locale: "en" };
+      const data = { ...en, tableRows: [] };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -76,20 +75,9 @@ describe("blob-explorer-locations template", () => {
     });
   });
 
-  describe("Welsh content", () => {
-    it("should render the Welsh page heading", () => {
-      const data = { ...cy, tableRows: buildTableRows(), locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.header);
-      expect($("p.govuk-body").first().text()).toContain(cy.locationsDescription);
-    });
-  });
-
   describe("Error state", () => {
     it("should render an error summary when the controller passes an error", () => {
-      const data = { ...en, error: en.locationsError, tableRows: [], locale: "en" };
+      const data = { ...en, error: en.locationsError, tableRows: [] };
 
       const { $ } = render(env, TEMPLATE, data);
 

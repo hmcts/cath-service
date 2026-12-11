@@ -1,6 +1,5 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
 import type { RunUserRecord } from "../run/run-queries.js";
 import { buildUserRunWorkbook } from "./run-workbook.js";
@@ -56,9 +55,9 @@ function buildUser(overrides: Partial<RunUserRecord> = {}): RunUserRecord {
   };
 }
 
-async function readSheet(users: RunUserRecord[], { isDryRun = false, locale = en } = {}): Promise<ExcelJS.Worksheet> {
+async function readSheet(users: RunUserRecord[], { isDryRun = false } = {}): Promise<ExcelJS.Worksheet> {
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(await buildUserRunWorkbook(users, { isDryRun }, locale));
+  await workbook.xlsx.load(await buildUserRunWorkbook(users, { isDryRun }, en));
   return workbook.getWorksheet("Users") as ExcelJS.Worksheet;
 }
 
@@ -160,14 +159,12 @@ describe("buildUserRunWorkbook", () => {
     expect(changes).toEqual(["Created", "Updated", "Updated", "No change", "No change", "No change", "No change"]);
   });
 
-  it("should say what is to be created or updated for a dry run, in Welsh for the Welsh locale", async () => {
+  it("should say what is to be created or updated for a dry run", async () => {
     const dryRun = await readSheet([buildUser({ outcome: "NEW" }), buildUser({ listTypesAdded: ["CIVIL_DAILY_CAUSE_LIST"] })], { isDryRun: true });
-    const welsh = await readSheet([buildUser({ subscriptionsAdded: 1 })], { locale: cy });
 
     expect(dryRun.getRow(1).getCell(COLUMN.change).value).toBe(en.userWorkbook.headings.change);
     expect(dryRun.getRow(2).getCell(COLUMN.change).value).toBe(en.userWorkbook.dryRunChanges.CREATED);
     expect(dryRun.getRow(3).getCell(COLUMN.change).value).toBe(en.userWorkbook.dryRunChanges.UPDATED);
-    expect(welsh.getRow(2).getCell(COLUMN.change).value).toBe(cy.userWorkbook.changes.UPDATED);
   });
 
   it("should leave an existing user with nothing to add and the same details uncoloured", async () => {
@@ -188,12 +185,12 @@ describe("buildUserRunWorkbook", () => {
     expect(migration.getRow(1).getCell(COLUMN.subscriptionsAdded).value).toBe(en.userWorkbook.headings.subscriptionsAdded);
   });
 
-  it("should use Welsh headings and labels for the Welsh locale, keeping a valid sheet name", async () => {
-    const sheet = await readSheet([buildUser({ outcome: "NEW" })], { locale: cy });
+  it("should use the English headings and labels, keeping a valid sheet name", async () => {
+    const sheet = await readSheet([buildUser({ outcome: "NEW" })]);
 
     expect(sheet.name).toBe("Users");
-    expect(sheet.getRow(1).getCell(COLUMN.status).value).toBe(cy.userWorkbook.headings.status);
-    expect(sheet.getRow(2).getCell(COLUMN.status).value).toBe(cy.userWorkbook.outcomes.NEW);
+    expect(sheet.getRow(1).getCell(COLUMN.status).value).toBe(en.userWorkbook.headings.status);
+    expect(sheet.getRow(2).getCell(COLUMN.status).value).toBe(en.userWorkbook.outcomes.NEW);
   });
 
   it("should show a code it has no label for as the code", async () => {

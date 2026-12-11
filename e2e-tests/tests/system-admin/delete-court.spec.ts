@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { selectAutocompleteOption } from "../../utils/autocomplete-helpers.js";
 import { axeCheck } from "../../utils/axe-helper.js";
-import { switchLanguage } from "../../utils/language-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { generateTestEmail, prefixName } from "../../utils/test-prefix.js";
 import { createTestArtefact, createTestLocation, createTestSubscription, createTestUser, getListTypeByName } from "../../utils/test-support-api.js";
@@ -117,13 +116,7 @@ test.describe("Delete Court Journey", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page.waitForURL("**/delete-court-confirm");
 
-    // Step 9: Test Welsh translation
-    await switchLanguage(page, "cy");
-    await expect(page.locator("h1")).toHaveText("Ydych chi'n siŵr eich bod eisiau dileu'r llys hwn?");
-    await expect(page.locator(".govuk-summary-list")).toContainText("Llys Prawf Dileu B"); // Welsh name
-
-    // Switch back to English
-    await switchLanguage(page, "en");
+    // Step 9: Verify confirmation page heading
     await expect(page.locator("h1")).toHaveText("Are you sure you want to delete this court?");
 
     // Step 10: Test accessibility
@@ -147,14 +140,7 @@ test.describe("Delete Court Journey", () => {
     await expect(page.locator('a:has-text("Upload Reference Data")')).toBeVisible();
     await expect(page.locator('a:has-text("Home")')).toBeVisible();
 
-    // Step 14: Test Welsh on success page
-    await switchLanguage(page, "cy");
-    await expect(page.locator("h1")).toHaveText("Wedi llwyddo i ddileu");
-    await expect(page.locator(".govuk-panel--confirmation")).toContainText("Mae'r llys wedi'i ddileu");
-    await expect(page.getByRole("heading", { name: "Beth hoffech chi ei wneud nesaf?" })).toBeVisible();
-    await expect(page.locator('a:has-text("Dileu llys arall")')).toBeVisible();
-
-    // Step 15: Test accessibility on success page
+    // Step 14: Test accessibility on success page
     const successAccessibility = await axeCheck(page).analyze();
     expect(successAccessibility.violations).toEqual([]);
   });
@@ -241,11 +227,6 @@ test.describe("Delete Court Journey", () => {
     // Step 4: Follow the delete-subscriptions link and confirm deletion
     await page.click('a:has-text("Delete all the subscriptions for")');
     await page.waitForURL("**/delete-court-subscriptions");
-
-    // Welsh check on the subscriptions confirmation page
-    await switchLanguage(page, "cy");
-    await expect(page.locator("h1")).toBeVisible();
-    await switchLanguage(page, "en");
 
     await page.click('input[value="yes"]');
     await page.getByRole("button", { name: "Continue" }).click();

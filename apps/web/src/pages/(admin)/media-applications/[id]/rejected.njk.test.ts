@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./rejected-cy.js";
 import { en } from "./rejected-en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -19,7 +18,7 @@ const mockApplication = {
   appliedDate: new Date("2024-01-15")
 };
 
-const buildData = (lang: typeof en | typeof cy, overrides: Record<string, unknown> = {}) => ({
+const buildData = (lang: typeof en, overrides: Record<string, unknown> = {}) => ({
   pageTitle: lang.pageTitle,
   tableHeaders: lang.tableHeaders,
   reasonsHeading: lang.reasonsHeading,
@@ -104,19 +103,6 @@ describe("rejected.njk template", () => {
 
       expect($("ol.govuk-list--number")).toHaveLength(0);
       expect($(".govuk-summary-list").text()).not.toContain(en.reasonsHeading);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the panel title and headings in Welsh", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text()).toContain(cy.pageTitle);
-      expect($("h2.govuk-heading-m").text()).toContain(cy.whatHappensNextHeading);
-      expect($(".govuk-summary-list").text()).toContain(cy.tableHeaders.name);
-      assertNoErrors($);
     });
   });
 

@@ -4,7 +4,6 @@ import { createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -15,12 +14,9 @@ const SUBSCRIBER_ID = "00000000-0000-0000-0000-000000000001";
 
 let env: nunjucks.Environment;
 
-function baseData(locale: typeof en | typeof cy = en, overrides: Record<string, unknown> = {}) {
+function baseData(locale: typeof en = en, overrides: Record<string, unknown> = {}) {
   return {
     ...locale,
-    en,
-    cy,
-    lngParam: locale === cy ? "?lng=cy" : "",
     userId: SUBSCRIBER_ID,
     name: "Test Corp",
     createdAt: "15/01/2026",
@@ -30,7 +26,7 @@ function baseData(locale: typeof en | typeof cy = en, overrides: Record<string, 
   };
 }
 
-function renderPage(locale: typeof en | typeof cy = en, overrides: Record<string, unknown> = {}) {
+function renderPage(locale: typeof en = en, overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, baseData(locale, overrides));
 }
 
@@ -79,17 +75,6 @@ describe("manage subscriber template", () => {
 
       expect($(".govuk-summary-list__actions a")).toHaveLength(1);
     });
-
-    it("should keep the Welsh language parameter on the Change link", () => {
-      const { $ } = renderPage(cy);
-
-      const row = $(".govuk-summary-list__row").last();
-      expect(row.find(".govuk-summary-list__key").text().trim()).toBe("Statws");
-      expect(row.find(".govuk-summary-list__value").text().trim()).toBe("Yn yr arfaeth");
-      const link = row.find(".govuk-summary-list__actions a");
-      expect(link.attr("href")).toBe(`/third-party-subscribers/${SUBSCRIBER_ID}/status?lng=cy`);
-      expect(link.text().replace(/\s+/g, " ").trim()).toBe("Newid Statws");
-    });
   });
 
   describe("Test connection button", () => {
@@ -116,12 +101,6 @@ describe("manage subscriber template", () => {
         .map((_, el) => el.tagName)
         .get();
       expect(order).toEqual(["h1", "form", "dl"]);
-    });
-
-    it("should render the Welsh button label", () => {
-      const { $ } = renderPage(cy);
-
-      expect($("main form button").text().trim()).toBe("Profi cysylltiad");
     });
 
     it("should keep the other three actions", () => {
@@ -192,22 +171,6 @@ describe("manage subscriber template", () => {
       expect(box.find(".govuk-body").eq(1).text().trim()).toBe("Error connecting to third party. Please try again later.");
     });
 
-    it("should render the Welsh title, message and reason label", () => {
-      const { $ } = renderPage(cy, {
-        connectionResult: {
-          isSuccess: false,
-          title: cy.connectionTest.failedTitle,
-          message: cy.connectionTest.destinationFailure,
-          reason: `${cy.connectionTest.reasons.httpStatus} 500`
-        }
-      });
-
-      const box = $(".connection-result");
-      expect(box.find(".connection-result__title").text().trim()).toBe("Methodd");
-      expect(box.find(".govuk-body").eq(1).text().trim()).toBe("Methwyd ag anfon cais i'r URL cyrchfan.");
-      expect(box.find(".govuk-body").eq(2).text().trim()).toBe("Rheswm: Statws HTTP 500");
-    });
-
     it("should escape markup in the message and reason", () => {
       const { $, html } = renderPage(en, {
         connectionResult: { isSuccess: false, title: "Failed", message: "<script>alert(1)</script>", reason: "<img src=x onerror=alert(1)>" }
@@ -221,28 +184,14 @@ describe("manage subscriber template", () => {
     });
   });
 
-  describe("locale parity", () => {
-    it("should have identical key structures in en and cy", () => {
-      expect(keyPaths(en)).toEqual(keyPaths(cy));
-    });
-
-    it("should not contain translation placeholders in cy", () => {
-      expect(JSON.stringify(cy)).not.toContain("WELSH TRANSLATION REQUIRED");
-    });
-
-    it("should have no empty strings in en or cy", () => {
-      for (const value of [...leafValues(en), ...leafValues(cy)]) {
+  describe("locale content", () => {
+    it("should have no empty strings in en", () => {
+      for (const value of leafValues(en)) {
         expect(value.trim()).not.toBe("");
       }
     });
   });
 });
-
-function keyPaths(value: object, prefix = ""): string[] {
-  return Object.entries(value)
-    .flatMap(([key, child]) => (typeof child === "object" && child !== null ? keyPaths(child, `${prefix}${key}.`) : [`${prefix}${key}`]))
-    .sort();
-}
 
 function leafValues(value: object): string[] {
   return Object.values(value).flatMap((child) => (typeof child === "object" && child !== null ? leafValues(child) : [String(child)]));

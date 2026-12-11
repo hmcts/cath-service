@@ -73,46 +73,7 @@ describe("media-application reject-reasons page", () => {
           },
           continueButton: "Continue",
           id: "app-123",
-          selectedReasons: {},
-          hideLanguageToggle: true
-        })
-      );
-    });
-
-    it("should render in Welsh when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-
-      const mockApplication = {
-        id: "app-123",
-        name: "John Smith",
-        employer: "BBC",
-        email: "john@bbc.co.uk",
-        phoneNumber: "07700900123",
-        proofOfIdPath: "/uploads/proof-app-123.pdf",
-        status: "PENDING" as const,
-        createdAt: new Date("2024-01-01")
-      };
-
-      vi.mocked(getApplicationById).mockResolvedValue(mockApplication);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(renderSpy).toHaveBeenCalledWith(
-        "media-applications/[id]/reject-reasons",
-        expect.objectContaining({
-          pageTitle: "Dewiswch resymau dros wrthod",
-          selectAllText: "Dewiswch bob un sy'n berthnasol",
-          checkboxLegend: "Pam rydych chi'n gwrthod y cais hwn?",
-          reasons: {
-            notAccredited: "Nid yw'n aelod achrededig o'r cyfryngau",
-            invalidId: "Prawf o ID annilys",
-            detailsMismatch: "Nid yw manylion ar y cais yn cyd-fynd â'r prawf o ID"
-          },
-          continueButton: "Parhau",
-          id: "app-123",
-          selectedReasons: {},
-          hideLanguageToggle: true
+          selectedReasons: {}
         })
       );
     });
@@ -156,8 +117,7 @@ describe("media-application reject-reasons page", () => {
           },
           continueButton: "Continue",
           id: "app-123",
-          selectedReasons: {},
-          hideLanguageToggle: true
+          selectedReasons: {}
         })
       );
     });
@@ -184,8 +144,7 @@ describe("media-application reject-reasons page", () => {
         "media-applications/[id]/reject-reasons",
         expect.objectContaining({
           pageTitle: "Select rejection reasons",
-          error: "Unable to load applicant details. Please try again later.",
-          hideLanguageToggle: true
+          error: "Unable to load applicant details. Please try again later."
         })
       );
     });
@@ -212,39 +171,13 @@ describe("media-application reject-reasons page", () => {
           continueButton: "Continue",
           id: "app-123",
           selectedReasons: {},
-          errors: [{ text: "Select at least one reason for rejection", href: "#notAccredited" }],
-          hideLanguageToggle: true
+          errors: [{ text: "Select at least one reason for rejection", href: "#notAccredited" }]
         })
       );
     });
 
-    it("should show validation error in Welsh when lng=cy and no reasons selected", async () => {
-      mockRequest.query = { lng: "cy" };
-      mockRequest.body = {};
-
-      const handler = POST[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(renderSpy).toHaveBeenCalledWith("media-applications/[id]/reject-reasons", {
-        pageTitle: "Dewiswch resymau dros wrthod",
-        selectAllText: "Dewiswch bob un sy'n berthnasol",
-        checkboxLegend: "Pam rydych chi'n gwrthod y cais hwn?",
-        reasons: {
-          notAccredited: "Nid yw'n aelod achrededig o'r cyfryngau",
-          invalidId: "Prawf o ID annilys",
-          detailsMismatch: "Nid yw manylion ar y cais yn cyd-fynd â'r prawf o ID"
-        },
-        continueButton: "Parhau",
-        id: "app-123",
-        selectedReasons: {},
-        errors: [{ text: "Dewiswch o leiaf un rheswm dros wrthod", href: "#notAccredited" }],
-        hideLanguageToggle: true
-      });
-    });
-
     it("should store single reason in session and redirect", async () => {
       mockRequest.body = { notAccredited: "on" };
-      mockRequest.query = { lng: "en" };
 
       const handler = POST[1];
       await handler(mockRequest as Request, mockResponse as Response, vi.fn());
@@ -255,7 +188,7 @@ describe("media-application reject-reasons page", () => {
         detailsMismatch: undefined,
         selectedReasons: ["notAccredited"]
       });
-      expect(redirectSpy).toHaveBeenCalledWith("/media-applications/app-123/reject?lng=en");
+      expect(redirectSpy).toHaveBeenCalledWith("/media-applications/app-123/reject");
     });
 
     it("should store multiple reasons in session and redirect", async () => {
@@ -264,7 +197,6 @@ describe("media-application reject-reasons page", () => {
         invalidId: "on",
         detailsMismatch: "on"
       };
-      mockRequest.query = { lng: "en" };
 
       const handler = POST[1];
       await handler(mockRequest as Request, mockResponse as Response, vi.fn());
@@ -275,27 +207,7 @@ describe("media-application reject-reasons page", () => {
         detailsMismatch: "on",
         selectedReasons: ["notAccredited", "invalidId", "detailsMismatch"]
       });
-      expect(redirectSpy).toHaveBeenCalledWith("/media-applications/app-123/reject?lng=en");
-    });
-
-    it("should preserve Welsh language in redirect", async () => {
-      mockRequest.body = { invalidId: "on" };
-      mockRequest.query = { lng: "cy" };
-
-      const handler = POST[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(redirectSpy).toHaveBeenCalledWith("/media-applications/app-123/reject?lng=cy");
-    });
-
-    it("should default to 'en' when no language specified in redirect", async () => {
-      mockRequest.body = { invalidId: "on" };
-      mockRequest.query = {};
-
-      const handler = POST[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(redirectSpy).toHaveBeenCalledWith("/media-applications/app-123/reject?lng=en");
+      expect(redirectSpy).toHaveBeenCalledWith("/media-applications/app-123/reject");
     });
   });
 

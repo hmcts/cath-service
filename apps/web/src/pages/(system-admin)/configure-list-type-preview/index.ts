@@ -2,7 +2,6 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { ListTypeSession } from "@hmcts/system-admin-pages";
 import { findSubJurisdictionsByIds, saveListType } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import * as cy from "./cy.js";
 import * as en from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
@@ -12,17 +11,14 @@ const getHandler = async (req: Request, res: Response) => {
     return res.redirect("/manage-list-types");
   }
 
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
-
   const selectedSubJurisdictions = await findSubJurisdictionsByIds(session.configureListType.subJurisdictionIds || []);
 
-  const subJurisdictionsText = selectedSubJurisdictions.map((sj) => (language === "cy" ? sj.welshName : sj.name)).join(", ");
+  const subJurisdictionsText = selectedSubJurisdictions.map((sj) => sj.name).join(", ");
 
   const changeDetailsHref = session.configureListType.editId ? `/edit-list-type?id=${session.configureListType.editId}` : "/add-list-type";
 
   res.render("configure-list-type-preview/index", {
-    t: content,
+    t: en,
     data: session.configureListType,
     subJurisdictionsText,
     changeDetailsHref
@@ -58,17 +54,14 @@ const postHandler = async (req: Request, res: Response) => {
 
     res.redirect(303, "/configure-list-type-success");
   } catch (error) {
-    const language = req.query.lng === "cy" ? "cy" : "en";
-    const content = language === "cy" ? cy : en;
-
     const selectedSubJurisdictions = await findSubJurisdictionsByIds(session.configureListType?.subJurisdictionIds || []);
 
-    const subJurisdictionsText = selectedSubJurisdictions.map((sj) => (language === "cy" ? sj.welshName : sj.name)).join(", ");
+    const subJurisdictionsText = selectedSubJurisdictions.map((sj) => sj.name).join(", ");
 
     const changeDetailsHref = session.configureListType?.editId ? `/edit-list-type?id=${session.configureListType.editId}` : "/add-list-type";
 
     res.render("configure-list-type-preview/index", {
-      t: content,
+      t: en,
       data: session.configureListType,
       subJurisdictionsText,
       changeDetailsHref,

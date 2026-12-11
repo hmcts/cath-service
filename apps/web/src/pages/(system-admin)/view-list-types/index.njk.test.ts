@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,9 +10,8 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/view-list-types/index.njk";
 
-// The controller spreads the selected locale object directly into the render
-// data (`...content`) alongside `tableRows`, so template variables are the
-// top-level locale keys.
+// The English content is spread directly into the render data alongside
+// `tableRows`, so template variables are the top-level content keys.
 const buildTableRows = (content: typeof en) => [
   [
     { text: "TEST_LIST" },
@@ -117,45 +115,6 @@ describe("view-list-types template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh page heading", () => {
-      const data = { ...cy, tableRows: buildTableRows(cy) };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.title);
-    });
-
-    it("should render the Welsh table headers", () => {
-      const data = { ...cy, tableRows: buildTableRows(cy) };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      const headers = $("thead th")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(headers).toContain(cy.nameColumn);
-      expect(headers).toContain(cy.actionsColumn);
-    });
-
-    it("should render the Welsh navigation links", () => {
-      const data = { ...cy, tableRows: buildTableRows(cy) };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($('a[href="/configure-list-type-enter-details"]').text()).toBe(cy.addNewListTypeLink);
-      expect($('a[href="/system-admin-dashboard"]').text()).toBe(cy.backToDashboard);
-    });
-
-    it("should render the Welsh empty state", () => {
-      const data = { ...cy, tableRows: [] };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("p.govuk-body").text()).toContain(cy.noListTypesText);
     });
   });
 });

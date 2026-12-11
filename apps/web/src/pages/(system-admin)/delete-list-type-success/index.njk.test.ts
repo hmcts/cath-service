@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import * as cy from "./cy.js";
 import * as en from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -36,18 +35,6 @@ describe("delete-list-type-success template", () => {
       expect($("h2").text()).toContain(en.deleteListType.success.description);
       expect($('a[href="/manage-list-types"]').text()).toContain(en.deleteListType.success.viewListTypesLink);
       expect($('a[href="/system-admin-dashboard"]').text()).toContain(en.deleteListType.success.returnLink);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh panel title and links", () => {
-      const data = { t: cy };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text()).toContain(cy.deleteListType.success.title);
-      expect($('a[href="/manage-list-types"]').text()).toContain(cy.deleteListType.success.viewListTypesLink);
-      expect($('a[href="/system-admin-dashboard"]').text()).toContain(cy.deleteListType.success.returnLink);
     });
   });
 });

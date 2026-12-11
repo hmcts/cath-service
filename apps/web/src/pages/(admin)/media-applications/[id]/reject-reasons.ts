@@ -3,11 +3,9 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getParam } from "@hmcts/web-core";
 import "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy as rejectReasonsCy } from "./reject-reasons-cy.js";
-import { en as rejectReasonsEn } from "./reject-reasons-en.js";
+import { en } from "./reject-reasons-en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? rejectReasonsCy : rejectReasonsEn;
   const id = getParam(req.params, "id");
 
   if (!id) {
@@ -19,7 +17,7 @@ const getHandler = async (req: Request, res: Response) => {
 
     if (!application) {
       return res.status(404).render("errors/404", {
-        error: lang.errorMessages.notFound
+        error: en.errorMessages.notFound
       });
     }
 
@@ -28,26 +26,23 @@ const getHandler = async (req: Request, res: Response) => {
     const selectedReasons = {};
 
     res.render("media-applications/[id]/reject-reasons", {
-      pageTitle: lang.pageTitle,
-      selectAllText: lang.selectAllText,
-      checkboxLegend: lang.checkboxLegend,
-      reasons: lang.reasons,
-      continueButton: lang.continueButton,
+      pageTitle: en.pageTitle,
+      selectAllText: en.selectAllText,
+      checkboxLegend: en.checkboxLegend,
+      reasons: en.reasons,
+      continueButton: en.continueButton,
       id,
-      selectedReasons,
-      hideLanguageToggle: true
+      selectedReasons
     });
   } catch (_error) {
     res.render("media-applications/[id]/reject-reasons", {
-      pageTitle: lang.pageTitle,
-      error: lang.errorMessages.loadFailed,
-      hideLanguageToggle: true
+      pageTitle: en.pageTitle,
+      error: en.errorMessages.loadFailed
     });
   }
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? rejectReasonsCy : rejectReasonsEn;
   const id = getParam(req.params, "id");
 
   // Collect selected reasons
@@ -59,15 +54,14 @@ const postHandler = async (req: Request, res: Response) => {
   // Validate that at least one reason is selected
   if (selectedReasons.length === 0) {
     return res.render("media-applications/[id]/reject-reasons", {
-      pageTitle: lang.pageTitle,
-      selectAllText: lang.selectAllText,
-      checkboxLegend: lang.checkboxLegend,
-      reasons: lang.reasons,
-      continueButton: lang.continueButton,
+      pageTitle: en.pageTitle,
+      selectAllText: en.selectAllText,
+      checkboxLegend: en.checkboxLegend,
+      reasons: en.reasons,
+      continueButton: en.continueButton,
       id,
       selectedReasons: req.body,
-      errors: [{ text: lang.errorMessages.selectAtLeastOne, href: "#notAccredited" }],
-      hideLanguageToggle: true
+      errors: [{ text: en.errorMessages.selectAtLeastOne, href: "#notAccredited" }]
     });
   }
 
@@ -80,7 +74,7 @@ const postHandler = async (req: Request, res: Response) => {
   };
 
   // Redirect to confirmation page
-  res.redirect(`/media-applications/${id}/reject?lng=${req.query.lng || "en"}`);
+  res.redirect(`/media-applications/${id}/reject`);
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.INTERNAL_ADMIN_CTSC]), getHandler];

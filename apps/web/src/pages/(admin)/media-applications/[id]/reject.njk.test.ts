@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./reject-cy.js";
 import { en } from "./reject-en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -21,7 +20,7 @@ const mockApplication = {
   proofOfIdOriginalName: "press-card.pdf"
 };
 
-const buildData = (lang: typeof en | typeof cy, overrides: Record<string, unknown> = {}) => ({
+const buildData = (lang: typeof en, overrides: Record<string, unknown> = {}) => ({
   pageTitle: lang.pageTitle,
   subheading: lang.subheading,
   reasonsHeading: lang.reasonsHeading,
@@ -167,43 +166,6 @@ describe("reject template", () => {
 
       expect($(".govuk-error-summary").text()).toContain(en.errorMessages.loadFailed);
       expect($('input[name="confirm"]')).toHaveLength(0);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and applicant detail keys", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      const keys = $(".govuk-summary-list__key")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(keys).toContain(cy.tableHeaders.name);
-      expect(keys).toContain(cy.reasonsHeading);
-    });
-
-    it("should render Welsh radio labels and button text", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      const labels = $(".govuk-radios__label")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(labels).toEqual([cy.radioOptions.yes, cy.radioOptions.no]);
-      expect($("button").text()).toContain(cy.continueButton);
-    });
-
-    it("should render the Welsh error summary", () => {
-      const data = buildData(cy, {
-        errors: [{ text: cy.errorMessages.selectOption, href: "#confirm" }]
-      });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.errorMessages.selectOption]);
     });
   });
 });

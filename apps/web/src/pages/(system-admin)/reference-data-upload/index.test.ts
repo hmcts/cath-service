@@ -45,8 +45,7 @@ describe("reference-data-upload page", () => {
       expect(mockResponse.render).toHaveBeenCalledWith(
         "reference-data-upload/index",
         expect.objectContaining({
-          pageTitle: "Manually upload a csv file",
-          locale: "en"
+          pageTitle: "Manually upload a csv file"
         })
       );
     }, 10000);

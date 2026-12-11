@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,7 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/location-metadata-delete-confirmation/index.njk";
 
-function baseData(lang: typeof en | typeof cy, locationName: string) {
+function baseData(lang: typeof en, locationName: string) {
   return {
     ...lang,
     locationName,
@@ -75,39 +74,6 @@ describe("location-metadata-delete-confirmation template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertErrorSummary($, [en.noRadioSelected]);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading with the location name", () => {
-      const data = baseData(cy, "Llys y Goron Caerdydd");
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1.govuk-heading-l").text().trim()).toBe(`${cy.heading} Llys y Goron Caerdydd?`);
-    });
-
-    it("should render Welsh radio and button text", () => {
-      const data = baseData(cy, "Llys y Goron Caerdydd");
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("button[type='submit']").text().trim()).toBe(cy.continueButtonText);
-      const labels = $(".govuk-radios__label")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(labels).toEqual([cy.radioYes, cy.radioNo]);
-    });
-
-    it("should render Welsh error summary", () => {
-      const data = {
-        ...baseData(cy, "Llys y Goron Caerdydd"),
-        errors: [{ text: cy.noRadioSelected, href: "#confirm-delete" }]
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.noRadioSelected]);
     });
   });
 });

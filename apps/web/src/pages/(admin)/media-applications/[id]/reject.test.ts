@@ -107,58 +107,6 @@ describe("media-application reject page", () => {
       );
     });
 
-    it("should render in Welsh when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-
-      const mockApplication = {
-        id: "app-123",
-        name: "John Smith",
-        employer: "BBC",
-        email: "john@bbc.co.uk",
-        phoneNumber: "07700900123",
-        proofOfIdPath: "/uploads/proof-app-123.pdf",
-        status: "PENDING" as const,
-        createdAt: new Date("2024-01-01")
-      };
-
-      vi.mocked(getApplicationById).mockResolvedValue(mockApplication);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(renderSpy).toHaveBeenCalledWith(
-        "media-applications/[id]/reject",
-        expect.objectContaining({
-          pageTitle: "Ydych chi'n siŵr eich bod chi eisiau gwrthod y cais hwn?",
-          subheading: "Manylion Yr Ymgeisydd",
-          reasonsHeading: "Rhesymau dros Wrthod",
-          tableHeaders: {
-            name: "Enw",
-            email: "E-bost",
-            employer: "Cyflogwr",
-            dateApplied: "Dyddiad ymgeisio",
-            proofOfId: "Prawf o Hunaniaeth"
-          },
-          viewLinkText: "Gweld",
-          radioLegend: "Cadarnhau gwrthod",
-          radioOptions: {
-            yes: "Ydw",
-            no: "Nac ydw"
-          },
-          continueButton: "Parhau",
-          emailPreview: expect.objectContaining({
-            summaryText: expect.any(String),
-            introText: expect.any(String)
-          }),
-          application: mockApplication,
-          reasonsList: [
-            ["<strong>Nid yw'r ymgeisydd yn aelod achrededig o'r cyfryngau.</strong>", expect.any(String)],
-            ["<strong>Mae'r ID a ddarparwyd wedi dod i ben neu nid yw'n ID Wasg.</strong>", "Darparwch ID Wasg dilys."]
-          ]
-        })
-      );
-    });
-
     it("should return 404 when application not found", async () => {
       vi.mocked(getApplicationById).mockResolvedValue(null);
 
@@ -239,56 +187,6 @@ describe("media-application reject page", () => {
           errors: [{ text: "An option must be selected", href: "#confirm" }]
         })
       );
-    });
-
-    it("should show validation error in Welsh when lng=cy and no radio option selected", async () => {
-      mockRequest.query = { lng: "cy" };
-      const mockApplication = {
-        id: "app-123",
-        name: "John Smith",
-        employer: "BBC",
-        email: "john@bbc.co.uk",
-        phoneNumber: "07700900123",
-        proofOfIdPath: "/uploads/proof-app-123.pdf",
-        status: "PENDING" as const,
-        createdAt: new Date("2024-01-01")
-      };
-
-      vi.mocked(getApplicationById).mockResolvedValue(mockApplication);
-      mockRequest.body = {};
-
-      const handler = POST[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(renderSpy).toHaveBeenCalledWith("media-applications/[id]/reject", {
-        pageTitle: "Ydych chi'n siŵr eich bod chi eisiau gwrthod y cais hwn?",
-        subheading: "Manylion Yr Ymgeisydd",
-        reasonsHeading: "Rhesymau dros Wrthod",
-        tableHeaders: {
-          name: "Enw",
-          email: "E-bost",
-          employer: "Cyflogwr",
-          dateApplied: "Dyddiad ymgeisio",
-          proofOfId: "Prawf o Hunaniaeth"
-        },
-        viewLinkText: "Gweld",
-        radioLegend: "Cadarnhau gwrthod",
-        radioOptions: {
-          yes: "Ydw",
-          no: "Nac ydw"
-        },
-        continueButton: "Parhau",
-        emailPreview: expect.objectContaining({
-          summaryText: expect.any(String),
-          introText: expect.any(String)
-        }),
-        application: mockApplication,
-        reasonsList: [
-          ["<strong>Nid yw'r ymgeisydd yn aelod achrededig o'r cyfryngau.</strong>", expect.any(String)],
-          ["<strong>Mae'r ID a ddarparwyd wedi dod i ben neu nid yw'n ID Wasg.</strong>", "Darparwch ID Wasg dilys."]
-        ],
-        errors: [{ text: "Rhaid dewis opsiwn", href: "#confirm" }]
-      });
     });
 
     it("should redirect back to details page when 'no' is selected", async () => {

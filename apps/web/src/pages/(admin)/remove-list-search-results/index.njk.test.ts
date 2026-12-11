@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -188,21 +187,6 @@ describe("remove-list-search-results template", () => {
 
       assertErrorSummary($, [en.errorNoSelection]);
       expect($(".govuk-error-summary__title").text()).toContain(en.errorSummaryTitle);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh heading and table headers", () => {
-      const data = buildData(cy, { locale: "cy" });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.heading);
-      expect($("table caption").text().trim()).toBe(cy.subHeading);
-      const headerText = $("thead").text();
-      expect(headerText).toContain(cy.tableHeaders.listType);
-      expect(headerText).toContain(cy.tableHeaders.sensitivity);
-      expect($("button.govuk-button").text()).toContain(cy.continueButton);
     });
   });
 });

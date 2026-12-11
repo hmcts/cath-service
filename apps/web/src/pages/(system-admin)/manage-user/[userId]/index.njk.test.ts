@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -34,7 +33,7 @@ describe("manage-user template", () => {
   describe("English content", () => {
     it("should render the page heading with the user email", () => {
       const user = buildUser();
-      const data = { ...en, user, lng: "" };
+      const data = { ...en, user };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -43,7 +42,7 @@ describe("manage-user template", () => {
 
     it("should render the warning text", () => {
       const user = buildUser();
-      const data = { ...en, user, lng: "" };
+      const data = { ...en, user };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -52,7 +51,7 @@ describe("manage-user template", () => {
 
     it("should render the user details in the summary list", () => {
       const user = buildUser();
-      const data = { ...en, user, lng: "" };
+      const data = { ...en, user };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -69,7 +68,7 @@ describe("manage-user template", () => {
 
     it("should render the delete user form pointing at the confirmation route", () => {
       const user = buildUser();
-      const data = { ...en, user, lng: "" };
+      const data = { ...en, user };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -81,35 +80,12 @@ describe("manage-user template", () => {
 
     it("should render the back link to the user list", () => {
       const user = buildUser();
-      const data = { ...en, user, lng: "" };
+      const data = { ...en, user };
 
       const { $ } = render(env, TEMPLATE, data);
 
       const backLink = $("a.govuk-link[href='/find-users']");
       expect(backLink.text().trim()).toBe(en.backLink);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh heading, warning and button", () => {
-      const user = buildUser();
-      const data = { ...cy, user, lng: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1.govuk-heading-l").text().trim()).toBe(cy.pageTitle(user.email));
-      expect($(".govuk-warning-text__text").text()).toContain(cy.warningText);
-      expect($("button.govuk-button--warning").text().trim()).toBe(cy.deleteUserButton);
-    });
-
-    it("should append the language query to the form action and back link", () => {
-      const user = buildUser();
-      const data = { ...cy, user, lng: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("form").attr("action")).toBe(`/delete-user-confirm/${user.userId}?lng=cy`);
-      expect($("a.govuk-link[href='/find-users?lng=cy']").text().trim()).toBe(cy.backLink);
     });
   });
 });

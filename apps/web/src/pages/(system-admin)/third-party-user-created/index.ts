@@ -1,6 +1,5 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface CreateThirdPartyUserSession {
@@ -12,12 +11,10 @@ interface CreateThirdPartyUserSession {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const session = req.session as CreateThirdPartyUserSession;
 
   if (!session.createThirdPartyUser?.createdUserId) {
-    return res.redirect(`/create-third-party-user${language === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect("/create-third-party-user");
   }
 
   const userName = session.createThirdPartyUser.name;
@@ -25,7 +22,7 @@ const getHandler = async (req: Request, res: Response) => {
   delete session.createThirdPartyUser;
 
   res.render("third-party-user-created/index", {
-    ...content,
+    ...en,
     userName
   });
 };

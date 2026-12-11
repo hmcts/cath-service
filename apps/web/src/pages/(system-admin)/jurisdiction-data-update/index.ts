@@ -1,20 +1,17 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getAllJurisdictions, type JurisdictionDataSession, updateJurisdictionData } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-const buildJurisdictionItems = async (t: typeof en, selectedId?: number) => {
+const buildJurisdictionItems = async (selectedId?: number) => {
   const jurisdictions = await getAllJurisdictions();
   return [
-    { value: "", text: t.jurisdictionPlaceholder },
+    { value: "", text: en.jurisdictionPlaceholder },
     ...jurisdictions.map((j) => ({ value: j.jurisdictionId.toString(), text: j.displayName, selected: j.jurisdictionId === selectedId }))
   ];
 };
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.jurisdictionData) {
@@ -22,12 +19,11 @@ const getHandler = async (req: Request, res: Response) => {
   }
 
   const { name, welshName, type, jurisdictionId } = session.jurisdictionData;
-  const jurisdictionItems = type === "Sub-Jurisdiction" ? await buildJurisdictionItems(t, jurisdictionId) : undefined;
+  const jurisdictionItems = type === "Sub-Jurisdiction" ? await buildJurisdictionItems(jurisdictionId) : undefined;
 
   res.render("jurisdiction-data-update/index", {
-    en,
-    cy,
-    t,
+    ...en,
+    t: en,
     type,
     jurisdictionItems,
     data: { name, welshName, type, jurisdictionId: jurisdictionId?.toString() ?? "" },
@@ -36,8 +32,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.jurisdictionData) {
@@ -57,11 +51,10 @@ const postHandler = async (req: Request, res: Response) => {
   const errors = await updateJurisdictionData(id, type, { name: formData.name, welshName: formData.welshName, jurisdictionId });
 
   if (errors.length > 0) {
-    const jurisdictionItems = type === "Sub-Jurisdiction" ? await buildJurisdictionItems(t, jurisdictionId) : undefined;
+    const jurisdictionItems = type === "Sub-Jurisdiction" ? await buildJurisdictionItems(jurisdictionId) : undefined;
     return res.render("jurisdiction-data-update/index", {
-      en,
-      cy,
-      t,
+      ...en,
+      t: en,
       type,
       jurisdictionItems,
       data: { ...formData, type },

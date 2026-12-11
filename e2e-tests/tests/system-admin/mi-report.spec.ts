@@ -41,12 +41,6 @@ test.describe("MI Report download", () => {
     const accessibilityScanResults = await axeCheck(page).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // Welsh: page content is available via ?lng=cy
-    await page.goto("/mi-report?lng=cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lawrlwytho Adroddiad MI");
-
-    // The locale is kept in the session, so switch back to English before the English-label steps
-    await page.goto("/mi-report?lng=en");
     await page.getByLabel("Reporting period").selectOption("30");
     await page.getByLabel("Report type").selectOption("all-data");
 
