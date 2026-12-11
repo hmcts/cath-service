@@ -23,7 +23,7 @@
 | F3 | Keying on name alone does not make a mismatch loud: an `INSERT … SELECT … WHERE name = …` that matches nothing silently inserts nothing | Confirmed | `generate-seed-sql.ts:90-96` |
 | F4 | The local seed only throws when *none* of a list type's ids resolve, and it skips entirely when `CI=true`, so it is no safety net | Confirmed | `seed-list-types.ts:19-38` |
 | F5 | No seed path removes stale mappings (`ON CONFLICT DO NOTHING`), but the sysadmin edit does delete them. A mapping an admin removes is re-added on the next deploy, and one removed from code stays in the database forever | Confirmed. It also means #2028 leaves Criminal → 5 on STG until it is removed by hand | `generate-seed-sql.ts:96`; `list-type/queries.ts:158` |
-| F6 | The realign step renames any row whose name clashes with a seed name to `__realign_<id>`, and only restores rows whose id is in the seed. Courts still linked to a parked row are left with no list type, and CSVs that use the name fail. The code comment calls parked rows "inert", which ignores their linked courts | Confirmed in code; STG check moved to follow-up ticket 4 | `generate-seed-sql.ts:18-41, 53-61` |
+| F6 | The realign step renames any row whose name clashes with a seed name to `__realign_<id>`, and only restores rows whose id is in the seed. Courts still linked to a parked row are left with no list type, and CSVs that use the name fail. The code comment calls parked rows "inert", which ignores their linked courts | Confirmed in code; STG check moved to #2036 | `generate-seed-sql.ts:18-41, 53-61` |
 | F7 | Silent at every layer: the CSV upload checks the name exists but not that it yields a list type; the page shows a bare "no list types" paragraph; nothing is logged on send | Confirmed | `validation.ts:221-240`; `subscription-add-list/index.njk:39-40` |
 | F8 | A user with any list-type row gets nothing from the location-level path, so a mapping gap means zero emails | Confirmed | `notifications/.../subscription-queries.ts:29` |
 | F9 | **Over-send.** `SubscriptionListType` is one row per user with no location column, and the list-type send path filters only on list type and language. OG CaTH joins list types to the user's *location* subscription (`pip-account-management` `SubscriptionRepository.java:53-59`) | Confirmed | `subscription.prisma` (`userId @unique`, no location); `subscription-queries.ts:105-110`; `notification-service.ts:677-682` |
@@ -45,8 +45,8 @@
 
 These were not run for the spike, on purpose. The recommendation rests on the code evidence in §2 and stays the same whatever STG shows. What the data would tell us — how many courts and users are affected, and whether any `__realign_*` rows exist — matters for prioritising and carrying out the follow-up work, so the checks belong there:
 
-- **Follow-up ticket 2 (Option 2)**, first task: run queries 1, 2 and 4 before re-keying, to know which courts and how many users the change affects.
-- **Follow-up ticket 4 (seed cleanup)**, first task: run query 3 to find parked or admin-created rows that need cleaning up.
+- **#2034 (Option 2)**, first task: run queries 1, 2 and 4 before re-keying, to know which courts and how many users the change affects.
+- **#2036 (seed cleanup)**, first task: run query 3 to find parked or admin-created rows that need cleaning up.
 
 The queries are in the appendix. They only read data, and query 4 returns counts, not personal data.
 
@@ -65,14 +65,14 @@ Story points are my first estimates for the team to adjust.
 | 5. Replace the join | Rejected | 13+ |
 | F9 over-send fix | Go, as its own defect ticket | 5 |
 
-## 6. Follow-up tickets to raise
+## 6. Follow-up tickets
 
-1. Defect: list-type notifications ignore the user's subscribed locations (F9).
-2. Single-source the sub-jurisdiction taxonomy and refer to it by name (Option 2), then move the guard test to `@hmcts/list-types-common`. First task: run appendix queries 1, 2 and 4 on STG.
-3. Coverage checks in the CSV upload and sysadmin journeys (Option 3). Needs the decision between blocking, warning and report.
-4. Seed: reconcile stale `list_types_sub_jurisdictions` rows, and stop parked `__realign_*` rows leaving courts with no list type (F5, F6). First task: run appendix query 3 on STG.
-5. Notification fallback (Option 4). Only if the service owner agrees, and after ticket 1.
-6. Cleanups: remove the N+1 queries in `subscription-list-type-service.ts`, and move the remaining Prisma queries out of the two preview controllers (F10b, F10c).
+1. #2033 — Defect: list-type notifications ignore the user's subscribed locations (F9).
+2. #2034 — Single-source the sub-jurisdiction taxonomy and refer to it by name (Option 2), then move the guard test to `@hmcts/list-types-common`. First task: run appendix queries 1, 2 and 4 on STG.
+3. #2035 — Coverage checks in the CSV upload and sysadmin journeys (Option 3). Needs the decision between blocking, warning and report.
+4. #2036 — Seed: reconcile stale `list_types_sub_jurisdictions` rows, and stop parked `__realign_*` rows leaving courts with no list type (F5, F6). First task: run appendix query 3 on STG.
+5. #2037 — Notification fallback (Option 4). Only if the service owner agrees, and after ticket 1.
+6. #2038 — Cleanups: remove the N+1 queries in `subscription-list-type-service.ts`, and move the remaining Prisma queries out of the two preview controllers (F10b, F10c).
 
 ## Appendix: STG queries
 
