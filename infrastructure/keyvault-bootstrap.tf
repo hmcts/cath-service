@@ -62,3 +62,21 @@ moved {
   from = azurerm_key_vault_access_policy.bootstrap_kv_e2e_oidc_sp
   to   = azurerm_key_vault_access_policy.bootstrap_kv_e2e_oidc_sp[0]
 }
+
+# The DTSSE agent hub's workload identity (dtsse-agent-hub-aat-mi), for its
+# visual regression check of CaTH AAT against pip staging, which runs
+# ui-baseline's AAT check: it signs in as the E2E test account, publishes
+# through the publication API and reads and removes the run's files in
+# cathsaaat. The hub reads a fixed list of secrets by name when a run starts:
+# the test account, app-tenant, the publication API client and the storage
+# connection string. It runs in AAT alone, so only the AAT vault grants it, and
+# Get alone, as for CFT Jenkins: it never lists or writes.
+resource "azurerm_key_vault_access_policy" "bootstrap_kv_agent_hub" {
+  count = var.env == "aat" ? 1 : 0
+
+  key_vault_id = data.azurerm_key_vault.bootstrap_key_vault.id
+  tenant_id    = var.tenant_id
+  object_id    = "7295773f-900f-4309-bb10-9319a18cc426"
+
+  secret_permissions = ["Get"]
+}
