@@ -151,21 +151,27 @@ export async function findRecentRuns(area: string, { modes, take }: { modes: str
   return prisma.migrationRun.findMany({ where: { area, mode: { in: modes } }, orderBy: { startedAt: "desc" }, take, select: RUN_SELECT });
 }
 
+// options is an exact match (jsonb equality, so key order does not matter); scope matches only options.scope
 export async function findLatestRun(
   area: string,
-  filter: { modes: string[]; status?: string[]; scope?: string; hasSourceTotals?: boolean }
+  filter: { modes: string[]; status?: string[]; scope?: string; options?: Prisma.InputJsonValue; hasSourceTotals?: boolean }
 ): Promise<MigrationRunRecord | null> {
   return prisma.migrationRun.findFirst({
     where: {
       area,
       mode: { in: filter.modes },
       ...(filter.status ? { status: { in: filter.status } } : {}),
-      ...(filter.scope ? { options: { path: ["scope"], equals: filter.scope } } : {}),
+      ...(filter.options !== undefined ? { options: { equals: filter.options } } : filter.scope ? { options: { path: ["scope"], equals: filter.scope } } : {}),
       ...(filter.hasSourceTotals ? { tallies: { some: { sourceTotal: { not: null } } } } : {})
     },
     orderBy: { startedAt: "desc" },
     select: RUN_SELECT
   });
+}
+
+export async function hasRunStartedSince(area: string, mode: string, since: Date): Promise<boolean> {
+  const count = await prisma.migrationRun.count({ where: { area, mode, startedAt: { gt: since } } });
+  return count > 0;
 }
 
 // Detail counts the failures with a detail, so a page knows whether to show the column for the whole reason
