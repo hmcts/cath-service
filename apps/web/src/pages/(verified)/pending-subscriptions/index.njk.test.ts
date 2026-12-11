@@ -132,4 +132,21 @@ describe("pending-subscriptions template", () => {
       expect($("button.app-link-button").text().trim()).toBe(cy.removeLink);
     });
   });
+
+  describe("communication banner", () => {
+    it("should not render the banner when the no-subscriptions error summary is shown", () => {
+      const data = {
+        ...en,
+        locations: [],
+        showBackToSearch: true,
+        communicationMessages: ["Planned maintenance"],
+        errors: { titleText: en.errorSummaryTitle, errorList: [{ text: en.errorAtLeastOne, href: "#" }] }
+      };
+
+      const { $ } = render(env, TEMPLATE, data);
+
+      expect($("main .govuk-notification-banner")).toHaveLength(0);
+      assertErrorSummary($, [en.errorAtLeastOne]);
+    });
+  });
 });

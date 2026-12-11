@@ -62,5 +62,9 @@ export const cy = {
     seconds: "[WELSH TRANSLATION REQUIRED: 'seconds']",
     continue: "Parhau",
     keepAliveError: "[WELSH TRANSLATION REQUIRED: 'We could not keep you signed in. Try again.']"
+  },
+  communicationBanner: {
+    title: "Pwysig",
+    hiddenTitleSuffix: "[WELSH TRANSLATION REQUIRED: 'service update']"
   }
 };

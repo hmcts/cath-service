@@ -1,0 +1,13 @@
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% if communicationMessages and communicationMessages.length %}
+  {% set communicationBannerHtml %}
+    {% for communicationMessage in communicationMessages %}
+      <p class="govuk-body">{{ communicationMessage }}</p>
+    {% endfor %}
+  {% endset %}
+  {{ govukNotificationBanner({
+    titleHtml: (communicationBanner.title | escape) + '<span class="govuk-visually-hidden"> ' + (communicationBanner.hiddenTitleSuffix | escape) + '</span>',
+    titleId: "communication-banner-title",
+    html: communicationBannerHtml
+  }) }}
+{% endif %}

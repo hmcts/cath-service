@@ -193,6 +193,32 @@ describe("subscription-confirmation-preview", () => {
       );
     });
 
+    it("should render no-subscription error when confirmed location IDs no longer resolve to any location", async () => {
+      const { prisma } = await import("@hmcts/postgres-prisma");
+      const { getLocationById } = await import("@hmcts/location");
+      vi.mocked(prisma.listType.findMany).mockResolvedValue([]);
+      vi.mocked(getLocationById).mockResolvedValueOnce(null);
+      mockReq.session = {
+        emailSubscriptions: {
+          confirmedLocations: ["999"],
+          pendingListTypeIds: [1],
+          pendingLanguage: "ENGLISH"
+        }
+      } as any;
+
+      await GET[GET.length - 1](mockReq as Request, mockRes as Response, vi.fn());
+
+      expect(mockRes.render).toHaveBeenCalledWith(
+        "subscription-confirmation-preview/index",
+        expect.objectContaining({
+          locationRows: [],
+          errors: expect.objectContaining({
+            errorList: [expect.objectContaining({ text: "At least one subscription is needed.", href: "#" })]
+          })
+        })
+      );
+    });
+
     it("should render error when no list types are pending", async () => {
       const { prisma } = await import("@hmcts/postgres-prisma");
       vi.mocked(prisma.listType.findMany).mockResolvedValue([]);

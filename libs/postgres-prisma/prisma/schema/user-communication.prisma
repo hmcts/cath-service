@@ -1,0 +1,15 @@
+model UserCommunication {
+  id                 String   @id @default(uuid()) @db.Uuid
+  communicationType  String   @map("communication_type") @db.VarChar(20)
+  message            String   @db.Text
+  welshMessage       String?  @map("welsh_message") @db.Text
+  userRoles          String[] @default([]) @map("user_roles")
+  userProvenances    String[] @default([]) @map("user_provenances")
+  locationIds        Int[]    @default([]) @map("location_ids")
+  subJurisdictionIds Int[]    @default([]) @map("sub_jurisdiction_ids")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@index([communicationType])
+  @@map("user_communication")
+}

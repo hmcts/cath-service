@@ -174,6 +174,10 @@ vi.mock("@hmcts/web-core/config", () => ({
   moduleRoot: "/mock/web-core"
 }));
 
+vi.mock("@hmcts/user-communication", () => ({
+  communicationBannerMiddleware: vi.fn(() => vi.fn())
+}));
+
 vi.mock("@hmcts/test-support/config", () => ({
   apiRoutes: { path: "/mock/test-support/routes" },
   webRoutes: { path: "/mock/test-support/web-routes" }
@@ -324,6 +328,26 @@ describe("Web Application", () => {
       expect(pageRouterCall?.[0]).toMatchObject({
         path: expect.stringContaining("pages")
       });
+    });
+
+    it("should register the communication banner middleware after the API routers and before the page router and error handlers", async () => {
+      const { communicationBannerMiddleware } = await import("@hmcts/user-communication");
+      const { notFoundHandler } = await import("@hmcts/web-core");
+      const { createSimpleRouter } = await import("@hmcts-cft/simple-router");
+      const routerOrder = (routesPath: string) => {
+        const index = vi.mocked(createSimpleRouter).mock.calls.findIndex(([arg]) => (arg as { path?: string })?.path === routesPath);
+        expect(index).toBeGreaterThanOrEqual(0);
+        return vi.mocked(createSimpleRouter).mock.invocationCallOrder[index];
+      };
+      const pageRouterIndex = vi.mocked(createSimpleRouter).mock.calls.findIndex(([arg]) => (arg as { path?: string })?.path?.endsWith("/pages"));
+      const bannerOrder = vi.mocked(communicationBannerMiddleware).mock.invocationCallOrder[0];
+
+      expect(pageRouterIndex).toBeGreaterThanOrEqual(0);
+      expect(communicationBannerMiddleware).toHaveBeenCalledTimes(1);
+      expect(bannerOrder).toBeGreaterThan(routerOrder("/mock/location/routes"));
+      expect(bannerOrder).toBeGreaterThan(routerOrder("/mock/public-pages/routes"));
+      expect(bannerOrder).toBeLessThan(vi.mocked(createSimpleRouter).mock.invocationCallOrder[pageRouterIndex]);
+      expect(bannerOrder).toBeLessThan(vi.mocked(notFoundHandler).mock.invocationCallOrder[0]);
     });
 
     it("should configure error handlers at the end", async () => {

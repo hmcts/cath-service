@@ -1,6 +1,11 @@
+import { getUserMessages } from "@hmcts/user-communication";
 import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
+
+vi.mock("@hmcts/user-communication", () => ({
+  getUserMessages: vi.fn().mockResolvedValue([])
+}));
 
 // Mock the auth middleware
 vi.mock("@hmcts/auth", () => ({
@@ -297,6 +302,36 @@ describe("admin dashboard page", () => {
       expect(res.locals.navigation.verifiedItems).toHaveLength(1);
       expect(res.locals.navigation.verifiedItems[0].text).toBe("Admin Dashboard");
       expect(res.locals.navigation.verifiedItems[0].current).toBe(true);
+    });
+
+    it("should append the user's targeted messages to the all-users messages", async () => {
+      // Arrange
+      const user = { id: "test-user", role: "INTERNAL_ADMIN_LOCAL", provenance: "SSO" };
+      const req = { query: { lng: "cy" }, user } as unknown as Request;
+      const res = { render: vi.fn(), locals: { locale: "cy", communicationMessages: ["All users"] } } as unknown as Response;
+      vi.mocked(getUserMessages).mockResolvedValueOnce(["Admin message"]);
+      const handler = GET[GET.length - 1] as (req: Request, res: Response) => Promise<void>;
+
+      // Act
+      await handler(req, res);
+
+      // Assert
+      expect(getUserMessages).toHaveBeenCalledWith(user, "cy");
+      expect(res.render).toHaveBeenCalledWith("admin-dashboard/index", expect.objectContaining({ communicationMessages: ["All users", "Admin message"] }));
+    });
+
+    it("should render with only the all-users messages when the targeted lookup returns none", async () => {
+      // Arrange
+      const req = { query: {}, user: { id: "test-user", role: "INTERNAL_ADMIN_LOCAL" } } as unknown as Request;
+      const res = { render: vi.fn(), locals: { communicationMessages: ["All users"] } } as unknown as Response;
+      const handler = GET[GET.length - 1] as (req: Request, res: Response) => Promise<void>;
+
+      // Act
+      await handler(req, res);
+
+      // Assert
+      expect(getUserMessages).toHaveBeenLastCalledWith(expect.anything(), "en");
+      expect(res.render).toHaveBeenCalledWith("admin-dashboard/index", expect.objectContaining({ communicationMessages: ["All users"] }));
     });
   });
 });

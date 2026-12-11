@@ -225,6 +225,12 @@ export async function createApp(): Promise<Express> {
   app.use(await createSimpleRouter(locationApiRoutes));
   app.use(await createSimpleRouter(publicPagesApiRoutes));
 
+  // Sets the all-users communication banner messages for every page. Must run after
+  // configureGovuk (which sets the locale) and before the page routers and error handlers.
+  // Registered after the JSON and file-download routers, which never render a page.
+  const { communicationBannerMiddleware } = await import("@hmcts/user-communication");
+  app.use(communicationBannerMiddleware());
+
   // Register all pages from apps/web/src/pages (includes route groups and admin)
   app.use(await createSimpleRouter({ path: `${__dirname}/pages` }, systemAdminPages));
 

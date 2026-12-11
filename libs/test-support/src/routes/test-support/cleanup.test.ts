@@ -49,6 +49,9 @@ vi.mock("@hmcts/postgres-prisma", () => ({
     },
     locationRegion: {
       deleteMany: vi.fn()
+    },
+    userCommunication: {
+      deleteMany: vi.fn()
     }
   }
 }));
@@ -75,6 +78,7 @@ describe("cleanup routes", () => {
     vi.mocked(prisma.jurisdiction.deleteMany).mockResolvedValue({ count: 0 } as any);
     vi.mocked(prisma.region.findMany).mockResolvedValue([]);
     vi.mocked(prisma.userArchive.deleteMany).mockResolvedValue({ count: 0 } as any);
+    vi.mocked(prisma.userCommunication.deleteMany).mockResolvedValue({ count: 0 } as any);
   });
 
   describe("DELETE", () => {
@@ -151,7 +155,8 @@ describe("cleanup routes", () => {
           thirdPartyUsers: 1,
           subJurisdictions: 0,
           jurisdictions: 0,
-          regions: 0
+          regions: 0,
+          userCommunications: 0
         },
         failures: []
       });
@@ -192,7 +197,8 @@ describe("cleanup routes", () => {
           thirdPartyUsers: 0,
           subJurisdictions: 0,
           jurisdictions: 0,
-          regions: 0
+          regions: 0,
+          userCommunications: 0
         },
         failures: []
       });
@@ -370,6 +376,20 @@ describe("cleanup routes", () => {
           query.includes(`"startsWith":"${prefix}"`) || query.includes(`"startsWith":"E2E-123-"`) || idsFoundThroughPrefix.some((id) => query.includes(id));
         expect(isScopedToRun, `unscoped cleanup query ${query}`).toBe(true);
       }
+    });
+
+    it("should delete user communications whose message starts with the prefix", async () => {
+      // Arrange
+      mockRequest.body = { prefix: "E2E_123_" };
+      mockEmptyCleanup();
+      vi.mocked(prisma.userCommunication.deleteMany).mockResolvedValue({ count: 2 } as any);
+
+      // Act
+      await DELETE(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(prisma.userCommunication.deleteMany).toHaveBeenCalledWith({ where: { message: { startsWith: "E2E_123_" } } });
+      expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ details: expect.objectContaining({ userCommunications: 2 }) }));
     });
 
     it("should delete artefacts at prefixed locations and artefacts using a prefixed list type before deleting list types", async () => {

@@ -19,7 +19,8 @@ vi.mock("@hmcts/postgres-prisma", () => {
       region: model(),
       locationSubJurisdiction: model(),
       listTypeSubJurisdiction: model(),
-      locationRegion: model()
+      locationRegion: model(),
+      userCommunication: model()
     }
   };
 });
@@ -102,6 +103,20 @@ describe("cleanup-stale route", () => {
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({ olderThan: "2026-11-16T10:00:00.000Z", runs: expect.arrayContaining([expect.objectContaining({ failures: [] })]) })
       );
+    });
+
+    it("should clean up a stale run found only through a prefixed user communication message", async () => {
+      // Arrange
+      vi.mocked(prisma.userCommunication.findMany).mockResolvedValue([{ message: `E2E_${THREE_HOURS_AGO}_Planned maintenance` }] as any);
+      vi.mocked(prisma.userCommunication.deleteMany).mockResolvedValue({ count: 1 } as any);
+
+      // Act
+      await DELETE(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(prisma.userCommunication.findMany).toHaveBeenCalledWith({ where: { message: { startsWith: "E2E_" } }, select: { message: true } });
+      expect(prisma.userCommunication.deleteMany).toHaveBeenCalledWith({ where: { message: { startsWith: `E2E_${THREE_HOURS_AGO}_` } } });
+      expect(mockResponse.json).toHaveBeenCalledWith(expect.objectContaining({ deleted: 1 }));
     });
 
     it("should leave runs newer than the cutoff and names that are not run prefixes alone", async () => {
