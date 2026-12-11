@@ -13,6 +13,7 @@ import {
   findRunUsers,
   findStaleRuns,
   finishRun,
+  hasRunStartedSince,
   incrementTallies,
   markRunInterrupted,
   recordFailures,
@@ -24,7 +25,7 @@ import {
 vi.mock("@hmcts/postgres-prisma", () => ({
   prisma: {
     $transaction: vi.fn(async (operations: unknown) => (Array.isArray(operations) ? Promise.all(operations) : operations)),
-    migrationRun: { create: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn() },
+    migrationRun: { create: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), count: vi.fn() },
     migrationRunTally: { update: vi.fn() },
     migrationRunSkip: { upsert: vi.fn() },
     migrationFailure: { createMany: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() },
@@ -243,6 +244,38 @@ describe("run-queries", () => {
       })
     );
     expect(prisma.migrationRun.findFirst).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: { area: "USERS", mode: { in: ["MIGRATE"] } } }));
+  });
+
+  it("should match the run's options exactly when given, instead of the scope", async () => {
+    // Arrange
+    const options = { scope: "DATE_RANGE", changedFrom: "2001-01-01", changedTo: "2001-01-31" };
+
+    // Act
+    await findLatestRun("REVERSE_USERS", { modes: ["DRY_RUN"], status: ["COMPLETED", "COMPLETED_WITH_ERRORS"], options, scope: "ALL" });
+
+    // Assert
+    expect(prisma.migrationRun.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { area: "REVERSE_USERS", mode: { in: ["DRY_RUN"] }, status: { in: ["COMPLETED", "COMPLETED_WITH_ERRORS"] }, options: { equals: options } },
+        orderBy: { startedAt: "desc" }
+      })
+    );
+  });
+
+  it.each([
+    { count: 1, expected: true },
+    { count: 0, expected: false }
+  ])("should say whether a run of the area and mode started after the given time ($count found)", async ({ count, expected }) => {
+    // Arrange
+    vi.mocked(prisma.migrationRun.count).mockResolvedValue(count);
+    const since = new Date("2026-11-30T10:00:00Z");
+
+    // Act
+    const result = await hasRunStartedSince("REVERSE_USERS", "MIGRATE", since);
+
+    // Assert
+    expect(result).toBe(expected);
+    expect(prisma.migrationRun.count).toHaveBeenCalledWith({ where: { area: "REVERSE_USERS", mode: "MIGRATE", startedAt: { gt: since } } });
   });
 
   it("should count a run's failures, and those with a detail, by reason", async () => {
