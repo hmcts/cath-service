@@ -26,7 +26,7 @@ job:
         - name: govuk-notify-api-key
           alias: GOVUK_NOTIFY_API_KEY
         - name: pip-team-email
-          alias: MEDIA_APPLICATION_REPORT_RECIPIENT_EMAIL
+          alias: PI_TEAM_EMAIL
         - name: managed-redis-url
           alias: REDIS_URL
         - name: b2c-tenant-id
