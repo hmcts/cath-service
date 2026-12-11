@@ -1,5 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getB2cAuthorityUrl, getB2cBaseUrl, getB2cConfig, isB2cConfigured } from "./b2c-config.js";
+
+const CLIENT_SECRET = randomBytes(16).toString("hex");
 
 describe("B2C Configuration", () => {
   const originalEnv = process.env;
@@ -18,7 +21,7 @@ describe("B2C Configuration", () => {
       process.env.B2C_TENANT_NAME = "test-tenant";
       process.env.B2C_TENANT_ID = "test-tenant-id";
       process.env.B2C_CLIENT_ID = "test-client-id";
-      process.env.B2C_CLIENT_SECRET = "test-secret";
+      process.env.B2C_CLIENT_SECRET = CLIENT_SECRET;
       process.env.B2C_POLICY_CATH = "B2C_1A_CaTH";
 
       const config = getB2cConfig();
@@ -26,7 +29,7 @@ describe("B2C Configuration", () => {
       expect(config.tenantName).toBe("test-tenant");
       expect(config.tenantId).toBe("test-tenant-id");
       expect(config.clientId).toBe("test-client-id");
-      expect(config.clientSecret).toBe("test-secret");
+      expect(config.clientSecret).toBe(CLIENT_SECRET);
       expect(config.policyCath).toBe("B2C_1A_CaTH");
       expect(config.redirectUri).toBe("https://localhost:8080/login/return");
       expect(config.responseType).toBe("code");
@@ -37,7 +40,7 @@ describe("B2C Configuration", () => {
     it("should use default policy name if not provided", () => {
       process.env.B2C_TENANT_NAME = "test-tenant";
       process.env.B2C_CLIENT_ID = "test-client-id";
-      process.env.B2C_CLIENT_SECRET = "test-secret";
+      process.env.B2C_CLIENT_SECRET = CLIENT_SECRET;
 
       const config = getB2cConfig();
 
@@ -65,7 +68,7 @@ describe("B2C Configuration", () => {
     it("should return true when B2C is fully configured", () => {
       process.env.B2C_TENANT_NAME = "test-tenant";
       process.env.B2C_CLIENT_ID = "test-client-id";
-      process.env.B2C_CLIENT_SECRET = "test-secret";
+      process.env.B2C_CLIENT_SECRET = CLIENT_SECRET;
 
       expect(isB2cConfigured()).toBe(true);
     });
@@ -82,7 +85,7 @@ describe("B2C Configuration", () => {
       process.env.NODE_ENV = "development";
       process.env.B2C_TENANT_NAME = "test-tenant";
       process.env.B2C_CLIENT_ID = "test-client-id";
-      process.env.B2C_CLIENT_SECRET = "test-secret";
+      process.env.B2C_CLIENT_SECRET = CLIENT_SECRET;
       delete process.env.ENABLE_B2C;
 
       expect(isB2cConfigured()).toBe(false);
@@ -93,7 +96,7 @@ describe("B2C Configuration", () => {
       process.env.ENABLE_B2C = "true";
       process.env.B2C_TENANT_NAME = "test-tenant";
       process.env.B2C_CLIENT_ID = "test-client-id";
-      process.env.B2C_CLIENT_SECRET = "test-secret";
+      process.env.B2C_CLIENT_SECRET = CLIENT_SECRET;
 
       expect(isB2cConfigured()).toBe(true);
     });

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockUploadData = vi.fn();
@@ -136,10 +137,7 @@ describe("blob-client", () => {
   describe("uploadBlob", () => {
     it("should upload JSON blob using connection string", async () => {
       // Arrange
-      vi.stubEnv(
-        "AZURE_STORAGE_CONNECTION_STRING",
-        "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=test==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;"
-      );
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", buildConnectionString());
       mockCreateIfNotExists.mockResolvedValue({});
       mockUploadData.mockResolvedValue({});
       const { uploadBlob } = await import("./blob-client.js");
@@ -156,10 +154,7 @@ describe("blob-client", () => {
 
     it("should upload flat file blob using connection string", async () => {
       // Arrange
-      vi.stubEnv(
-        "AZURE_STORAGE_CONNECTION_STRING",
-        "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=test==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;"
-      );
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", buildConnectionString());
       mockCreateIfNotExists.mockResolvedValue({});
       mockUploadData.mockResolvedValue({});
       const { uploadBlob } = await import("./blob-client.js");
@@ -388,3 +383,8 @@ describe("blob-client", () => {
     });
   });
 });
+
+function buildConnectionString() {
+  const accountKey = randomBytes(64).toString("base64");
+  return `DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=${accountKey};BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;`;
+}

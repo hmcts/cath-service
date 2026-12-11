@@ -10,6 +10,9 @@ PORT="${PIP_FRONTEND_PORT:-8180}"
 
 cd "$PIP_FRONTEND"
 
+# SESSION_SECRET and CLIENT_SECRET below are made afresh on each start: nothing but this process
+# signs pip's session cookies, and pip requires CLIENT_SECRET but never uses it here.
+
 # pip expects developers to supply their own localhost certificate. With PARITY_CERT_DIR (see
 # make-cert.sh) it is signed by a local CA the browser can trust; otherwise it is self-signed.
 SSL_DIR=src/main/resources/localhost-ssl
@@ -34,6 +37,6 @@ exec env \
   REDIS_LOCAL=true \
   REDIS_HOST=localhost \
   REDIS_PORT=16379 \
-  SESSION_SECRET=parity-local-only \
-  CLIENT_SECRET=unused \
+  SESSION_SECRET="$(openssl rand -hex 32)" \
+  CLIENT_SECRET="$(openssl rand -hex 32)" \
   ./node_modules/.bin/ts-node -r tsconfig-paths/register src/main/server.ts

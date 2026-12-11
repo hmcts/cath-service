@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
@@ -6,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CompareSummary } from "./core/index.js";
 import { NOT_FOUND_ID, NOT_FOUND_PATH } from "./variants.js";
+
+const RUN_TOKEN = `uic${randomBytes(6).toString("hex")}`;
 
 // check.ts is a script that runs everything when it is imported, so each test sets its arguments
 // and imports it afresh, with every collaborator that would reach a browser, CaTH, GitHub or Azure
@@ -465,7 +468,7 @@ describe("check", () => {
 
     describe("of a shared CaTH, seeded on courts of the run's own", () => {
       const listenersBefore = process.listenerCount("SIGTERM");
-      const RUN_SEED = { ...CATH_SEED, environment: "aat", runToken: "uicsm9x2kababcd", locations: { "9": 90001 } };
+      const RUN_SEED = { ...CATH_SEED, environment: "aat", runToken: RUN_TOKEN, locations: { "9": 90001 } };
 
       it("should drop the run's token from CaTH's captures and take pip's court to the run's copy of it", async () => {
         // Arrange
@@ -476,8 +479,8 @@ describe("check", () => {
         await runCheck(["--ticket", "42"]);
 
         // Assert
-        expect(targetsIn("lists")[0].source).toMatchObject({ runToken: "uicsm9x2kababcd" });
-        expect(targetsIn("pages").every((target) => target.source.runToken === "uicsm9x2kababcd")).toBe(true);
+        expect(targetsIn("lists")[0].source).toMatchObject({ runToken: RUN_TOKEN });
+        expect(targetsIn("pages").every((target) => target.source.runToken === RUN_TOKEN)).toBe(true);
         expect(targetsIn("pages").find((t) => t.id === "page--summary-of-publications")?.url).toBe(
           `${TARGET}/summary-of-publications?locationId=90001&artefactId=CATH-ART-1`
         );
@@ -508,7 +511,7 @@ describe("check", () => {
         await runCheck(["--ticket", "42"]);
 
         // Assert
-        expect(mocks.removeRuns).toHaveBeenCalledWith("api at http://cath-api.test", { token: "uicsm9x2kababcd" }, "run files");
+        expect(mocks.removeRuns).toHaveBeenCalledWith("api at http://cath-api.test", { token: RUN_TOKEN }, "run files");
         expect(existsSync(seedFile())).toBe(false);
       });
 
@@ -527,7 +530,7 @@ describe("check", () => {
 
         // Assert
         expect(error?.message).toBe("signing in to CaTH failed");
-        expect(mocks.removeRuns).toHaveBeenCalledWith("api at http://cath-api.test", { token: "uicsm9x2kababcd" }, "run files");
+        expect(mocks.removeRuns).toHaveBeenCalledWith("api at http://cath-api.test", { token: RUN_TOKEN }, "run files");
         expect(existsSync(seedFile())).toBe(false);
       });
 
@@ -608,7 +611,7 @@ describe("check", () => {
         await vi.waitFor(() => expect(exits).toContain(143));
 
         // Assert
-        expect(mocks.removeRuns).toHaveBeenCalledWith("api at http://cath-api.test", { token: "uicsm9x2kababcd" }, "run files");
+        expect(mocks.removeRuns).toHaveBeenCalledWith("api at http://cath-api.test", { token: RUN_TOKEN }, "run files");
         expect(mocks.removeRuns).toHaveBeenCalledTimes(1);
       });
 
@@ -634,7 +637,7 @@ describe("check", () => {
 
         // Assert
         expect(error).toBeUndefined();
-        expect(logs.join("\n")).toContain("could not remove run uicsm9x2kababcd, so a later check will");
+        expect(logs.join("\n")).toContain(`could not remove run ${RUN_TOKEN}, so a later check will`);
       });
     });
 

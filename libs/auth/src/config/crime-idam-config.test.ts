@@ -1,5 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCrimeIdamConfig, isCrimeIdamConfigured } from "./crime-idam-config.js";
+
+const CLIENT_SECRET = randomBytes(16).toString("hex");
 
 describe("crime-idam-config", () => {
   const originalEnv = process.env;
@@ -18,7 +21,7 @@ describe("crime-idam-config", () => {
       // Arrange
       process.env.CRIME_IDAM_BASE_URL = "https://idam.crime.hmcts.net";
       process.env.CRIME_IDAM_CLIENT_ID = "test-client-id";
-      process.env.CRIME_IDAM_CLIENT_SECRET = "test-secret";
+      process.env.CRIME_IDAM_CLIENT_SECRET = CLIENT_SECRET;
       process.env.BASE_URL = "https://example.com";
       process.env.CRIME_IDAM_SCOPE = "openid profile roles";
 
@@ -29,7 +32,7 @@ describe("crime-idam-config", () => {
       expect(config).toEqual({
         crimeIdamUrl: "https://idam.crime.hmcts.net",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://example.com/crime-login/return",
         scope: "openid profile roles",
         authorizationEndpoint: "https://idam.crime.hmcts.net/idp/oauth2/authorize",
@@ -41,7 +44,7 @@ describe("crime-idam-config", () => {
       // Arrange
       process.env.CRIME_IDAM_BASE_URL = "https://idam.crime.hmcts.net";
       process.env.CRIME_IDAM_CLIENT_ID = "test-client-id";
-      process.env.CRIME_IDAM_CLIENT_SECRET = "test-secret";
+      process.env.CRIME_IDAM_CLIENT_SECRET = CLIENT_SECRET;
       delete process.env.CRIME_IDAM_SCOPE;
 
       // Act
@@ -82,7 +85,7 @@ describe("crime-idam-config", () => {
       process.env.NODE_ENV = "development";
       process.env.CRIME_IDAM_BASE_URL = "https://idam.crime.hmcts.net";
       process.env.CRIME_IDAM_CLIENT_ID = "test-client-id";
-      process.env.CRIME_IDAM_CLIENT_SECRET = "test-secret";
+      process.env.CRIME_IDAM_CLIENT_SECRET = CLIENT_SECRET;
       delete process.env.ENABLE_CRIME_IDAM;
 
       // Act
@@ -98,7 +101,7 @@ describe("crime-idam-config", () => {
       process.env.ENABLE_CRIME_IDAM = "true";
       process.env.CRIME_IDAM_BASE_URL = "https://idam.crime.hmcts.net";
       process.env.CRIME_IDAM_CLIENT_ID = "test-client-id";
-      process.env.CRIME_IDAM_CLIENT_SECRET = "test-secret";
+      process.env.CRIME_IDAM_CLIENT_SECRET = CLIENT_SECRET;
 
       // Act
       const result = isCrimeIdamConfigured();
@@ -112,7 +115,7 @@ describe("crime-idam-config", () => {
       process.env.NODE_ENV = "production";
       process.env.CRIME_IDAM_BASE_URL = "https://idam.crime.hmcts.net";
       process.env.CRIME_IDAM_CLIENT_ID = "test-client-id";
-      process.env.CRIME_IDAM_CLIENT_SECRET = "test-secret";
+      process.env.CRIME_IDAM_CLIENT_SECRET = CLIENT_SECRET;
 
       // Act
       const result = isCrimeIdamConfigured();
@@ -126,7 +129,7 @@ describe("crime-idam-config", () => {
       process.env.NODE_ENV = "production";
       delete process.env.CRIME_IDAM_BASE_URL;
       process.env.CRIME_IDAM_CLIENT_ID = "test-client-id";
-      process.env.CRIME_IDAM_CLIENT_SECRET = "test-secret";
+      process.env.CRIME_IDAM_CLIENT_SECRET = CLIENT_SECRET;
 
       // Act
       const result = isCrimeIdamConfigured();
@@ -140,7 +143,7 @@ describe("crime-idam-config", () => {
       process.env.NODE_ENV = "production";
       process.env.CRIME_IDAM_BASE_URL = "https://idam.crime.hmcts.net";
       delete process.env.CRIME_IDAM_CLIENT_ID;
-      process.env.CRIME_IDAM_CLIENT_SECRET = "test-secret";
+      process.env.CRIME_IDAM_CLIENT_SECRET = CLIENT_SECRET;
 
       // Act
       const result = isCrimeIdamConfigured();

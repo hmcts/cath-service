@@ -1,14 +1,17 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CftIdamConfig } from "../config/cft-idam-config.js";
 import { exchangeCodeForToken, extractUserInfoFromToken } from "./token-client.js";
 
 global.fetch = vi.fn();
 
+const CLIENT_SECRET = randomBytes(16).toString("hex");
+
 describe("Token Client", () => {
   const mockConfig: CftIdamConfig = {
     cftIdamUrl: "https://idam.example.com",
     clientId: "app-cath-frontend",
-    clientSecret: "test-secret",
+    clientSecret: CLIENT_SECRET,
     redirectUri: "https://localhost:8080/cft-login/return",
     authorizationEndpoint: "https://idam.example.com/o/authorize",
     tokenEndpoint: "https://idam.example.com/o/token"
@@ -57,7 +60,7 @@ describe("Token Client", () => {
       const bodyParams = new URLSearchParams(callArgs[1].body);
 
       expect(bodyParams.get("client_id")).toBe("app-cath-frontend");
-      expect(bodyParams.get("client_secret")).toBe("test-secret");
+      expect(bodyParams.get("client_secret")).toBe(CLIENT_SECRET);
       expect(bodyParams.get("grant_type")).toBe("authorization_code");
       expect(bodyParams.get("redirect_uri")).toBe("https://localhost:8080/cft-login/return");
       expect(bodyParams.get("code")).toBe("test-code");

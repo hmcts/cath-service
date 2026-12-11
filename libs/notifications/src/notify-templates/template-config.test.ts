@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("template-config", () => {
@@ -77,10 +78,11 @@ describe("template-config", () => {
 
   describe("getApiKey", () => {
     it("should return API key when environment variable is set", async () => {
-      process.env.GOVUK_NOTIFY_API_KEY = "test-api-key";
+      const apiKey = generateApiKey();
+      process.env.GOVUK_NOTIFY_API_KEY = apiKey;
 
       const { getApiKey } = await import("./template-config.js");
-      expect(getApiKey()).toBe("test-api-key");
+      expect(getApiKey()).toBe(apiKey);
     });
 
     it("should throw error when environment variable is not set", async () => {
@@ -209,3 +211,7 @@ describe("template-config", () => {
     });
   });
 });
+
+function generateApiKey() {
+  return randomBytes(16).toString("hex");
+}

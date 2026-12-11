@@ -4,7 +4,7 @@ services:
     container_name: cath-service-postgres
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in libs/auth/.env, see .env.example}
       POSTGRES_DB: postgres
     ports:
       - "5433:5432"

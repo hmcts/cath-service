@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { sendNotifyEmail } from "@hmcts/govuk-notify";
 import { processInactiveAccounts } from "@hmcts/inactive-accounts";
@@ -125,12 +126,12 @@ describe("inactiveVerification", () => {
 
   describe("secrets in logs", () => {
     const SECRETS = {
-      GOVUK_NOTIFY_API_KEY: "notify_key-11111111-2222-3333-4444-555555555555-66666666-7777-8888-9999-000000000000",
-      REDIS_URL: "rediss://:redis-password-s3cr3t@cath-redis.example.net:6380",
-      B2C_GRAPH_CLIENT_SECRET: "graph-client-s3cr3t~value",
-      DATABASE_URL: "postgresql://cath:db-password-s3cr3t@cath-db.example.net:5432/cath"
+      GOVUK_NOTIFY_API_KEY: `notify_key-${randomUUID()}-${randomUUID()}`,
+      REDIS_URL: `rediss://:${generateSecret()}@cath-redis.example.net:6380`,
+      B2C_GRAPH_CLIENT_SECRET: generateSecret(),
+      DATABASE_URL: `postgresql://cath:${generateSecret()}@cath-db.example.net:5432/cath`
     };
-    const GRAPH_TOKEN = "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.graph-token-s3cr3t";
+    const GRAPH_TOKEN = generateJwtShapedToken();
     const EMAILS = ["media.notify@example.com", "idam.notify@example.com", "media.delete@example.com", "sso.admin@example.com"];
     const originalEnv = process.env;
     let consoleSpies: ReturnType<typeof vi.spyOn>[];
@@ -301,3 +302,12 @@ describe("inactiveVerification", () => {
     });
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}
+
+function generateJwtShapedToken() {
+  const header = Buffer.from(JSON.stringify({ typ: "JWT", alg: "RS256" })).toString("base64url");
+  return `${header}.${randomBytes(24).toString("base64url")}.${randomBytes(32).toString("base64url")}`;
+}

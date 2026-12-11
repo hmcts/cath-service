@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAccessToken } from "./access-token.js";
 import { getTokenCredentials, type TokenCredentials } from "./oauth-config.js";
@@ -12,6 +13,7 @@ vi.mock("@hmcts/redis", () => ({
 }));
 vi.mock("./oauth-config.js", () => ({ getTokenCredentials: vi.fn() }));
 
+const CLIENT_SECRET = generateSecret();
 const SUBSCRIBER_NAME = "courtel";
 const USER_ID = "user-1";
 const CACHE_KEY = `third-party_token-cache:${USER_ID}`;
@@ -20,7 +22,7 @@ const CONFIG: TokenCredentials = {
   tokenUrl: "https://idp.example/token",
   scope: "api://subscriber/.default",
   clientId: "client-id",
-  clientSecret: "super-secret-value"
+  clientSecret: CLIENT_SECRET
 };
 
 const mockFetch = vi.fn();
@@ -80,7 +82,7 @@ describe("getAccessToken", () => {
     expect(Object.fromEntries(body)).toEqual({
       grant_type: "client_credentials",
       client_id: "client-id",
-      client_secret: "super-secret-value",
+      client_secret: CLIENT_SECRET,
       scope: "api://subscriber/.default"
     });
     expect(mockRedisClient.set).toHaveBeenCalledWith(CACHE_KEY, JSON.stringify({ accessToken: "new-token", expiry: NOW + (3599 - 60) * 1000 }), {
@@ -218,3 +220,7 @@ describe("getAccessToken", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

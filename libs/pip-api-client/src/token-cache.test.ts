@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { requestAccessToken } from "@hmcts/outbound-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getCachedAccessToken } from "./token-cache.js";
@@ -7,6 +8,7 @@ vi.mock("@hmcts/outbound-http", () => ({
 }));
 
 const NOW = new Date("2026-11-30T12:00:00Z").getTime();
+const CLIENT_SECRET = randomBytes(16).toString("hex");
 
 // The cache is module state, so each test uses its own client ID to get its own cache entry
 let testNumber = 0;
@@ -22,7 +24,7 @@ describe("getCachedAccessToken", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     testNumber++;
-    CONFIG = { tokenUrl: "https://login.example/token", clientId: `client-${testNumber}`, clientSecret: "secret", scope: "api://account/.default" };
+    CONFIG = { tokenUrl: "https://login.example/token", clientId: `client-${testNumber}`, clientSecret: CLIENT_SECRET, scope: "api://account/.default" };
   });
 
   afterEach(() => {

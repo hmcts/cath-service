@@ -1,7 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Set environment variables BEFORE any imports
-process.env.GOVUK_NOTIFY_API_KEY = "test-api-key";
+process.env.GOVUK_NOTIFY_API_KEY = generateApiKey();
 process.env.CATH_SERVICE_URL = "https://www.court-tribunal-hearings.service.gov.uk";
 
 const mockSendEmail = vi.fn();
@@ -520,3 +521,7 @@ describe("send-email", () => {
     expect(mockPrepareUpload).not.toHaveBeenCalled();
   });
 });
+
+function generateApiKey() {
+  return randomBytes(16).toString("hex");
+}

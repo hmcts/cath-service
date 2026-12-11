@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getHandler, postHandler } from "./index.js";
@@ -18,6 +19,7 @@ vi.mock("@hmcts/postgres-prisma", () => ({
 
 import { findThirdPartyUserById, getSecret } from "@hmcts/third-party-user";
 
+const CLIENT_SECRET = generateSecret();
 const mockUser = { id: "00000000-0000-0000-0000-000000000001", name: "Test Corp", createdAt: new Date(), subscriptions: [] };
 
 describe("third-party-subscribers oauth-config form page", () => {
@@ -70,7 +72,7 @@ describe("third-party-subscribers oauth-config form page", () => {
         .mockResolvedValueOnce("https://example.com/token")
         .mockResolvedValueOnce("existing-scope")
         .mockResolvedValueOnce("existing-client-id")
-        .mockResolvedValueOnce("existing-client-secret");
+        .mockResolvedValueOnce(CLIENT_SECRET);
 
       // Act
       await getHandler(req as Request, res as Response);
@@ -86,7 +88,7 @@ describe("third-party-subscribers oauth-config form page", () => {
             tokenUrl: "https://example.com/token",
             scope: "existing-scope",
             clientId: "existing-client-id",
-            clientSecret: "existing-client-secret"
+            clientSecret: CLIENT_SECRET
           }
         })
       );
@@ -108,7 +110,7 @@ describe("third-party-subscribers oauth-config form page", () => {
         tokenUrl: "https://session.example.com/token",
         scope: "session-scope",
         clientId: "session-client-id",
-        clientSecret: "session-client-secret",
+        clientSecret: CLIENT_SECRET,
         isExisting: false
       };
 
@@ -127,7 +129,7 @@ describe("third-party-subscribers oauth-config form page", () => {
             tokenUrl: "https://session.example.com/token",
             scope: "session-scope",
             clientId: "session-client-id",
-            clientSecret: "session-client-secret"
+            clientSecret: CLIENT_SECRET
           }
         })
       );
@@ -165,7 +167,7 @@ describe("third-party-subscribers oauth-config form page", () => {
         tokenUrl: "https://token.example.com",
         scope: "",
         clientId: "cid",
-        clientSecret: "csecret",
+        clientSecret: CLIENT_SECRET,
         isExisting: "false"
       };
 
@@ -188,7 +190,7 @@ describe("third-party-subscribers oauth-config form page", () => {
         tokenUrl: "https://token.example.com",
         scope: "openid",
         clientId: "my-client-id",
-        clientSecret: "my-secret",
+        clientSecret: CLIENT_SECRET,
         isExisting: "false"
       };
 
@@ -202,7 +204,7 @@ describe("third-party-subscribers oauth-config form page", () => {
         tokenUrl: "https://token.example.com",
         scope: "openid",
         clientId: "my-client-id",
-        clientSecret: "my-secret",
+        clientSecret: CLIENT_SECRET,
         isExisting: false
       });
       expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers/00000000-0000-0000-0000-000000000001/oauth-config/summary");
@@ -216,7 +218,7 @@ describe("third-party-subscribers oauth-config form page", () => {
         tokenUrl: "https://token.example.com",
         scope: "openid",
         clientId: "my-client-id",
-        clientSecret: "my-secret",
+        clientSecret: CLIENT_SECRET,
         isExisting: "false"
       };
 
@@ -228,3 +230,7 @@ describe("third-party-subscribers oauth-config form page", () => {
     });
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

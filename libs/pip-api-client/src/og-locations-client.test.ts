@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { requestAccessToken, sendOutboundRequest } from "@hmcts/outbound-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchOgLocationsCsv, isOgLocationsFetchConfigured } from "./og-locations-client.js";
@@ -12,7 +13,8 @@ vi.mock("@hmcts/outbound-http", async (importOriginal) => {
   };
 });
 
-const ACCESS_TOKEN = "eyJ.access.token";
+const ACCESS_TOKEN = generateSecret();
+const CLIENT_SECRET = generateSecret();
 const SECRET_BODY_VALUE = "Secret Court Name";
 const BASE_URL = "https://pip-data-management.staging.platform.hmcts.net";
 const REQUESTER_ID = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -21,7 +23,7 @@ const CSV_BODY = `"P&I ID","COURT DESC"\n"1","${SECRET_BODY_VALUE}"\n`;
 const CONFIG_ENV = {
   AZURE_TENANT_ID: "tenant-id",
   PIP_API_CLIENT_ID: "client-id",
-  PIP_API_CLIENT_SECRET: "client-secret",
+  PIP_API_CLIENT_SECRET: CLIENT_SECRET,
   PIP_DATA_MANAGEMENT_SCOPE: "api://data-management-app-id",
   PIP_DATA_MANAGEMENT_URL: BASE_URL,
   PIP_REQUESTER_ID: REQUESTER_ID
@@ -106,7 +108,7 @@ describe("og-locations-client", () => {
     it.each([
       ["not a URL", "not a url"],
       ["not https", "http://pip-data-management.staging.platform.hmcts.net"],
-      ["carrying credentials", "https://user:pass@pip-data-management.staging.platform.hmcts.net"],
+      ["carrying credentials", `https://user:${generateSecret()}@pip-data-management.fixture.platform.hmcts.net`],
       ["carrying a query", "https://pip-data-management.staging.platform.hmcts.net?x=1"],
       ["not a data management host", "https://pip-account-management.staging.platform.hmcts.net"],
       ["not a PIP host", "https://example.com"]
@@ -132,7 +134,7 @@ describe("og-locations-client", () => {
       expect(requestAccessToken).toHaveBeenCalledWith({
         tokenUrl: "https://login.microsoftonline.com/tenant-id/oauth2/v2.0/token",
         clientId: "client-id",
-        clientSecret: "client-secret",
+        clientSecret: CLIENT_SECRET,
         scope: "api://data-management-app-id/.default"
       });
       expect(sendOutboundRequest).toHaveBeenCalledWith(`${BASE_URL}/locations/download/csv`, {
@@ -265,3 +267,7 @@ describe("og-locations-client", () => {
     });
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}
