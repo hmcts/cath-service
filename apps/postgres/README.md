@@ -35,7 +35,7 @@ The postgres pod runs as a single replica (`autoscaling.enabled: false` in `helm
 
 ## SDP materialised views
 
-Migration `20261204120000_add_sdp_materialised_views` creates four materialised views for the Secure Data Platform (SDP): `sdp_mat_view_artefact`, `sdp_mat_view_location`, `sdp_mat_view_pi_user` and `sdp_mat_view_subscription`. Prisma ignores materialised views, so they are not in the schema and `migrate dev` does not try to drop them.
+Migration `20261204120000_add_sdp_materialised_views` creates four materialised views for the Secure Data Platform (SDP): `sdp_mat_view_artefact`, `sdp_mat_view_location`, `sdp_mat_view_pi_user` and `sdp_mat_view_subscription`. Prisma ignores materialised views, so they are not in the schema and `migrate dev` does not try to drop them. Migration `20261209150000_add_subscription_last_updated_date` recreates `sdp_mat_view_subscription` with `last_updated_date` (#1930).
 
 On every start, `start.sh` runs `prisma/generate-sdp-access-sql.ts` straight after `prisma migrate deploy`, when `SDP_USER` and `SDP_PASS` are mounted from the `cath-sdp-{env}` vault. That step creates the `cath_sdp_reader` role if it is missing, sets its password from the vault, and resets its grants to `SELECT` on the four views. Preview disables the vault, so it skips the step. The views are refreshed by the `refresh-views` cron (#1273), not here.
 

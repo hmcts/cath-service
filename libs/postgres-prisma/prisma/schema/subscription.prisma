@@ -6,6 +6,7 @@ model Subscription {
 	caseName       String?  @map("case_name")
 	caseNumber     String?  @map("case_number")
 	dateAdded      DateTime @default(now()) @map("date_added")
+	lastUpdatedDate DateTime @default(now()) @map("last_updated_date")
 
 	user                  User                   @relation(fields: [userId], references: [userId], onDelete: Cascade, onUpdate: Cascade)
 	notificationAuditLogs NotificationAuditLog[]

@@ -153,6 +153,48 @@ describe("mapSubscription", () => {
     expect(mapSubscription(buildSubscription({ channel: "API_COURTEL" }), REFERENCE)).toEqual({ kind: "skip", reason: "NON_EMAIL_CHANNEL" });
   });
 
+  it("should carry over OG CaTH's created and last updated dates", () => {
+    // Arrange
+    const subscription = buildSubscription({ createdDate: "2024-03-01T08:30:00Z", lastUpdatedDate: "2025-06-10T12:00:00Z" });
+
+    // Act
+    const result = mapSubscription(subscription, REFERENCE);
+
+    // Assert
+    expect(result).toEqual({
+      kind: "map",
+      subscription: expect.objectContaining({ dateAdded: new Date("2024-03-01T08:30:00Z"), lastUpdatedDate: new Date("2025-06-10T12:00:00Z") })
+    });
+  });
+
+  it.each([undefined, "not a date"])("should use the created date as the last updated date when OG CaTH's is %s", (lastUpdatedDate) => {
+    // Arrange
+    const subscription = buildSubscription({ searchType: "CASE_NUMBER", searchValue: "T20257", createdDate: "2024-03-01T08:30:00Z", lastUpdatedDate });
+
+    // Act
+    const result = mapSubscription(subscription, REFERENCE);
+
+    // Assert
+    expect(result).toEqual({
+      kind: "map",
+      subscription: expect.objectContaining({ dateAdded: new Date("2024-03-01T08:30:00Z"), lastUpdatedDate: new Date("2024-03-01T08:30:00Z") })
+    });
+  });
+
+  it("should leave out the dates when OG CaTH has no valid value, so the column defaults apply", () => {
+    // Arrange
+    const subscription = buildSubscription({ createdDate: "not a date", lastUpdatedDate: undefined });
+
+    // Act
+    const result = mapSubscription(subscription, REFERENCE);
+
+    // Assert
+    expect(result.kind).toBe("map");
+    const mapped = result.kind === "map" ? result.subscription : undefined;
+    expect(mapped).not.toHaveProperty("dateAdded");
+    expect(mapped).not.toHaveProperty("lastUpdatedDate");
+  });
+
   it("should fail a subscription with no search value as SUBSCRIPTION_INVALID", () => {
     expect(mapSubscription(buildSubscription({ searchType: "CASE_NUMBER", searchValue: " " }), REFERENCE)).toEqual({
       kind: "fail",
