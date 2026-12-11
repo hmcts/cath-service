@@ -176,7 +176,7 @@ export const listTypeData: ListTypeData[] = [
     urlPath: "court-of-appeal-criminal-division-daily-cause-list",
     isNonStrategic: true,
     defaultSensitivity: "Public",
-    subJurisdictionIds: [5]
+    subJurisdictionIds: [12]
   },
   {
     name: "FAMILY_DIVISION_HIGH_COURT_DAILY_CAUSE_LIST",
