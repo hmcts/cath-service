@@ -1,0 +1,22 @@
+{#
+  A GOV.UK date input for one end of a date range. Import with context: it reads fieldErrors, data, dateHint and
+  dateParts from the page.
+#}
+{% from "govuk/components/date-input/macro.njk" import govukDateInput %}
+
+{% macro migrationDateInput(field, legend) %}
+  {% set fieldError = fieldErrors[field] %}
+  {% set highlight = fieldError.highlight if fieldError else [] %}
+  {{ govukDateInput({
+    id: field,
+    namePrefix: field,
+    fieldset: { legend: { text: legend, classes: "govuk-fieldset__legend--s" } },
+    hint: { text: dateHint },
+    errorMessage: { text: fieldError.text } if fieldError else undefined,
+    items: [
+      { name: "day", label: dateParts.day, classes: "govuk-input--width-2" + (" govuk-input--error" if "day" in highlight else ""), value: data[field + "-day"] },
+      { name: "month", label: dateParts.month, classes: "govuk-input--width-2" + (" govuk-input--error" if "month" in highlight else ""), value: data[field + "-month"] },
+      { name: "year", label: dateParts.year, classes: "govuk-input--width-4" + (" govuk-input--error" if "year" in highlight else ""), value: data[field + "-year"] }
+    ]
+  }) }}
+{% endmacro %}
