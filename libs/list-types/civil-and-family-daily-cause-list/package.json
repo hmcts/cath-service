@@ -34,7 +34,7 @@
     "@hmcts/test-support": "workspace:*",
     "@types/luxon": "3.7.6",
     "@types/node": "24.19.4",
-    "@types/nunjucks": "3.2.6",
+    "@types/nunjucks": "3.2.7",
     "typescript": "6.0.3",
     "vitest": "4.1.12"
   },
