@@ -111,6 +111,7 @@
       "@hmcts/third-party-subscription-fulfilment": ["libs/third-party-subscription-fulfilment/src"],
       "@hmcts/test-support": ["libs/test-support/src"],
       "@hmcts/test-support/config": ["libs/test-support/src/config"],
+      "@hmcts/test-data-cleanup": ["libs/test-data-cleanup/src"],
       "@hmcts/upper-tribunal-common": ["libs/list-types/upper-tribunal-common/src"],
       "@hmcts/upper-tribunal-tax-and-chancery-chamber-daily-hearing-list": ["libs/list-types/upper-tribunal-tax-and-chancery-chamber-daily-hearing-list/src"],
       "@hmcts/upper-tribunal-lands-chamber-daily-hearing-list": ["libs/list-types/upper-tribunal-lands-chamber-daily-hearing-list/src"],

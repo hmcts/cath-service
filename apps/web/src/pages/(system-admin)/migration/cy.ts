@@ -16,6 +16,11 @@ export const cy = {
       title: "[WELSH TRANSLATION REQUIRED: 'Users (including subscriptions)']",
       description: "[WELSH TRANSLATION REQUIRED: 'Move users and their subscriptions from OG CaTH to AI CaTH']",
       href: "/migration-users"
+    },
+    {
+      title: "[WELSH TRANSLATION REQUIRED: 'Test data clean-up']",
+      description: "[WELSH TRANSLATION REQUIRED: 'Find and remove test data from CaTH, with approval from another System Admin']",
+      href: "/test-data-cleanup"
     }
   ]
 };

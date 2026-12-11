@@ -1,0 +1,56 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+
+{% block backLink %}
+  <a href="/test-data-cleanup{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    <h2 class="govuk-heading-m">{{ criteriaHeading }}</h2>
+    {{ govukSummaryList({ rows: criteriaRows, attributes: { id: "criteria" } }) }}
+
+    {% if excludedByDateFilter %}
+      {{ govukInsetText({ html: (excludedByDate | escape) + ' <span id="excluded-data-types">' + (excludedByDateFilter | escape) + '</span>' }) }}
+    {% endif %}
+
+    {% if total == 0 %}
+      <h2 class="govuk-heading-m" id="no-matches">{{ noMatchesHeading }}</h2>
+      <p class="govuk-body">{{ noMatchesText }}</p>
+      <p class="govuk-body">
+        <a class="govuk-link" href="/test-data-cleanup{{ lngParam }}">{{ changeCriteriaLink }}</a>
+      </p>
+    {% else %}
+      <h2 class="govuk-heading-m">{{ countsHeading }}</h2>
+      <p class="govuk-body">{{ linkedNote }}</p>
+      {{ govukSummaryList({ rows: countRows, attributes: { id: "counts" } }) }}
+
+      {{ govukTable({
+        caption: samplesCaption,
+        captionClasses: "govuk-table__caption--m",
+        attributes: { id: "samples" },
+        firstCellIsHeader: true,
+        head: [
+          { text: sampleColumns.dataType },
+          { text: sampleColumns.identifier },
+          { text: sampleColumns.description },
+          { text: sampleColumns.date }
+        ],
+        rows: sampleRows
+      }) }}
+      <p class="govuk-hint">{{ samplesHint }}</p>
+
+      <div class="govuk-button-group">
+        {{ govukButton({ text: deleteButton, href: "/test-data-cleanup-confirm" + lngParam, classes: "govuk-button--warning" }) }}
+        <a class="govuk-link" href="/test-data-cleanup{{ lngParam }}">{{ changeCriteriaLink }}</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
