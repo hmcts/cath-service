@@ -15,7 +15,11 @@ const COLUMN = { started: 0, type: 1, options: 2, status: 3, users: 4, subscript
 let env: nunjucks.Environment;
 
 beforeEach(() => {
-  env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
+  env = createTestEnvironment([
+    path.join(__dirname, "../../"),
+    path.join(__dirname, "../../../../../../libs/web-core/src/views"),
+    path.join(__dirname, "../../../../../../libs/migration/src/templates/views")
+  ]);
 });
 
 function buildHistoryRow(overrides = {}) {
