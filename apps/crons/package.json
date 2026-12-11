@@ -18,6 +18,7 @@
     "@hmcts/account": "workspace:*",
     "@hmcts/inactive-accounts": "workspace:*",
     "@hmcts/media-reporting": "workspace:*",
+    "@hmcts/migration": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/publication": "workspace:*",
     "@hmcts/redis": "workspace:*",

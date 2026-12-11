@@ -32,6 +32,8 @@ export const cy = {
   invalidEmail: "Rhowch gyfeiriad e-bost dilys",
   invalidUserId: "Rhaid i ID Defnyddiwr gynnwys llythrennau, rhifau a llinellau toriad yn unig",
   backToTop: "Yn ôl i'r brig",
+  // Shown in place of the actor for entries written by scheduled jobs
+  scheduledJobLabel: "[WELSH TRANSLATION REQUIRED: 'Scheduled job']",
 
   // Audit Log Detail View
   detailTitle: "Manylion cofnod log archwilio",

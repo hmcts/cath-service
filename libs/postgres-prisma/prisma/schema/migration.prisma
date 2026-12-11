@@ -11,10 +11,13 @@ model MigrationRun {
   activeLock          String?   @unique @map("active_lock") @db.VarChar(30)
   ownerPod            String?   @map("owner_pod") @db.VarChar(255)
   heartbeatAt         DateTime? @map("heartbeat_at")
-  startedByUserId     String    @map("started_by_user_id") @db.VarChar(255)
-  startedByEmail      String    @map("started_by_email") @db.VarChar(255)
-  startedByRole       String    @map("started_by_role") @db.VarChar(50)
-  startedByProvenance String    @map("started_by_provenance") @db.VarChar(50)
+  // MANUAL: started by a System Admin on Migration > Users. SCHEDULED: the daily crons job (#1493)
+  triggerType         String    @default("MANUAL") @map("trigger_type") @db.VarChar(20)
+  // Null for SCHEDULED runs, which have no person behind them
+  startedByUserId     String?   @map("started_by_user_id") @db.VarChar(255)
+  startedByEmail      String?   @map("started_by_email") @db.VarChar(255)
+  startedByRole       String?   @map("started_by_role") @db.VarChar(50)
+  startedByProvenance String?   @map("started_by_provenance") @db.VarChar(50)
   startedAt           DateTime  @default(now()) @map("started_at")
   finishedAt          DateTime? @map("finished_at")
 
@@ -24,6 +27,8 @@ model MigrationRun {
   users    MigrationRunUser[]
 
   @@index([area, startedAt])
+  // The scheduled job's watermark: the latest successful run of an area and mode
+  @@index([area, mode, status, startedAt])
   @@map("migration_run")
 }
 

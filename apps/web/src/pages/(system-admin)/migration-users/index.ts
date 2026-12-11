@@ -1,5 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import {
+  type ActiveRun,
   describeRunStartForAudit,
   findRecentUserRuns,
   getUserMigrationSummary,
@@ -8,6 +9,7 @@ import {
   migrationCy,
   migrationEn,
   RUN_MODE,
+  RUN_TRIGGER,
   recoverStaleRuns,
   startUserMigration,
   toRunActor,
@@ -94,14 +96,7 @@ async function renderPage(res: Response, state: PageState) {
     isConfigured: isUserSourceConfigured(),
     notConfiguredText: m.notConfigured,
     activeRun: activeRun
-      ? {
-          text: m.alreadyRunning(
-            m.areas[activeRun.area as keyof MigrationLocale["areas"]] ?? activeRun.area,
-            activeRun.startedByEmail,
-            m.formatDateTime(activeRun.startedAt)
-          ),
-          href: activeRun.area === "USERS" ? `/migration-users-run/${activeRun.runId}${lngParam}` : undefined
-        }
+      ? { text: describeActiveRun(activeRun, m), href: activeRun.area === "USERS" ? `/migration-users-run/${activeRun.runId}${lngParam}` : undefined }
       : undefined,
     summaryRows: toSummaryRows(summary, t, m),
     latestRunBanner: toLatestRunBanner(summary, t, m, lngParam),
@@ -118,6 +113,15 @@ function getLocale(res: Response) {
   return { t: isWelsh ? cy : en, m: isWelsh ? migrationCy : migrationEn, lngParam: isWelsh ? "?lng=cy" : "" };
 }
 
+// A scheduled run has no person behind it, so it is described by its trigger rather than a (null) email
+function describeActiveRun(activeRun: ActiveRun, m: MigrationLocale): string {
+  const area = m.areas[activeRun.area as keyof MigrationLocale["areas"]] ?? activeRun.area;
+  const startedAt = m.formatDateTime(activeRun.startedAt);
+  return activeRun.triggerType === RUN_TRIGGER.SCHEDULED
+    ? m.alreadyRunningScheduled(area, startedAt)
+    : m.alreadyRunning(area, activeRun.startedByEmail ?? "", startedAt);
+}
+
 function toSummaryRows(summary: UserMigrationSummary, t: Content, m: MigrationLocale) {
   const asAt = (count: number, at: Date) => t.summary.asAt(count, m.formatDateTime(at));
   const { ogCath, wouldMigrate, lastMigration } = summary;
@@ -130,20 +134,28 @@ function toSummaryRows(summary: UserMigrationSummary, t: Content, m: MigrationLo
     {
       key: t.summary.newData,
       value: wouldMigrate
-        ? t.summary.newDataFromDryRun(wouldMigrate.users, wouldMigrate.subscriptions, m.formatDateTime(wouldMigrate.asAt), wouldMigrate.startedByEmail)
+        ? t.summary.newDataFromDryRun(
+            wouldMigrate.users,
+            wouldMigrate.subscriptions,
+            m.formatDateTime(wouldMigrate.asAt),
+            // Only an admin on this page can start a dry run, so it always has an email
+            wouldMigrate.startedByEmail ?? ""
+          )
         : t.summary.newDataNeedsDryRun
     },
     {
       key: t.summary.lastMigration,
-      value: lastMigration
-        ? t.summary.lastMigrationValue(
-            m.formatDateTime(lastMigration.startedAt),
-            lastMigration.startedByEmail,
-            m.statuses[lastMigration.status as keyof MigrationLocale["statuses"]] ?? lastMigration.status
-          )
-        : t.summary.noMigrationsYet
+      value: lastMigration ? describeLastMigration(lastMigration, t, m) : t.summary.noMigrationsYet
     }
   ].map(({ key, value }) => ({ key: { text: key }, value: { text: value } }));
+}
+
+function describeLastMigration(lastMigration: NonNullable<UserMigrationSummary["lastMigration"]>, t: Content, m: MigrationLocale): string {
+  const startedAt = m.formatDateTime(lastMigration.startedAt);
+  const status = m.statuses[lastMigration.status as keyof MigrationLocale["statuses"]] ?? lastMigration.status;
+  return lastMigration.triggerType === RUN_TRIGGER.SCHEDULED
+    ? t.summary.lastMigrationScheduledValue(startedAt, status)
+    : t.summary.lastMigrationValue(startedAt, lastMigration.startedByEmail ?? "", status);
 }
 
 // Decision 3: the page alerts on the latest run when it failed or completed with errors

@@ -18,19 +18,19 @@
       rows: [
         [
           { text: userIdLabel },
-          { text: log.userId }
+          { text: log.userId if log.userId else notApplicableText }
         ],
         [
           { text: emailLabel },
-          { text: log.userEmail }
+          { text: log.userEmail if log.userEmail else scheduledJobLabel }
         ],
         [
           { text: roleLabel },
-          { text: log.userRole }
+          { text: log.userRole if log.userRole else notApplicableText }
         ],
         [
           { text: provenanceLabel },
-          { text: log.userProvenance }
+          { text: log.userProvenance if log.userProvenance else notApplicableText }
         ],
         [
           { text: timestampLabel },

@@ -2,6 +2,9 @@ import { type Prisma, prisma } from "@hmcts/postgres-prisma";
 
 export const MIGRATION_LOCK = "MIGRATION";
 
+// A completed run of either kind covers everything in OG CaTH before it started, so the next scheduled run starts there
+const SUCCESSFUL_STATUSES = ["COMPLETED", "COMPLETED_WITH_ERRORS"];
+
 const FAILURE_SELECT = { recordType: true, sourceId: true, parentSourceId: true, reason: true, detail: true } satisfies Prisma.MigrationFailureSelect;
 // failure_id breaks ties, because a batch's failures share one created_at
 const FAILURE_ORDER = [{ createdAt: "asc" }, { failureId: "asc" }] satisfies Prisma.MigrationFailureOrderByWithRelationInput[];
@@ -34,6 +37,7 @@ const RUN_SELECT = {
   failureReason: true,
   activeLock: true,
   heartbeatAt: true,
+  triggerType: true,
   startedByUserId: true,
   startedByEmail: true,
   startedByRole: true,
@@ -54,10 +58,11 @@ export async function createRun(run: NewRun): Promise<string> {
       activeLock: MIGRATION_LOCK,
       ownerPod: process.env.HOSTNAME ?? null,
       heartbeatAt: new Date(),
-      startedByUserId: run.actor.userId,
-      startedByEmail: run.actor.email,
-      startedByRole: run.actor.role,
-      startedByProvenance: run.actor.provenance,
+      triggerType: run.triggerType ?? "MANUAL",
+      startedByUserId: run.actor?.userId ?? null,
+      startedByEmail: run.actor?.email ?? null,
+      startedByRole: run.actor?.role ?? null,
+      startedByProvenance: run.actor?.provenance ?? null,
       tallies: { create: run.recordTypes.map((recordType) => ({ recordType })) }
     },
     select: { runId: true }
@@ -139,7 +144,7 @@ export async function markRunInterrupted(runId: string, heartbeatBefore: Date): 
 export async function findActiveRun(): Promise<ActiveRun | null> {
   return prisma.migrationRun.findFirst({
     where: { activeLock: { not: null } },
-    select: { runId: true, area: true, mode: true, startedByEmail: true, startedAt: true }
+    select: { runId: true, area: true, mode: true, triggerType: true, startedByEmail: true, startedAt: true }
   });
 }
 
@@ -166,6 +171,22 @@ export async function findLatestRun(
     orderBy: { startedAt: "desc" },
     select: RUN_SELECT
   });
+}
+
+// The scheduled job's watermark. A manual run of only some users does not count: it says nothing about the others.
+// Failed runs and dry runs never move it, so the next scheduled run covers their window again.
+export async function findLastSuccessfulRunStart(area: string): Promise<Date | null> {
+  const run = await prisma.migrationRun.findFirst({
+    where: {
+      area,
+      mode: "MIGRATE",
+      status: { in: SUCCESSFUL_STATUSES },
+      OR: [{ triggerType: "SCHEDULED" }, { options: { path: ["scope"], equals: "ALL" } }]
+    },
+    orderBy: { startedAt: "desc" },
+    select: { startedAt: true }
+  });
+  return run?.startedAt ?? null;
 }
 
 // Detail counts the failures with a detail, so a page knows whether to show the column for the whole reason
@@ -207,13 +228,13 @@ export interface RunActor {
   provenance: string;
 }
 
-export interface NewRun {
+// A scheduled run has no person behind it, so it has no actor; every other run is started by an admin
+export type NewRun = {
   area: string;
   mode: string;
   options: unknown;
   recordTypes: string[];
-  actor: RunActor;
-}
+} & ({ triggerType?: "MANUAL"; actor: RunActor } | { triggerType: "SCHEDULED"; actor: null });
 
 export interface TallyCounts {
   migrated: number;
@@ -256,6 +277,7 @@ export interface ActiveRun {
   runId: string;
   area: string;
   mode: string;
-  startedByEmail: string;
+  triggerType: string;
+  startedByEmail: string | null;
   startedAt: Date;
 }

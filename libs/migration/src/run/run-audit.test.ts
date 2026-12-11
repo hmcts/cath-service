@@ -1,16 +1,22 @@
 import { logAction } from "@hmcts/system-admin-pages";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { describeRunStartForAudit, logRunFinished } from "./run-audit.js";
+import { describeRunStartForAudit, logRunFinished, logScheduledRunStarted } from "./run-audit.js";
 
 vi.mock("@hmcts/system-admin-pages", () => ({
-  AuditLogAction: { MIGRATE_USERS_RUN_FINISHED: "Migrate users run finished" },
+  AuditLogAction: {
+    MIGRATE_USERS_RUN_FINISHED: "Migrate users run finished",
+    MIGRATE_USERS_SCHEDULED_RUN_STARTED: "Migrate users scheduled run started"
+  },
   logAction: vi.fn()
 }));
+
+const NULL_ACTOR = { userId: null, userEmail: null, userRole: null, userProvenance: null };
 
 const RUN = {
   runId: "run-1",
   area: "USERS",
   mode: "MIGRATE",
+  triggerType: "MANUAL",
   startedByUserId: "admin-id",
   startedByEmail: "admin@example.com",
   startedByRole: "SYSTEM_ADMIN",
@@ -77,6 +83,49 @@ describe("run-audit", () => {
 
       // Act & Assert
       await expect(logRunFinished(RUN, { status: "COMPLETED" }, {})).resolves.toBeUndefined();
+    });
+
+    it("should write a scheduled run's completion entry with no actor and say it was scheduled", async () => {
+      // Arrange
+      const scheduledRun = { ...RUN, triggerType: "SCHEDULED", startedByUserId: null, startedByEmail: null, startedByRole: null, startedByProvenance: null };
+
+      // Act
+      await logRunFinished(scheduledRun, { status: "COMPLETED" }, { USER: { migrated: 2, skipped: 0, failed: 0 } });
+
+      // Assert
+      expect(logAction).toHaveBeenCalledWith({
+        ...NULL_ACTOR,
+        action: "MIGRATE_USERS_RUN_FINISHED",
+        details: "Run ID: run-1; Mode: MIGRATE; Trigger: Scheduled; Status: COMPLETED; User: migrated 2, skipped 0, failed 0"
+      });
+    });
+  });
+
+  describe("logScheduledRunStarted", () => {
+    it("should write the start entry with no actor, the chosen window and the trigger", async () => {
+      // Act
+      await logScheduledRunStarted("run-1", "MIGRATE", {
+        scope: "DATE_RANGE",
+        lastSignedInFrom: "2026-12-01",
+        lastSignedInTo: "2026-12-03",
+        watermark: "2026-12-02T02:00:00.000Z"
+      });
+
+      // Assert
+      expect(logAction).toHaveBeenCalledWith({
+        ...NULL_ACTOR,
+        action: "MIGRATE_USERS_SCHEDULED_RUN_STARTED",
+        details:
+          "Run ID: run-1; Mode: MIGRATE; Scope: DATE_RANGE; Last signed in from: 2026-12-01; Last signed in to: 2026-12-03; Watermark: 2026-12-02T02:00:00.000Z; Trigger: Scheduled"
+      });
+    });
+
+    it("should not throw when the start entry cannot be written", async () => {
+      // Arrange
+      vi.mocked(logAction).mockRejectedValue(new Error("db down"));
+
+      // Act & Assert
+      await expect(logScheduledRunStarted("run-1", "MIGRATE", { scope: "ALL" })).resolves.toBeUndefined();
     });
   });
 });

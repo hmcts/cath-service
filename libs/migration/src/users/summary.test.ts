@@ -25,6 +25,7 @@ function buildRun(overrides: Partial<TestRun> = {}): TestRun {
     options: { scope: "ALL" },
     status: "COMPLETED_WITH_ERRORS",
     startedAt: TEN_AM,
+    triggerType: "MANUAL",
     startedByEmail: "admin@example.com",
     tallies: [
       { recordType: "USER", sourceTotal: 8, migrated: 6, skipped: 1, failed: 1 },
@@ -76,6 +77,18 @@ describe("getUserMigrationSummary", () => {
     expect(findLatestRun).toHaveBeenCalledWith("USERS", { modes: ["DRY_RUN"], status: ["COMPLETED", "COMPLETED_WITH_ERRORS"], scope: "ALL" });
   });
 
+  it("should carry a scheduled last migration's trigger and its null email", async () => {
+    // Arrange
+    const scheduled = buildRun({ runId: "run-3", mode: "MIGRATE", triggerType: "SCHEDULED", startedByEmail: null, startedAt: ELEVEN_AM, status: "COMPLETED" });
+    givenRuns(buildRun(), scheduled);
+
+    // Act
+    const summary = await getUserMigrationSummary();
+
+    // Assert
+    expect(summary.lastMigration).toEqual({ runId: "run-3", startedAt: ELEVEN_AM, triggerType: "SCHEDULED", startedByEmail: null, status: "COMPLETED" });
+  });
+
   it("should leave the would-migrate counts out once a migration has run since the dry run", async () => {
     // Arrange
     const migration = buildRun({ runId: "run-2", mode: "MIGRATE", options: { scope: "INDIVIDUAL", query: "a@example.com" }, startedAt: ELEVEN_AM });
@@ -86,7 +99,13 @@ describe("getUserMigrationSummary", () => {
 
     // Assert
     expect(summary.wouldMigrate).toBeUndefined();
-    expect(summary.lastMigration).toEqual({ runId: "run-2", startedAt: ELEVEN_AM, startedByEmail: "admin@example.com", status: "COMPLETED_WITH_ERRORS" });
+    expect(summary.lastMigration).toEqual({
+      runId: "run-2",
+      startedAt: ELEVEN_AM,
+      triggerType: "MANUAL",
+      startedByEmail: "admin@example.com",
+      status: "COMPLETED_WITH_ERRORS"
+    });
   });
 
   it("should leave the would-migrate counts out while a migration started after the dry run is still running", async () => {
@@ -202,6 +221,7 @@ interface TestRun {
   options: Record<string, string>;
   status: string;
   startedAt: Date;
-  startedByEmail: string;
+  triggerType: string;
+  startedByEmail: string | null;
   tallies: { recordType: string; sourceTotal: number | null; migrated: number; skipped: number; failed: number }[];
 }

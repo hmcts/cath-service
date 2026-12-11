@@ -47,6 +47,7 @@ function skipReasonsFor(skips: { recordType: string; reason: string; count: numb
     failureReason: null,
     startedAt: new Date("2026-11-30T10:00:00Z"),
     finishedAt: null,
+    triggerType: "MANUAL",
     startedByEmail: "admin@example.com",
     tallies: [],
     skips

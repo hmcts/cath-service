@@ -26,7 +26,13 @@ export async function getUserMigrationSummary(): Promise<UserMigrationSummary> {
     ogCath: latestAllUsers ? { ...sourceTotals(latestAllUsers), asAt: latestAllUsers.startedAt } : undefined,
     wouldMigrate: toWouldMigrate(latestAllUsersDryRun, lastMigration),
     lastMigration: lastMigration
-      ? { runId: lastMigration.runId, startedAt: lastMigration.startedAt, startedByEmail: lastMigration.startedByEmail, status: lastMigration.status }
+      ? {
+          runId: lastMigration.runId,
+          startedAt: lastMigration.startedAt,
+          triggerType: lastMigration.triggerType,
+          startedByEmail: lastMigration.startedByEmail,
+          status: lastMigration.status
+        }
       : undefined,
     latestRun: latestRun ?? undefined,
     activeRun
@@ -59,8 +65,8 @@ interface Counts {
 export interface UserMigrationSummary {
   aiCath: Counts;
   ogCath?: Counts & { asAt: Date };
-  wouldMigrate?: Counts & { asAt: Date; startedByEmail: string };
-  lastMigration?: { runId: string; startedAt: Date; startedByEmail: string; status: string };
+  wouldMigrate?: Counts & { asAt: Date; startedByEmail: string | null };
+  lastMigration?: { runId: string; startedAt: Date; triggerType: string; startedByEmail: string | null; status: string };
   latestRun?: MigrationRunRecord;
   activeRun: ActiveRun | null;
 }

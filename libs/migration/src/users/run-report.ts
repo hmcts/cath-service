@@ -1,7 +1,7 @@
 import { en } from "../locales/en.js";
 import { buildFailureCsv, type FailureRow, type MigrationLocale, toFailureRow } from "../run/failure-csv.js";
 import { type FailureSection, findFailureSections } from "../run/failure-sections.js";
-import { RUN_MODE, RUN_STATUS } from "../run/run-lifecycle.js";
+import { RUN_MODE, RUN_STATUS, RUN_TRIGGER } from "../run/run-lifecycle.js";
 import { countRunUsers, findAllFailures, findRecentRuns, findRunById, findRunUsers, type MigrationRunRecord, type RunUserRecord } from "../run/run-queries.js";
 import { USER_RECORD_TYPES } from "./batch-tally.js";
 import { RECORD_TYPE, SKIP_REASON } from "./mapping.js";
@@ -92,11 +92,15 @@ export async function findMigratableDryRunOptions(runId: string): Promise<UserMi
 }
 
 export function toUserRunView(run: MigrationRunRecord, t: MigrationLocale): UserRunView {
+  // A scheduled run has no person behind it, so who started it comes from its trigger, not its (null) email
+  const isScheduled = run.triggerType === RUN_TRIGGER.SCHEDULED;
   return {
     runId: run.runId,
     startedAt: t.formatDateTime(run.startedAt),
     finishedAt: run.finishedAt ? t.formatDateTime(run.finishedAt) : undefined,
     startedByEmail: run.startedByEmail,
+    isScheduled,
+    startedByText: isScheduled ? t.triggers.SCHEDULED : (run.startedByEmail ?? ""),
     modeText: t.modes[run.mode as keyof MigrationLocale["modes"]] ?? run.mode,
     isDryRun: run.mode === RUN_MODE.DRY_RUN,
     isInProgress: run.status === "IN_PROGRESS",
@@ -179,7 +183,9 @@ export interface UserRunView {
   runId: string;
   startedAt: string;
   finishedAt?: string;
-  startedByEmail: string;
+  startedByEmail: string | null;
+  isScheduled: boolean;
+  startedByText: string;
   modeText: string;
   isDryRun: boolean;
   isInProgress: boolean;

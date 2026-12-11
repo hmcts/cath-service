@@ -107,6 +107,7 @@ const getHandler = async (req: Request, res: Response) => {
     viewLinkText: content.viewLink,
     noResultsText: content.noResults,
     backToTopText: content.backToTop,
+    scheduledJobLabel: content.scheduledJobLabel,
     availableActions,
     errors: Object.keys(errors).length > 0 ? errors : null,
     errorList: Object.keys(errors).length > 0 ? Object.values(errors) : null

@@ -37,7 +37,7 @@ const getHandler = async (req: Request, res: Response) => {
       [t.details.type, run.modeText],
       [t.details.usersSelected, run.optionsText],
       [t.details.started, run.startedAt],
-      [t.details.startedBy, run.startedByEmail],
+      [t.details.startedBy, run.startedByText],
       [t.details.finished, run.finishedAt ?? t.details.notFinished]
     ].map(([key, value]) => ({ key: { text: key }, value: { text: value } })),
     hasUserChanges: report.userCount > 0,

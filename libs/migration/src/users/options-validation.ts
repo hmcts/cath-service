@@ -1,5 +1,6 @@
 import { validateEmail } from "@hmcts/system-admin-pages";
 import { parseDate } from "@hmcts/web-core";
+import { toLondonIsoDate } from "./london-date.js";
 import type { UserSourceFilter } from "./source.js";
 
 export const USER_MIGRATION_SCOPES = ["ALL", "DATE_RANGE", "INDIVIDUAL"] as const;
@@ -97,10 +98,6 @@ function validateDate(input: Record<string, unknown>, field: DateField, messages
   if (isoDate > todayIso) return { kind: "invalid", text: messages.future, highlight: [...DATE_PARTS] };
 
   return { kind: "valid", isoDate };
-}
-
-function toLondonIsoDate(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
 export type UserMigrationScope = (typeof USER_MIGRATION_SCOPES)[number];

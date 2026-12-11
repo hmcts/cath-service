@@ -24,6 +24,11 @@ export const RUN_MODE = {
   DRY_RUN: "DRY_RUN"
 } as const;
 
+export const RUN_TRIGGER = {
+  MANUAL: "MANUAL",
+  SCHEDULED: "SCHEDULED"
+} as const;
+
 export const STOP_REASON = {
   SOURCE_UNAVAILABLE: "SOURCE_UNAVAILABLE",
   SOURCE_UNAUTHORISED: "SOURCE_UNAUTHORISED",

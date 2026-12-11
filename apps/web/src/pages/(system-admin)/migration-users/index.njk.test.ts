@@ -23,6 +23,8 @@ function buildHistoryRow(overrides = {}) {
     runId: "run-1",
     startedAt: "30 November 2026 at 10:00",
     startedByEmail: "admin@example.com",
+    isScheduled: false,
+    startedByText: "admin@example.com",
     modeText: "Migration",
     isDryRun: false,
     statusTag: { text: "Completed", classes: "govuk-tag--green" },
@@ -229,6 +231,24 @@ describe("migration-users template", () => {
     expect(cells.eq(COLUMN.details).find('a[href="/migration-users-run/run-1"] .govuk-visually-hidden').text()).toContain("run started at");
     expect($("#run-history thead th")).toHaveLength(7);
     expect($("#run-history").text()).not.toContain("admin@example.com");
+  });
+
+  it("should mark a scheduled run as Scheduled in its Type cell, without an email", () => {
+    const scheduled = buildHistoryRow({ startedByEmail: null, isScheduled: true, startedByText: migrationEn.triggers.SCHEDULED });
+    const { $ } = renderPage({ history: [scheduled, buildHistoryRow({ runId: "run-2" })] });
+
+    const rows = $("#run-history tbody tr");
+    expect(rows.eq(0).find("td").eq(COLUMN.type).find(".migration-run-trigger").text().trim()).toBe(migrationEn.triggers.SCHEDULED);
+    expect(rows.eq(1).find("td").eq(COLUMN.type).find(".migration-run-trigger")).toHaveLength(0);
+    expect($("#run-history").text()).not.toContain("null");
+    expect($("#run-history").text()).not.toContain("admin@example.com");
+  });
+
+  it("should mark a scheduled run in Welsh", () => {
+    const scheduled = buildHistoryRow({ startedByEmail: null, isScheduled: true, startedByText: migrationCy.triggers.SCHEDULED });
+    const { $ } = renderPage({ history: [scheduled] }, cy);
+
+    expect($("#run-history .migration-run-trigger").text().trim()).toBe(migrationCy.triggers.SCHEDULED);
   });
 
   it("should show each count on its own line as plain text, without tags", () => {
