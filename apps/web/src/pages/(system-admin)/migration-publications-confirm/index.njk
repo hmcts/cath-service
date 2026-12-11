@@ -1,0 +1,60 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% block backLink %}
+  <a href="/migration-publications{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    <h2 class="govuk-heading-m">{{ selectionHeading }}</h2>
+    {{ govukSummaryList({ rows: selectionRows, attributes: { id: "selection" } }) }}
+    <p class="govuk-body" id="generated-files-hint">{{ generatedFilesHint }}</p>
+
+    {% if ogPublication %}
+      <h2 class="govuk-heading-m">{{ publicationHeading }}</h2>
+      {% if ogPublication.isExpired %}
+        <p class="govuk-body" id="expired-tag">{{ govukTag({ text: publication.expired, classes: "govuk-tag--grey" }) }}</p>
+      {% endif %}
+      {{ govukSummaryList({ rows: ogPublication.rows, attributes: { id: "og-publication" } }) }}
+
+      {% if ogPublication.mappingErrors.length %}
+        <h3 class="govuk-heading-s" id="mapping-errors-heading">{{ mappingErrorsHeading }}</h3>
+        <ul class="govuk-list govuk-list--bullet" id="mapping-errors">
+          {% for error in ogPublication.mappingErrors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <h2 class="govuk-heading-m">{{ filesHeading }}</h2>
+      {{ govukTable({
+        caption: filesCaption,
+        captionClasses: "govuk-visually-hidden",
+        attributes: { id: "og-files" },
+        head: [{ text: file.fileType }, { text: file.fileName }, { text: file.size, format: "numeric" }],
+        rows: ogPublication.fileRows
+      }) }}
+      <p class="govuk-body" id="files-hint">{{ filesHint }}</p>
+    {% endif %}
+
+    {{ govukWarningText({ text: warning, iconFallbackText: warningIconText }) }}
+
+    <form method="post" action="/migration-publications-confirm{{ lngParam }}" novalidate>
+      <div class="govuk-button-group">
+        {{ govukButton({ text: confirmButton, name: "action", value: "confirm", classes: "govuk-button--warning", preventDoubleClick: true }) }}
+        {{ govukButton({ text: cancelButton, name: "action", value: "cancel", classes: "govuk-button--secondary" }) }}
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

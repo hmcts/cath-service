@@ -16,6 +16,7 @@ export const cy = {
     INDIVIDUAL: "[WELSH TRANSLATION REQUIRED: 'Individual user']"
   },
   areas: {
+    LOCATIONS: "[WELSH TRANSLATION REQUIRED: 'Locations']",
     USERS: "[WELSH TRANSLATION REQUIRED: 'Users']",
     PUBLICATIONS: "[WELSH TRANSLATION REQUIRED: 'Publications']",
     SYNC_STATUS: "[WELSH TRANSLATION REQUIRED: 'Sync status']"

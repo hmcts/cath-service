@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import type http from "node:http";
 import type https from "node:https";
-import { countBackgroundTasks, drainBackgroundTasks } from "./background-tasks.js";
+import { countBackgroundTasks, drainBackgroundTasks, trackBackgroundTask } from "./background-tasks.js";
 
 // SIGTERM only: gives the ingress and endpoints time to stop routing here first, because the nodejs chart has no preStop hook
 const CLOSE_DELAY_MS = 10_000;
@@ -10,12 +10,14 @@ const DRAIN_TIMEOUT_MS = 90_000;
 
 let isShuttingDown = false;
 
-export function registerGracefulShutdown(server: http.Server | https.Server): void {
-  process.on("SIGTERM", () => void shutDown(server, "SIGTERM"));
-  process.on("SIGINT", () => void shutDown(server, "SIGINT"));
+// onSignal starts as soon as the signal arrives, before the close delay, and is drained like a background task. It is
+// for work that runs longer than the drain allows and must be asked to stop, such as an OG CaTH migration run.
+export function registerGracefulShutdown(server: http.Server | https.Server, options: GracefulShutdownOptions = {}): void {
+  process.on("SIGTERM", () => void shutDown(server, "SIGTERM", options));
+  process.on("SIGINT", () => void shutDown(server, "SIGINT", options));
 }
 
-async function shutDown(server: http.Server | https.Server, signal: NodeJS.Signals): Promise<void> {
+async function shutDown(server: http.Server | https.Server, signal: NodeJS.Signals, { onSignal }: GracefulShutdownOptions): Promise<void> {
   if (isShuttingDown) {
     // A repeated Ctrl+C means the developer wants out now; Kubernetes never sends a second SIGTERM, so keep the guard there
     if (signal === "SIGINT") {
@@ -26,6 +28,10 @@ async function shutDown(server: http.Server | https.Server, signal: NodeJS.Signa
     return;
   }
   isShuttingDown = true;
+
+  if (onSignal) {
+    trackBackgroundTask(onSignal(), "shutdown hook");
+  }
 
   console.log(`${signal} signal received: closing HTTP server with ${countBackgroundTasks()} background tasks running`);
 
@@ -65,4 +71,8 @@ function closeServer(server: http.Server | https.Server): Promise<void> {
       resolve();
     });
   });
+}
+
+export interface GracefulShutdownOptions {
+  onSignal?: () => Promise<void>;
 }

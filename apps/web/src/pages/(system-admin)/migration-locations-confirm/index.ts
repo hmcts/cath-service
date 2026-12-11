@@ -26,7 +26,10 @@ const postHandler = async (req: Request, res: Response) => {
 
   const dryRunId = req.body?.dryRunId;
   const outcome: RunOutcome = isRunId(dryRunId)
-    ? await runMigration({ userId: req.user?.id ?? "unknown", email: req.user?.email ?? "unknown" }, dryRunId)
+    ? await runMigration(
+        { userId: req.user?.id ?? "unknown", email: req.user?.email ?? "unknown", role: req.user?.role, provenance: req.user?.provenance },
+        dryRunId
+      )
     : { kind: "rejected", reason: "stale-dry-run" };
   await audit(req, outcome);
 

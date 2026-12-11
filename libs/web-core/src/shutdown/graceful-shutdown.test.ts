@@ -95,6 +95,59 @@ describe("registerGracefulShutdown", () => {
     expect(process.exit).toHaveBeenCalledWith(0);
   });
 
+  it("should start the onSignal hook before the SIGTERM delay and exit only once it finishes", async () => {
+    // Arrange
+    const server = createStubServer();
+    const hook = deferred();
+    const onSignal = vi.fn(() => hook.promise);
+    registerGracefulShutdown(server, { onSignal });
+
+    // Act
+    signalHandlers.get("SIGTERM")?.();
+    await vi.advanceTimersByTimeAsync(0);
+    const hookCallsBeforeDelay = onSignal.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(CLOSE_DELAY_MS + 30_000);
+    const exitCallsWhileHookPending = vi.mocked(process.exit).mock.calls.length;
+    hook.resolve();
+    await vi.advanceTimersByTimeAsync(0);
+
+    // Assert
+    expect(hookCallsBeforeDelay).toBe(1);
+    expect(exitCallsWhileHookPending).toBe(0);
+    expect(process.exit).toHaveBeenCalledWith(0);
+    expect(console.log).toHaveBeenCalledWith("SIGTERM signal received: closing HTTP server with 1 background tasks running");
+  });
+
+  it("should still close and exit with 0 when the onSignal hook fails", async () => {
+    // Arrange
+    const server = createStubServer();
+    registerGracefulShutdown(server, { onSignal: () => Promise.reject(new Error("stop failed")) });
+
+    // Act
+    signalHandlers.get("SIGINT")?.();
+    await vi.advanceTimersByTimeAsync(0);
+
+    // Assert
+    expect(server.close).toHaveBeenCalledTimes(1);
+    expect(process.exit).toHaveBeenCalledWith(0);
+    expect(console.error).toHaveBeenCalledWith("[background-task] shutdown hook failed: stop failed");
+  });
+
+  it("should run the onSignal hook once when a second SIGTERM arrives", async () => {
+    // Arrange
+    const server = createStubServer();
+    const onSignal = vi.fn(() => Promise.resolve());
+    registerGracefulShutdown(server, { onSignal });
+
+    // Act
+    signalHandlers.get("SIGTERM")?.();
+    signalHandlers.get("SIGTERM")?.();
+    await vi.advanceTimersByTimeAsync(CLOSE_DELAY_MS);
+
+    // Assert
+    expect(onSignal).toHaveBeenCalledTimes(1);
+  });
+
   it("should ignore a second SIGTERM while shutdown is in progress", async () => {
     // Arrange
     const server = createStubServer();
