@@ -2,7 +2,6 @@ import { raiseTestDataCleanupRequest } from "@hmcts/system-admin-pages";
 import { countCleanupMatches } from "@hmcts/test-data-cleanup";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -18,8 +17,7 @@ vi.mock("@hmcts/system-admin-pages", async () => ({
   ...(await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/presentation.js")),
   raiseTestDataCleanupRequest: vi.fn(),
   requireTestDataCleanupEnabled: () => gate,
-  testDataCleanupEn: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en,
-  testDataCleanupCy: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/cy.js")).cy
+  testDataCleanupEn: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en
 }));
 
 vi.mock("@hmcts/test-data-cleanup", async (importOriginal) => ({
@@ -90,13 +88,12 @@ describe("test-data-cleanup-confirm page", () => {
     it("should redirect to the search when nothing matches any more", async () => {
       // Arrange
       vi.mocked(countCleanupMatches).mockResolvedValue(NO_COUNTS);
-      res.locals = { locale: "cy" };
 
       // Act
       await getHandler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/test-data-cleanup?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/test-data-cleanup");
     });
   });
 
@@ -136,18 +133,6 @@ describe("test-data-cleanup-confirm page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/test-data-cleanup-requested?id=req-1");
     });
 
-    it("should keep the Welsh language on the redirect", async () => {
-      // Arrange
-      req.body = { confirmPrefix: "E2E_123_" };
-      res.locals = { locale: "cy" };
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/test-data-cleanup-requested?id=req-1&lng=cy");
-    });
-
     it("should redirect to the search without raising when nothing matches any more", async () => {
       // Arrange
       req.body = { confirmPrefix: "E2E_123_" };
@@ -173,26 +158,5 @@ describe("test-data-cleanup-confirm page", () => {
       expect(raiseTestDataCleanupRequest).not.toHaveBeenCalled();
       expect(res.redirect).toHaveBeenCalledWith("/test-data-cleanup");
     });
-
-    it("should show Welsh error messages", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      req.body = { confirmPrefix: "" };
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "test-data-cleanup-confirm/index",
-        expect.objectContaining({ pageTitle: cy.pageTitle, confirmPrefixError: { text: cy.errorMessages.required } })
-      );
-    });
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(cy.errorMessages).sort()).toEqual(Object.keys(en.errorMessages).sort());
   });
 });

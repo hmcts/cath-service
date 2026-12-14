@@ -1,5 +1,5 @@
 import { isTestSupportEnabled } from "@hmcts/test-support/config";
-import { errorViewsCy, errorViewsEn } from "@hmcts/web-core";
+import { errorViewsEn } from "@hmcts/web-core";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 
 // Test support turns the screen on in non-prod. ENABLE_TEST_DATA_CLEANUP turns on only this screen elsewhere (PROD),
@@ -20,9 +20,5 @@ export function requireTestDataCleanupEnabled(): RequestHandler {
 }
 
 export function renderNotFound(res: Response): void {
-  res.status(404).render("errors/404", {
-    en: errorViewsEn.error404,
-    cy: errorViewsCy.error404,
-    t: res.locals.locale === "cy" ? errorViewsCy.error404 : errorViewsEn.error404
-  });
+  res.status(404).render("errors/404", { t: errorViewsEn.error404 });
 }

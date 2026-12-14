@@ -5,7 +5,7 @@
 {% from "govuk/components/table/macro.njk" import govukTable %}
 
 {% block backLink %}
-  <a href="/test-data-cleanup{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/test-data-cleanup" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -24,7 +24,7 @@
       <h2 class="govuk-heading-m" id="no-matches">{{ noMatchesHeading }}</h2>
       <p class="govuk-body">{{ noMatchesText }}</p>
       <p class="govuk-body">
-        <a class="govuk-link" href="/test-data-cleanup{{ lngParam }}">{{ changeCriteriaLink }}</a>
+        <a class="govuk-link" href="/test-data-cleanup">{{ changeCriteriaLink }}</a>
       </p>
     {% else %}
       <h2 class="govuk-heading-m">{{ countsHeading }}</h2>
@@ -47,8 +47,8 @@
       <p class="govuk-hint">{{ samplesHint }}</p>
 
       <div class="govuk-button-group">
-        {{ govukButton({ text: deleteButton, href: "/test-data-cleanup-confirm" + lngParam, classes: "govuk-button--warning" }) }}
-        <a class="govuk-link" href="/test-data-cleanup{{ lngParam }}">{{ changeCriteriaLink }}</a>
+        {{ govukButton({ text: deleteButton, href: "/test-data-cleanup-confirm", classes: "govuk-button--warning" }) }}
+        <a class="govuk-link" href="/test-data-cleanup">{{ changeCriteriaLink }}</a>
       </div>
     {% endif %}
   </div>

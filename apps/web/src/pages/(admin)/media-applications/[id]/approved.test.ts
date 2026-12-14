@@ -75,46 +75,6 @@ describe("media-application approved confirmation page", () => {
       );
     });
 
-    it("should render in Welsh when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-
-      const mockApplication = {
-        id: "app-123",
-        name: "John Smith",
-        employer: "BBC",
-        email: "john@bbc.co.uk",
-        phoneNumber: "07700900123",
-        proofOfIdPath: "/uploads/proof-app-123.pdf",
-        status: "APPROVED" as const,
-        createdAt: new Date("2024-01-01"),
-        reviewedBy: "admin@example.com",
-        reviewedDate: new Date("2024-01-02")
-      };
-
-      vi.mocked(getApplicationById).mockResolvedValue(mockApplication);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(renderSpy).toHaveBeenCalledWith(
-        "media-applications/[id]/approved",
-        expect.objectContaining({
-          pageTitle: "Mae'r cais wedi cael ei gymeradwyo",
-          tableHeaders: {
-            name: "Enw",
-            email: "E-bost",
-            employer: "Cyflogwr",
-            dateApplied: "Dyddiad ymgeisio"
-          },
-          whatHappensNextHeading: "Beth sy'n digwydd nesaf",
-          whatHappensNextText:
-            "Mae'r cyfrif hwn wedi cael ei greu a bydd yr ymgeisydd yn cael ei hysbysu i gadarnhau ei fanylion. Os oes cyfrif eisoes yn bodoli, gofynnir i'r ymgeisydd fewngofnodi, neu ddewis 'wedi anghofio cyfrinair'.",
-          returnLink: "Dychwelyd i'r rhestr ceisiadau",
-          application: mockApplication
-        })
-      );
-    });
-
     it("should return 404 when application not found", async () => {
       vi.mocked(getApplicationById).mockResolvedValue(null);
 

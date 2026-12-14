@@ -67,7 +67,6 @@ export { validateLocationData } from "./reference-data-upload/validation/validat
 
 export * from "./services/formatting.js";
 export type { JurisdictionDataSession, LocationMetadataSession, TestDataCleanupRefusal, TestDataCleanupSession } from "./session-types.js";
-export { cy as testDataCleanupCy } from "./test-data-cleanup/locales/cy.js";
 export { en as testDataCleanupEn } from "./test-data-cleanup/locales/en.js";
 export {
   buildCountComparisonRows,

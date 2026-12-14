@@ -18,6 +18,11 @@ export const en = {
       href: "/migration-users"
     },
     {
+      title: "Reverse users (including subscriptions)",
+      description: "Move users and their subscriptions from AI CaTH back to OG CaTH",
+      href: "/migration-reverse-users"
+    },
+    {
       title: "Test data clean-up",
       description: "Find and remove test data from CaTH, with approval from another System Admin",
       href: "/test-data-cleanup"

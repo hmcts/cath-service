@@ -8,7 +8,7 @@
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 
 {% block backLink %}
-  <a href="/test-data-cleanup-requests{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/test-data-cleanup-requests" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -49,16 +49,16 @@
         <h2 class="govuk-heading-m">{{ actionsHeading }}</h2>
         {% if isOwnRequest %}
           {{ govukInsetText({ text: ownRequestText, attributes: { id: "own-request" } }) }}
-          <form method="post" action="/test-data-cleanup-request/{{ requestId }}/reject{{ lngParam }}" novalidate>
+          <form method="post" action="/test-data-cleanup-request/{{ requestId }}/reject" novalidate>
             {{ govukButton({ text: withdrawButton, classes: "govuk-button--secondary", preventDoubleClick: true }) }}
           </form>
         {% else %}
           {{ govukWarningText({ text: approveWarning }) }}
           <div class="govuk-button-group">
-            <form method="post" action="/test-data-cleanup-request/{{ requestId }}/approve{{ lngParam }}" novalidate>
+            <form method="post" action="/test-data-cleanup-request/{{ requestId }}/approve" novalidate>
               {{ govukButton({ text: approveButton, classes: "govuk-button--warning", preventDoubleClick: true, attributes: { id: "approve" } }) }}
             </form>
-            <form method="post" action="/test-data-cleanup-request/{{ requestId }}/reject{{ lngParam }}" novalidate>
+            <form method="post" action="/test-data-cleanup-request/{{ requestId }}/reject" novalidate>
               {{ govukButton({ text: rejectButton, classes: "govuk-button--secondary", preventDoubleClick: true, attributes: { id: "reject" } }) }}
             </form>
           </div>
@@ -68,9 +68,9 @@
 
     <ul class="govuk-list">
       {% if isCompleted %}
-        <li><a class="govuk-link" href="/test-data-cleanup-complete/{{ requestId }}{{ lngParam }}">{{ viewCompletionLink }}</a></li>
+        <li><a class="govuk-link" href="/test-data-cleanup-complete/{{ requestId }}">{{ viewCompletionLink }}</a></li>
       {% endif %}
-      <li><a class="govuk-link" href="/test-data-cleanup-requests{{ lngParam }}">{{ viewRequestsLink }}</a></li>
+      <li><a class="govuk-link" href="/test-data-cleanup-requests">{{ viewRequestsLink }}</a></li>
     </ul>
   </div>
 </div>

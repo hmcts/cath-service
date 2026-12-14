@@ -1,7 +1,6 @@
 import { listPendingTestDataCleanupRequests, listTestDataCleanupHistory } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET } from "./index.js";
 
@@ -20,8 +19,7 @@ vi.mock("@hmcts/system-admin-pages", async () => ({
   listPendingTestDataCleanupRequests: vi.fn(),
   listTestDataCleanupHistory: vi.fn(),
   requireTestDataCleanupEnabled: () => gate,
-  testDataCleanupEn: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en,
-  testDataCleanupCy: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/cy.js")).cy
+  testDataCleanupEn: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en
 }));
 
 const AT = new Date("2026-12-01T10:00:00.000Z");
@@ -104,27 +102,5 @@ describe("test-data-cleanup-requests page", () => {
     // Assert
     expect(res.render).toHaveBeenCalledWith("test-data-cleanup-requests/index", expect.objectContaining({ noticeText: en.notices.withdrawn }));
     expect((req.session as any).testDataCleanupNotice).toBeUndefined();
-  });
-
-  it("should render Welsh content with Welsh links", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-
-    // Act
-    await handler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    const options = vi.mocked(res.render!).mock.calls[0][1] as any;
-    expect(options.pageTitle).toBe(cy.pageTitle);
-    expect(options.noticeText).toBeUndefined();
-    expect(options.pendingRows[0][4].html).toContain("?lng=cy");
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    for (const key of ["pendingColumns", "historyColumns", "notices"] as const) {
-      expect(Object.keys(cy[key]).sort()).toEqual(Object.keys(en[key]).sort());
-    }
   });
 });

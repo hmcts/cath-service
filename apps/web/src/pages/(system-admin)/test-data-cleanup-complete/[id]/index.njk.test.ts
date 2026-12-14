@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,11 +14,10 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../../"), path.join(__dirname, "../../../../../../../libs/web-core/src/views")]);
 });
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
+    ...en,
     back: "Back",
-    lngParam: "",
     requestId: "r-1",
     hasErrors: false,
     panelText: "4 records deleted",
@@ -58,11 +56,10 @@ describe("test-data-cleanup-complete template", () => {
     expect($("#problems li").text()).toBe("Regions: DB error");
   });
 
-  it("should render Welsh content and keep the language on links", () => {
-    const { $ } = renderPage({ lngParam: "?lng=cy" }, cy);
+  it("should link to the request and the requests list", () => {
+    const { $ } = renderPage();
 
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('a[href="/test-data-cleanup-request/r-1?lng=cy"]')).toHaveLength(1);
-    expect($('a[href="/test-data-cleanup-requests?lng=cy"]')).toHaveLength(1);
+    expect($('a[href="/test-data-cleanup-request/r-1"]')).toHaveLength(1);
+    expect($('a[href="/test-data-cleanup-requests"]')).toHaveLength(1);
   });
 });

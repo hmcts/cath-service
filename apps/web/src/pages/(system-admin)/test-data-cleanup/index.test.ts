@@ -2,7 +2,6 @@ import { getSourceSystemOptions, validateCleanupRequestCriteria } from "@hmcts/s
 import { DATA_TYPES } from "@hmcts/test-data-cleanup";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -16,13 +15,11 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/system-admin-pages", async () => {
   const { en: sharedEn } = await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js");
-  const { cy: sharedCy } = await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/cy.js");
   return {
     getSourceSystemOptions: vi.fn(),
     requireTestDataCleanupEnabled: vi.fn(() => gate),
     validateCleanupRequestCriteria: vi.fn(),
-    testDataCleanupEn: sharedEn,
-    testDataCleanupCy: sharedCy
+    testDataCleanupEn: sharedEn
   };
 });
 
@@ -58,7 +55,7 @@ describe("test-data-cleanup search page", () => {
       // Assert
       const [template, options] = vi.mocked(res.render!).mock.calls[0] as [string, any];
       expect(template).toBe("test-data-cleanup/index");
-      expect(options).toEqual(expect.objectContaining({ pageTitle: en.pageTitle, lngParam: "", errors: undefined }));
+      expect(options).toEqual(expect.objectContaining({ pageTitle: en.pageTitle, errors: undefined }));
       expect(options.data).toEqual({
         prefix: "",
         dataTypes: [],
@@ -89,17 +86,6 @@ describe("test-data-cleanup search page", () => {
       expect(options.dataTypeItems.find((item: any) => item.value === "users").checked).toBe(true);
       expect(options.sourceSystemItems[1].checked).toBe(true);
     });
-
-    it("should render Welsh content", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith("test-data-cleanup/index", expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
-    });
   });
 
   describe("POST", () => {
@@ -121,18 +107,6 @@ describe("test-data-cleanup search page", () => {
       });
       expect((req.session as any).testDataCleanup).toEqual({ criteria: CRITERIA });
       expect(res.redirect).toHaveBeenCalledWith("/test-data-cleanup-preview");
-    });
-
-    it("should keep the Welsh language on the redirect", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(validateCleanupRequestCriteria).mockResolvedValue({ isValid: true, criteria: CRITERIA });
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/test-data-cleanup-preview?lng=cy");
     });
 
     it("should re-render with linked errors and the submitted data when validation fails", async () => {
@@ -163,12 +137,5 @@ describe("test-data-cleanup search page", () => {
       expect(res.redirect).not.toHaveBeenCalled();
       expect((req.session as any).testDataCleanup).toBeUndefined();
     });
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(cy.errorMessages).sort()).toEqual(Object.keys(en.errorMessages).sort());
-    expect(Object.keys(cy.dateParts).sort()).toEqual(Object.keys(en.dateParts).sort());
   });
 });

@@ -8,7 +8,7 @@
 {% from "components/filter-panel.njk" import appFilter %}
 
 {% block backLink %}
-<a href="/system-admin-dashboard{% if lng %}?lng={{ lng }}{% endif %}" class="govuk-back-link">{{ backLink }}</a>
+<a href="/system-admin-dashboard" class="govuk-back-link">{{ backLink }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -117,7 +117,7 @@
         submit: { text: applyFiltersButton },
         selectedFilters: {
           heading: { text: selectedFiltersHeading },
-          clearLink: { href: "/find-users/clear-filters" + ("?lng=" + lng if lng else ""), text: clearFiltersButton },
+          clearLink: { href: "/find-users/clear-filters", text: clearFiltersButton },
           categories: selectedCategories
         },
         optionsHtml: filterOptionsHtml,

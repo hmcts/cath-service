@@ -1,7 +1,6 @@
 import { getTestDataCleanupRequest, renderTestDataCleanupNotFound } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET } from "./index.js";
 
@@ -23,8 +22,7 @@ vi.mock("@hmcts/system-admin-pages", async () => ({
   getTestDataCleanupRequest: vi.fn(),
   renderTestDataCleanupNotFound: vi.fn(),
   requireTestDataCleanupEnabled: () => gate,
-  testDataCleanupEn: (await import("../../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en,
-  testDataCleanupCy: (await import("../../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/cy.js")).cy
+  testDataCleanupEn: (await import("../../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en
 }));
 
 vi.mock("@hmcts/test-data-cleanup", async (importOriginal) => ({
@@ -128,13 +126,12 @@ describe("test-data-cleanup-complete page", () => {
   it.each(["PENDING_APPROVAL", "RUNNING", "REJECTED"])("should redirect a %s request to its request page", async (status) => {
     // Arrange
     vi.mocked(getTestDataCleanupRequest).mockResolvedValue(view({ status }));
-    res.locals = { locale: "cy" };
 
     // Act
     await handler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(res.redirect).toHaveBeenCalledWith(`/test-data-cleanup-request/${ID}?lng=cy`);
+    expect(res.redirect).toHaveBeenCalledWith(`/test-data-cleanup-request/${ID}`);
   });
 
   it("should render not found for an unknown request", async () => {
@@ -146,22 +143,5 @@ describe("test-data-cleanup-complete page", () => {
 
     // Assert
     expect(renderTestDataCleanupNotFound).toHaveBeenCalledWith(res);
-  });
-
-  it("should render Welsh content", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-
-    // Act
-    await handler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(res.render).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(cy.files).sort()).toEqual(Object.keys(en.files).sort());
   });
 });

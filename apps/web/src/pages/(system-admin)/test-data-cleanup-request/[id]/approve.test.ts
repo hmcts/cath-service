@@ -53,18 +53,6 @@ describe("test-data-cleanup-request approve", () => {
     expect(res.redirect).toHaveBeenCalledWith(`/test-data-cleanup-complete/${ID}`);
   });
 
-  it("should keep the Welsh language on the redirect", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-    vi.mocked(approveAndRunTestDataCleanup).mockResolvedValue({ kind: "approved", request: { id: ID } as any });
-
-    // Act
-    await handler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(res.redirect).toHaveBeenCalledWith(`/test-data-cleanup-complete/${ID}?lng=cy`);
-  });
-
   it.each([
     [{ kind: "self-approval" }, "self-approval"],
     [{ kind: "not-pending", status: "COMPLETED" }, "not-pending"],

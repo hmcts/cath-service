@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,12 +14,11 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
 });
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
+    ...en,
     back: "Back",
     errorSummaryTitle: "There is a problem",
-    lngParam: "",
     criteriaRows: [{ key: { text: "Prefix" }, value: { text: "E2E_123_" } }],
     countRows: [{ key: { text: "Total" }, value: { text: "2" } }],
     data: { confirmPrefix: "" },
@@ -58,10 +56,9 @@ describe("test-data-cleanup-confirm template", () => {
     expect(renderPage().$(".govuk-error-summary")).toHaveLength(0);
   });
 
-  it("should render Welsh content and keep the language on links", () => {
-    const { $ } = renderPage({ lngParam: "?lng=cy" }, cy);
+  it("should link back to the preview", () => {
+    const { $ } = renderPage();
 
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('a.govuk-back-link[href="/test-data-cleanup-preview?lng=cy"]')).toHaveLength(1);
+    expect($('a.govuk-back-link[href="/test-data-cleanup-preview"]')).toHaveLength(1);
   });
 });

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import express from "express";
 import * as oidcClient from "openid-client";
@@ -50,6 +51,8 @@ const mockDiscovery = vi.mocked(oidcClient.discovery);
 
 const mockOidcConfig = { issuer: "https://test.com" };
 
+const CLIENT_SECRET = randomBytes(16).toString("hex");
+
 describe("passport-config", () => {
   let app: Express;
   let consoleLogSpy: any;
@@ -88,7 +91,7 @@ describe("passport-config", () => {
       mockGetSsoConfig.mockReturnValue({
         issuerUrl: "",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://localhost:8080/sso/return",
         systemAdminGroupId: "group1",
         internalAdminCtscGroupId: "group2",
@@ -108,7 +111,7 @@ describe("passport-config", () => {
       mockGetSsoConfig.mockReturnValue({
         issuerUrl: "https://login.microsoftonline.com/tenant/v2.0",
         clientId: "",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://localhost:8080/sso/return",
         systemAdminGroupId: "group1",
         internalAdminCtscGroupId: "group2",
@@ -150,7 +153,7 @@ describe("passport-config", () => {
       mockGetSsoConfig.mockReturnValue({
         issuerUrl: "https://login.microsoftonline.com/tenant/v2.0",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://localhost:8080/sso/return",
         systemAdminGroupId: "group1",
         internalAdminCtscGroupId: "group2",
@@ -161,7 +164,7 @@ describe("passport-config", () => {
     it("should perform OIDC discovery and register the SSO strategy", async () => {
       await configurePassport(app);
 
-      expect(mockDiscovery).toHaveBeenCalledWith(new URL("https://login.microsoftonline.com/tenant/v2.0"), "test-client-id", "test-secret");
+      expect(mockDiscovery).toHaveBeenCalledWith(new URL("https://login.microsoftonline.com/tenant/v2.0"), "test-client-id", CLIENT_SECRET);
       expect(mockStrategy).toHaveBeenCalledWith(
         expect.objectContaining({
           config: mockOidcConfig,
@@ -186,7 +189,7 @@ describe("passport-config", () => {
       mockGetSsoConfig.mockReturnValue({
         issuerUrl: "https://login.microsoftonline.com/tenant/v2.0",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://localhost:8080/sso/return",
         systemAdminGroupId: "group1",
         internalAdminCtscGroupId: "group2",

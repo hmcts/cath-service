@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -16,11 +15,10 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
 });
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
+    ...en,
     back: "Back",
-    lngParam: "",
     total: 3,
     criteriaRows: [{ key: { text: "Prefix" }, value: { text: "E2E_123_" } }],
     countRows: [
@@ -74,11 +72,10 @@ describe("test-data-cleanup-preview template", () => {
     expect($("#excluded-data-types").text()).toBe("Locations, Regions");
   });
 
-  it("should render Welsh content and keep the language on links", () => {
-    const { $ } = renderPage({ lngParam: "?lng=cy" }, cy);
+  it("should link to the confirm page and back to the search", () => {
+    const { $ } = renderPage();
 
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('a.govuk-button[href="/test-data-cleanup-confirm?lng=cy"]').text()).toContain(cy.deleteButton);
-    expect($('a.govuk-back-link[href="/test-data-cleanup?lng=cy"]')).toHaveLength(1);
+    expect($('a.govuk-button[href="/test-data-cleanup-confirm"]').text()).toContain(en.deleteButton);
+    expect($('a.govuk-back-link[href="/test-data-cleanup"]')).toHaveLength(1);
   });
 });

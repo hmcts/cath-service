@@ -14,7 +14,6 @@ import { Language } from "@hmcts/publication";
 import { findStrategicListTypes } from "@hmcts/system-admin-pages";
 import { saveSession } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const PENDING_FILE_PREFIX = "manual-upload";
@@ -37,16 +36,10 @@ const SENSITIVITY_OPTIONS = [
 
 const LANGUAGE_OPTIONS = [{ value: "", text: "" }, ...Object.entries(LANGUAGE_LABELS).map(([value, text]) => ({ value, text }))];
 
-const getTranslations = (locale: string) => (locale === "cy" ? cy : en);
-
 const getHandler = async (req: Request, res: Response) => {
-  const locale = "en";
-  const t = getTranslations(locale);
-
   // Clear upload confirmation flags when starting a new upload
   delete req.session.uploadConfirmed;
   delete req.session.successPageViewed;
-  delete req.session.viewedLanguage;
 
   const wasSubmitted = req.session.manualUploadSubmitted || false;
   let formData = req.session.manualUploadForm || {};
@@ -89,36 +82,32 @@ const getHandler = async (req: Request, res: Response) => {
   );
 
   res.render("manual-upload/index", {
-    ...t,
+    ...en,
     errors: errors.length > 0 ? errors : undefined,
     data: { ...formData, locationName },
-    locations: await getAllLocations(locale),
+    locations: await getAllLocations("en"),
     listTypes: selectOption(listTypes, formData.listType),
     sensitivityOptions: selectOption(SENSITIVITY_OPTIONS, formData.sensitivity),
     languageOptions: selectOption(LANGUAGE_OPTIONS, formData.language || Language.ENGLISH),
     listTypeSensitivityMap: JSON.stringify(listTypeSensitivityMap),
     pendingFileName: pendingFile?.fileName,
     pendingFileUrl: pendingFile ? "/manual-upload/pending-file" : undefined,
-    locale,
-    hideLanguageToggle: true
+    locale: "en"
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = "en" as "en" | "cy";
-  const t = getTranslations(locale);
-
   const formData = transformDateFields(req.body);
 
   // Check for multer errors (e.g., file too large)
   const fileUploadError = req.fileUploadError;
   const file = req.file;
-  let errors = await validateManualUploadForm(formData, file, t);
+  let errors = await validateManualUploadForm(formData, file, en);
 
   // If multer threw a file size error, replace the "fileRequired" error with the file size error
   if (fileUploadError && fileUploadError.code === "LIMIT_FILE_SIZE") {
-    errors = errors.filter((e) => e.text !== t.errorMessages.fileRequired);
-    errors = [{ text: t.errorMessages.fileSize, href: "#file" }, ...errors];
+    errors = errors.filter((e) => e.text !== en.errorMessages.fileRequired);
+    errors = [{ text: en.errorMessages.fileSize, href: "#file" }, ...errors];
   }
 
   if (errors.length > 0) {

@@ -115,19 +115,5 @@ describe("third-party-subscribers delete page", () => {
         entityInfo: "Name: Test Corp, ID: 00000000-0000-0000-0000-000000000001"
       });
     });
-
-    it("should redirect to Welsh success page on delete with Welsh param", async () => {
-      // Arrange
-      (res as any).locals = { locale: "cy" };
-      vi.mocked(findThirdPartyUserById).mockResolvedValue(mockUser as never);
-      vi.mocked(deleteThirdPartyUser).mockResolvedValue(undefined);
-      req.body = { confirmDelete: "yes" };
-
-      // Act
-      await postHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers/00000000-0000-0000-0000-000000000001/delete/success?lng=cy");
-    });
   });
 });

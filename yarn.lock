@@ -1822,6 +1822,7 @@ __metadata:
     "@hmcts/location": "workspace:*"
     "@hmcts/pdf-generation": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
+    "@hmcts/test-support": "workspace:*"
     "@types/luxon": "npm:3.7.6"
     "@types/node": "npm:24.19.4"
     "@types/nunjucks": "npm:3.2.6"

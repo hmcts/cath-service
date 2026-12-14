@@ -10,12 +10,10 @@ import {
   requireTestDataCleanupEnabled,
   type TestDataCleanupRefusal,
   type TestDataCleanupSession,
-  testDataCleanupCy,
   testDataCleanupEn
 } from "@hmcts/system-admin-pages";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 // Each refusal links to the part of the page that explains it. #actions only exists while the request is pending,
@@ -33,9 +31,6 @@ const getHandler = async (req: Request, res: Response) => {
     return renderTestDataCleanupNotFound(res);
   }
 
-  const locale = res.locals.locale === "cy" ? "cy" : "en";
-  const t = locale === "cy" ? cy : en;
-  const shared = locale === "cy" ? testDataCleanupCy : testDataCleanupEn;
   const { request, liveCounts } = result;
 
   const session = req.session as TestDataCleanupSession;
@@ -44,36 +39,33 @@ const getHandler = async (req: Request, res: Response) => {
 
   const isCompleted = request.status === CLEANUP_STATUS.COMPLETED || request.status === CLEANUP_STATUS.COMPLETED_WITH_ERRORS;
   const columns = [
-    { heading: t.countColumns.preview, counts: request.previewCounts },
-    { heading: t.countColumns.live, counts: liveCounts },
-    { heading: t.countColumns.deleted, counts: request.deletedCounts }
+    { heading: en.countColumns.preview, counts: request.previewCounts },
+    { heading: en.countColumns.live, counts: liveCounts },
+    { heading: en.countColumns.deleted, counts: request.deletedCounts }
   ].filter((column) => column.counts !== null);
 
   res.render("test-data-cleanup-request/[id]/index", {
-    ...t,
-    en,
-    cy,
-    back: shared.back,
-    errorSummaryTitle: shared.errorSummaryTitle,
-    lngParam: locale === "cy" ? "?lng=cy" : "",
+    ...en,
+    back: testDataCleanupEn.back,
+    errorSummaryTitle: testDataCleanupEn.errorSummaryTitle,
     requestId: request.id,
     isPending: request.status === CLEANUP_STATUS.PENDING_APPROVAL,
     isCompleted,
     isOwnRequest: request.requestedById === req.user?.id,
-    statusTag: buildStatusTag(request.status, shared),
+    statusTag: buildStatusTag(request.status, testDataCleanupEn),
     detailRows: [
-      { key: { text: t.details.requestedBy }, value: { text: request.requestedByEmail } },
-      { key: { text: t.details.requestedAt }, value: { text: formatDateTime(request.requestedAt.toISOString()) } },
-      ...(request.decidedByEmail ? [{ key: { text: t.details.decidedBy }, value: { text: request.decidedByEmail } }] : []),
-      ...(request.decidedAt ? [{ key: { text: t.details.decidedAt }, value: { text: formatDateTime(request.decidedAt.toISOString()) } }] : [])
+      { key: { text: en.details.requestedBy }, value: { text: request.requestedByEmail } },
+      { key: { text: en.details.requestedAt }, value: { text: formatDateTime(request.requestedAt.toISOString()) } },
+      ...(request.decidedByEmail ? [{ key: { text: en.details.decidedBy }, value: { text: request.decidedByEmail } }] : []),
+      ...(request.decidedAt ? [{ key: { text: en.details.decidedAt }, value: { text: formatDateTime(request.decidedAt.toISOString()) } }] : [])
     ],
-    criteriaRows: buildCriteriaRows(request.criteria, shared, locale),
-    countHead: [{ text: t.countColumns.dataType }, ...columns.map((column) => ({ text: column.heading, format: "numeric" }))],
+    criteriaRows: buildCriteriaRows(request.criteria, testDataCleanupEn),
+    countHead: [{ text: en.countColumns.dataType }, ...columns.map((column) => ({ text: column.heading, format: "numeric" }))],
     countRows: buildCountComparisonRows(
       columns.map((column) => column.counts),
-      shared
+      testDataCleanupEn
     ),
-    errors: refusals.length > 0 ? refusals.map((refusal) => ({ text: t.errorMessages[refusal], href: REFUSAL_ANCHORS[refusal] })) : undefined
+    errors: refusals.length > 0 ? refusals.map((refusal) => ({ text: en.errorMessages[refusal], href: REFUSAL_ANCHORS[refusal] })) : undefined
   });
 };
 

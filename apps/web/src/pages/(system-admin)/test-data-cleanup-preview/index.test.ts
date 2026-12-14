@@ -1,8 +1,6 @@
 import { previewCleanup } from "@hmcts/test-data-cleanup";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
-import { en } from "./en.js";
 import { GET } from "./index.js";
 
 const gate = vi.hoisted(() => vi.fn());
@@ -17,8 +15,7 @@ vi.mock("@hmcts/system-admin-pages", async () => ({
   ...(await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/presentation.js")),
   formatDateTime: (iso: string) => `formatted ${iso}`,
   requireTestDataCleanupEnabled: () => gate,
-  testDataCleanupEn: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en,
-  testDataCleanupCy: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/cy.js")).cy
+  testDataCleanupEn: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en
 }));
 
 vi.mock("@hmcts/test-data-cleanup", async (importOriginal) => ({
@@ -105,36 +102,5 @@ describe("test-data-cleanup-preview page", () => {
       [{ text: "Subscriptions" }, { text: "s-1" }, { text: "LOCATION_ID: 1" }, { text: "None" }],
       [{ text: "Users" }, { text: "u-1" }, { text: "E2E_123_a@example.com (B2C)" }, { text: `formatted ${DATE.toISOString()}` }]
     ]);
-  });
-
-  it("should render Welsh content and keep the language", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-
-    // Act
-    await handler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    const options = vi.mocked(res.render!).mock.calls[0][1] as any;
-    expect(options.pageTitle).toBe(cy.pageTitle);
-    expect(options.lngParam).toBe("?lng=cy");
-  });
-
-  it("should keep the Welsh language when redirecting without criteria", async () => {
-    // Arrange
-    req.session = {} as any;
-    res.locals = { locale: "cy" };
-
-    // Act
-    await handler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(res.redirect).toHaveBeenCalledWith("/test-data-cleanup?lng=cy");
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(cy.sampleColumns).sort()).toEqual(Object.keys(en.sampleColumns).sort());
   });
 });

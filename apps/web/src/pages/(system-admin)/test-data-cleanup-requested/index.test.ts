@@ -1,7 +1,6 @@
 import { getTestDataCleanupRequest, renderTestDataCleanupNotFound } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET } from "./index.js";
 
@@ -18,8 +17,7 @@ vi.mock("@hmcts/system-admin-pages", async () => ({
   getTestDataCleanupRequest: vi.fn(),
   renderTestDataCleanupNotFound: vi.fn(),
   requireTestDataCleanupEnabled: () => gate,
-  testDataCleanupEn: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en,
-  testDataCleanupCy: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/cy.js")).cy
+  testDataCleanupEn: (await import("../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js")).en
 }));
 
 const COUNTS = {
@@ -82,26 +80,5 @@ describe("test-data-cleanup-requested page", () => {
     // Assert
     expect(renderTestDataCleanupNotFound).toHaveBeenCalledWith(res);
     expect(res.render).not.toHaveBeenCalled();
-  });
-
-  it("should render Welsh content", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-    vi.mocked(getTestDataCleanupRequest).mockResolvedValue({
-      id: "req-1",
-      criteria: { prefix: "E2E_123_", dataTypes: ["users"], sourceSystems: [] },
-      previewCounts: COUNTS
-    } as any);
-
-    // Act
-    await handler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(res.render).toHaveBeenCalledWith("test-data-cleanup-requested/index", expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });

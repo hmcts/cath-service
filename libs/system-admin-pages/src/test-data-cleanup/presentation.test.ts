@@ -1,6 +1,5 @@
 import { DATA_TYPES, emptyCounts } from "@hmcts/test-data-cleanup";
 import { describe, expect, it, vi } from "vitest";
-import { cy } from "./locales/cy.js";
 import { en } from "./locales/en.js";
 import { buildCountComparisonRows, buildCountRows, buildCriteriaRows, buildStatusTag, formatCalendarDate } from "./presentation.js";
 
@@ -12,7 +11,7 @@ describe("test data clean-up presentation", () => {
   describe("buildCriteriaRows", () => {
     it("should summarise every criterion, showing All and Any when unfiltered", () => {
       // Act
-      const rows = buildCriteriaRows({ prefix: "E2E_123_", dataTypes: [...DATA_TYPES], sourceSystems: [] }, en, "en");
+      const rows = buildCriteriaRows({ prefix: "E2E_123_", dataTypes: [...DATA_TYPES], sourceSystems: [] }, en);
 
       // Assert
       expect(rows.map((row) => [row.key.text, row.value.text])).toEqual([
@@ -34,14 +33,6 @@ describe("test data clean-up presentation", () => {
 
       // Assert
       expect(rows.map((row) => row.value.text)).toEqual(["E2E_123_", "Publications, Users", "5 January 2026", "1 February 2026", "Manual Upload, XYZ"]);
-    });
-
-    it("should use Welsh labels for the Welsh locale", () => {
-      // Act
-      const rows = buildCriteriaRows({ prefix: "E2E_123_", dataTypes: ["users"], sourceSystems: [] }, cy, "cy");
-
-      // Assert
-      expect(rows[1]).toEqual({ key: { text: cy.criteria.dataTypes }, value: { text: cy.dataTypes.users } });
     });
   });
 
@@ -97,14 +88,6 @@ describe("test data clean-up presentation", () => {
 
   it("should format a calendar date without shifting it across time zones", () => {
     // Act & Assert
-    expect(formatCalendarDate("2026-03-29", "en")).toBe("29 March 2026");
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    for (const key of ["dataTypes", "statuses", "criteria", "counts"] as const) {
-      expect(Object.keys(cy[key]).sort()).toEqual(Object.keys(en[key]).sort());
-    }
+    expect(formatCalendarDate("2026-03-29")).toBe("29 March 2026");
   });
 });

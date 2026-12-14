@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isTestDataCleanupEnabled, requireTestDataCleanupEnabled } from "./require-test-data-cleanup-enabled-middleware.js";
 
 vi.mock("@hmcts/web-core", () => ({
-  errorViewsEn: { error404: { title: "Page not found" } },
-  errorViewsCy: { error404: { title: "Heb ddod o hyd i'r dudalen" } }
+  errorViewsEn: { error404: { title: "Page not found" } }
 }));
 
 function stubDeployedEnvironment(overrides: { ENABLE_TEST_SUPPORT?: string; ENABLE_TEST_DATA_CLEANUP?: string } = {}) {
@@ -108,18 +107,6 @@ describe("requireTestDataCleanupEnabled", () => {
     expect(next).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.render).toHaveBeenCalledWith("errors/404", expect.objectContaining({ t: { title: "Page not found" } }));
-  });
-
-  it("should render the Welsh 404 page for the Welsh locale", () => {
-    // Arrange
-    stubDeployedEnvironment();
-    res.locals = { locale: "cy" };
-
-    // Act
-    requireTestDataCleanupEnabled()({} as Request, res as Response, next);
-
-    // Assert
-    expect(res.render).toHaveBeenCalledWith("errors/404", expect.objectContaining({ t: { title: "Heb ddod o hyd i'r dudalen" } }));
   });
 
   it("should apply a setting change without being recreated", () => {

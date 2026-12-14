@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -16,12 +15,11 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../../"), path.join(__dirname, "../../../../../../../libs/web-core/src/views")]);
 });
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
+    ...en,
     back: "Back",
     errorSummaryTitle: "There is a problem",
-    lngParam: "",
     requestId: ID,
     isPending: true,
     isCompleted: false,
@@ -101,11 +99,10 @@ describe("test-data-cleanup-request template", () => {
     });
   });
 
-  it("should render Welsh content and keep the language on form actions", () => {
-    const { $ } = renderPage({ lngParam: "?lng=cy" }, cy);
+  it("should post approval to the request and link back to the requests list", () => {
+    const { $ } = renderPage();
 
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($(`form[action="/test-data-cleanup-request/${ID}/approve?lng=cy"]`)).toHaveLength(1);
-    expect($('a.govuk-back-link[href="/test-data-cleanup-requests?lng=cy"]')).toHaveLength(1);
+    expect($(`form[action="/test-data-cleanup-request/${ID}/approve"]`)).toHaveLength(1);
+    expect($('a.govuk-back-link[href="/test-data-cleanup-requests"]')).toHaveLength(1);
   });
 });

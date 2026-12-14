@@ -5,7 +5,6 @@ import type { Request, RequestHandler, Response } from "express";
 import type { Session } from "express-session";
 import { AuditLogAction } from "../../../../../audit-log/logger.js";
 import { isFeatureEnabled } from "../../../../../feature-flags/launch-darkly.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const PAGE_SIZE = 20;
@@ -19,21 +18,18 @@ interface ThirdPartySubscriptionsSession extends Session {
 }
 
 export const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
   const requestedPage = Math.max(1, Number.parseInt((req.query.page as string) ?? "1", 10) || 1);
 
   const user = await findThirdPartyUserById(id);
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
   const listTypes = await prisma.listType.findMany({
     where: { deletedAt: null },
     orderBy: { name: "asc" },
-    select: { id: true, name: true, friendlyName: true, welshFriendlyName: true }
+    select: { id: true, name: true, friendlyName: true }
   });
 
   const session = req.session as ThirdPartySubscriptionsSession;
@@ -49,10 +45,7 @@ export const getHandler = async (req: Request, res: Response) => {
   const pageListTypes = listTypes.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   res.render("third-party-subscribers/[id]/subscriptions/manage/index", {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     userId: id,
     userName: user.name,
     useDropdown,
@@ -61,25 +54,23 @@ export const getHandler = async (req: Request, res: Response) => {
     currentPage: page,
     totalPages,
     isLastPage: page >= totalPages,
-    pageOf: t.pageOf(page, totalPages)
+    pageOf: en.pageOf(page, totalPages)
   });
 };
 
 export const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
   const requestedPage = Math.max(1, Number.parseInt((req.query.page as string) ?? "1", 10) || 1);
 
   const user = await findThirdPartyUserById(id);
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
   const listTypes = await prisma.listType.findMany({
     where: { deletedAt: null },
     orderBy: { name: "asc" },
-    select: { id: true, name: true, friendlyName: true, welshFriendlyName: true }
+    select: { id: true, name: true, friendlyName: true }
   });
 
   const session = req.session as ThirdPartySubscriptionsSession;
@@ -105,7 +96,7 @@ export const postHandler = async (req: Request, res: Response) => {
 
   if (!isSave) {
     const targetPage = isLastPage ? page : page + 1;
-    return res.redirect(`/third-party-subscribers/${id}/subscriptions/manage?page=${targetPage}${locale === "cy" ? "&lng=cy" : ""}`);
+    return res.redirect(`/third-party-subscribers/${id}/subscriptions/manage?page=${targetPage}`);
   }
 
   const listTypeNameById = new Map(listTypes.map((lt) => [lt.id, lt.name]));
@@ -124,7 +115,7 @@ export const postHandler = async (req: Request, res: Response) => {
     entityInfo: `User: ${user.name}, Before: [${beforeSubscriptions}], After: [${afterSubscriptions}]`
   };
 
-  res.redirect(`/third-party-subscribers/${id}/subscriptions/success${lngParam}`);
+  res.redirect(`/third-party-subscribers/${id}/subscriptions/success`);
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

@@ -3,13 +3,11 @@ import {
   getSourceSystemOptions,
   requireTestDataCleanupEnabled,
   type TestDataCleanupSession,
-  testDataCleanupCy,
   testDataCleanupEn,
   validateCleanupRequestCriteria
 } from "@hmcts/system-admin-pages";
 import { type CleanupCriteria, type CriteriaError, type CriteriaField, DATA_TYPES } from "@hmcts/test-data-cleanup";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const TEMPLATE = "test-data-cleanup/index";
@@ -43,31 +41,25 @@ const postHandler = async (req: Request, res: Response) => {
 
   const session = req.session as TestDataCleanupSession;
   session.testDataCleanup = { criteria: result.criteria };
-  res.redirect(`/test-data-cleanup-preview${lngParamFor(res)}`);
+  res.redirect("/test-data-cleanup-preview");
 };
 
 export const GET: RequestHandler[] = [requireTestDataCleanupEnabled(), requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireTestDataCleanupEnabled(), requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
 
 async function renderPage(res: Response, formData: FormData, criteriaErrors: CriteriaError[] = []) {
-  const isWelsh = res.locals.locale === "cy";
-  const t = isWelsh ? cy : en;
-  const shared = isWelsh ? testDataCleanupCy : testDataCleanupEn;
   const sourceSystemOptions = await getSourceSystemOptions();
-  const errors = criteriaErrors.map((error) => ({ text: t.errorMessages[error.code], href: FIELD_ANCHORS[error.field] }));
-  const fieldErrors = Object.fromEntries(criteriaErrors.map((error) => [error.field, { text: t.errorMessages[error.code] }]));
+  const errors = criteriaErrors.map((error) => ({ text: en.errorMessages[error.code], href: FIELD_ANCHORS[error.field] }));
+  const fieldErrors = Object.fromEntries(criteriaErrors.map((error) => [error.field, { text: en.errorMessages[error.code] }]));
 
   res.render(TEMPLATE, {
-    ...t,
-    en,
-    cy,
-    back: shared.back,
-    errorSummaryTitle: shared.errorSummaryTitle,
-    lngParam: lngParamFor(res),
+    ...en,
+    back: testDataCleanupEn.back,
+    errorSummaryTitle: testDataCleanupEn.errorSummaryTitle,
     data: formData,
     errors: errors.length > 0 ? errors : undefined,
     fieldErrors,
-    dataTypeItems: DATA_TYPES.map((type) => ({ value: type, text: shared.dataTypes[type], checked: formData.dataTypes.includes(type) })),
+    dataTypeItems: DATA_TYPES.map((type) => ({ value: type, text: testDataCleanupEn.dataTypes[type], checked: formData.dataTypes.includes(type) })),
     sourceSystemItems: sourceSystemOptions.map((option) => ({ ...option, checked: formData.sourceSystems.includes(option.value) }))
   });
 }
@@ -108,10 +100,6 @@ function toDateFields(value: string | undefined): DateFields {
   if (!value) return { day: "", month: "", year: "" };
   const [year, month, day] = value.split("-");
   return { day: String(Number(day)), month: String(Number(month)), year };
-}
-
-function lngParamFor(res: Response): string {
-  return res.locals.locale === "cy" ? "?lng=cy" : "";
 }
 
 interface DateFields {

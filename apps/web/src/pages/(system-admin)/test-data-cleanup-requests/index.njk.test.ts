@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -16,11 +15,10 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
 });
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
+    ...en,
     back: "Back",
-    lngParam: "",
     pendingRows: [
       [
         { text: "requester@example.com" },
@@ -82,11 +80,10 @@ describe("test-data-cleanup-requests template", () => {
     expect($(".govuk-notification-banner--success").text()).toContain(en.notices.rejected);
   });
 
-  it("should render Welsh content and keep the language on links", () => {
-    const { $ } = renderPage({ lngParam: "?lng=cy" }, cy);
+  it("should link back to migration and to a new search", () => {
+    const { $ } = renderPage();
 
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('a.govuk-back-link[href="/migration?lng=cy"]')).toHaveLength(1);
-    expect($('a[href="/test-data-cleanup?lng=cy"]').text()).toContain(cy.newSearchLink);
+    expect($('a.govuk-back-link[href="/migration"]')).toHaveLength(1);
+    expect($('a[href="/test-data-cleanup"]').text()).toContain(en.newSearchLink);
   });
 });

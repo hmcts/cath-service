@@ -8,7 +8,7 @@
 
     <h1 class="govuk-heading-xl">{{ pageTitle }}</h1>
 
-    <a href="/create-third-party-user{{ '?lng=cy' if locale == 'cy' else '' }}" class="govuk-button" data-module="govuk-button">
+    <a href="/create-third-party-user" class="govuk-button" data-module="govuk-button">
       {{ createNewUserButton }}
     </a>
 
@@ -19,7 +19,7 @@
           { text: user.name },
           { text: user.createdDate | date('DD/MM/YYYY') },
           { text: user.subscriptions.length },
-          { html: '<a href="/manage-third-party-user?id=' + user.id + ('&lng=cy' if locale == 'cy' else '') + '" class="govuk-link">' + manageLink + '</a>' }
+          { html: '<a href="/manage-third-party-user?id=' + user.id + '" class="govuk-link">' + manageLink + '</a>' }
         ]), tableRows) %}
       {% endfor %}
 

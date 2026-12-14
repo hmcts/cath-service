@@ -59,7 +59,6 @@ describe("test-data-cleanup-request reject", () => {
 
   it("should send a request that is no longer pending back to its page with the refusal", async () => {
     // Arrange
-    res.locals = { locale: "cy" };
     vi.mocked(rejectTestDataCleanupRequest).mockResolvedValue({ kind: "not-pending", status: "COMPLETED" });
 
     // Act
@@ -67,7 +66,7 @@ describe("test-data-cleanup-request reject", () => {
 
     // Assert
     expect((req.session as any).testDataCleanupErrors).toEqual(["not-pending"]);
-    expect(res.redirect).toHaveBeenCalledWith(`/test-data-cleanup-request/${ID}?lng=cy`);
+    expect(res.redirect).toHaveBeenCalledWith(`/test-data-cleanup-request/${ID}`);
   });
 
   it("should render not found for an unknown request", async () => {

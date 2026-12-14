@@ -11,7 +11,6 @@ import type { Request, RequestHandler, Response } from "express";
 
 const postHandler = async (req: Request, res: Response) => {
   const id = getParam(req.params, "id") ?? "";
-  const lngParam = res.locals.locale === "cy" ? "?lng=cy" : "";
   const session = req.session as TestDataCleanupSession;
   const result = await rejectTestDataCleanupRequest(id, req.user as CleanupActor);
 
@@ -21,13 +20,13 @@ const postHandler = async (req: Request, res: Response) => {
 
   if (result.kind === "not-pending") {
     session.testDataCleanupErrors = ["not-pending"];
-    return res.redirect(`/test-data-cleanup-request/${id}${lngParam}`);
+    return res.redirect(`/test-data-cleanup-request/${id}`);
   }
 
   // rejectTestDataCleanupRequest writes its own audit entry
   req.auditMetadata = { shouldLog: false };
   session.testDataCleanupNotice = result.isWithdrawal ? "withdrawn" : "rejected";
-  res.redirect(`/test-data-cleanup-requests${lngParam}`);
+  res.redirect("/test-data-cleanup-requests");
 };
 
 export const POST: RequestHandler[] = [requireTestDataCleanupEnabled(), requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];

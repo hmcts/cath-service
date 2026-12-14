@@ -1,7 +1,6 @@
 import type { TestDataCleanupStatus } from "@hmcts/postgres-prisma";
 import { PROVENANCE_LABELS } from "@hmcts/publication";
 import { type CleanupCounts, type CleanupCriteria, DATA_TYPES, totalCount } from "@hmcts/test-data-cleanup";
-import type { cy } from "./locales/cy.js";
 import type { en } from "./locales/en.js";
 
 // Status is always shown as text as well as colour
@@ -13,7 +12,7 @@ const STATUS_TAG_CLASSES: Record<TestDataCleanupStatus, string> = {
   COMPLETED_WITH_ERRORS: "govuk-tag--orange"
 };
 
-export function buildCriteriaRows(criteria: CleanupCriteria, content: CleanupContent, locale: string): SummaryRow[] {
+export function buildCriteriaRows(criteria: CleanupCriteria, content: CleanupContent): SummaryRow[] {
   const isAllDataTypes = DATA_TYPES.every((type) => criteria.dataTypes.includes(type));
   const dataTypes = isAllDataTypes ? content.criteria.allDataTypes : criteria.dataTypes.map((type) => content.dataTypes[type]).join(", ");
   const sourceSystems =
@@ -22,8 +21,8 @@ export function buildCriteriaRows(criteria: CleanupCriteria, content: CleanupCon
   return [
     row(content.criteria.prefix, criteria.prefix),
     row(content.criteria.dataTypes, dataTypes),
-    row(content.criteria.createdFrom, criteria.createdFrom ? formatCalendarDate(criteria.createdFrom, locale) : content.criteria.any),
-    row(content.criteria.createdTo, criteria.createdTo ? formatCalendarDate(criteria.createdTo, locale) : content.criteria.any),
+    row(content.criteria.createdFrom, criteria.createdFrom ? formatCalendarDate(criteria.createdFrom) : content.criteria.any),
+    row(content.criteria.createdTo, criteria.createdTo ? formatCalendarDate(criteria.createdTo) : content.criteria.any),
     row(content.criteria.sourceSystems, sourceSystems)
   ];
 }
@@ -50,8 +49,8 @@ export function buildStatusTag(status: TestDataCleanupStatus, content: CleanupCo
   return { text: content.statuses[status], classes: STATUS_TAG_CLASSES[status] };
 }
 
-export function formatCalendarDate(value: string, locale: string): string {
-  return new Date(`${value}T00:00:00.000Z`).toLocaleDateString(locale === "cy" ? "cy-GB" : "en-GB", {
+export function formatCalendarDate(value: string): string {
+  return new Date(`${value}T00:00:00.000Z`).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -67,7 +66,7 @@ function numericCell(value: number): TableCell {
   return { text: value.toString(), format: "numeric" };
 }
 
-export type CleanupContent = typeof en | typeof cy;
+export type CleanupContent = typeof en;
 
 export interface SummaryRow {
   key: { text: string };

@@ -30,6 +30,7 @@ import { moduleRoot as magistratesAdultCourtListModuleRoot } from "@hmcts/magist
 import { moduleRoot as magistratesPublicAdultCourtListModuleRoot } from "@hmcts/magistrates-public-adult-court-list/config";
 import { moduleRoot as magistratesPublicListModuleRoot } from "@hmcts/magistrates-public-list/config";
 import { moduleRoot as magistratesStandardListModuleRoot } from "@hmcts/magistrates-standard-list/config";
+import { moduleRoot as migrationModuleRoot } from "@hmcts/migration/config";
 import { moduleRoot as phtWeeklyHearingListModuleRoot } from "@hmcts/pht-weekly-hearing-list/config";
 import {
   apiRoutes as publicPagesApiRoutes,
@@ -61,6 +62,7 @@ import {
   deploymentHealthCheck,
   errorHandler,
   expressSessionRedis,
+  listPagePaths,
   notFoundHandler
 } from "@hmcts/web-core";
 import { moduleRoot as webCoreModuleRoot } from "@hmcts/web-core/config";
@@ -161,6 +163,7 @@ export async function createApp(): Promise<Express> {
     crownFirmListModuleRoot,
     crownAdvanceListModuleRoot,
     systemAdminModuleRoot,
+    migrationModuleRoot,
     publicPagesModuleRoot,
     grcWeeklyHearingListModuleRoot,
     iacDailyListModuleRoot,
@@ -177,7 +180,8 @@ export async function createApp(): Promise<Express> {
     },
     assetOptions: {
       distPath: path.join(__dirname, "../dist")
-    }
+    },
+    englishOnlyPaths: listPagePaths([`${__dirname}/pages/(admin)`, `${__dirname}/pages/(system-admin)`, systemAdminPages.path])
   });
 
   await configureCookieManager(app, {

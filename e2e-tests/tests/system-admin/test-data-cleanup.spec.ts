@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
-import { switchLanguage } from "../../utils/language-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { getTestPrefix } from "../../utils/test-prefix.js";
 import {
@@ -110,12 +109,6 @@ test.describe("System Admin test data clean-up", () => {
     await expect(counts.locator(".govuk-summary-list__row", { hasText: "Total" })).toContainText("4");
     await expect(page.locator("#samples")).toContainText(`${prefix}user@test.hmcts.net`);
     await expect(page.locator("#samples")).toContainText(`${prefix}Court`);
-
-    // Welsh
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("[WELSH TRANSLATION REQUIRED: 'Check the matching test data']");
-    await expect(page.locator("#counts")).toContainText("Defnyddwyr");
-    await switchLanguage(page, "en");
     await expectNoAccessibilityViolations(page);
 
     // Warning page: a wrong prefix is refused and raises nothing
@@ -191,11 +184,6 @@ test.describe("System Admin test data clean-up", () => {
     await expect(totalRow.locator("td").nth(0)).toHaveText("4");
     await expect(totalRow.locator("td").nth(1)).toHaveText("4");
     await expectNoAccessibilityViolations(page);
-
-    // Welsh
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("[WELSH TRANSLATION REQUIRED: 'Test data clean-up request']");
-    await switchLanguage(page, "en");
 
     // Approve and run
     await page.getByRole("button", { name: "Approve and run clean-up" }).click();

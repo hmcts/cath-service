@@ -1,21 +1,12 @@
 import ExcelJS from "exceljs";
 import type { MigrationLocale } from "../run/failure-csv.js";
 import type { RunUserRecord } from "../run/run-queries.js";
+import { WORKBOOK_FILLS as FILLS, fillCells as fillColumns } from "../run/workbook-fills.js";
 import { isExistingUserChanged, RUN_USER_OUTCOME, UPDATED_DETAIL_FIELDS } from "./run-user-report.js";
 
 const SHEET_NAME = "Users";
 const COLUMN_WIDTH = 24;
 const HEADER_FONT: Partial<ExcelJS.Font> = { bold: true };
-
-// The same colours as the locations comparison workbook
-const FILLS = {
-  added: "FFC6EFCE",
-  changed: "FFFFEB9C",
-  differs: "FFBDD7EE",
-  failed: "FFFFC7CE",
-  removed: "FFFFC7CE",
-  skipped: "FFD9D9D9"
-} as const;
 
 const COLUMNS = [
   "status",
@@ -60,7 +51,7 @@ export async function buildUserRunWorkbook(users: RunUserRecord[], { isDryRun }:
     const values: Record<Column, string | number> = {
       status: label(text.outcomes, user.outcome),
       change: changes[findChange(user)],
-      ogUserId: user.ogUserId,
+      ogUserId: user.ogUserId ?? "",
       aiUserId: user.aiUserId ?? "",
       userProvenance: user.userProvenance ?? "",
       role: user.role ?? "",
@@ -110,9 +101,7 @@ function colourRow(row: ExcelJS.Row, user: RunUserRecord): void {
 }
 
 function fillCells(row: ExcelJS.Row, columns: readonly Column[], argb: string): void {
-  for (const column of columns) {
-    row.getCell(COLUMNS.indexOf(column) + 1).fill = { type: "pattern", pattern: "solid", fgColor: { argb } };
-  }
+  fillColumns(row, COLUMNS, columns, argb);
 }
 
 // One value per user that can be filtered on, so existing users that change can be told from those that do not

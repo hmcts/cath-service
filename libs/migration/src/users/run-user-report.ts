@@ -1,6 +1,6 @@
+import { RECORD_TYPE, sumSkipCounts } from "../run/batch-tally.js";
 import type { NewRunUser, RunUserRecord } from "../run/run-queries.js";
-import { sumSkipCounts } from "./batch-tally.js";
-import { RECORD_TYPE, type UserPlan } from "./mapping.js";
+import type { UserPlan } from "./mapping.js";
 import type { SourceUser } from "./source.js";
 import type { ExistingUserDetails, ListTypePreferences } from "./target-queries.js";
 

@@ -4,7 +4,6 @@ import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
 import { en as sharedEn } from "../../../../../../libs/system-admin-pages/src/test-data-cleanup/locales/en.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -17,12 +16,11 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
 });
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
+    ...en,
     back: sharedEn.back,
     errorSummaryTitle: sharedEn.errorSummaryTitle,
-    lngParam: "",
     data: { prefix: "", dataTypes: [], createdFrom: EMPTY_DATE, createdTo: EMPTY_DATE, sourceSystems: [] },
     fieldErrors: {},
     dataTypeItems: [
@@ -92,12 +90,10 @@ describe("test-data-cleanup search template", () => {
     expect($(".govuk-error-summary")).toHaveLength(0);
   });
 
-  it("should link back to migration and to the requests list, keeping the language", () => {
-    const { $ } = renderPage({ lngParam: "?lng=cy" }, cy);
+  it("should link back to migration and to the requests list", () => {
+    const { $ } = renderPage();
 
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('a.govuk-back-link[href="/migration?lng=cy"]')).toHaveLength(1);
-    expect($('a[href="/test-data-cleanup-requests?lng=cy"]').text()).toContain(cy.viewRequestsLink);
-    expect($('label[for="createdFrom-day"]').text()).toContain(cy.dateParts.day);
+    expect($('a.govuk-back-link[href="/migration"]')).toHaveLength(1);
+    expect($('a[href="/test-data-cleanup-requests"]').text()).toContain(en.viewRequestsLink);
   });
 });

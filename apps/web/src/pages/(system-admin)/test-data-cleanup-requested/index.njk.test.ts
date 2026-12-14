@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,11 +14,10 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
 });
 
-function renderPage(locale: typeof en | typeof cy = en, lngParam = "") {
+function renderPage() {
   return render(env, TEMPLATE, {
-    ...locale,
+    ...en,
     back: "Back",
-    lngParam,
     criteriaRows: [{ key: { text: "Prefix" }, value: { text: "E2E_123_" } }],
     countRows: [{ key: { text: "Total" }, value: { text: "3" } }]
   });
@@ -43,10 +41,9 @@ describe("test-data-cleanup-requested template", () => {
     expect($('a[href="/test-data-cleanup"]').text()).toContain(en.newSearchLink);
   });
 
-  it("should render Welsh content and keep the language on links", () => {
-    const { $ } = renderPage(cy, "?lng=cy");
+  it("should link to the requests list", () => {
+    const { $ } = renderPage();
 
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('a[href="/test-data-cleanup-requests?lng=cy"]')).toHaveLength(1);
+    expect($('a[href="/test-data-cleanup-requests"]')).toHaveLength(1);
   });
 });
