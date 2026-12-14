@@ -23,7 +23,7 @@ declare module "express-session" {
       caseNameSearch?: string;
       caseReferenceSearch?: string;
       caseSearchResults?: Array<{ caseNumber: string | null; caseName: string | null }>;
-      searchSource?: "/case-name-search" | "/case-reference-search";
+      searchSource?: "/case-name-search" | "/case-reference-number-search";
     };
     pendingSubscriptionsRestored?: boolean;
   }

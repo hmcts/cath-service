@@ -131,8 +131,7 @@ describe("location-metadata-delete-confirmation page", () => {
       await postHandler(req as Request, res as Response);
 
       expect(deleteLocationMetadata).toHaveBeenCalledWith(123);
-      expect((req.session as any).locationMetadata.operation).toBe("deleted");
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-delete-confirmed");
     });
 
     it("should show error when delete fails", async () => {
