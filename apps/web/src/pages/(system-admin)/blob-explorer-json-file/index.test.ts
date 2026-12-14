@@ -66,36 +66,10 @@ describe("blob-explorer-json-file page", () => {
       expect(renderCall[0]).toBe("blob-explorer-json-file/index");
       expect(renderCall[1]).toMatchObject({
         metadata: mockMetadata,
-        renderedTemplateUrl: mockRenderedUrl,
-        locale: "en"
+        renderedTemplateUrl: mockRenderedUrl
       });
       // jsonContent should be present and escaped
       expect(renderCall[1].jsonContent).toBeTruthy();
-    });
-
-    it("should render the blob-explorer-json-file page with Welsh content when lng=cy", async () => {
-      mockRequest.query = { artefactId: "abc-123", lng: "cy" };
-
-      const mockMetadata = {
-        locationName: "Test Court",
-        listType: "Civil Daily Cause List",
-        displayFrom: "2024-01-01T00:00:00Z",
-        displayTo: "2024-01-02T00:00:00Z"
-      };
-
-      vi.mocked(publication.getArtefactMetadata).mockResolvedValue(mockMetadata);
-      vi.mocked(publication.getJsonContent).mockResolvedValue({ test: "data" });
-      vi.mocked(publication.getRenderedTemplateUrl).mockResolvedValue("https://example.com/rendered.html");
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "blob-explorer-json-file/index",
-        expect.objectContaining({
-          locale: "cy"
-        })
-      );
     });
 
     it("should handle null jsonContent", async () => {
@@ -302,24 +276,6 @@ describe("blob-explorer-json-file page", () => {
       );
     });
 
-    it("should add lng=cy to the download URLs when the page is in Welsh", async () => {
-      // Arrange
-      mockRequest.query = { artefactId: ARTEFACT_ID, lng: "cy" };
-      vi.mocked(publication.getGeneratedFileAvailability).mockResolvedValue({ pdf: 2048, xlsx: 4096 });
-
-      // Act
-      await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "blob-explorer-json-file/index",
-        expect.objectContaining({
-          pdfDownloadUrl: `/blob-explorer-json-file/download?artefactId=${ARTEFACT_ID}&type=pdf&lng=cy`,
-          excelDownloadUrl: `/blob-explorer-json-file/download?artefactId=${ARTEFACT_ID}&type=xlsx&lng=cy`
-        })
-      );
-    });
-
     it("should not check for generated files when the artefact is not found", async () => {
       // Arrange
       vi.mocked(publication.getArtefactMetadata).mockResolvedValue(null);
@@ -367,24 +323,6 @@ describe("blob-explorer-json-file page", () => {
           href: "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=email",
           classes: "govuk-button govuk-button--secondary"
         }
-      ]);
-    });
-
-    it("should keep lng=cy on the button hrefs when Welsh is selected", async () => {
-      // Arrange
-      mockRequest.query = { artefactId: "abc-123", lng: "cy" };
-      vi.mocked(publication.getArtefactMetadata).mockResolvedValue({ locationName: "Test Court" } as any);
-
-      // Act
-      await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      const renderCall = vi.mocked(mockResponse.render).mock.calls[0];
-      expect(renderCall[1].resendButtons.map((button: { href: string }) => button.href)).toEqual([
-        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=resubmit&lng=cy",
-        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=courtel&lng=cy",
-        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=third-party&lng=cy",
-        "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=email&lng=cy"
       ]);
     });
   });

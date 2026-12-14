@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Express } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,8 +26,10 @@ async function createAppWithLocalDev(localDev: string | undefined) {
   return createApp();
 }
 
+const ENV_NOTIFY_KEY = randomUUID();
+
 const KEY_VAULT_SECRETS = {
-  GOVUK_NOTIFY_API_KEY: "key-vault-notify-key",
+  GOVUK_NOTIFY_API_KEY: randomUUID(),
   AZURE_TENANT_ID: "key-vault-tenant-id"
 };
 
@@ -134,13 +137,13 @@ describe("API Application", () => {
   describe("local .env precedence over Key Vault", () => {
     it("should use the .env value when LOCAL_DEV is true and the variable is set", async () => {
       // Arrange
-      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: "env-notify-key" });
+      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: ENV_NOTIFY_KEY });
 
       // Act
       await createAppWithLocalDev("true");
 
       // Assert
-      expect(process.env.GOVUK_NOTIFY_API_KEY).toBe("env-notify-key");
+      expect(process.env.GOVUK_NOTIFY_API_KEY).toBe(ENV_NOTIFY_KEY);
       expect(getOmit()).toContain("GOVUK_NOTIFY_API_KEY");
     });
 
@@ -195,7 +198,7 @@ describe("API Application", () => {
 
     it("should still omit DATABASE_URL when LOCAL_DEV is true", async () => {
       // Arrange
-      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: "env-notify-key" });
+      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: ENV_NOTIFY_KEY });
 
       // Act
       await createAppWithLocalDev("true");
@@ -206,7 +209,7 @@ describe("API Application", () => {
 
     it("should let Key Vault win when LOCAL_DEV is not set", async () => {
       // Arrange
-      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: "env-notify-key" });
+      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: ENV_NOTIFY_KEY });
 
       // Act
       await createAppWithLocalDev(undefined);

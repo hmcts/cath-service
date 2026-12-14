@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockSendEmail = vi.fn();
@@ -27,7 +28,7 @@ describe("createUnidentifiedBlobEmailSender", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.GOVUK_NOTIFY_API_KEY = "test-api-key";
+    process.env.GOVUK_NOTIFY_API_KEY = randomBytes(16).toString("hex");
     process.env.PI_TEAM_EMAIL = RECIPIENT;
     process.env.ENV_NAME = "aat";
     mockValidateEmailRateLimit.mockResolvedValue(undefined);

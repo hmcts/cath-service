@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockUploadData = vi.fn();
@@ -136,10 +137,7 @@ describe("blob-client", () => {
   describe("uploadBlob", () => {
     it("should upload JSON blob using connection string", async () => {
       // Arrange
-      vi.stubEnv(
-        "AZURE_STORAGE_CONNECTION_STRING",
-        "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=test==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;"
-      );
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", buildConnectionString());
       mockCreateIfNotExists.mockResolvedValue({});
       mockUploadData.mockResolvedValue({});
       const { uploadBlob } = await import("./blob-client.js");
@@ -156,10 +154,7 @@ describe("blob-client", () => {
 
     it("should upload flat file blob using connection string", async () => {
       // Arrange
-      vi.stubEnv(
-        "AZURE_STORAGE_CONNECTION_STRING",
-        "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=test==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;"
-      );
+      vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", buildConnectionString());
       mockCreateIfNotExists.mockResolvedValue({});
       mockUploadData.mockResolvedValue({});
       const { uploadBlob } = await import("./blob-client.js");
@@ -351,21 +346,22 @@ describe("blob-client", () => {
   });
 
   describe("deleteBlob", () => {
-    it("should delete blob when it exists", async () => {
+    it("should delete blob and return true when it exists", async () => {
       // Arrange
       vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
       mockDelete.mockResolvedValue({});
       const { deleteBlob } = await import("./blob-client.js");
 
       // Act
-      await deleteBlob("abc123.pdf");
+      const result = await deleteBlob("abc123.pdf");
 
       // Assert
+      expect(result).toBe(true);
       expect(mockGetBlobClient).toHaveBeenCalledWith("abc123.pdf");
       expect(mockDelete).toHaveBeenCalledTimes(1);
     });
 
-    it("should swallow 404 when blob does not exist", async () => {
+    it("should return false when blob does not exist", async () => {
       // Arrange
       vi.stubEnv("AZURE_STORAGE_CONNECTION_STRING", "conn-string");
       const notFoundError = Object.assign(new Error("BlobNotFound"), { statusCode: 404 });
@@ -373,7 +369,7 @@ describe("blob-client", () => {
       const { deleteBlob } = await import("./blob-client.js");
 
       // Act & Assert
-      await expect(deleteBlob("missing.pdf")).resolves.toBeUndefined();
+      await expect(deleteBlob("missing.pdf")).resolves.toBe(false);
     });
 
     it("should propagate non-404 errors", async () => {
@@ -388,3 +384,8 @@ describe("blob-client", () => {
     });
   });
 });
+
+function buildConnectionString() {
+  const accountKey = randomBytes(64).toString("base64");
+  return `DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=${accountKey};BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;`;
+}

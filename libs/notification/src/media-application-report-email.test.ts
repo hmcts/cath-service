@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockSendEmail = vi.fn();
@@ -40,7 +41,7 @@ describe("sendMediaApplicationReportEmail", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "log").mockImplementation(() => {});
-    process.env.GOVUK_NOTIFY_API_KEY = "test-api-key";
+    process.env.GOVUK_NOTIFY_API_KEY = generateApiKey();
     process.env.PI_TEAM_EMAIL = RECIPIENT;
     process.env.ENV_NAME = "aat";
     mockValidateEmailRateLimit.mockResolvedValue(undefined);
@@ -165,3 +166,7 @@ describe("sendMediaApplicationReportEmail", () => {
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });
+
+function generateApiKey() {
+  return randomBytes(16).toString("hex");
+}

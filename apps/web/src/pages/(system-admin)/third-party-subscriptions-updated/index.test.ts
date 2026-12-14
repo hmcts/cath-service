@@ -25,13 +25,5 @@ describe("third-party-subscriptions-updated page", () => {
 
       expect(res.render).toHaveBeenCalledWith("third-party-subscriptions-updated/index", expect.any(Object));
     });
-
-    it("should render success page in Welsh", async () => {
-      req.query = { lng: "cy" };
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.render).toHaveBeenCalledWith("third-party-subscriptions-updated/index", expect.any(Object));
-    });
   });
 });

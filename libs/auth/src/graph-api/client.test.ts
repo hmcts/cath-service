@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserProfile } from "../user-profile.js";
 
@@ -282,12 +283,15 @@ describe("MOCK_AZURE_B2C", () => {
   });
 });
 
+const CLIENT_SECRET = generateSecret();
+const BEARER_TOKEN = generateSecret();
+
 describe("getGraphApiAccessToken", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.AZURE_B2C_TENANT_ID = "test-tenant-id";
     process.env.B2C_GRAPH_CLIENT_ID = "test-client-id";
-    process.env.B2C_GRAPH_CLIENT_SECRET = "test-client-secret";
+    process.env.B2C_GRAPH_CLIENT_SECRET = CLIENT_SECRET;
   });
 
   it("should obtain token via client credentials flow", async () => {
@@ -322,7 +326,7 @@ describe("getGraphApiAccessToken", () => {
     const { getGraphApiAccessToken } = await import("./client.js");
     const body = {
       error: "invalid_client",
-      error_description: "AADSTS7000215: Invalid client secret provided for test-client-secret",
+      error_description: `AADSTS7000215: Invalid client secret provided for ${CLIENT_SECRET}`,
       trace_id: "trace-abc"
     };
     mockFetch.mockResolvedValue({
@@ -337,7 +341,7 @@ describe("getGraphApiAccessToken", () => {
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toBe("Failed to obtain Graph API access token: 401 invalid_client");
     expect((error as Error).message).not.toContain("AADSTS7000215");
-    expect((error as Error).message).not.toContain("test-client-secret");
+    expect((error as Error).message).not.toContain(CLIENT_SECRET);
   });
 
   it("should use a generic code when the token error response is not JSON", async () => {
@@ -404,17 +408,17 @@ describe("deleteB2cUser", () => {
       code: "Authorization_RequestDenied",
       message: "Insufficient privileges",
       body: "raw-body-with-token",
-      headers: { Authorization: "Bearer secret-token" }
+      headers: { Authorization: `Bearer ${BEARER_TOKEN}` }
     });
     vi.mocked(Client.init).mockReturnValue({ api: vi.fn().mockReturnValue({ delete: mockDelete }) } as any);
 
-    await expect(deleteB2cUser("secret-token", "b2c-user-1")).rejects.toThrow("Failed to delete B2C user: 403 Authorization_RequestDenied");
+    await expect(deleteB2cUser(BEARER_TOKEN, "b2c-user-1")).rejects.toThrow("Failed to delete B2C user: 403 Authorization_RequestDenied");
     expect(consoleErrorSpy).toHaveBeenCalledWith("Graph API deleteB2cUser error:", {
       statusCode: 403,
       code: "Authorization_RequestDenied",
       message: "Insufficient privileges"
     });
-    expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain("secret-token");
+    expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain(BEARER_TOKEN);
   });
 
   it("should describe a missing status and code when wrapping an error", async () => {
@@ -691,3 +695,7 @@ describe("createMediaUser", () => {
     expect(mockPost).toHaveBeenCalledTimes(1);
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

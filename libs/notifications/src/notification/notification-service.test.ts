@@ -1,3 +1,4 @@
+import { canSendOnChannel } from "@hmcts/feature-flags";
 import {
   GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_EXCEL_ONLY,
   GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_NO_LINKS,
@@ -18,6 +19,11 @@ const TEMPLATE_IDS = {
   pdfExcel: GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_EXCEL,
   pdfOnly: GOVUK_NOTIFY_TEMPLATE_ID_SUBSCRIPTION_PDF_ONLY
 };
+
+vi.mock("@hmcts/feature-flags", () => ({
+  canSendOnChannel: vi.fn().mockResolvedValue(true),
+  OUTBOUND_CHANNEL: { SUBSCRIPTION_EMAILS: "cath-send-subscription-emails" }
+}));
 
 vi.mock("@hmcts/azure-blob", () => ({
   downloadBlob: vi.fn().mockResolvedValue(null),
@@ -1193,5 +1199,191 @@ describe("flat-file publications", () => {
     expect(params.templateId).toBe("excel-only-template-id");
     expect(params.excelBuffer).toEqual(Buffer.from("stale excel"));
     expect(params.flatFile).toBeUndefined();
+  });
+});
+
+describe("subscription emails outbound channel gate", () => {
+  const listTypeEvent = {
+    publicationId: "pub-1",
+    locationId: "1",
+    locationName: "Test Court",
+    hearingListName: "Daily Cause List",
+    publicationDate: new Date("2025-01-01"),
+    listTypeId: 999,
+    language: "ENGLISH"
+  };
+  const locationEvent = {
+    publicationId: "pub-1",
+    locationId: "1",
+    locationName: "Test Court",
+    hearingListName: "Daily Cause List",
+    publicationDate: new Date("2025-01-01"),
+    listTypeId: 999
+  };
+  const listTypeSubscribers = [
+    { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } },
+    { userId: "user-2", user: { email: "user2@example.com", firstName: "Jane", surname: "Smith" } }
+  ];
+  const locationSubscribers = [
+    {
+      subscriptionId: "sub-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    }
+  ];
+  const deletedSubscribers = [{ email: "subscriber1@example.com", firstName: "Jane", surname: "Doe" }];
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.mocked(canSendOnChannel).mockResolvedValue(true);
+
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    vi.mocked(sendEmail).mockResolvedValue({ success: true, notificationId: "notif-gate" });
+
+    const { prisma } = await import("@hmcts/postgres-prisma");
+    vi.mocked(prisma.listType.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.artefactSearch.findMany).mockResolvedValue([]);
+
+    const { findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.mocked(canSendOnChannel).mockResolvedValue(true);
+  });
+
+  describe("sendLocationAndCaseSubscriptionNotifications", () => {
+    it("should send emails when the flag is on", async () => {
+      // Arrange
+      const { findActiveSubscriptionsByLocation } = await import("./subscription-queries.js");
+      vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue(locationSubscribers as never);
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+
+      // Act
+      const result = await sendLocationAndCaseSubscriptionNotifications("artefact-1", locationEvent);
+
+      // Assert
+      expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-subscription-emails", {
+        operation: "publish",
+        artefactId: "artefact-1",
+        recipientCount: 1
+      });
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+      expect(result.sent).toBe(1);
+    });
+
+    it("should not send emails and report them as skipped when the flag is off", async () => {
+      // Arrange
+      const { findActiveSubscriptionsByLocation } = await import("./subscription-queries.js");
+      vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue(locationSubscribers as never);
+      vi.mocked(canSendOnChannel).mockResolvedValue(false);
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+      const { createNotificationAuditLog } = await import("./notification-queries.js");
+
+      // Act
+      const result = await sendLocationAndCaseSubscriptionNotifications("artefact-1", locationEvent);
+
+      // Assert
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(createNotificationAuditLog).not.toHaveBeenCalled();
+      expect(result).toEqual({ totalSubscriptions: 1, sent: 0, failed: 0, skipped: 1, errors: [], notifiedUserIds: [] });
+    });
+
+    it("should not ask the flag when there are no recipients", async () => {
+      // Arrange
+      const { findActiveSubscriptionsByLocation } = await import("./subscription-queries.js");
+      vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue([]);
+
+      // Act
+      await sendLocationAndCaseSubscriptionNotifications("artefact-1", locationEvent);
+
+      // Assert
+      expect(canSendOnChannel).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("sendListTypePublicationNotifications", () => {
+    it("should send emails when the flag is on", async () => {
+      // Arrange
+      const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
+      vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue(listTypeSubscribers as never);
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+
+      // Act
+      const result = await sendListTypePublicationNotifications(listTypeEvent);
+
+      // Assert
+      expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-subscription-emails", {
+        operation: "list-type-publish",
+        artefactId: "pub-1",
+        recipientCount: 2
+      });
+      expect(sendEmail).toHaveBeenCalledTimes(2);
+      expect(result.sent).toBe(2);
+    });
+
+    it("should not send emails and report them as skipped when the flag is off", async () => {
+      // Arrange
+      const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+      vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue(listTypeSubscribers as never);
+      vi.mocked(canSendOnChannel).mockResolvedValue(false);
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+
+      // Act
+      const result = await sendListTypePublicationNotifications(listTypeEvent);
+
+      // Assert
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(findCaseSubscriptionsByUserIds).not.toHaveBeenCalled();
+      expect(result).toEqual({ totalSubscriptions: 2, sent: 0, failed: 0, skipped: 2, errors: [], notifiedUserIds: [] });
+    });
+
+    it("should not ask the flag when there are no recipients", async () => {
+      // Arrange
+      const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
+      vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([]);
+
+      // Act
+      await sendListTypePublicationNotifications(listTypeEvent);
+
+      // Assert
+      expect(canSendOnChannel).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("sendSubscriptionDeletedNotification", () => {
+    it("should send emails when the flag is on", async () => {
+      // Arrange
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+
+      // Act
+      await sendSubscriptionDeletedNotification(deletedSubscribers, "Test Court");
+
+      // Assert
+      expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-subscription-emails", { operation: "subscription-deleted", recipientCount: 1 });
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not send emails when the flag is off", async () => {
+      // Arrange
+      vi.mocked(canSendOnChannel).mockResolvedValue(false);
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+
+      // Act
+      await sendSubscriptionDeletedNotification(deletedSubscribers, "Test Court");
+
+      // Assert
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it("should not ask the flag when there are no recipients", async () => {
+      // Act
+      await sendSubscriptionDeletedNotification([], "Test Court");
+
+      // Assert
+      expect(canSendOnChannel).not.toHaveBeenCalled();
+    });
   });
 });

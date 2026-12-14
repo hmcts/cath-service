@@ -32,6 +32,7 @@ import { extractCaseSummary as extractCrownFirmSummary, formatCaseSummaryForEmai
 import { extractCaseSummary as extractEtDailySummary, formatCaseSummaryForEmail as formatEtDailySummaryForEmail } from "@hmcts/et-daily-list";
 import { extractCaseSummary as extractEtFortnightlySummary, formatCaseSummaryForEmail as formatEtFortnightlySummaryForEmail } from "@hmcts/et-fortnightly-list";
 import { extractCaseSummary as extractFamilySummary, formatCaseSummaryForEmail as formatFamilySummaryForEmail } from "@hmcts/family-daily-cause-list";
+import { canSendOnChannel, OUTBOUND_CHANNEL } from "@hmcts/feature-flags";
 import {
   extractCaseSummary as extractFttLrtSummary,
   formatCaseSummaryForEmail as formatFttLrtSummaryForEmail
@@ -422,6 +423,11 @@ export async function sendSubscriptionDeletedNotification(subscribers: LocationS
     return;
   }
 
+  const canSend = await canSendOnChannel(OUTBOUND_CHANNEL.SUBSCRIPTION_EMAILS, { operation: "subscription-deleted", recipientCount: subscribers.length });
+  if (!canSend) {
+    return;
+  }
+
   const templateId = getLocationSubscriptionDeletionTemplateId();
   const personalisation = {
     "location-name": locationName
@@ -685,6 +691,15 @@ export async function sendListTypePublicationNotifications(event: ListTypePublic
     return { totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0, errors: [], notifiedUserIds: [] };
   }
 
+  const canSend = await canSendOnChannel(OUTBOUND_CHANNEL.SUBSCRIPTION_EMAILS, {
+    operation: "list-type-publish",
+    artefactId: event.publicationId,
+    recipientCount: subscribers.length
+  });
+  if (!canSend) {
+    return buildSuppressedResult(subscribers.length);
+  }
+
   const caseValueByUserId = await buildCaseValueMapFromSubscriptions(subscribers.map((s) => s.userId));
 
   const results = await Promise.allSettled(
@@ -692,6 +707,10 @@ export async function sendListTypePublicationNotifications(event: ListTypePublic
   );
 
   return aggregateResults(results, subscribers.length);
+}
+
+function buildSuppressedResult(recipientCount: number): NotificationResult {
+  return { totalSubscriptions: recipientCount, sent: 0, failed: 0, skipped: recipientCount, errors: [], notifiedUserIds: [] };
 }
 
 async function buildCaseValueMapFromSubscriptions(userIds: string[]): Promise<Map<string, string>> {
@@ -828,6 +847,11 @@ export async function sendLocationAndCaseSubscriptionNotifications(artefactId: s
 
   if (subscriberMap.size === 0) {
     return { totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0, errors: [], notifiedUserIds: [] };
+  }
+
+  const canSend = await canSendOnChannel(OUTBOUND_CHANNEL.SUBSCRIPTION_EMAILS, { operation: "publish", artefactId, recipientCount: subscriberMap.size });
+  if (!canSend) {
+    return buildSuppressedResult(subscriberMap.size);
   }
 
   const notifiedUserIds = Array.from(subscriberMap.keys());
