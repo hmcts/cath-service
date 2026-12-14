@@ -8,8 +8,6 @@ import { schemaPath } from "@hmcts/court-of-appeal-civil-daily-cause-list/config
 import { createJsonValidator } from "@hmcts/list-types-common";
 import { createSimpleListTypeHandler, resolveDataSource } from "../list-type-handler.js";
 
-export const ROUTES = ["/court-of-appeal-civil-division-daily-cause-list"];
-
 const validate = createJsonValidator(schemaPath);
 
 const SUPPORTED_LIST_TYPE = "COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST";
