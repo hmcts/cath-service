@@ -4,11 +4,9 @@ import { extractNotifyError, sendMediaDuplicateAccountEmail, sendMediaNewAccount
 import { getParam } from "@hmcts/web-core";
 import "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy as approveCy } from "./approve-cy.js";
-import { en as approveEn } from "./approve-en.js";
+import { en } from "./approve-en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? approveCy : approveEn;
   const id = getParam(req.params, "id");
 
   if (!id) {
@@ -20,37 +18,34 @@ const getHandler = async (req: Request, res: Response) => {
 
     if (!application) {
       return res.status(404).render("errors/404", {
-        error: lang.errorMessages.notFound
+        error: en.errorMessages.notFound
       });
     }
 
     res.render("media-applications/[id]/approve", {
-      pageTitle: lang.pageTitle,
-      subheading: lang.subheading,
-      tableHeaders: lang.tableHeaders,
-      proofOfIdText: lang.proofOfIdText,
-      viewProofOfId: lang.viewProofOfId,
-      viewProofOfIdHidden: lang.viewProofOfIdHidden,
-      fileNotAvailable: lang.fileNotAvailable,
-      radioLegend: lang.radioLegend,
-      radioOptions: lang.radioOptions,
-      continueButton: lang.continueButton,
+      pageTitle: en.pageTitle,
+      subheading: en.subheading,
+      tableHeaders: en.tableHeaders,
+      proofOfIdText: en.proofOfIdText,
+      viewProofOfId: en.viewProofOfId,
+      viewProofOfIdHidden: en.viewProofOfIdHidden,
+      fileNotAvailable: en.fileNotAvailable,
+      radioLegend: en.radioLegend,
+      radioOptions: en.radioOptions,
+      continueButton: en.continueButton,
       application,
-      proofOfIdFilename: application.proofOfIdOriginalName,
-      hideLanguageToggle: true
+      proofOfIdFilename: application.proofOfIdOriginalName
     });
   } catch (_error) {
     res.render("media-applications/[id]/approve", {
-      pageTitle: lang.pageTitle,
-      error: lang.errorMessages.loadFailed,
-      application: null,
-      hideLanguageToggle: true
+      pageTitle: en.pageTitle,
+      error: en.errorMessages.loadFailed,
+      application: null
     });
   }
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? approveCy : approveEn;
   const id = getParam(req.params, "id");
   const { confirm } = req.body;
   if (!id) {
@@ -62,25 +57,25 @@ const postHandler = async (req: Request, res: Response) => {
 
     if (!application) {
       return res.status(404).render("errors/404", {
-        error: lang.errorMessages.notFound
+        error: en.errorMessages.notFound
       });
     }
 
     if (!confirm) {
       return res.render("media-applications/[id]/approve", {
-        pageTitle: lang.pageTitle,
-        subheading: lang.subheading,
-        tableHeaders: lang.tableHeaders,
-        proofOfIdText: lang.proofOfIdText,
-        viewProofOfId: lang.viewProofOfId,
-        viewProofOfIdHidden: lang.viewProofOfIdHidden,
-        fileNotAvailable: lang.fileNotAvailable,
-        radioLegend: lang.radioLegend,
-        radioOptions: lang.radioOptions,
-        continueButton: lang.continueButton,
+        pageTitle: en.pageTitle,
+        subheading: en.subheading,
+        tableHeaders: en.tableHeaders,
+        proofOfIdText: en.proofOfIdText,
+        viewProofOfId: en.viewProofOfId,
+        viewProofOfIdHidden: en.viewProofOfIdHidden,
+        fileNotAvailable: en.fileNotAvailable,
+        radioLegend: en.radioLegend,
+        radioOptions: en.radioOptions,
+        continueButton: en.continueButton,
         application,
         proofOfIdFilename: application.proofOfIdOriginalName,
-        errors: [{ text: lang.errorMessages.selectOption, href: "#confirm" }]
+        errors: [{ text: en.errorMessages.selectOption, href: "#confirm" }]
       });
     }
 
@@ -107,25 +102,22 @@ const postHandler = async (req: Request, res: Response) => {
     console.error("Failed to approve media application:", error);
     const application = await getApplicationById(id).catch(() => null);
     const errorMessage =
-      error instanceof Error && error.message === "Application has already been reviewed"
-        ? lang.errorMessages.alreadyReviewed
-        : lang.errorMessages.azureAdFailed;
+      error instanceof Error && error.message === "Application has already been reviewed" ? en.errorMessages.alreadyReviewed : en.errorMessages.azureAdFailed;
 
     res.render("media-applications/[id]/approve", {
-      pageTitle: lang.pageTitle,
+      pageTitle: en.pageTitle,
       error: errorMessage,
-      subheading: lang.subheading,
-      tableHeaders: lang.tableHeaders,
-      proofOfIdText: lang.proofOfIdText,
-      viewProofOfId: lang.viewProofOfId,
-      viewProofOfIdHidden: lang.viewProofOfIdHidden,
-      fileNotAvailable: lang.fileNotAvailable,
-      radioLegend: lang.radioLegend,
-      radioOptions: lang.radioOptions,
-      continueButton: lang.continueButton,
+      subheading: en.subheading,
+      tableHeaders: en.tableHeaders,
+      proofOfIdText: en.proofOfIdText,
+      viewProofOfId: en.viewProofOfId,
+      viewProofOfIdHidden: en.viewProofOfIdHidden,
+      fileNotAvailable: en.fileNotAvailable,
+      radioLegend: en.radioLegend,
+      radioOptions: en.radioOptions,
+      continueButton: en.continueButton,
       application,
-      proofOfIdFilename: application?.proofOfIdOriginalName,
-      hideLanguageToggle: true
+      proofOfIdFilename: application?.proofOfIdOriginalName
     });
   }
 };

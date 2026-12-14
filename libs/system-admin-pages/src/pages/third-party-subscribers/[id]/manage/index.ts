@@ -1,84 +1,74 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { type ConnectionTestResult, type FailureReason, findThirdPartyUserById, testThirdPartyConnection } from "@hmcts/third-party-user";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 export const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const user = await findThirdPartyUserById(id);
 
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
-  renderManagePage(res, user, t, lngParam);
+  renderManagePage(res, user);
 };
 
 export const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const user = await findThirdPartyUserById(id);
 
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
   const result = await testThirdPartyConnection(user.name, user.id);
 
   // Testing a connection is read-only and not audited; without this the audit middleware would log the render as a generic success
   req.auditMetadata = { shouldLog: false };
-  renderManagePage(res, user, t, lngParam, toConnectionBanner(result, t));
+  renderManagePage(res, user, toConnectionBanner(result));
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
 
-function renderManagePage(res: Response, user: Subscriber, t: Locale, lngParam: string, connectionResult?: ConnectionBanner) {
+function renderManagePage(res: Response, user: Subscriber, connectionResult?: ConnectionBanner) {
   res.render("third-party-subscribers/[id]/manage/index", {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     userId: user.id,
     name: user.name,
     createdAt: user.createdAt.toLocaleDateString("en-GB"),
     subscriptionCount: user.subscriptions.length,
-    statusLabel: t.statuses[user.status as keyof typeof t.statuses] ?? user.status,
+    statusLabel: en.statuses[user.status as keyof typeof en.statuses] ?? user.status,
     connectionResult
   });
 }
 
-function toConnectionBanner(result: ConnectionTestResult, t: Locale): ConnectionBanner {
-  const { connectionTest } = t;
+function toConnectionBanner(result: ConnectionTestResult): ConnectionBanner {
+  const { connectionTest } = en;
   switch (result.status) {
     case "success":
       return { isSuccess: true, title: connectionTest.succeededTitle, message: connectionTest.succeeded };
     case "missing-configuration":
       return { isSuccess: false, title: connectionTest.failedTitle, message: connectionTest.missingConfiguration };
     case "token-failure":
-      return { isSuccess: false, title: connectionTest.failedTitle, message: connectionTest.tokenFailure, reason: describeFailureReason(result.reason, t) };
+      return { isSuccess: false, title: connectionTest.failedTitle, message: connectionTest.tokenFailure, reason: describeFailureReason(result.reason) };
     case "destination-failure":
       return {
         isSuccess: false,
         title: connectionTest.failedTitle,
         message: connectionTest.destinationFailure,
-        reason: describeFailureReason(result.reason, t)
+        reason: describeFailureReason(result.reason)
       };
     case "error":
       return { isSuccess: false, title: connectionTest.failedTitle, message: connectionTest.error };
   }
 }
 
-function describeFailureReason(reason: FailureReason, t: Locale): string {
-  const { reasons } = t.connectionTest;
+function describeFailureReason(reason: FailureReason): string {
+  const { reasons } = en.connectionTest;
   switch (reason.kind) {
     case "http-status":
       return `${reasons.httpStatus} ${reason.status}`;
@@ -92,8 +82,6 @@ function describeFailureReason(reason: FailureReason, t: Locale): string {
 }
 
 type Subscriber = NonNullable<Awaited<ReturnType<typeof findThirdPartyUserById>>>;
-
-type Locale = typeof en | typeof cy;
 
 interface ConnectionBanner {
   isSuccess: boolean;

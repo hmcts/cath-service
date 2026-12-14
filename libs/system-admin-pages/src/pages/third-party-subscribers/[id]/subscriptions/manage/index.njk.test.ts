@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -12,18 +11,14 @@ const SAVE_BUTTON = "button[name=action][value=save]";
 const NEXT_BUTTON = "button[name=action][value=next]";
 
 function buildListType(overrides = {}) {
-  return { id: 1, name: "CIVIL_DAILY_CAUSE_LIST", friendlyName: "Civil Daily Cause List", welshFriendlyName: "Rhestr Achosion Dyddiol Sifil", ...overrides };
+  return { id: 1, name: "CIVIL_DAILY_CAUSE_LIST", friendlyName: "Civil Daily Cause List", ...overrides };
 }
 
-function baseData(locale: typeof en | typeof cy = en, overrides: Record<string, unknown> = {}) {
+function baseData(locale: typeof en = en, overrides: Record<string, unknown> = {}) {
   const currentPage = (overrides.currentPage as number | undefined) ?? 1;
   const totalPages = (overrides.totalPages as number | undefined) ?? 2;
   return {
     ...locale,
-    en,
-    cy,
-    locale: locale === cy ? "cy" : "en",
-    lngParam: locale === cy ? "?lng=cy" : "",
     userId: "00000000-0000-0000-0000-000000000001",
     userName: "Test Corp",
     useDropdown: true,
@@ -61,12 +56,6 @@ describe("manage third-party subscriptions template", () => {
     expect(caption).toHaveLength(1);
     expect(caption.text().trim()).toBe(en.tableCaption);
     expect(caption.hasClass("govuk-visually-hidden")).toBe(true);
-  });
-
-  it("should render the Welsh caption when the cy locale is used", () => {
-    const { $ } = render(env, TEMPLATE, baseData(cy));
-
-    expect($("table caption").text().trim()).toBe(cy.tableCaption);
   });
 
   it("should render Save and a secondary Next inside a button group on a page that is not the last", () => {
@@ -111,25 +100,11 @@ describe("manage third-party subscriptions template", () => {
     expect($("p.govuk-body").first().text().trim()).toBe("Page 2 of 3");
   });
 
-  it("should render Welsh button text when the cy locale is used", () => {
-    const { $ } = render(env, TEMPLATE, baseData(cy, { currentPage: 1, totalPages: 2 }));
-
-    expect($(SAVE_BUTTON).text().trim()).toBe(cy.saveButton);
-    expect($(NEXT_BUTTON).text().trim()).toBe(cy.nextButton);
-    expect($("h1").text().trim()).toBe(cy.pageTitle);
-  });
-
   it.each([true, false])("should render both buttons when useDropdown is %s", (useDropdown) => {
     const { $ } = render(env, TEMPLATE, baseData(en, { useDropdown, currentPage: 1, totalPages: 2 }));
 
     expect($(useDropdown ? "select.govuk-select" : "input.govuk-radios__input")).not.toHaveLength(0);
     expect($(".govuk-button-group").find(SAVE_BUTTON)).toHaveLength(1);
     expect($(".govuk-button-group").find(NEXT_BUTTON)).toHaveLength(1);
-  });
-
-  it("should have matching keys in the English and Welsh content", () => {
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(cy.tableHeadings).sort()).toEqual(Object.keys(en.tableHeadings).sort());
-    expect(Object.keys(cy.sensitivityOptions).sort()).toEqual(Object.keys(en.sensitivityOptions).sort());
   });
 });

@@ -131,34 +131,6 @@ describe("audit-log-detail page", () => {
       );
     });
 
-    it("should use Welsh content when locale is cy", async () => {
-      const mockLog: FormattedAuditLog = {
-        id: "log-789",
-        timestamp: "21/01/2026 12:00:00",
-        action: "Add Region",
-        userEmail: "admin@justice.gov.uk",
-        userId: "user-789",
-        userRole: "SYSTEM_ADMIN",
-        userProvenance: "azure-ad",
-        details: "Name: London"
-      };
-
-      mockRequest.query = { id: "log-789" };
-      mockResponse.locals = { locale: "cy" };
-      auditLogService.getAuditLogById.mockResolvedValue(mockLog);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "audit-log-detail/index",
-        expect.objectContaining({
-          cy: expect.any(Object),
-          title: expect.any(String)
-        })
-      );
-    });
-
     it("should handle all user role types", async () => {
       const mockLog: FormattedAuditLog = {
         id: "log-role-test",
