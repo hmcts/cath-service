@@ -28,10 +28,7 @@ describe("location-metadata-create-confirmed page", () => {
   it("should render the English confirmation and clear the location metadata session", async () => {
     await getHandler(req as Request, res as Response, vi.fn());
 
-    expect(res.render).toHaveBeenCalledWith(
-      "location-metadata-create-confirmed/index",
-      expect.objectContaining({ pageTitle: "Location metadata created" })
-    );
+    expect(res.render).toHaveBeenCalledWith("location-metadata-create-confirmed/index", expect.objectContaining({ pageTitle: "Location metadata created" }));
     expect((req.session as any).locationMetadata).toBeUndefined();
   });
 
