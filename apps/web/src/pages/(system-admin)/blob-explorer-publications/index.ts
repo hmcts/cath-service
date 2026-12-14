@@ -3,14 +3,9 @@ import { getArtefactSummariesByLocation } from "@hmcts/publication";
 import "@hmcts/web-core";
 import { escapeHtml, formatDateTime } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-const getTranslations = (locale: string) => (locale === "cy" ? cy : en);
-
 const getHandler = async (req: Request, res: Response) => {
-  const locale = (req.query.lng === "cy" ? "cy" : "en") as "en" | "cy";
-  const t = getTranslations(locale);
   const locationId = req.query.locationId as string;
 
   if (!locationId) {
@@ -43,19 +38,17 @@ const getHandler = async (req: Request, res: Response) => {
     });
 
     res.render("blob-explorer-publications/index", {
-      ...t,
+      ...en,
       tableRows,
-      locationId,
-      locale
+      locationId
     });
   } catch (error) {
     console.error("Error loading publications:", error);
     res.render("blob-explorer-publications/index", {
-      ...t,
-      error: t.publicationsError,
+      ...en,
+      error: en.publicationsError,
       tableRows: [],
-      locationId,
-      locale
+      locationId
     });
   }
 };

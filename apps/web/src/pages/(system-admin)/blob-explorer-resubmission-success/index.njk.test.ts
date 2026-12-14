@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,12 +10,11 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/blob-explorer-resubmission-success/index.njk";
 
-type Locale = typeof en | typeof cy;
 type Action = keyof typeof en.actions;
 
-function buildData(locale: Locale, action: Action) {
-  const { actions, ...content } = locale;
-  return { ...content, ...actions[action], locale: locale === cy ? "cy" : "en" };
+function buildData(action: Action) {
+  const { actions, ...content } = en;
+  return { ...content, ...actions[action] };
 }
 
 describe("blob-explorer-resubmission-success template", () => {
@@ -33,7 +31,7 @@ describe("blob-explorer-resubmission-success template", () => {
       ["third-party", "Publication sent to third party subscribers"],
       ["email", "Subscription email sent"]
     ] as const)("should render the %s panel heading with no body text", (action, heading) => {
-      const { $ } = render(env, TEMPLATE, buildData(en, action));
+      const { $ } = render(env, TEMPLATE, buildData(action));
 
       const panel = $(".govuk-panel--confirmation");
       expect(panel).toHaveLength(1);
@@ -43,7 +41,7 @@ describe("blob-explorer-resubmission-success template", () => {
     });
 
     it("should render the next steps text and link to locations", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en, "courtel"));
+      const { $ } = render(env, TEMPLATE, buildData("courtel"));
 
       expect($("body").text()).toContain(en.successNextSteps);
       const link = $('a[href="/blob-explorer-locations"]');
@@ -52,31 +50,9 @@ describe("blob-explorer-resubmission-success template", () => {
     });
 
     it("should not render an error summary", () => {
-      const { $ } = render(env, TEMPLATE, buildData(en, "email"));
+      const { $ } = render(env, TEMPLATE, buildData("email"));
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh panel heading", () => {
-      const { $ } = render(env, TEMPLATE, buildData(cy, "third-party"));
-
-      expect($(".govuk-panel__title").text().trim()).toBe(cy.actions["third-party"].header);
-    });
-
-    it("should render the Welsh next steps text and link to locations", () => {
-      const { $ } = render(env, TEMPLATE, buildData(cy, "resubmit"));
-
-      expect($("body").text()).toContain(cy.successNextSteps);
-      expect($('a[href="/blob-explorer-locations"]').text()).toContain(cy.successLinkToLocations);
-    });
-  });
-
-  describe("locale files", () => {
-    it("should have the same keys in en and cy", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-      expect(Object.keys(en.actions).sort()).toEqual(Object.keys(cy.actions).sort());
     });
   });
 });

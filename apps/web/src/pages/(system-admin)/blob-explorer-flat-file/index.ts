@@ -3,14 +3,9 @@ import { getArtefactMetadata, getFlatFileUrl } from "@hmcts/publication";
 import "@hmcts/web-core";
 import { buildResendButtons, formatDateTime } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-const getTranslations = (locale: string) => (locale === "cy" ? cy : en);
-
 const getHandler = async (req: Request, res: Response) => {
-  const locale = (req.query.lng === "cy" ? "cy" : "en") as "en" | "cy";
-  const t = getTranslations(locale);
   const artefactId = req.query.artefactId as string;
 
   if (!artefactId) {
@@ -23,31 +18,28 @@ const getHandler = async (req: Request, res: Response) => {
 
     if (!metadata) {
       return res.render("blob-explorer-flat-file/index", {
-        ...t,
-        error: t.flatFileError,
-        locale
+        ...en,
+        error: en.flatFileError
       });
     }
 
     res.render("blob-explorer-flat-file/index", {
-      ...t,
+      ...en,
       metadata,
-      resendButtons: buildResendButtons(artefactId, locale, {
-        resubmit: t.resubmitButton,
-        courtel: t.sendToCourtelButton,
-        "third-party": t.sendToThirdPartyButton,
-        email: t.sendSubscriptionEmailButton
+      resendButtons: buildResendButtons(artefactId, {
+        resubmit: en.resubmitButton,
+        courtel: en.sendToCourtelButton,
+        "third-party": en.sendToThirdPartyButton,
+        email: en.sendSubscriptionEmailButton
       }),
       flatFileUrl,
-      formatDateTime,
-      locale
+      formatDateTime
     });
   } catch (error) {
     console.error("Error loading flat file:", error);
     res.render("blob-explorer-flat-file/index", {
-      ...t,
-      error: t.flatFileError,
-      locale
+      ...en,
+      error: en.flatFileError
     });
   }
 };
