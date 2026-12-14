@@ -34,7 +34,7 @@ test.describe("MI Report download", () => {
   test("system admin selects a period and report type and downloads the xlsx", async ({ page }) => {
     // Navigate from the dashboard tile
     await page.locator(".admin-tile").getByRole("link", { name: "Download MI Report", exact: true }).click();
-    await page.waitForURL("**/mi-report");
+    await page.waitForURL("**/download-mi-report");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Download MI Report");
 
     // Accessibility check on the selection page
@@ -51,7 +51,7 @@ test.describe("MI Report download", () => {
     expect(download.suggestedFilename()).toMatch(/^mi-report-all-data-30days-\d{4}-\d{2}-\d{2}\.xlsx$/);
 
     // Download the 'Deleted accounts' report
-    await page.goto("/mi-report");
+    await page.goto("/download-mi-report");
     await page.getByLabel("Reporting period").selectOption("all");
     await page.getByLabel("Report type").selectOption("deleted-accounts");
 

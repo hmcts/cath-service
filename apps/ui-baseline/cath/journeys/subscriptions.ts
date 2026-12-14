@@ -7,7 +7,7 @@ import type { CathJourneyData } from "./index.js";
 import { link, primaryButton, unsubscribeFromEverything } from "./steps.js";
 
 // CaTH's side of pip/journeys/subscriptions.ts. CaTH chooses the subscription method on
-// /add-email-subscription, shows both case searches' results on /case-search-results (where a case
+// /subscription-add, shows each case search's results on the same page as pip (where a case
 // must be ticked, unlike pip's reference results), and removes a subscription with a button that
 // posts to /delete-subscription rather than a link. Starts and ends with no subscriptions.
 // pip's seed sets the list types' case search fields before publishing, so its search index holds
@@ -51,7 +51,7 @@ export const subscriptions: Journey = {
 async function subscribeAndUnsubscribe({ page, goto, act, checkpoint }: JourneyContext, locationId: string, listTypeId: string) {
   const continueButton = () => primaryButton(page);
   const toSubscriptions = () => act("link to email subscriptions", () => link(page, "/subscription-management").click());
-  const addSubscription = () => act("add email subscription", () => link(page, "/add-email-subscription").click());
+  const addSubscription = () => act("add email subscription", () => link(page, "/subscription-add").click());
   const chooseMethod = (method: string) => page.locator(`input[name="subscriptionMethod"][value="${method}"]`).check();
   const caseRemoveButton = () => page.locator('#all-case-subscriptions-table form[action="/delete-subscription"] button').first();
 
