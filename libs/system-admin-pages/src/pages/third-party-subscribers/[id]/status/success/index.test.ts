@@ -36,25 +36,7 @@ describe("third-party-subscribers status success page", () => {
           pageTitle: "Third Party Account Status Updated",
           panelTitle: "Third Party Account Status Updated",
           panelBody: "Third party account status has been successfully updated.",
-          lngParam: "",
           userId: USER_ID
-        })
-      );
-    });
-
-    it("should render the success page in Welsh", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        TEMPLATE,
-        expect.objectContaining({
-          panelTitle: "Statws Cyfrif Trydydd Parti wedi'i Ddiweddaru",
-          lngParam: "?lng=cy"
         })
       );
     });

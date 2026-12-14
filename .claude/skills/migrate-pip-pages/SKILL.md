@@ -24,6 +24,7 @@ pip-frontend `.njk` or locale JSON, migrate it.
 ## Scope: the template and its locale content only
 
 - Only produce the `.njk` view and the related `en.ts`/`cy.ts` (or locale JSON) keys that it consumes
+- Pages migrated into `(admin)/` or `(system-admin)/` are English only: produce `en.ts` only, no `cy.ts`, and drop pip-frontend's Welsh locale keys for them
 - Do not write the controller, list-type lib (JSON schema, validator, renderer, PDF generator, email
 summary), module registration, or DB/list-type-data work.
 
@@ -104,7 +105,7 @@ often a full-width `colspan` row *below* the case, not a column; and a field may
 differently here than in the sibling (e.g. `reportingRestrictions` as a string vs the sibling's
 `reportingRestrictionDetail[]`). Each produces plausible, passing, wrong output.
 
-**Locale content**: move each i18n key into the right `en`/`cy` files (per Step 3), keeping `en` and
+**Locale content** (skip the `cy` half entirely for `(admin)/` and `(system-admin)/` pages — they are English only): move each i18n key into the right `en`/`cy` files (per Step 3), keeping `en` and
 `cy` key structures identical. pip's `cy` locales are usually fully translated, so carry the Welsh
 across verbatim rather than emitting `[WELSH TRANSLATION REQUIRED: '…']` placeholders — only use a
 placeholder for a key that has no pip equivalent. When pip-frontend and the ticket disagree on

@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,8 +21,7 @@ const baseData = (t: Content) => ({
   sensitivityOptions: [{ value: "", text: "<Please choose a sensitivity>" }],
   languageOptions: [{ value: "", text: "" }],
   listTypeSensitivityMap: "{}",
-  locale: "en",
-  hideLanguageToggle: true
+  locale: "en"
 });
 
 const allErrors = (t: Content) => [
@@ -110,16 +108,6 @@ describe("manual-upload template", () => {
       expect($("input#court").attr("value")).toBe("Test Court");
     });
 
-    it("should render the Welsh heading, warning and button", () => {
-      const data = baseData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.title);
-      expect($(".manual-upload-warning h2").text()).toContain(cy.warningTitle);
-      expect($("button.govuk-button").text()).toContain(cy.continueButton);
-    });
-
     it("should not render an error summary when there are no errors", () => {
       const data = baseData(en);
 
@@ -195,54 +183,6 @@ describe("manual-upload template", () => {
         errors.map((error) => error.text)
       );
     });
-
-    it("should render the Welsh page title, warning, field labels, hints and placeholder", () => {
-      const { html, $ } = render(env, TEMPLATE, baseData(cy));
-
-      const bodyText = $("body").text();
-      expect(html).toContain(cy.pageTitle);
-      expect($(".manual-upload-warning__text").text()).toContain(cy.warningMessage);
-      expect($("a.app-back-to-top__link").text()).toContain(cy.backToTop);
-      expect($("label[for='file']").text()).toContain(cy.fileUploadLabel);
-      expect($("label[for='court']").text()).toContain(cy.courtLabel);
-      expect($("label[for='listType']").text()).toContain(cy.listTypeLabel);
-      expect(bodyText).toContain(cy.listTypePlaceholder);
-      expect($("label[for='sensitivity']").text()).toContain(cy.sensitivityLabel);
-      expect($("label[for='language']").text()).toContain(cy.languageLabel);
-      expect(bodyText).toContain(cy.hearingStartDateLabel);
-      expect(bodyText).toContain(cy.hearingStartDateHint);
-      expect(bodyText).toContain(cy.displayFromLabel);
-      expect(bodyText).toContain(cy.displayFromHint);
-      expect(bodyText).toContain(cy.displayToLabel);
-      expect(bodyText).toContain(cy.displayToHint);
-      expect(bodyText).toContain(cy.dayLabel);
-      expect(bodyText).toContain(cy.monthLabel);
-      expect(bodyText).toContain(cy.yearLabel);
-    });
-
-    it("should render all Welsh page help aside content", () => {
-      const { $ } = render(env, TEMPLATE, baseData(cy));
-
-      const aside = $("aside.app-related-items").text();
-      expect(aside).toContain(cy.pageHelpTitle);
-      expect(aside).toContain(cy.pageHelpLists);
-      expect(aside).toContain(cy.pageHelpSensitivity);
-      expect(aside).toContain(cy.pageHelpDisplayFrom);
-      expect(aside).toContain(cy.pageHelpDisplayTo);
-    });
-
-    it("should render every Welsh validation error in the error summary", () => {
-      const errors = allErrors(cy);
-      const data = { ...baseData(cy), errors };
-
-      const { html, $ } = render(env, TEMPLATE, data);
-
-      expect(html).toContain(cy.errorSummaryTitle);
-      assertErrorSummary(
-        $,
-        errors.map((error) => error.text)
-      );
-    });
   });
 
   describe("Content standards", () => {
@@ -265,15 +205,7 @@ describe("manual-upload template", () => {
     });
   });
 
-  describe("Locale consistency", () => {
-    it("should have same keys in English and Welsh", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-
-    it("should have same error message keys in English and Welsh", () => {
-      expect(Object.keys(en.errorMessages).sort()).toEqual(Object.keys(cy.errorMessages).sort());
-    });
-
+  describe("Locale content", () => {
     it("should have all required keys", () => {
       const requiredKeys = [
         "title",
@@ -304,7 +236,6 @@ describe("manual-upload template", () => {
 
       requiredKeys.forEach((key) => {
         expect(en).toHaveProperty(key);
-        expect(cy).toHaveProperty(key);
       });
     });
 
@@ -329,7 +260,6 @@ describe("manual-upload template", () => {
 
       requiredErrorKeys.forEach((key) => {
         expect(en.errorMessages).toHaveProperty(key);
-        expect(cy.errorMessages).toHaveProperty(key);
       });
     });
   });

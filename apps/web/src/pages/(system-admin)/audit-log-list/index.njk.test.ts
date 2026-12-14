@@ -1,10 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
-import { cy as webCoreCy, en as webCoreEn } from "@hmcts/web-core";
+import { en as webCoreEn } from "@hmcts/web-core";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -13,7 +12,6 @@ const __dirname = path.dirname(__filename);
 const TEMPLATE = "(system-admin)/audit-log-list/index.njk";
 
 interface RenderDataOptions {
-  content?: typeof en;
   logs?: Array<{ id: string; timestamp: string; userEmail: string; action: string }>;
   errors?: Record<string, { text: string; href: string }> | null;
   errorList?: Array<{ text: string; href: string }> | null;
@@ -23,7 +21,6 @@ interface RenderDataOptions {
 }
 
 const buildData = ({
-  content = en,
   logs = [],
   errors = null,
   errorList = null,
@@ -31,46 +28,40 @@ const buildData = ({
   totalPages = 1,
   currentPage = 1
 }: RenderDataOptions = {}) => ({
-  en,
-  cy,
-  title: content.listTitle,
+  ...en,
+  title: en.listTitle,
   logs,
   totalCount: logs.length,
   currentPage,
   totalPages,
   filters,
-  filters_heading: content.filters.heading,
-  selectedFiltersText: content.filters.selectedFilters,
-  clearFiltersText: content.filters.clearFilters,
-  applyFiltersText: content.filters.applyFilters,
-  emailLabel: content.filters.emailLabel,
-  userIdLabel: content.filters.userIdLabel,
-  userIdHint: content.filters.userIdHint,
-  dateLabel: content.filters.dateLabel,
-  dateHint: content.filters.dateHint,
-  dayLabel: content.filters.dayLabel,
-  monthLabel: content.filters.monthLabel,
-  yearLabel: content.filters.yearLabel,
-  actionsLabel: content.filters.actionsLabel,
-  timestampHeader: content.tableHeaders.timestamp,
-  emailHeader: content.tableHeaders.email,
-  actionHeader: content.tableHeaders.action,
-  viewHeader: content.tableHeaders.view,
-  tableCaption: content.tableCaption,
-  viewLinkText: content.viewLink,
-  noResultsText: content.noResults,
-  backToTopText: content.backToTop,
+  filters_heading: en.filters.heading,
+  selectedFiltersText: en.filters.selectedFilters,
+  clearFiltersText: en.filters.clearFilters,
+  applyFiltersText: en.filters.applyFilters,
+  emailLabel: en.filters.emailLabel,
+  userIdLabel: en.filters.userIdLabel,
+  userIdHint: en.filters.userIdHint,
+  dateLabel: en.filters.dateLabel,
+  dateHint: en.filters.dateHint,
+  dayLabel: en.filters.dayLabel,
+  monthLabel: en.filters.monthLabel,
+  yearLabel: en.filters.yearLabel,
+  actionsLabel: en.filters.actionsLabel,
+  timestampHeader: en.tableHeaders.timestamp,
+  emailHeader: en.tableHeaders.email,
+  actionHeader: en.tableHeaders.action,
+  viewHeader: en.tableHeaders.view,
+  tableCaption: en.tableCaption,
+  viewLinkText: en.viewLink,
+  noResultsText: en.noResults,
+  backToTopText: en.backToTop,
   availableActions: [{ value: "USER_LOGIN", text: "User login" }],
   errors,
   errorList
 });
 
 describe("audit-log-list template", () => {
-  it("should have matching English and Welsh locale keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    expect(Object.keys(en.tableHeaders).sort()).toEqual(Object.keys(cy.tableHeaders).sort());
-  });
-
   let env: nunjucks.Environment;
 
   beforeEach(() => {
@@ -207,27 +198,6 @@ describe("audit-log-list template", () => {
     });
   });
 
-  describe("Welsh content", () => {
-    it("should render Welsh headings and labels", () => {
-      const data = buildData({ content: cy });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1#top").text()).toContain(cy.listTitle);
-      expect($("h2").text()).toContain(cy.filters.heading);
-      expect($('a[href="/audit-log-list"]').text()).toContain(cy.filters.clearFilters);
-      expect($(".govuk-body").text()).toContain(cy.noResults);
-    });
-
-    it("should render the Actions header in Welsh content", () => {
-      const logs = [{ id: "log-1", timestamp: "t", userEmail: "e", action: "a" }];
-      const { $ } = render(env, TEMPLATE, buildData({ content: cy, logs }));
-
-      expect($("table thead th").last().text().trim()).toBe(cy.tableHeaders.view);
-      expect($("table caption").text().trim()).toBe(cy.tableCaption);
-    });
-  });
-
   describe("Filter panel order", () => {
     it("should render the filter hint first and the apply button last in the filter options", () => {
       const { $ } = render(env, TEMPLATE, { ...buildData(), filterPanel: webCoreEn.filterPanel });
@@ -238,12 +208,6 @@ describe("audit-log-list template", () => {
       expect(options.last().is("button.govuk-button")).toBe(true);
       expect(options.last().attr("aria-describedby")).toBe("filter-hint");
       expect($(".moj-filter__options > button.govuk-button")).toHaveLength(1);
-    });
-
-    it("should render the Welsh filter hint", () => {
-      const { $ } = render(env, TEMPLATE, { ...buildData({ content: cy }), filterPanel: webCoreCy.filterPanel });
-
-      expect($("#filter-hint").text().trim()).toBe(webCoreCy.filterPanel.hint);
     });
   });
 });
