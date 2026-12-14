@@ -23,11 +23,11 @@ export const deleteUser: Journey = {
     });
 
     await goto("/system-admin-dashboard");
-    await act("user management card", () => link(page, "/find-users").click());
+    await act("user management card", () => link(page, "/user-management").click());
     await checkpoint("user-management");
-    await act(`manage ${email}`, () => link(page, `/manage-user/${userId}`).click());
+    await act(`manage ${email}`, () => page.locator(`main a[href^="/manage-user?id=${userId}"]`).first().click());
     await checkpoint("manage-user");
-    await act("delete user", () => page.locator(`main form[action^="/delete-user-confirm/${userId}"] button`).click());
+    await act("delete user", () => page.locator('main form[action="/delete-user"] button').click());
     await checkpoint("delete-user");
     await act("continue with no answer", () => primaryButton(page).click());
     await checkpoint("delete-user-no-answer");

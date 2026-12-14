@@ -54,6 +54,7 @@
     <ul class="govuk-list govuk-list--bullet">
       {% if run.summary.lists %}<li>List pages: {{ run.summary.lists.match }} match pip, {{ run.summary.lists.differs }} differ</li>{% endif %}
       {% if run.summary.pages %}<li>Other pages: {{ run.summary.pages.match }} match pip, {{ run.summary.pages.differs }} differ</li>{% endif %}
+      {% if run.summary.urls %}<li>pip's URLs: {{ run.summary.urls.serves + run.summary.urls.redirects }} work in CaTH, {{ run.summary.urls.explained }} explained, {{ run.summary.urls.mismatch }} do not work</li>{% endif %}
       {% if run.summary.files %}<li>PDF and Excel files: {{ run.summary.files.match }} match pip, {{ run.summary.files.differs }} differ, {{ run.summary.files.missing }} not made by CaTH</li>{% endif %}
     </ul>
     <p class="govuk-body">Counted per page and language.</p>

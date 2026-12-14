@@ -1,4 +1,4 @@
-{%- set partNames = { lists: "list pages", pages: "other pages", journeys: "journeys", files: "PDF and Excel files", downloads: "downloads" } -%}
+{%- set partNames = { lists: "list pages", pages: "other pages", journeys: "journeys", files: "PDF and Excel files", downloads: "downloads", urls: "pip's URLs" } -%}
 {%- if run.kind == "files" -%}
   Files: pip <code>{{ run.pipArtefactId }}</code> and CaTH <code>{{ run.cathArtefactId }}</code>
 {%- elif run.scope == "all" -%}

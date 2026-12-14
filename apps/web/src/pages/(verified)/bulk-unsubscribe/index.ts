@@ -134,7 +134,7 @@ const postHandler = async (req: Request, res: Response) => {
     if (err) {
       return res.redirect("/bulk-unsubscribe");
     }
-    res.redirect("/confirm-bulk-unsubscribe");
+    res.redirect("/bulk-unsubscribe-confirmation");
   });
 };
 

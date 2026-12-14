@@ -135,7 +135,7 @@ describe("CFT Login Return Handler", () => {
     expect(mockRes.redirect).toHaveBeenCalledWith("/account-home?lng=en");
   });
 
-  it("should redirect to cft-rejected when user has rejected role", async () => {
+  it("should redirect to cft-rejected-login when user has rejected role", async () => {
     vi.mocked(exchangeCodeForToken).mockResolvedValue({
       access_token: "token",
       id_token: "id_token",
@@ -156,7 +156,7 @@ describe("CFT Login Return Handler", () => {
 
     await GET(mockReq as Request, mockRes as Response);
 
-    expect(mockRes.redirect).toHaveBeenCalledWith("/cft-rejected?lng=en");
+    expect(mockRes.redirect).toHaveBeenCalledWith("/cft-rejected-login?lng=en");
     expect(mockReq.login).not.toHaveBeenCalled();
   });
 
@@ -377,6 +377,6 @@ describe("CFT Login Return Handler", () => {
 
     await GET(mockReq as Request, mockRes as Response);
 
-    expect(mockRes.redirect).toHaveBeenCalledWith("/cft-rejected?lng=cy");
+    expect(mockRes.redirect).toHaveBeenCalledWith("/cft-rejected-login?lng=cy");
   });
 });
