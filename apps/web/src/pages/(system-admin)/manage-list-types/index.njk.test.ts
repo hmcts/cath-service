@@ -11,8 +11,8 @@ const __dirname = path.dirname(__filename);
 const TEMPLATE = "(system-admin)/manage-list-types/index.njk";
 
 const listTypes = [
-  { id: 1, name: "Civil Daily Cause List", isHidden: false, configureUrl: "/list-search-config/1" },
-  { id: 8, name: "Civil and Family Daily Cause List", isHidden: true, configureUrl: "/list-search-config/8" }
+  { id: 1, name: "Civil Daily Cause List", isHidden: false, configureUrl: "/edit-list-type-search-config?listType=1" },
+  { id: 8, name: "Civil and Family Daily Cause List", isHidden: true, configureUrl: "/edit-list-type-search-config?listType=8" }
 ];
 
 describe("manage-list-types template", () => {
@@ -47,8 +47,8 @@ describe("manage-list-types template", () => {
 
       const rows = $("tbody .govuk-table__row");
       expect(rows).toHaveLength(listTypes.length);
-      expect($('a[href="/list-search-config/1"]').text().trim()).toBe(en.configureLink);
-      expect($('a[href="/list-search-config/8"]').text().trim()).toBe(en.configureLink);
+      expect($('a[href="/edit-list-type-search-config?listType=1"]').text().trim()).toBe(en.configureLink);
+      expect($('a[href="/edit-list-type-search-config?listType=8"]').text().trim()).toBe(en.configureLink);
       expect($("tbody").text()).toContain("Civil Daily Cause List");
       expect($("tbody").text()).toContain("Civil and Family Daily Cause List");
     });

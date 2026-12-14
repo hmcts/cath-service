@@ -23,7 +23,7 @@ export const configureListTypes: Journey = {
     };
     const continueButton = () => primaryButton(page);
 
-    await goto("/add-email-subscription");
+    await goto("/subscription-add");
     await act(`subscribe to court ${COURT} for the civil and family list in English`, async () => {
       await page.locator('input[name="subscriptionMethod"][value="courtOrTribunal"]').check();
       await continueButton().click();
