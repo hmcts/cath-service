@@ -73,7 +73,9 @@ export const POST = async (req: Request, res: Response) => {
         name: listType.name,
         friendlyName: listType.friendlyName || listType.name,
         welshFriendlyName: listType.welshFriendlyName || listType.friendlyName || listType.name,
-        shortenedFriendlyName: listType.shortenedFriendlyName || listType.friendlyName || listType.name,
+        // Keep the deploy seed's shortened name when the caller gives none. Overwriting it with friendlyName made the
+        // upload dropdown label flip between E2E runs and deploys, so specs that read the label went stale mid-run
+        shortenedFriendlyName: listType.shortenedFriendlyName || existing?.shortenedFriendlyName || listType.friendlyName || listType.name,
         url: listType.url || "",
         defaultSensitivity: listType.defaultSensitivity || "Public",
         allowedProvenance: Array.isArray(listType.provenance) ? listType.provenance : listType.provenance ? [listType.provenance] : ["CFT_IDAM"],
