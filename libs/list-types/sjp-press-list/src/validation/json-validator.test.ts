@@ -224,5 +224,26 @@ describe("validateSjpPressList", () => {
         expect(result.errors.length).toBeGreaterThan(0);
       }
     );
+
+    it.each(["unknown", "01/02/90", "01-02-1990", "1990-01-13T00:00:00Z"])("should explain the expected format when dateOfBirth is %j", (dateOfBirth) => {
+      const result = validateSjpPressList(withDateOfBirth(dateOfBirth));
+
+      expect(result.errors).toEqual([
+        expect.objectContaining({
+          instancePath: "/courtLists/0/courtHouse/courtRoom/0/session/0/sittings/0/hearing/0/party/0/individualDetails/dateOfBirth",
+          message: "Date of birth must be in the format dd/MM/yyyy, for example 13/01/1990"
+        })
+      ]);
+    });
+
+    it("should keep the default message for other pattern errors", () => {
+      const data = JSON.parse(JSON.stringify(VALID_DATA));
+      data.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].party[0].individualDetails.individualSurname = "<b>Smith</b>";
+
+      const result = validateSjpPressList(data);
+
+      expect(result.isValid).toBe(false);
+      expect(result.errors).not.toContainEqual(expect.objectContaining({ message: "Date of birth must be in the format dd/MM/yyyy, for example 13/01/1990" }));
+    });
   });
 });
