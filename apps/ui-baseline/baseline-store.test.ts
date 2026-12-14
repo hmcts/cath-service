@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -183,8 +184,9 @@ describe("baseline-store", () => {
 
     it("should keep runs in the account the environment names for them", () => {
       // Arrange
-      vi.stubEnv("RUNS_NAME", "cathpr1250");
-      vi.stubEnv("RUNS_KEY", "a2V5");
+      const accountKey = randomBytes(64).toString("base64");
+      vi.stubEnv("RUNS_NAME", "runsfixture");
+      vi.stubEnv("RUNS_KEY", accountKey);
       const apart = { ...environment({ accountName: "cathsaaat" }), runs: { accountNameEnv: "RUNS_NAME", accountKeyEnv: "RUNS_KEY" } };
 
       // Act
@@ -193,8 +195,8 @@ describe("baseline-store", () => {
       // Assert
       expect(openBlobContainer).toHaveBeenCalledTimes(1);
       expect(openBlobContainer).toHaveBeenCalledWith({
-        connectionString: "DefaultEndpointsProtocol=https;AccountName=cathpr1250;AccountKey=a2V5;EndpointSuffix=core.windows.net",
-        accountName: "cathpr1250",
+        connectionString: `DefaultEndpointsProtocol=https;AccountName=runsfixture;AccountKey=${accountKey};EndpointSuffix=core.windows.net`,
+        accountName: "runsfixture",
         container: "ui-baseline"
       });
     });

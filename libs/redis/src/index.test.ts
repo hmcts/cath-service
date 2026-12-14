@@ -1,4 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const ACCESS_KEY = randomBytes(32).toString("hex");
+const REDIS_HOST = "cath-redis.example.net:10000";
 
 // Mock modules before imports
 vi.mock("redis", () => ({
@@ -190,7 +194,7 @@ describe("getRedisClient managed identity flag", () => {
     { managedIdentity: false, expectProvider: false }
   ])("should pass redis.managedIdentity=$managedIdentity through to the client", async ({ managedIdentity, expectProvider }) => {
     // Arrange
-    vi.mocked(config.get).mockImplementation((key: string) => (key === "redis.managedIdentity" ? managedIdentity : "rediss://:key@host:10000"));
+    vi.mocked(config.get).mockImplementation((key: string) => (key === "redis.managedIdentity" ? managedIdentity : `rediss://:${ACCESS_KEY}@host:10000`));
 
     // Act
     await getRedisClient();
@@ -224,7 +228,7 @@ describe("createRedisClient", () => {
   });
 
   describe("when managedIdentity is false", () => {
-    it.each(["rediss://:secret-key@cath-managed-redis-aat.uksouth.redis.azure.net:10000", "redis://localhost:6380"])(
+    it.each([`rediss://:${ACCESS_KEY}@${REDIS_HOST}`, "redis://localhost:6380"])(
       "should pass %s through unchanged with no credentials provider",
       async (url) => {
         // Arrange
@@ -247,11 +251,11 @@ describe("createRedisClient", () => {
       const { createClient: freshCreateClient } = await import("redis");
 
       // Act
-      const client = redisModule.createRedisClient("rediss://:secret-key@cath-managed-redis-aat.uksouth.redis.azure.net:10000", true);
+      const client = redisModule.createRedisClient(`rediss://:${ACCESS_KEY}@${REDIS_HOST}`, true);
 
       // Assert
       expect(freshCreateClient).toHaveBeenCalledWith({
-        url: "rediss://cath-managed-redis-aat.uksouth.redis.azure.net:10000",
+        url: `rediss://${REDIS_HOST}`,
         pingInterval: 300_000,
         credentialsProvider: { provider: "entra-id" }
       });
@@ -283,11 +287,11 @@ describe("createRedisClient", () => {
       const { onReAuthenticationError } = vi.mocked(factory.createForDefaultAzureCredential).mock.calls[0][0];
 
       // Act
-      onReAuthenticationError?.(Object.assign(new Error("token refresh failed"), { token: "secret-token" }) as any);
+      onReAuthenticationError?.(Object.assign(new Error("token refresh failed"), { token: ACCESS_KEY }) as any);
 
       // Assert
       expect(consoleError).toHaveBeenCalledWith("Redis Entra ID re-authentication failed", "token refresh failed");
-      expect(JSON.stringify(consoleError.mock.calls)).not.toContain("secret-token");
+      expect(JSON.stringify(consoleError.mock.calls)).not.toContain(ACCESS_KEY);
       consoleError.mockRestore();
     });
 
