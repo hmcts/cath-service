@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,8 +11,7 @@ const __dirname = path.dirname(__filename);
 const TEMPLATE = "(system-admin)/delete-user-confirm/[userId]/index.njk";
 const USER = { id: "user-123", email: "person@example.com" };
 
-const DATA = { ...en, user: USER, lng: "" };
-const DATA_CY = { ...cy, user: USER, lng: "cy" };
+const DATA = { ...en, user: USER };
 
 describe("delete-user-confirm/[userId] template", () => {
   let env: nunjucks.Environment;
@@ -34,7 +32,7 @@ describe("delete-user-confirm/[userId] template", () => {
     });
 
     it("should render the page heading with the user email", () => {
-      const data = { ...en, user: USER, lng: "" };
+      const data = { ...en, user: USER };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -42,7 +40,7 @@ describe("delete-user-confirm/[userId] template", () => {
     });
 
     it("should render both radio options within a post form", () => {
-      const data = { ...en, user: USER, lng: "" };
+      const data = { ...en, user: USER };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -54,7 +52,7 @@ describe("delete-user-confirm/[userId] template", () => {
     });
 
     it("should render the yes and no option labels", () => {
-      const data = { ...en, user: USER, lng: "" };
+      const data = { ...en, user: USER };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -66,7 +64,7 @@ describe("delete-user-confirm/[userId] template", () => {
     });
 
     it("should render the continue button", () => {
-      const data = { ...en, user: USER, lng: "" };
+      const data = { ...en, user: USER };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -74,7 +72,7 @@ describe("delete-user-confirm/[userId] template", () => {
     });
 
     it("should not render an error summary when there are no errors", () => {
-      const data = { ...en, user: USER, lng: "" };
+      const data = { ...en, user: USER };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -86,37 +84,6 @@ describe("delete-user-confirm/[userId] template", () => {
       const data = {
         ...en,
         user: USER,
-        lng: "",
-        errors: [{ text: errorText, href: "#confirmation" }]
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [errorText]);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and controls", () => {
-      const data = { ...cy, user: USER, lng: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("legend.govuk-fieldset__legend--xl h1.govuk-fieldset__heading").text().trim()).toBe(cy.pageTitle(USER.email));
-      expect($("button.govuk-button").text().trim()).toBe(cy.continueButton);
-      const labels = $("label.govuk-radios__label")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(labels).toContain(cy.yesOption);
-      expect(labels).toContain(cy.noOption);
-    });
-
-    it("should render the Welsh error summary", () => {
-      const errorText = "Dewiswch ydw os ydych am ddileu'r defnyddiwr hwn";
-      const data = {
-        ...cy,
-        user: USER,
-        lng: "cy",
         errors: [{ text: errorText, href: "#confirmation" }]
       };
 
@@ -150,15 +117,5 @@ describe("delete-user-confirm/[userId] template", () => {
       expect(`#${firstRadioId}`).toBe("#confirmation");
       expect($("fieldset.govuk-fieldset .govuk-error-message")).toHaveLength(1);
     });
-
-    it("should render the Welsh question in the legend", () => {
-      const { $ } = render(env, TEMPLATE, DATA_CY);
-
-      expect($("legend h1.govuk-fieldset__heading").text().trim()).toBe(cy.pageTitle(USER.email));
-    });
-  });
-
-  it("should have matching English and Welsh content keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
 });

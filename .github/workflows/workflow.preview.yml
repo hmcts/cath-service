@@ -66,6 +66,11 @@ jobs:
       affected-apps: ${{ needs.build-stage.outputs.affected-apps }}
       helm-apps: ${{ needs.build-stage.outputs.helm-apps }}
       environment: preview
+      # PlatOps runs one active preview cluster and swaps 00/01 when they rebuild one.
+      # Only the active cluster runs external-dns, so deploying to the other leaves the
+      # preview hosts without DNS and the smoke test fails with HTTP 000. Keep in step
+      # with CLUSTER in workflow.preview-cleanup.yml.
+      cluster-suffix: "01"
     secrets: inherit
 
   smoke-test-stage:

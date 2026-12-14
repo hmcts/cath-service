@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
 import { expectBackToTopMovesFocusToMain } from "../../utils/back-to-top-helpers.js";
+import { daysFromToday, fillDate } from "../../utils/date-input-helpers.js";
 import { createUniqueTestLocation } from "../../utils/dynamic-test-data.js";
 import { createNotificationSubscriber, createTestSubscription, getGovNotifyEmail, getNotificationsBySubscriptionId } from "../../utils/notification-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
@@ -39,7 +40,7 @@ test.describe("Manual Upload", () => {
     await authenticateSystemAdmin(page);
   });
 
-  test("complete manual upload journey with form validation, summary, success, Welsh, and accessibility", async ({ page }) => {
+  test("complete manual upload journey with form validation, summary, success and accessibility", async ({ page }) => {
     // STEP 1: Load form page and verify all elements
     await page.goto("/manual-upload");
     await expect(page).toHaveTitle("Upload - Manual upload - Court and tribunal hearings - GOV.UK");
@@ -230,17 +231,8 @@ test.describe("Manual Upload", () => {
     accessibilityScanResults = await axeCheck(page).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 11: Test Welsh on success page
-    await page.goto("/manual-upload-success?lng=cy");
-    await expect(page.locator(".govuk-panel__title")).toHaveText("Wedi llwyddo i uwchlwytho ffeiliau");
-    await expect(page.getByRole("heading", { name: "Beth yr ydych eisiau ei wneud nesaf?" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "uwchlwytho ffeil arall" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Dileu ffeil" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Tudalen hafan" })).toBeVisible();
-
-    // STEP 12: Test keyboard navigation - navigate back to upload (from Welsh page)
-    const welshUploadLink = page.getByRole("link", { name: "uwchlwytho ffeil arall" });
-    await welshUploadLink.focus();
+    // STEP 11: Test keyboard navigation - navigate back to upload
+    await uploadLink.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/manual-upload");
   });
@@ -394,18 +386,13 @@ test.describe("Manual Upload", () => {
     await page.goto(`/manual-upload?locationId=${testLocationId}`);
     await page.waitForTimeout(1000);
 
+    // Subscribers are only notified at upload when the publication is inside its display window, so the dates are relative to today
     await page.selectOption('select[name="listType"]', { label: listTypeLabels.crownDaily });
-    await page.fill('input[name="hearingStartDate-day"]', "23");
-    await page.fill('input[name="hearingStartDate-month"]', "10");
-    await page.fill('input[name="hearingStartDate-year"]', "2025");
+    await fillDate(page, "hearingStartDate", daysFromToday(0));
     await page.selectOption('select[name="sensitivity"]', "PUBLIC");
     await page.selectOption('select[name="language"]', "ENGLISH");
-    await page.fill('input[name="displayFrom-day"]', "20");
-    await page.fill('input[name="displayFrom-month"]', "10");
-    await page.fill('input[name="displayFrom-year"]', "2025");
-    await page.fill('input[name="displayTo-day"]', "30");
-    await page.fill('input[name="displayTo-month"]', "10");
-    await page.fill('input[name="displayTo-year"]', "2025");
+    await fillDate(page, "displayFrom", daysFromToday(0));
+    await fillDate(page, "displayTo", daysFromToday(7));
 
     const fileInput = page.locator('input[name="file"]');
     await fileInput.setInputFiles({

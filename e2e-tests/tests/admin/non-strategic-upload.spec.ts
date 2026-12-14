@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import ExcelJSPkg from "exceljs";
 import { axeCheck } from "../../utils/axe-helper.js";
+import { fillDate } from "../../utils/date-input-helpers.js";
 import { createUniqueTestLocation } from "../../utils/dynamic-test-data.js";
 import { assertEmailDownloadLinks, createNotificationSubscriber, createTestSubscription, waitForNotifications } from "../../utils/notification-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
@@ -272,8 +273,6 @@ async function uploadExcelAndConfirm(page: Page, upload: ExcelUpload): Promise<s
   await expect(page.locator(".govuk-panel__title")).toHaveText("File Upload Successful");
   if (upload.checkAccessibility) {
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
-    await page.goto("/non-strategic-upload-success?lng=cy");
-    await expect(page.locator(".govuk-panel__title")).toHaveText("Wedi llwyddo i uwchlwytho ffeiliau");
   }
 
   const artefact = await getLatestArtefactByLocationAndListType(testLocationId, upload.listTypeId);
@@ -317,13 +316,6 @@ function rowValues(worksheet: ExcelJSPkg.Worksheet, rowNumber: number): unknown[
   return (worksheet.getRow(rowNumber).values as unknown[]).slice(1);
 }
 
-// The upload form only accepts two-digit day and month values
-async function fillDate(page: Page, prefix: string, date: Date) {
-  await page.fill(`input[name="${prefix}-day"]`, String(date.getDate()).padStart(2, "0"));
-  await page.fill(`input[name="${prefix}-month"]`, String(date.getMonth() + 1).padStart(2, "0"));
-  await page.fill(`input[name="${prefix}-year"]`, String(date.getFullYear()));
-}
-
 async function waitForExcelDownload(page: Page, artefactId: string, maxRetries = 30, delayMs = 2000): Promise<Buffer> {
   for (let i = 0; i < maxRetries; i++) {
     const response = await page.request.get(`/api/flat-file/${artefactId}/download?format=excel`);
@@ -353,7 +345,7 @@ test.describe("Non-Strategic Upload", () => {
     await authenticateSystemAdmin(page);
   });
 
-  test("complete non-strategic upload journey with form validation, summary, success, Welsh, and accessibility", async ({ page }) => {
+  test("complete non-strategic upload journey with form validation, summary, success and accessibility", async ({ page }) => {
     // STEP 1: Load form page and verify all elements
     await page.goto("/non-strategic-upload");
     await expect(page).toHaveTitle("Upload excel file - Excel file upload - Court and tribunal hearings - GOV.UK");
@@ -538,17 +530,8 @@ test.describe("Non-Strategic Upload", () => {
     accessibilityScanResults = await axeCheck(page).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 11: Test Welsh on success page
-    await page.goto("/non-strategic-upload-success?lng=cy");
-    await expect(page.locator(".govuk-panel__title")).toHaveText("Wedi llwyddo i uwchlwytho ffeiliau");
-    await expect(page.getByRole("heading", { name: "Beth yr ydych eisiau ei wneud nesaf?" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "uwchlwytho ffeil arall" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Dileu ffeil" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Tudalen hafan" })).toBeVisible();
-
-    // STEP 12: Test keyboard navigation - navigate back to upload (from Welsh page)
-    const welshUploadLink = page.getByRole("link", { name: "uwchlwytho ffeil arall" });
-    await welshUploadLink.focus();
+    // STEP 11: Test keyboard navigation - navigate back to upload
+    await uploadLink.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/non-strategic-upload");
   });
@@ -786,8 +769,7 @@ test.describe("Non-Strategic Upload", () => {
     });
 
     // STEP 3: The public list shows Tribunal between Hearing time and Additional information, with its value in that column
-    // The success page check switched the session to Welsh, so English is requested explicitly
-    await page.goto(`/ast-daily-hearing-list?artefactId=${artefactId}&lng=en`);
+    await page.goto(`/ast-daily-hearing-list?artefactId=${artefactId}`);
     const table = page.getByRole("table");
     await expect(table.getByRole("columnheader")).toHaveText(AST_EN_HEADINGS);
     const firstRow = table.locator("tbody tr").first();
@@ -800,7 +782,7 @@ test.describe("Non-Strategic Upload", () => {
     await expect(table.locator("tbody tr:visible")).toHaveCount(1);
     await expect(table.locator("tbody tr:visible").getByRole("cell").first()).toHaveText("A Smith");
 
-    // STEP 5: The Welsh list shows the Tribiwnlys heading in the same position
+    // STEP 5: The public Welsh list shows the Tribiwnlys heading in the same position
     await page.goto(`/ast-daily-hearing-list?artefactId=${artefactId}&lng=cy`);
     await expect(page.getByRole("table").getByRole("columnheader").nth(tribunalIndex)).toHaveText(AST_CY_TRIBUNAL_HEADING);
     expect((await axeCheck(page).disableRules(["target-size", "link-name"]).analyze()).violations).toEqual([]);

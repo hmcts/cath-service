@@ -2,7 +2,6 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getLocationWithDetails, type LocationDetails } from "@hmcts/location";
 import { AuditLogAction, performLocationPublicationsDeletion, validateDeleteCourtRadioSelection as validateRadioSelection } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface DeleteCourtSession {
@@ -13,67 +12,38 @@ interface DeleteCourtSession {
   };
 }
 
-type Language = "en" | "cy";
-type Content = typeof en | typeof cy;
-
-function buildRedirectUrl(path: string, language: Language): string {
-  return `${path}${language === "cy" ? "?lng=cy" : ""}`;
-}
-
-function getLocalizedLocationName(location: LocationDetails, language: Language): string {
-  return language === "cy" ? location.welshName : location.name;
-}
-
-function getLocalizedRegions(location: LocationDetails, language: Language): string {
-  return location.regions.map((r) => (language === "cy" ? r.welshName : r.name)).join(", ");
-}
-
-function getLocalizedJurisdictions(location: LocationDetails, language: Language): string {
-  return location.subJurisdictions.map((sj) => (language === "cy" ? sj.jurisdictionWelshName : sj.jurisdictionName)).join(", ");
-}
-
-function renderConfirmationPage(
-  res: Response,
-  content: Content,
-  location: LocationDetails,
-  language: Language,
-  errors?: Array<{ text: string; href?: string }>
-) {
+function renderConfirmationPage(res: Response, location: LocationDetails, errors?: Array<{ text: string; href?: string }>) {
   res.render("delete-court-publications/index", {
-    ...content,
-    locationName: getLocalizedLocationName(location, language),
+    ...en,
+    locationName: location.name,
     locationType: "Court",
-    jurisdiction: getLocalizedJurisdictions(location, language) || "N/A",
-    region: getLocalizedRegions(location, language) || "N/A",
+    jurisdiction: location.subJurisdictions.map((sj) => sj.jurisdictionName).join(", ") || "N/A",
+    region: location.regions.map((r) => r.name).join(", ") || "N/A",
     errors
   });
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const language: Language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const session = req.session as DeleteCourtSession;
 
   if (!session.deleteCourt) {
-    return res.redirect(buildRedirectUrl("/delete-court", language));
+    return res.redirect("/delete-court");
   }
 
   const location = await getLocationWithDetails(session.deleteCourt.locationId);
   if (!location) {
     delete session.deleteCourt;
-    return res.redirect(buildRedirectUrl("/delete-court", language));
+    return res.redirect("/delete-court");
   }
 
-  renderConfirmationPage(res, content, location, language);
+  renderConfirmationPage(res, location);
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language: Language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const session = req.session as DeleteCourtSession;
 
   if (!session.deleteCourt) {
-    return res.redirect(buildRedirectUrl("/delete-court", language));
+    return res.redirect("/delete-court");
   }
 
   const confirmDelete = req.body.confirmDelete as string | undefined;
@@ -83,13 +53,13 @@ const postHandler = async (req: Request, res: Response) => {
     const location = await getLocationWithDetails(session.deleteCourt.locationId);
     if (!location) {
       delete session.deleteCourt;
-      return res.redirect(buildRedirectUrl("/delete-court", language));
+      return res.redirect("/delete-court");
     }
-    return renderConfirmationPage(res, content, location, language, [{ ...validationError, text: content.noRadioSelected }]);
+    return renderConfirmationPage(res, location, [{ ...validationError, text: en.noRadioSelected }]);
   }
 
   if (confirmDelete === "no") {
-    return res.redirect(buildRedirectUrl("/delete-court", language));
+    return res.redirect("/delete-court");
   }
 
   await performLocationPublicationsDeletion(session.deleteCourt.locationId, session.deleteCourt.name, req.user?.email ?? "unknown");
@@ -100,7 +70,7 @@ const postHandler = async (req: Request, res: Response) => {
     entityInfo: `Name: ${session.deleteCourt.name}, Location ID: ${session.deleteCourt.locationId}`
   };
 
-  res.redirect(buildRedirectUrl("/delete-court-publications-success", language));
+  res.redirect("/delete-court-publications-success");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

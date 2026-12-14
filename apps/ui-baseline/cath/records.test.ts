@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { prisma } from "@hmcts/postgres-prisma";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BlobContainer } from "../core/index.js";
@@ -42,7 +43,7 @@ const { extractAndStoreArtefactSearch } = await import("@hmcts/publication");
 const ADMIN: CathUser = { userId: "admin-id", email: "admin@example.com", role: "SYSTEM_ADMIN", provenance: "SSO" };
 const MEDIA: CathUser = { userId: "media-id", email: "media@example.com", role: "VERIFIED", provenance: "PI_AAD" };
 
-const RUN = "uicsm9x2kababcd";
+const RUN = `uic${randomBytes(6).toString("hex")}`;
 
 describe("seedRecords", () => {
   function fakeStore(): RecordStore {

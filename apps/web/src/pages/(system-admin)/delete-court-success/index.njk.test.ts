@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -64,46 +63,6 @@ describe("delete-court-success template", () => {
     });
   });
 
-  describe("Welsh locale", () => {
-    it("should have required properties", () => {
-      expect(cy).toHaveProperty("pageTitle");
-      expect(cy).toHaveProperty("bannerText");
-      expect(cy).toHaveProperty("nextStepsTitle");
-      expect(cy).toHaveProperty("removeAnotherCourtLink");
-      expect(cy).toHaveProperty("uploadReferenceDataLink");
-      expect(cy).toHaveProperty("homeLink");
-    });
-
-    it("should have correct page title", () => {
-      expect(cy.pageTitle).toBe("Wedi llwyddo i ddileu");
-    });
-
-    it("should have correct banner text", () => {
-      expect(cy.bannerText).toBe("Mae'r llys wedi'i ddileu");
-    });
-
-    it("should have correct next steps title", () => {
-      expect(cy.nextStepsTitle).toBe("Beth hoffech chi ei wneud nesaf?");
-    });
-
-    it("should have correct link texts", () => {
-      expect(cy.removeAnotherCourtLink).toBe("Dileu llys arall");
-      expect(cy.uploadReferenceDataLink).toBe("Uwchlwytho Data Cyfeirio");
-      expect(cy.homeLink).toBe("Hafan");
-    });
-
-    it("should have all text as non-empty strings", () => {
-      Object.values(cy).forEach((value) => {
-        expect(typeof value).toBe("string");
-        expect(value.length).toBeGreaterThan(0);
-      });
-    });
-
-    it("should have same structure as English locale", () => {
-      expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    });
-  });
-
   describe("English content", () => {
     it("should render success panel with correct title and text", () => {
       const data = {
@@ -112,8 +71,7 @@ describe("delete-court-success template", () => {
         nextStepsTitle: en.nextStepsTitle,
         removeAnotherCourtLink: en.removeAnotherCourtLink,
         uploadReferenceDataLink: en.uploadReferenceDataLink,
-        homeLink: en.homeLink,
-        locale: "en"
+        homeLink: en.homeLink
       };
 
       const { $ } = render(env, "(system-admin)/delete-court-success/index.njk", data);
@@ -131,8 +89,7 @@ describe("delete-court-success template", () => {
         nextStepsTitle: en.nextStepsTitle,
         removeAnotherCourtLink: en.removeAnotherCourtLink,
         uploadReferenceDataLink: en.uploadReferenceDataLink,
-        homeLink: en.homeLink,
-        locale: "en"
+        homeLink: en.homeLink
       };
 
       const { $ } = render(env, "(system-admin)/delete-court-success/index.njk", data);
@@ -147,8 +104,7 @@ describe("delete-court-success template", () => {
         nextStepsTitle: en.nextStepsTitle,
         removeAnotherCourtLink: en.removeAnotherCourtLink,
         uploadReferenceDataLink: en.uploadReferenceDataLink,
-        homeLink: en.homeLink,
-        locale: "en"
+        homeLink: en.homeLink
       };
 
       const { $ } = render(env, "(system-admin)/delete-court-success/index.njk", data);
@@ -170,67 +126,6 @@ describe("delete-court-success template", () => {
       const homeLink = $('a[href="/system-admin-dashboard"]');
       expect(homeLink).toHaveLength(1);
       expect(homeLink.text()).toBe(en.homeLink);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh success panel", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        bannerText: cy.bannerText,
-        nextStepsTitle: cy.nextStepsTitle,
-        removeAnotherCourtLink: cy.removeAnotherCourtLink,
-        uploadReferenceDataLink: cy.uploadReferenceDataLink,
-        homeLink: cy.homeLink,
-        locale: "cy"
-      };
-
-      const { $ } = render(env, "(system-admin)/delete-court-success/index.njk", data);
-
-      expect($(".govuk-panel__title").text().trim()).toBe(cy.pageTitle);
-      expect($(".govuk-panel__body").text().trim()).toBe(cy.bannerText);
-      expect($("h2.govuk-heading-m").text()).toBe(cy.nextStepsTitle);
-    });
-
-    it("should render Welsh navigation links", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        bannerText: cy.bannerText,
-        nextStepsTitle: cy.nextStepsTitle,
-        removeAnotherCourtLink: cy.removeAnotherCourtLink,
-        uploadReferenceDataLink: cy.uploadReferenceDataLink,
-        homeLink: cy.homeLink,
-        locale: "cy"
-      };
-
-      const { $ } = render(env, "(system-admin)/delete-court-success/index.njk", data);
-
-      const removeLink = $('a[href="/delete-court?lng=cy"]');
-      expect(removeLink.text()).toBe(cy.removeAnotherCourtLink);
-
-      const uploadLink = $('a[href="/reference-data-upload?lng=cy"]');
-      expect(uploadLink.text()).toBe(cy.uploadReferenceDataLink);
-
-      const homeLink = $('a[href="/system-admin-dashboard?lng=cy"]');
-      expect(homeLink.text()).toBe(cy.homeLink);
-    });
-
-    it("should add lng=cy query parameter to links when locale is Welsh", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        bannerText: cy.bannerText,
-        nextStepsTitle: cy.nextStepsTitle,
-        removeAnotherCourtLink: cy.removeAnotherCourtLink,
-        uploadReferenceDataLink: cy.uploadReferenceDataLink,
-        homeLink: cy.homeLink,
-        locale: "cy"
-      };
-
-      const { $ } = render(env, "(system-admin)/delete-court-success/index.njk", data);
-
-      expect($('a[href="/delete-court?lng=cy"]')).toHaveLength(1);
-      expect($('a[href="/reference-data-upload?lng=cy"]')).toHaveLength(1);
-      expect($('a[href="/system-admin-dashboard?lng=cy"]')).toHaveLength(1);
     });
   });
 });

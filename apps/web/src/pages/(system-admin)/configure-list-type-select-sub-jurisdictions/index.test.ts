@@ -71,21 +71,6 @@ describe("select-sub-jurisdictions page", () => {
       );
     });
 
-    it("should render page with Welsh content when lng=cy", async () => {
-      const session: any = { configureListType: { name: "TEST", subJurisdictionIds: [] } };
-      const req = { session, query: { lng: "cy" } } as unknown as Request;
-      const res = { render: vi.fn() } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "configure-list-type-select-sub-jurisdictions/index",
-        expect.objectContaining({
-          items: expect.arrayContaining([expect.objectContaining({ text: "Lloegr" }), expect.objectContaining({ text: "Cymru" })])
-        })
-      );
-    });
-
     it("should redirect to enter-details if no session data", async () => {
       const req = { session: {}, query: {} } as unknown as Request;
       const res = { render: vi.fn(), redirect: vi.fn() } as unknown as Response;

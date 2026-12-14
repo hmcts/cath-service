@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -46,15 +45,14 @@ function buildOutcome(overrides = {}) {
   };
 }
 
-function renderPage(overrides = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
-    outcomeText: locale.outcome,
-    notRemovedText: locale.notRemoved,
+    ...en,
+    outcomeText: en.outcome,
+    notRemovedText: en.notRemoved,
     summaryRows: [
-      { key: { text: locale.summary.aiLocations }, value: { text: "27" } },
-      { key: { text: locale.summary.ogLocations }, value: { text: "300" } }
+      { key: { text: en.summary.aiLocations }, value: { text: "27" } },
+      { key: { text: en.summary.ogLocations }, value: { text: "300" } }
     ],
     outcome: buildOutcome(),
     startMigrationHref: "/migration-locations-confirm?dryRunId=run-1",
@@ -206,23 +204,5 @@ describe("migration-locations template", () => {
         .get()
     ).toEqual(["7", "In Use Court", "Used by 3 publications"]);
     expect(without("#not-removed")).toHaveLength(0);
-  });
-
-  it("should render Welsh content and keep the language on the back link", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($("h1").text()).toBe(cy.pageTitle);
-    expect($('a.govuk-back-link[href="/migration?lng=cy"]').text()).toBe(cy.back);
-    expect($("#run-history caption").text().trim()).toBe(cy.history.caption);
-    expect($("#latest-outcome").text()).toContain(cy.outcome.nothingWritten);
-  });
-
-  it("should have the same keys in English and Welsh, with every Welsh value awaiting translation", () => {
-    const keysOf = (value: object): string[] =>
-      Object.entries(value).flatMap(([key, nested]) => (typeof nested === "object" ? keysOf(nested).map((child) => `${key}.${child}`) : [key]));
-    const valuesOf = (value: object): string[] => Object.values(value).flatMap((nested) => (typeof nested === "object" ? valuesOf(nested) : [nested]));
-
-    expect(keysOf(cy).sort()).toEqual(keysOf(en).sort());
-    expect(valuesOf(cy).every((value) => value.startsWith("[WELSH TRANSLATION REQUIRED: '"))).toBe(true);
   });
 });

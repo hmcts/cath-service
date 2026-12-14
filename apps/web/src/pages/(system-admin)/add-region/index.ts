@@ -1,15 +1,11 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { AuditLogAction, createRegion, validateRegionData } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
-
+const getHandler = async (_req: Request, res: Response) => {
   res.render("add-region/index", {
-    ...content,
+    ...en,
     data: {
       name: "",
       welshName: ""
@@ -19,9 +15,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
-
   const formData = {
     name: req.body.name || "",
     welshName: req.body.welshName || ""
@@ -32,7 +25,7 @@ const postHandler = async (req: Request, res: Response) => {
 
   if (errors.length > 0) {
     return res.render("add-region/index", {
-      ...content,
+      ...en,
       data: formData,
       errors
     });
@@ -56,13 +49,13 @@ const postHandler = async (req: Request, res: Response) => {
     };
 
     // Redirect to success page
-    res.redirect(`/add-region-success${language === "cy" ? "?lng=cy" : ""}`);
+    res.redirect("/add-region-success");
   } catch (error) {
     console.error("Error creating region:", error);
     return res.render("add-region/index", {
-      ...content,
+      ...en,
       data: formData,
-      errors: [{ text: content.databaseError, href: "#name" }]
+      errors: [{ text: en.databaseError, href: "#name" }]
     });
   }
 };

@@ -3,15 +3,14 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// The controller spreads the selected locale content directly into the render
-// data (res.render("location-metadata-search/index", { ...content, errors })),
-// so the template variables are the locale object's keys plus `errors`.
+// The controller spreads the English content directly into the render
+// data (res.render("location-metadata-search/index", { ...en, errors })),
+// so the template variables are the content object's keys plus `errors`.
 const TEMPLATE = "(system-admin)/location-metadata-search/index.njk";
 
 describe("location-metadata-search template", () => {
@@ -43,7 +42,7 @@ describe("location-metadata-search template", () => {
     });
 
     it("should render the autocomplete data attributes on the input", () => {
-      const data = { ...en, errors: undefined, lng: "en" };
+      const data = { ...en, errors: undefined };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -68,26 +67,6 @@ describe("location-metadata-search template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading", () => {
-      const data = { ...cy, errors: undefined };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.heading);
-    });
-
-    it("should render the Welsh label, hint and button", () => {
-      const data = { ...cy, errors: undefined };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("label[for='location-search']").text()).toContain(cy.searchInstruction);
-      expect($("#location-search-hint").text()).toContain(cy.searchHint);
-      expect($("button.govuk-button").text()).toContain(cy.continueButtonText);
     });
   });
 

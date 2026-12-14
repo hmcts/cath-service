@@ -1,5 +1,5 @@
-// Runs that move data from OG CaTH (PIP) to AI CaTH. Keyed by area (USERS, later PUBLICATIONS and
-// SYNC_STATUS) so later migrations reuse the same run, tally and failure tables.
+// Runs that move data between OG CaTH (PIP) and AI CaTH. Keyed by area (USERS from OG CaTH, REVERSE_USERS back to
+// OG CaTH, later PUBLICATIONS and SYNC_STATUS) so every migration reuses the same run, tally and failure tables.
 model MigrationRun {
   runId               String    @id @default(uuid()) @map("run_id") @db.Uuid
   area                String    @db.VarChar(30)
@@ -55,7 +55,8 @@ model MigrationRunSkip {
   @@map("migration_run_skip")
 }
 
-// Holds no migrated-user email or name: only the OG user ID, the subscription search type and value, and the reason
+// Holds no migrated-user email or name: only the source user ID (OG CaTH's, or AI CaTH's for REVERSE_USERS), the
+// subscription search type and value, and the reason
 model MigrationFailure {
   failureId      String   @id @default(uuid()) @map("failure_id") @db.Uuid
   runId          String   @map("run_id") @db.Uuid
@@ -74,12 +75,15 @@ model MigrationFailure {
   @@map("migration_failure")
 }
 
-// One row per OG CaTH user a run looked at, for the run's users Excel. Like migration_failure it holds no email or
-// name (Decision 14): differing_fields names the user details that differ from the AI CaTH user, never their values
+// One row per user a run looked at, for the run's users Excel. Like migration_failure it holds no email or name
+// (Decision 14): differing_fields names the user details that differ, never their values.
+// A users run has one row per OG CaTH user. A reverse users run has one row per AI CaTH user: og_user_id is null until
+// OG CaTH has the user, differing_fields names the dates sent, subscriptions_in_ai counts those already in OG CaTH, and
+// nothing is ever removed
 model MigrationRunUser {
   id                   String   @id @default(uuid()) @db.Uuid
   runId                String   @map("run_id") @db.Uuid
-  ogUserId             String   @map("og_user_id") @db.VarChar(255)
+  ogUserId             String?  @map("og_user_id") @db.VarChar(255)
   aiUserId             String?  @map("ai_user_id") @db.VarChar(255)
   userProvenance       String?  @map("user_provenance") @db.VarChar(50)
   role                 String?  @db.VarChar(50)

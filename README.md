@@ -97,7 +97,8 @@ To work with SSO locally, you need to authenticate with Azure to access Key Vaul
    cp apps/web/.env.example .env
    ```
    Note the `.env` lives at the **repository root**, not in `apps/web` — that is the path
-   both `yarn dev` and the E2E runner load it from.
+   both `yarn dev` and the E2E runner load it from. Set `SESSION_SECRET` in it (for example
+   `openssl rand -hex 32`): the web app refuses to start without one.
 
 6. **Start the application**:
    ```bash
@@ -267,7 +268,7 @@ LOCAL_DEV=true
 VAULT_URI_SUFFIX=aat
 PORT=8080
 BASE_URL=https://localhost:8080
-SESSION_SECRET=your-session-secret
+SESSION_SECRET=<output of openssl rand -hex 32>
 REDIS_URL=redis://localhost:6380
 SSO_ALLOW_HTTP_REDIRECT=true
 # ... other non-sensitive configuration
@@ -464,7 +465,7 @@ yarn test:coverage          # Coverage report
 
 ### Nightly E2E tests
 
-Tests tagged `@nightly` don't run on PRs or on master. PR and master E2E use `--grep-invert "@nightly"`, so they only run in the **Nightly Tests** workflow (`.github/workflows/nightly.yml`). That workflow runs every night at 02:00 UTC against a local stack started in CI. `yarn test:e2e:all` runs the same suite locally.
+Tests tagged `@nightly` don't run on PRs or on master. PR and master E2E use `--grep-invert "@nightly"`, so they only run in the **Nightly Tests** workflow (`.github/workflows/nightly.yml`). That workflow runs at 07:30 UK time on weekdays against a local stack started in CI. It avoids the overnight and weekend staging (AAT) auto-shutdown, because the tests sign in through CFT IDAM on AAT. `yarn test:e2e:all` runs the same suite locally.
 
 - **Before merging:** add the `run-nightly` label to your PR. The nightly runs on that PR, and runs again on every push while the label is on. Removing the label stops later runs but not one already in progress.
 - **Manual runs:** `workflow_dispatch` only works from master. The Azure federated credential trusts master and `pull_request` subjects, not other branches, so a dispatch from a branch fails at Azure login with `AADSTS700213`.

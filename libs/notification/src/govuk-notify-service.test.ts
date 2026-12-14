@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Set environment variables before importing the module
-process.env.GOVUK_NOTIFY_API_KEY = "test-api-key-12345";
+process.env.GOVUK_NOTIFY_API_KEY = randomUUID();
 process.env.MEDIA_PASSWORD_RESET_LINK = "https://example.com/reset";
 process.env.MEDIA_SIGN_IN_LINK = "https://example.com/sign-in";
 // Mock the NotifyClient

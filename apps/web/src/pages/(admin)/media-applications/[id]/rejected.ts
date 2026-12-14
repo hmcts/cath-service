@@ -2,11 +2,9 @@ import { getApplicationById } from "@hmcts/admin-pages";
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy as rejectedCy } from "./rejected-cy.js";
-import { en as rejectedEn } from "./rejected-en.js";
+import { en } from "./rejected-en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? rejectedCy : rejectedEn;
   const id = getParam(req.params, "id");
 
   if (!id) {
@@ -18,30 +16,30 @@ const getHandler = async (req: Request, res: Response) => {
 
     if (!application) {
       return res.status(404).render("errors/404", {
-        error: lang.errorMessages.notFound
+        error: en.errorMessages.notFound
       });
     }
 
     // Get rejection reasons from session
     const sessionReasons = req.session?.rejectionReasons || {};
     const selectedReasons = sessionReasons.selectedReasons || [];
-    const reasonsList = selectedReasons.map((key: string) => lang.reasons[key as keyof typeof lang.reasons]);
+    const reasonsList = selectedReasons.map((key: string) => en.reasons[key as keyof typeof en.reasons]);
 
     res.render("media-applications/[id]/rejected", {
-      pageTitle: lang.pageTitle,
-      tableHeaders: lang.tableHeaders,
-      reasonsHeading: lang.reasonsHeading,
-      viewLinkText: lang.viewLinkText,
-      whatHappensNextHeading: lang.whatHappensNextHeading,
-      whatHappensNextText: lang.whatHappensNextText,
-      returnLink: lang.returnLink,
+      pageTitle: en.pageTitle,
+      tableHeaders: en.tableHeaders,
+      reasonsHeading: en.reasonsHeading,
+      viewLinkText: en.viewLinkText,
+      whatHappensNextHeading: en.whatHappensNextHeading,
+      whatHappensNextText: en.whatHappensNextText,
+      returnLink: en.returnLink,
       application,
       reasonsList
     });
   } catch (_error) {
     res.render("media-applications/[id]/rejected", {
-      pageTitle: lang.pageTitle,
-      error: lang.errorMessages.loadFailed,
+      pageTitle: en.pageTitle,
+      error: en.errorMessages.loadFailed,
       application: null
     });
   }

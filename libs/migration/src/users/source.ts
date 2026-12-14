@@ -7,13 +7,6 @@ export interface UserSource {
   fetchUsers(filter: UserSourceFilter, mode?: FetchMode): Promise<SourceUser[]>;
 }
 
-export class SourceUnavailableError extends Error {
-  constructor(readonly reason: SourceUnavailableReason) {
-    super(`OG CaTH user source unavailable: ${reason}`);
-    this.name = "SourceUnavailableError";
-  }
-}
-
 export interface UserSourceFilter {
   lastSignedInFrom?: string;
   lastSignedInTo?: string;
@@ -22,7 +15,5 @@ export interface UserSourceFilter {
 export type SourceUser = UserWithSubscriptions;
 export type SourceSubscription = MigrationSubscription;
 export type SourceSubscriptionListType = MigrationSubscriptionListType;
-
-export type SourceUnavailableReason = "unreachable" | "not-authorised" | "unexpected-response" | "not-configured";
 
 export type FetchMode = "background" | "interactive";

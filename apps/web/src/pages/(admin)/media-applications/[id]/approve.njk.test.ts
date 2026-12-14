@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./approve-cy.js";
 import { en } from "./approve-en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -21,7 +20,7 @@ const mockApplication = {
   proofOfIdOriginalName: "press-card.pdf"
 };
 
-const buildData = (lang: typeof en | typeof cy, overrides: Record<string, unknown> = {}) => ({
+const buildData = (lang: typeof en, overrides: Record<string, unknown> = {}) => ({
   pageTitle: lang.pageTitle,
   subheading: lang.subheading,
   tableHeaders: lang.tableHeaders,
@@ -150,30 +149,6 @@ describe("approve template", () => {
       expect($(".govuk-error-summary__body").text()).toContain(en.errorMessages.loadFailed);
       expect($('a[href="/media-applications"]')).toHaveLength(1);
       expect($('input[name="confirm"]')).toHaveLength(0);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh heading and subheading", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      expect($("h2.govuk-heading-m").text()).toContain(cy.subheading);
-    });
-
-    it("should render Welsh radio options and continue button", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      const labels = $(".govuk-radios__label")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(labels).toContain(cy.radioOptions.yes);
-      expect(labels).toContain(cy.radioOptions.no);
-      expect($("form button.govuk-button").text()).toContain(cy.continueButton);
     });
   });
 });

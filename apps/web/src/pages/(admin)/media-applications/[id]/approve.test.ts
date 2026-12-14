@@ -101,44 +101,7 @@ describe("media-application approve page", () => {
           },
           continueButton: "Continue",
           application: mockApplication,
-          proofOfIdFilename: "TestProofOfId.pdf",
-          hideLanguageToggle: true
-        })
-      );
-    });
-
-    it("should render in Welsh when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-      vi.mocked(getApplicationById).mockResolvedValue(mockApplication);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(renderSpy).toHaveBeenCalledWith(
-        "media-applications/[id]/approve",
-        expect.objectContaining({
-          pageTitle: "A ydych yn siŵr eich bod am gymeradwyo'r cais hwn?",
-          subheading: "Manylion Yr Ymgeisydd",
-          tableHeaders: {
-            name: "Enw",
-            email: "E-bost",
-            employer: "Cyflogwr",
-            dateApplied: "Dyddiad gwneud cais",
-            proofOfId: "Prawf o ID"
-          },
-          proofOfIdText: "(opens in new tab)",
-          viewProofOfId: "Gweld",
-          viewProofOfIdHidden: "proof of ID",
-          fileNotAvailable: "Ffeil ar gael ddim",
-          radioLegend: "Cadarnhau cymeradwyaeth",
-          radioOptions: {
-            yes: "Ie",
-            no: "Na"
-          },
-          continueButton: "Parhau",
-          application: mockApplication,
-          proofOfIdFilename: "TestProofOfId.pdf",
-          hideLanguageToggle: true
+          proofOfIdFilename: "TestProofOfId.pdf"
         })
       );
     });
@@ -166,8 +129,7 @@ describe("media-application approve page", () => {
         expect.objectContaining({
           pageTitle: "Are you sure you want to approve this application?",
           error: "Unable to load applicant details. Please try again later.",
-          application: null,
-          hideLanguageToggle: true
+          application: null
         })
       );
     });

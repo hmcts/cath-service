@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -36,19 +35,6 @@ describe("third-party-user-deleted template", () => {
       expect($("h2").text()).toContain(en.whatNextHeading);
       expect($('a[href="/manage-third-party-users"]').text()).toContain(en.manageAnotherUserLink);
       expect($('a[href="/system-admin-dashboard"]').text()).toContain(en.homeLink);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh panel title, message and language-suffixed links", () => {
-      const data = { ...cy, locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text()).toContain(cy.pageTitle);
-      expect($(".govuk-panel__body").text()).toContain(cy.successMessage);
-      expect($('a[href="/manage-third-party-users?lng=cy"]').text()).toContain(cy.manageAnotherUserLink);
-      expect($('a[href="/system-admin-dashboard?lng=cy"]').text()).toContain(cy.homeLink);
     });
   });
 });

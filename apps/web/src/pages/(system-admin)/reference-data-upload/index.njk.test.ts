@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -126,69 +125,6 @@ describe("reference-data-upload template", () => {
 
       const errorMessage = $("#file-error");
       expect(errorMessage.text()).toContain(en.errorMessages.fileType);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh page heading and title", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        warningText: cy.warningText,
-        downloadLinkText: cy.downloadLinkText,
-        fileUploadLabel: cy.fileUploadLabel,
-        continueButtonText: cy.continueButtonText
-      };
-
-      const { $ } = render(env, "(system-admin)/reference-data-upload/index.njk", data);
-
-      expect($("h1.govuk-heading-xl").text().trim()).toBe(cy.pageTitle);
-      expect($(".govuk-warning-text__text").text()).toContain(cy.warningText);
-    });
-
-    it("should render Welsh button text", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        warningText: cy.warningText,
-        downloadLinkText: cy.downloadLinkText,
-        fileUploadLabel: cy.fileUploadLabel,
-        continueButtonText: cy.continueButtonText
-      };
-
-      const { $ } = render(env, "(system-admin)/reference-data-upload/index.njk", data);
-
-      const submitButton = $("button[type='submit']");
-      expect(submitButton.text().trim()).toBe(cy.continueButtonText);
-    });
-
-    it("should render the download link in Welsh", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        warningText: cy.warningText,
-        downloadLinkText: cy.downloadLinkText,
-        fileUploadLabel: cy.fileUploadLabel,
-        continueButtonText: cy.continueButtonText
-      };
-
-      const { $ } = render(env, "(system-admin)/reference-data-upload/index.njk", data);
-
-      const downloadLink = $('a[href="/reference-data-download"]');
-      expect(downloadLink.text()).toBe(cy.downloadLinkText);
-    });
-
-    it("should render Welsh error messages", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        warningText: cy.warningText,
-        downloadLinkText: cy.downloadLinkText,
-        fileUploadLabel: cy.fileUploadLabel,
-        continueButtonText: cy.continueButtonText,
-        errorSummaryTitle: cy.errorSummaryTitle,
-        errors: [{ text: cy.errorMessages.fileRequired, href: "#file" }]
-      };
-
-      const { $ } = render(env, "(system-admin)/reference-data-upload/index.njk", data);
-
-      assertErrorSummary($, [cy.errorMessages.fileRequired]);
     });
   });
 });
