@@ -115,27 +115,6 @@ describe("location-metadata-success page", () => {
       );
     });
 
-    it("should render with Welsh content when language is Welsh", async () => {
-      req.query = { lng: "cy" };
-      req.session = {
-        locationMetadata: {
-          locationId: 123,
-          locationName: "Test Court",
-          locationWelshName: "Llys Prawf",
-          operation: "created"
-        }
-      } as any;
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "location-metadata-success/index",
-        expect.objectContaining({
-          pageTitle: "Metadata lleoliad wedi'i greu"
-        })
-      );
-    });
-
     it("should clear session after rendering", async () => {
       req.session = {
         locationMetadata: {

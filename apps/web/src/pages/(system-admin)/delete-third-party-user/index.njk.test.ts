@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -13,7 +12,6 @@ const TEMPLATE = "(system-admin)/delete-third-party-user/index.njk";
 const USER_NAME = "Test User";
 
 const DATA = { ...en, userName: USER_NAME, errors: undefined };
-const DATA_CY = { ...cy, userName: USER_NAME, errors: undefined };
 
 describe("delete-third-party-user template", () => {
   let env: nunjucks.Environment;
@@ -94,33 +92,6 @@ describe("delete-third-party-user template", () => {
     });
   });
 
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and controls", () => {
-      const data = { ...cy, userName: USER_NAME, errors: undefined };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("legend.govuk-fieldset__legend--xl h1.govuk-fieldset__heading").text().trim()).toBe(`${cy.pageTitle} ${USER_NAME}?`);
-      expect($("button.govuk-button").text().trim()).toBe(cy.continueButtonText);
-      const labels = $("label.govuk-radios__label")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(labels).toEqual([cy.yesOption, cy.noOption]);
-    });
-
-    it("should render the Welsh error summary", () => {
-      const data = {
-        ...cy,
-        userName: USER_NAME,
-        errors: [{ text: cy.noRadioSelected, href: "#confirm-delete" }]
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.noRadioSelected]);
-    });
-  });
-
   describe("fieldset and legend", () => {
     it("should render the question as the only h1, inside the fieldset legend", () => {
       const { $ } = render(env, TEMPLATE, DATA);
@@ -145,15 +116,5 @@ describe("delete-third-party-user template", () => {
       expect(`#${firstRadioId}`).toBe("#confirm-delete");
       expect($("fieldset.govuk-fieldset .govuk-error-message")).toHaveLength(1);
     });
-
-    it("should render the Welsh question in the legend", () => {
-      const { $ } = render(env, TEMPLATE, DATA_CY);
-
-      expect($("legend h1.govuk-fieldset__heading").text().trim()).toBe(`${cy.pageTitle} ${USER_NAME}?`);
-    });
-  });
-
-  it("should have matching English and Welsh content keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
 });

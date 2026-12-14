@@ -2,7 +2,6 @@ import { getLocationMigrationOverview, type RunSummary, runDryRun } from "@hmcts
 import { logAction } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -76,7 +75,7 @@ describe("migration-locations page", () => {
       await getHandler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, lngParam: "" }));
+      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle }));
       expect(rendered(res).summaryRows).toEqual([
         { key: { text: en.summary.aiLocations }, value: { text: "27" } },
         { key: { text: en.summary.ogLocations }, value: { text: "300" } },
@@ -224,22 +223,6 @@ describe("migration-locations page", () => {
         { locationId: "9", name: "Archived Court", reason: "Used by 1 publication and 2 archived publications" }
       ]);
     });
-
-    it("should render Welsh content and keep the language on links", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      const view = rendered(res);
-      expect(view.pageTitle).toBe(cy.pageTitle);
-      expect(view.lngParam).toBe("?lng=cy");
-      expect(view.startMigrationHref).toBe(`/migration-locations-confirm?dryRunId=${RUN_ID}&lng=cy`);
-      expect(view.outcome.downloadHref).toBe(`/migration-locations-download?runId=${RUN_ID}&lng=cy`);
-      expect(view.runs[0].statusText).toBe(cy.statuses.COMPLETED);
-    });
   });
 
   describe("POST", () => {
@@ -261,9 +244,8 @@ describe("migration-locations page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/migration-locations");
     });
 
-    it("should redirect after a failed dry run, keeping Welsh, and audit the failure", async () => {
+    it("should redirect after a failed dry run, and audit the failure", async () => {
       // Arrange
-      res.locals = { locale: "cy" };
       vi.mocked(runDryRun).mockResolvedValue({ kind: "failed", runId: RUN_ID, isDryRun: true, reason: "timeout", counts: null });
 
       // Act
@@ -271,7 +253,7 @@ describe("migration-locations page", () => {
 
       // Assert
       expect(logAction).toHaveBeenCalledWith(expect.objectContaining({ details: `Run: ${RUN_ID}; Status: Failed; Reason: timeout` }));
-      expect(res.redirect).toHaveBeenCalledWith("/migration-locations?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-locations");
     });
 
     it("should re-render with an error summary when a run is already in progress, and audit the rejection", async () => {

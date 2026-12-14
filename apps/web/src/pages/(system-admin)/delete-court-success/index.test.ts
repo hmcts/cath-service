@@ -30,16 +30,6 @@ describe("delete-court-success page", () => {
     expect(res.render).toHaveBeenCalledWith("delete-court-success/index", expect.any(Object));
   });
 
-  it("should render success page in Welsh", async () => {
-    req.query = { lng: "cy" };
-    req.session = { deleteCourt: { locationId: 123, name: "Test", welshName: "Prawf" } } as any;
-
-    await getHandler(req as Request, res as Response);
-
-    expect((req.session as any).deleteCourt).toBeUndefined();
-    expect(res.render).toHaveBeenCalledWith("delete-court-success/index", expect.any(Object));
-  });
-
   it("should handle empty session gracefully", async () => {
     req.session = {} as any;
 

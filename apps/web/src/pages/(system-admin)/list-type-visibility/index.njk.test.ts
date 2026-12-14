@@ -3,13 +3,12 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = "(system-admin)/list-type-visibility/index.njk";
 
-function buildData(overrides = {}, t: typeof en | typeof cy = en) {
+function buildData(overrides = {}, t: typeof en = en) {
   return {
     t,
     id: 7,
@@ -119,18 +118,5 @@ describe("list-type-visibility template", () => {
     assertErrorSummary($, [en.errorAlreadyHidden]);
     expect($(".govuk-error-message")).toHaveLength(0);
     expect($(".govuk-form-group--error")).toHaveLength(0);
-  });
-
-  it("should render Welsh content when the cy locale is used", () => {
-    const { $ } = render(env, TEMPLATE, buildData({}, cy));
-
-    expect($("h1").text().trim()).toBe(cy.hideTitle);
-    expect($('label[for="confirmVisibility"]').text().trim()).toBe(cy.yesOption);
-    expect($("button.govuk-button").text().trim()).toBe(cy.confirmButton);
-    expect($(".govuk-summary-list .govuk-tag").text().trim()).toBe(cy.visibleTag);
-  });
-
-  it("should have matching keys in English and Welsh content", () => {
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });

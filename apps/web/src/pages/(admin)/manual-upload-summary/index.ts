@@ -6,24 +6,20 @@ import { createArtefact, extractAndStoreArtefactSearch, Provenance, processPubli
 import { AuditLogAction, findListTypeById } from "@hmcts/system-admin-pages";
 import { formatDate, formatDateRange, parseDate, saveSession, trackBackgroundTask } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-async function resolveUploadDisplayNames(uploadData: { locationId: string; listType?: string }, locale: string) {
+async function resolveUploadDisplayNames(uploadData: { locationId: string; listType?: string }) {
   const location = await getLocationById(Number.parseInt(uploadData.locationId, 10));
-  const courtName = location ? (locale === "cy" ? location.welshName : location.name) : uploadData.locationId;
+  const courtName = location ? location.name : uploadData.locationId;
 
   const listTypeId = uploadData.listType ? Number.parseInt(uploadData.listType, 10) : null;
   const listType = listTypeId ? await findListTypeById(listTypeId) : null;
-  const listTypeName = listType
-    ? (locale === "cy" ? listType.welshFriendlyName : listType.shortenedFriendlyName || listType.friendlyName) || listType.name || uploadData.listType
-    : uploadData.listType;
+  const listTypeName = listType ? listType.shortenedFriendlyName || listType.friendlyName || listType.name || uploadData.listType : uploadData.listType;
 
   return { courtName, listTypeName };
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
   const uploadId = req.query.uploadId as string;
 
   if (!uploadId) {
@@ -36,22 +32,21 @@ const getHandler = async (req: Request, res: Response) => {
     return res.status(404).send("Upload not found");
   }
 
-  const locale = req.query.lng === "cy" ? "cy" : "en";
-  const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData, locale);
+  const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData);
 
   res.render("manual-upload-summary/index", {
-    pageTitle: lang.pageTitle,
-    heading: lang.heading,
-    subHeading: lang.subHeading,
-    courtName: lang.courtName,
-    file: lang.file,
-    listType: lang.listType,
-    hearingStartDate: lang.hearingStartDate,
-    sensitivity: lang.sensitivity,
-    language: lang.language,
-    displayFileDates: lang.displayFileDates,
-    change: lang.change,
-    confirmButton: lang.confirmButton,
+    pageTitle: en.pageTitle,
+    heading: en.heading,
+    subHeading: en.subHeading,
+    courtName: en.courtName,
+    file: en.file,
+    listType: en.listType,
+    hearingStartDate: en.hearingStartDate,
+    sensitivity: en.sensitivity,
+    language: en.language,
+    displayFileDates: en.displayFileDates,
+    change: en.change,
+    confirmButton: en.confirmButton,
     data: {
       courtName,
       file: uploadData.fileName,
@@ -65,7 +60,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
   const uploadId = req.query.uploadId as string;
 
   if (!uploadId) {
@@ -176,9 +170,7 @@ const postHandler = async (req: Request, res: Response) => {
       entityInfo: `Court: ${location?.name || uploadData.locationId}, List Type: ${listType?.friendlyName || listTypeId}, File: ${uploadData.fileName}`
     };
 
-    // Redirect to success page with language parameter
-    const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-    res.redirect(`/manual-upload-success${lng}`);
+    res.redirect("/manual-upload-success");
   } catch (error) {
     console.error("Upload processing error:", error);
 
@@ -194,22 +186,21 @@ const postHandler = async (req: Request, res: Response) => {
       return res.status(500).send("Error processing upload");
     }
 
-    const locale = req.query.lng === "cy" ? "cy" : "en";
-    const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData, locale);
+    const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData);
 
     return res.render("manual-upload-summary/index", {
-      pageTitle: lang.pageTitle,
-      heading: lang.heading,
-      subHeading: lang.subHeading,
-      courtName: lang.courtName,
-      file: lang.file,
-      listType: lang.listType,
-      hearingStartDate: lang.hearingStartDate,
-      sensitivity: lang.sensitivity,
-      language: lang.language,
-      displayFileDates: lang.displayFileDates,
-      change: lang.change,
-      confirmButton: lang.confirmButton,
+      pageTitle: en.pageTitle,
+      heading: en.heading,
+      subHeading: en.subHeading,
+      courtName: en.courtName,
+      file: en.file,
+      listType: en.listType,
+      hearingStartDate: en.hearingStartDate,
+      sensitivity: en.sensitivity,
+      language: en.language,
+      displayFileDates: en.displayFileDates,
+      change: en.change,
+      confirmButton: en.confirmButton,
       data: {
         courtName,
         file: uploadData.fileName,

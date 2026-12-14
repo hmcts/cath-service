@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,7 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/region-data/index.njk";
 
-function buildData(content: typeof en | typeof cy, overrides: Record<string, unknown> = {}) {
+function buildData(content: typeof en, overrides: Record<string, unknown> = {}) {
   return {
     ...content,
     radioItems: content.options.map((option) => ({ value: option.value, text: option.label })),
@@ -21,7 +20,7 @@ function buildData(content: typeof en | typeof cy, overrides: Record<string, unk
   };
 }
 
-function buildErrorData(content: typeof en | typeof cy) {
+function buildErrorData(content: typeof en) {
   return buildData(content, {
     radioError: { text: content.noSelectionError },
     errors: [{ text: content.noSelectionError, href: "#action" }]
@@ -73,16 +72,5 @@ describe("region-data index template", () => {
     expect($("#action-error").text()).toContain(en.noSelectionError);
     expect($("fieldset").attr("aria-describedby")).toContain("action-error");
     expect($("h1")).toHaveLength(1);
-  });
-
-  it("should render the Welsh heading inside the legend", () => {
-    const { $ } = render(env, TEMPLATE, buildErrorData(cy));
-
-    expect($("legend h1").text().trim()).toBe(cy.title);
-    assertErrorSummary($, [cy.noSelectionError]);
-  });
-
-  it("should have matching keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
 });

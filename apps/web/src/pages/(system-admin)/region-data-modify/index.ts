@@ -1,13 +1,9 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { findJurisdictionDataById, type JurisdictionDataSession } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-
   const id = Number.parseInt(req.query.id as string, 10);
 
   if (Number.isNaN(id)) {
@@ -26,9 +22,7 @@ const getHandler = async (req: Request, res: Response) => {
   session.jurisdictionData = { id, type: "Region", name, welshName };
 
   res.render("region-data-modify/index", {
-    en,
-    cy,
-    t,
+    ...en,
     record: { name, type: "Region" },
     updateHref: "/region-data-update",
     deleteHref: "/region-data-delete"

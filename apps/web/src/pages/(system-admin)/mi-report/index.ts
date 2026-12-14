@@ -1,30 +1,23 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { AuditLogAction, buildMiReport, validateMiReportSelection } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 const getHandler = async (_req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-
-  res.render("mi-report/index", buildViewModel(t));
+  res.render("mi-report/index", buildViewModel());
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-
-  const result = validateMiReportSelection(req.body, { periodError: t.periodError, reportTypeError: t.reportTypeError });
+  const result = validateMiReportSelection(req.body, { periodError: en.periodError, reportTypeError: en.reportTypeError });
 
   if (!result.isValid) {
     return res.render("mi-report/index", {
-      ...buildViewModel(t, req.body),
+      ...buildViewModel(req.body),
       errors: result.errors,
-      periodError: result.errors.some((error) => error.href === "#period") ? { text: t.periodError } : undefined,
-      reportTypeError: result.errors.some((error) => error.href === "#reportType") ? { text: t.reportTypeError } : undefined
+      periodError: result.errors.some((error) => error.href === "#period") ? { text: en.periodError } : undefined,
+      reportTypeError: result.errors.some((error) => error.href === "#reportType") ? { text: en.reportTypeError } : undefined
     });
   }
 
@@ -40,18 +33,15 @@ const postHandler = async (req: Request, res: Response) => {
   res.send(buffer);
 };
 
-function buildViewModel(t: typeof en | typeof cy, data?: Record<string, unknown>) {
+function buildViewModel(data?: Record<string, unknown>) {
   return {
-    en,
-    cy,
-    t,
-    ...t,
-    periodItems: t.periodOptions.map((option) => ({
+    ...en,
+    periodItems: en.periodOptions.map((option) => ({
       value: option.value,
       text: option.text,
       selected: data?.period === option.value
     })),
-    reportTypeItems: t.reportTypeOptions.map((option) => ({
+    reportTypeItems: en.reportTypeOptions.map((option) => ({
       value: option.value,
       text: option.text,
       selected: data?.reportType === option.value

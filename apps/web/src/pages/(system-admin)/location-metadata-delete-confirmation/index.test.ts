@@ -48,15 +48,6 @@ describe("location-metadata-delete-confirmation page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search");
     });
 
-    it("should redirect to search page with Welsh param if no session data", async () => {
-      req.query = { lng: "cy" };
-      req.session = {} as any;
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search?lng=cy");
-    });
-
     it("should render confirmation page with English content", async () => {
       req.session = {
         locationMetadata: {
@@ -74,26 +65,6 @@ describe("location-metadata-delete-confirmation page", () => {
           locationName: "Test Court",
           heading: "Are you sure you want to delete location metadata for",
           errors: undefined
-        })
-      );
-    });
-
-    it("should render confirmation page with Welsh content", async () => {
-      req.query = { lng: "cy" };
-      req.session = {
-        locationMetadata: {
-          locationId: 123,
-          locationName: "Test Court",
-          locationWelshName: "Llys Prawf"
-        }
-      } as any;
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "location-metadata-delete-confirmation/index",
-        expect.objectContaining({
-          locationName: "Llys Prawf"
         })
       );
     });
@@ -145,23 +116,6 @@ describe("location-metadata-delete-confirmation page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-manage");
     });
 
-    it("should redirect to manage page with Welsh param when user selects no", async () => {
-      req.query = { lng: "cy" };
-      req.session = {
-        locationMetadata: {
-          locationId: 123,
-          locationName: "Test Court",
-          locationWelshName: "Llys Prawf"
-        }
-      } as any;
-      req.body = { confirmDelete: "no" };
-      (validateDeleteCourtRadioSelection as any).mockReturnValue(null);
-
-      await postHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-manage?lng=cy");
-    });
-
     it("should delete metadata and redirect to success page", async () => {
       req.session = {
         locationMetadata: {
@@ -179,24 +133,6 @@ describe("location-metadata-delete-confirmation page", () => {
       expect(deleteLocationMetadata).toHaveBeenCalledWith(123);
       expect((req.session as any).locationMetadata.operation).toBe("deleted");
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success");
-    });
-
-    it("should redirect to success page with Welsh param", async () => {
-      req.query = { lng: "cy" };
-      req.session = {
-        locationMetadata: {
-          locationId: 123,
-          locationName: "Test Court",
-          locationWelshName: "Llys Prawf"
-        }
-      } as any;
-      req.body = { confirmDelete: "yes" };
-      (validateDeleteCourtRadioSelection as any).mockReturnValue(null);
-      (deleteLocationMetadata as any).mockResolvedValue(undefined);
-
-      await postHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success?lng=cy");
     });
 
     it("should show error when delete fails", async () => {

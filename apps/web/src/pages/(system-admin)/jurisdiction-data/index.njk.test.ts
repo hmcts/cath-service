@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,20 +10,20 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/jurisdiction-data/index.njk";
 
-function buildData(content: typeof en | typeof cy, overrides: Record<string, unknown> = {}) {
+function buildData(overrides: Record<string, unknown> = {}) {
   return {
-    ...content,
-    radioItems: content.options.map((option) => ({ value: option.value, text: option.label })),
+    ...en,
+    radioItems: en.options.map((option) => ({ value: option.value, text: option.label })),
     radioError: undefined,
     errors: undefined,
     ...overrides
   };
 }
 
-function buildErrorData(content: typeof en | typeof cy) {
-  return buildData(content, {
-    radioError: { text: content.noSelectionError },
-    errors: [{ text: content.noSelectionError, href: "#action" }]
+function buildErrorData() {
+  return buildData({
+    radioError: { text: en.noSelectionError },
+    errors: [{ text: en.noSelectionError, href: "#action" }]
   });
 }
 
@@ -36,7 +35,7 @@ describe("jurisdiction-data index template", () => {
   });
 
   it("should render the page heading once, inside the fieldset legend", () => {
-    const { $ } = render(env, TEMPLATE, buildData(en));
+    const { $ } = render(env, TEMPLATE, buildData());
 
     expect($("h1")).toHaveLength(1);
     expect($("fieldset > legend.govuk-fieldset__legend--l > h1.govuk-fieldset__heading")).toHaveLength(1);
@@ -44,27 +43,27 @@ describe("jurisdiction-data index template", () => {
   });
 
   it("should not render a visually hidden legend", () => {
-    const { $ } = render(env, TEMPLATE, buildData(en));
+    const { $ } = render(env, TEMPLATE, buildData());
 
     expect($("legend")).toHaveLength(1);
     expect($("legend.govuk-visually-hidden")).toHaveLength(0);
   });
 
   it("should wrap every radio in the fieldset", () => {
-    const { $ } = render(env, TEMPLATE, buildData(en));
+    const { $ } = render(env, TEMPLATE, buildData());
 
     expect($("input[type=radio]")).toHaveLength(en.options.length);
     expect($("fieldset input[type=radio]")).toHaveLength(en.options.length);
   });
 
   it("should not render an error summary when there are no errors", () => {
-    const { $ } = render(env, TEMPLATE, buildData(en));
+    const { $ } = render(env, TEMPLATE, buildData());
 
     assertNoErrors($);
   });
 
   it("should keep the error summary above the form and the error message linked to the fieldset", () => {
-    const { $ } = render(env, TEMPLATE, buildErrorData(en));
+    const { $ } = render(env, TEMPLATE, buildErrorData());
 
     assertErrorSummary($, [en.noSelectionError]);
     expect($(".govuk-error-summary").nextAll("form")).toHaveLength(1);
@@ -73,16 +72,5 @@ describe("jurisdiction-data index template", () => {
     expect($("#action-error").text()).toContain(en.noSelectionError);
     expect($("fieldset").attr("aria-describedby")).toContain("action-error");
     expect($("h1")).toHaveLength(1);
-  });
-
-  it("should render the Welsh heading inside the legend", () => {
-    const { $ } = render(env, TEMPLATE, buildErrorData(cy));
-
-    expect($("legend h1").text().trim()).toBe(cy.title);
-    assertErrorSummary($, [cy.noSelectionError]);
-  });
-
-  it("should have matching keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
 });

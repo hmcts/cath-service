@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,7 +19,7 @@ describe("add-jurisdiction-success template", () => {
 
   describe("English content", () => {
     it("should render the success panel title", () => {
-      const data = { ...en, jurisdictionSuccess: { name: "Civil" }, locale: "en" };
+      const data = { ...en, jurisdictionSuccess: { name: "Civil" } };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -28,7 +27,7 @@ describe("add-jurisdiction-success template", () => {
     });
 
     it("should render the next steps heading", () => {
-      const data = { ...en, jurisdictionSuccess: { name: "Civil" }, locale: "en" };
+      const data = { ...en, jurisdictionSuccess: { name: "Civil" } };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -36,7 +35,7 @@ describe("add-jurisdiction-success template", () => {
     });
 
     it("should render the next steps links with English hrefs", () => {
-      const data = { ...en, jurisdictionSuccess: { name: "Civil" }, locale: "en" };
+      const data = { ...en, jurisdictionSuccess: { name: "Civil" } };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -47,24 +46,11 @@ describe("add-jurisdiction-success template", () => {
     });
 
     it("should render without an error summary", () => {
-      const data = { ...en, jurisdictionSuccess: { name: "Civil" }, locale: "en" };
+      const data = { ...en, jurisdictionSuccess: { name: "Civil" } };
 
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh panel title and links with lng=cy hrefs", () => {
-      const data = { ...cy, jurisdictionSuccess: { name: "Sifil" }, locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text()).toContain(cy.successBannerTitle);
-      expect($("h2").text()).toContain(cy.nextStepsTitle);
-      expect($('a[href="/add-jurisdiction?lng=cy"]').text()).toBe(cy.addAnotherText);
-      expect($('a[href="/reference-data-upload?lng=cy"]').text()).toBe(cy.backToUploadText);
     });
   });
 });
