@@ -1,8 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { validatePipUrl } from "./url-validation.js";
 
-const DATA_MANAGEMENT_HOST = "pip-data-management.staging.platform.hmcts.net";
-const ALLOWED_HOSTS = [DATA_MANAGEMENT_HOST, "pip-account-management.staging.platform.hmcts.net"];
+const DATA_MANAGEMENT_HOST = "pip-data-management.example.com";
+const ALLOWED_HOSTS = [DATA_MANAGEMENT_HOST, "pip-account-management.example.com"];
 const isAllowedHost = (host: string) => ALLOWED_HOSTS.includes(host);
 
 describe("validatePipUrl", () => {
@@ -26,7 +27,7 @@ describe("validatePipUrl", () => {
 
   it("should accept any allowed host, so other PIP APIs can be checked", () => {
     // Act
-    const result = validatePipUrl("https://pip-account-management.staging.platform.hmcts.net/account/1", isAllowedHost);
+    const result = validatePipUrl("https://pip-account-management.example.com/account/1", isAllowedHost);
 
     // Assert
     expect(result.kind).toBe("valid");
@@ -72,7 +73,7 @@ describe("validatePipUrl", () => {
 
   it.each([
     ["plain http", `http://${DATA_MANAGEMENT_HOST}/locations/1`],
-    ["a username and password", `https://user:pass@${DATA_MANAGEMENT_HOST}/locations/1`],
+    ["a username and password", `https://user:${randomBytes(16).toString("hex")}@${DATA_MANAGEMENT_HOST}/locations/1`],
     ["a username only", `https://user@${DATA_MANAGEMENT_HOST}/locations/1`],
     ["a javascript URL", "javascript:alert(1)"],
     ["a file URL", "file:///etc/passwd"],

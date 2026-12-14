@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { sendNotifyEmail } from "@hmcts/govuk-notify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,8 +14,10 @@ vi.mock("@hmcts/govuk-notify", async (importOriginal) => ({
   sendNotifyEmail: vi.fn()
 }));
 
+const API_KEY = randomUUID();
+
 const SETTINGS: NotificationSettings = {
-  apiKey: "test-api-key",
+  apiKey: API_KEY,
   mediaVerificationPageLink: "https://cath.test/media-verification",
   cftSignInLink: "https://cath.test/cft-login",
   crimeSignInLink: "https://cath.test/crime-login",
@@ -41,7 +44,7 @@ describe("inactive account notifications", () => {
   describe("getNotificationSettings", () => {
     it("should build the links from CATH_SERVICE_URL", () => {
       // Arrange
-      process.env.GOVUK_NOTIFY_API_KEY = "key";
+      process.env.GOVUK_NOTIFY_API_KEY = API_KEY;
       process.env.CATH_SERVICE_URL = "https://cath.aat.platform.hmcts.net/";
 
       // Act
@@ -49,7 +52,7 @@ describe("inactive account notifications", () => {
 
       // Assert
       expect(settings).toEqual({
-        apiKey: "key",
+        apiKey: API_KEY,
         mediaVerificationPageLink: "https://cath.aat.platform.hmcts.net/media-verification",
         cftSignInLink: "https://cath.aat.platform.hmcts.net/cft-login",
         crimeSignInLink: "https://cath.aat.platform.hmcts.net/crime-login",
@@ -59,7 +62,7 @@ describe("inactive account notifications", () => {
 
     it("should use the link overrides without needing CATH_SERVICE_URL", () => {
       // Arrange
-      process.env.GOVUK_NOTIFY_API_KEY = "key";
+      process.env.GOVUK_NOTIFY_API_KEY = API_KEY;
       delete process.env.CATH_SERVICE_URL;
       process.env.MEDIA_VERIFICATION_PAGE_LINK = "https://override/media";
       process.env.CFT_SIGN_IN_LINK = "https://override/cft";
@@ -89,7 +92,7 @@ describe("inactive account notifications", () => {
 
     it("should throw when CATH_SERVICE_URL is missing and a link is not overridden", () => {
       // Arrange
-      process.env.GOVUK_NOTIFY_API_KEY = "key";
+      process.env.GOVUK_NOTIFY_API_KEY = API_KEY;
       delete process.env.CATH_SERVICE_URL;
 
       // Act & Assert
@@ -104,7 +107,7 @@ describe("inactive account notifications", () => {
 
       // Assert
       expect(sendNotifyEmail).toHaveBeenCalledWith({
-        apiKey: "test-api-key",
+        apiKey: API_KEY,
         templateId: "1dea6b4b-48b6-4eb1-8b86-7031de5502d9",
         emailAddress: "media@example.com",
         personalisation: { full_name: "Jane", verification_page_link: "https://cath.test/media-verification" },
@@ -130,7 +133,7 @@ describe("inactive account notifications", () => {
 
       // Assert
       expect(sendNotifyEmail).toHaveBeenCalledWith({
-        apiKey: "test-api-key",
+        apiKey: API_KEY,
         templateId: "b08a6094-edc4-4d76-beca-f8937b63e879",
         emailAddress: "deleted@example.com",
         personalisation: { "full-name": "Jane", date: "05 March 2026", "link-to-service": "https://cath.test/create-media-account" },
@@ -172,7 +175,7 @@ describe("inactive account notifications", () => {
 
       // Assert
       expect(sendNotifyEmail).toHaveBeenCalledWith({
-        apiKey: "test-api-key",
+        apiKey: API_KEY,
         templateId,
         emailAddress: "idam@example.com",
         personalisation: {
