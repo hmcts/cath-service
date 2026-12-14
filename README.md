@@ -477,6 +477,8 @@ The GitHub Action pipelines contain a number of security checks, including:
 
 - **Dependency scanning**: OSV-Scanner checks dependencies for known vulnerabilities (`job.osv-scanner.yml`)
 - **SonarQube**: SAST analysis for code quality and security (`job.test.yml`)
+- **Fortify on Demand**: SAST scan in the nightly workflow (`nightly.yml`, `fortify` job), submitted to FoD release `208563` on the `mojuk` tenant. Results are in the FoD portal, not in GitHub. It signs in with a personal access token (`api-tenant` scope) held in `cath-aat` as `fortify-username` and `fortify-access-token`; when that token expires or its owner leaves, replace both secrets.
+  - **To test a change:** add the `run-fortify` label to the PR. The scan runs once per labelling, not on each push, because FoD rejects a new scan while one is still running on the release. A labelled run waits for the scan to finish, so a failed scan fails the job; the scheduled run only submits it.
 
 ## License
 
