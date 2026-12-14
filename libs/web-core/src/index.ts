@@ -28,6 +28,7 @@ export { listPagePaths, localeMiddleware, translationMiddleware } from "./middle
 export type { Translations } from "./middleware/i18n/translation-loader.js";
 export { getTranslation, loadTranslations } from "./middleware/i18n/translation-loader.js";
 export { NO_STORE_CACHE_CONTROL, noStore } from "./middleware/no-store/no-store-middleware.js";
+export { permanentRedirect, temporaryRedirect } from "./middleware/redirect/permanent-redirect.js";
 // Session stores - these have optional peer dependencies
 export type { ExpressSessionRedisOptions } from "./middleware/session-stores/redis-store.js";
 export { expressSessionRedis } from "./middleware/session-stores/redis-store.js";
