@@ -1,11 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrationCy, migrationEn } from "@hmcts/migration";
+import { migrationEn } from "@hmcts/migration";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,8 +37,8 @@ function buildHistoryRow(overrides = {}) {
   };
 }
 
-function summaryRow(locale: typeof en | typeof cy, key: "missingOrDifferent" | "lastReverseMigration", value: string) {
-  return { key: { text: locale.summary[key] }, value: { text: value } };
+function summaryRow(key: "missingOrDifferent" | "lastReverseMigration", value: string) {
+  return { key: { text: en.summary[key] }, value: { text: value } };
 }
 
 function summaryValueFor($: CheerioAPI, key: string) {
@@ -47,15 +46,13 @@ function summaryValueFor($: CheerioAPI, key: string) {
   return row.find(".govuk-summary-list__value").text().trim();
 }
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
-  const m = locale === cy ? migrationCy : migrationEn;
+function renderPage(overrides: Record<string, unknown> = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
+    ...en,
     isConfigured: true,
-    notConfiguredText: m.reverseUsers.notConfigured,
-    summaryRows: [summaryRow(locale, "missingOrDifferent", locale.summary.needsDryRun), summaryRow(locale, "lastReverseMigration", locale.summary.noRunsYet)],
-    scopeLabels: m.reverseUsers.scopes,
+    notConfiguredText: migrationEn.reverseUsers.notConfigured,
+    summaryRows: [summaryRow("missingOrDifferent", en.summary.needsDryRun), summaryRow("lastReverseMigration", en.summary.noRunsYet)],
+    scopeLabels: migrationEn.reverseUsers.scopes,
     history: [],
     fieldErrors: {},
     data: {},
@@ -145,7 +142,7 @@ describe("migration-reverse-users template", () => {
 
   it("should show the dry run's figure under Missing from OG CaTH or different", () => {
     const value = en.summary.fromDryRun(2, 4, "1 December 2026 at 10:00", "dry@example.com");
-    const { $ } = renderPage({ summaryRows: [summaryRow(en, "missingOrDifferent", value)] });
+    const { $ } = renderPage({ summaryRows: [summaryRow("missingOrDifferent", value)] });
 
     expect(summaryValueFor($, en.summary.missingOrDifferent)).toBe(
       "2 users and 4 subscriptions, from the dry run of all records at 1 December 2026 at 10:00 by dry@example.com"
@@ -223,22 +220,5 @@ describe("migration-reverse-users template", () => {
     expect($(".govuk-notification-banner__title").text()).toContain(en.latestRunProblem);
     expect($('.govuk-notification-banner a[href="/migration-reverse-users-run/run-1"]').text()).toBe(en.viewRun);
     expect($(".govuk-notification-banner").closest(".govuk-grid-column-full")).toHaveLength(1);
-  });
-
-  it("should render Welsh content and keep the language on the form", () => {
-    const { $ } = renderPage({ history: [buildHistoryRow()] }, cy);
-
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($("#top-warning").text()).toContain(cy.topWarning);
-    expect($('form#migration-options[action="/migration-reverse-users?lng=cy"]')).toHaveLength(1);
-    expect($('label[for="scope"]').text()).toContain(migrationCy.reverseUsers.scopes.ALL);
-    expect($("#run-history thead th").first().text()).toBe(cy.historyLabels.started);
-    expect($('a.govuk-back-link[href="/migration?lng=cy"]').text()).toBe(cy.back);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    expect(Object.keys(en.summary).sort()).toEqual(Object.keys(cy.summary).sort());
-    expect(Object.keys(en.validation.changedFrom).sort()).toEqual(Object.keys(cy.validation.changedFrom).sort());
   });
 });

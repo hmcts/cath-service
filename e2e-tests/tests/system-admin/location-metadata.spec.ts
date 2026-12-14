@@ -43,17 +43,9 @@ test.describe("Location Metadata Management", () => {
     let accessibilityScanResults = await axeCheck(page).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // Test Welsh content
-    await page.goto("/location-metadata-search?lng=cy");
-    await expect(heading).toContainText("Dod o hyd i'r metadata lleoliad i'w reoli");
-
-    // Accessibility check in Welsh
-    accessibilityScanResults = await axeCheck(page).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-
     // Select a court the test owns and submit the manage form empty
     const court = await createUniqueTestLocation({ namePrefix: "Location Metadata Court" });
-    await page.goto("/location-metadata-search?lng=en");
+    await page.goto("/location-metadata-search");
     expect(await selectAutocompleteOption(page, searchInput, court.name)).toBe(String(court.locationId));
     await continueButton.click();
     await expect(page).toHaveURL(/\/location-metadata-manage/);
@@ -86,16 +78,6 @@ test.describe("Location Metadata Management", () => {
 
     accessibilityScanResults = await axeCheck(page).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
-
-    // Welsh: the five messages come from cy.ts
-    await page.goto("/location-metadata-manage?lng=cy");
-    await page.getByRole("button", { name: "Creu" }).click();
-    await expect(errorSummary.getByRole("link")).toHaveText(["Rhowch o leiaf un neges", ...englishMessages.slice(1)]);
-    // Scoped to main: the session timeout dialog after it has its own hidden error message
-    await expect(page.locator("main .govuk-error-message")).toHaveCount(4);
-
-    accessibilityScanResults = await axeCheck(page).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
   });
 
   test("manage and delete pages redirect to search without session @nightly", async ({ page }) => {
@@ -108,7 +90,7 @@ test.describe("Location Metadata Management", () => {
     await expect(page).toHaveURL("/location-metadata-search");
   });
 
-  test("success page displays correctly with Welsh support @nightly", async ({ page }) => {
+  test("success page displays correctly @nightly", async ({ page }) => {
     await page.goto("/location-metadata-success");
 
     // Success page should render with panel
@@ -121,17 +103,7 @@ test.describe("Location Metadata Management", () => {
     await expect(searchLink).toBeVisible();
 
     // Accessibility check
-    let accessibilityScanResults = await axeCheck(page).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-
-    // Test Welsh
-    await page.goto("/location-metadata-success?lng=cy");
-    await expect(panel).toBeVisible();
-    const panelTitle = page.locator(".govuk-panel__title");
-    await expect(panelTitle).toContainText("Metadata lleoliad wedi'i greu");
-
-    // Accessibility check in Welsh
-    accessibilityScanResults = await axeCheck(page).analyze();
+    const accessibilityScanResults = await axeCheck(page).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
   });
 });

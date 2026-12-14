@@ -1,12 +1,9 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { deleteJurisdictionData, findLocationsByRegionId, type JurisdictionDataSession } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.jurisdictionData) {
@@ -14,9 +11,8 @@ const getHandler = async (req: Request, res: Response) => {
   }
 
   res.render("region-data-delete/index", {
-    en,
-    cy,
-    t,
+    ...en,
+    t: en,
     record: { name: session.jurisdictionData.name },
     radioError: undefined,
     errors: undefined
@@ -24,8 +20,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.jurisdictionData) {
@@ -35,13 +29,12 @@ const postHandler = async (req: Request, res: Response) => {
   const selection = req.body.confirmation;
 
   if (!selection) {
-    const errors = [{ text: t.noSelectionError, href: "#confirmation" }];
+    const errors = [{ text: en.noSelectionError, href: "#confirmation" }];
     return res.render("region-data-delete/index", {
-      en,
-      cy,
-      t,
+      ...en,
+      t: en,
       record: { name: session.jurisdictionData.name },
-      radioError: { text: t.noSelectionError },
+      radioError: { text: en.noSelectionError },
       errors
     });
   }
@@ -63,9 +56,8 @@ const postHandler = async (req: Request, res: Response) => {
   if (deleteErrors.length > 0) {
     const linkedLocations = await findLocationsByRegionId(id);
     return res.render("region-data-delete/index", {
-      en,
-      cy,
-      t,
+      ...en,
+      t: en,
       record: { name: session.jurisdictionData.name },
       radioError: undefined,
       errors: deleteErrors,

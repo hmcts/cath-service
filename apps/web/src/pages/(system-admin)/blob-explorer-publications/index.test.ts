@@ -61,24 +61,7 @@ describe("blob-explorer-publications page", () => {
               expect.objectContaining({ text: "Civil Daily Cause List" })
             ])
           ]),
-          locationId: "123",
-          locale: "en"
-        })
-      );
-    });
-
-    it("should render the blob-explorer-publications page with Welsh content when lng=cy", async () => {
-      mockRequest.query = { locationId: "123", lng: "cy" };
-
-      vi.mocked(publication.getArtefactSummariesByLocation).mockResolvedValue([]);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "blob-explorer-publications/index",
-        expect.objectContaining({
-          locale: "cy"
+          locationId: "123"
         })
       );
     });
