@@ -61,7 +61,9 @@ const CATH_PAGES: Record<string, string> = {
   "web/media-applications/[id]/approve.ts": "export const POST = async () => {};",
   "web/media-applications/[id]/approve-en.ts": "export const en = {\n  title: 'Approve application',\n};",
   "web/media-applications/[id]/en.ts": "export const en = {\n  title: 'Application',\n};",
-  "admin/system-admin-dashboard/index.ts": "export const GET = async () => {};"
+  "admin/system-admin-dashboard/index.ts": "export const GET = async () => {};",
+  "web/(list-types)/daily-cause-list/index.ts":
+    'export const ROUTES = [\n  "/civil-daily-cause-list",\n  "/family-daily-cause-list"\n];\n\nexport const GET = async () => {};'
 };
 const REVIEWED = {
   pip: "/reviewed-page",
@@ -155,6 +157,9 @@ describe("route-map script", () => {
       expect.arrayContaining(["/view-option", "/media-applications/[id]", "/media-applications/[id]/approve", "/system-admin-dashboard"])
     );
     expect(map.cathOnly).not.toContain("/search/helpers");
+    expect(map.cathOnly).toContain("/family-daily-cause-list");
+    expect(map.cathOnly).not.toContain("/daily-cause-list");
+    expect(map.cathOnly).not.toContain("/civil-daily-cause-list");
     expect(map.counts).toEqual({ "same-path": 2, "suggested-low": 2, unmapped: 3 });
     expect(log).toHaveBeenCalledWith("7 pip routes:", map.counts, `· ${map.cathOnly.length} CaTH routes with no pip counterpart`);
   });

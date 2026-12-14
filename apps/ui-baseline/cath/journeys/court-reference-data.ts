@@ -28,7 +28,7 @@ export const courtReferenceData: Journey = {
       await continueButton().click();
     };
     const findCourtToDelete = async () => {
-      await goto("/delete-court");
+      await goto("/delete-court-reference-data");
       await chooseCourt(page, "court-search", COURT);
       await continueButton().click();
     };
@@ -54,7 +54,7 @@ export const courtReferenceData: Journey = {
     await giveCourtASubscriptionAndAPublication(journeyData);
 
     await goto("/system-admin-dashboard");
-    await act("delete court card", () => link(page, "/delete-court").click());
+    await act("delete court card", () => link(page, "/delete-court-reference-data").click());
     await checkpoint("delete-court-reference-data");
     await act("continue with no court", () => continueButton().click());
     await checkpoint("delete-court-reference-data-error");
@@ -66,7 +66,7 @@ export const courtReferenceData: Journey = {
     // As pip, CaTH refuses while the court has publications, and only checks subscriptions once those are gone
     await act("answer yes while the court has publications", answerYes);
     await checkpoint("delete-court-reference-data-refused-publications");
-    await act("delete the court's publications", () => link(page, "/delete-court-publications").click());
+    await act("delete the court's publications", () => link(page, "/delete-court-publication-confirmation").click());
     await checkpoint("delete-court-publication-confirmation");
     await act("answer yes", answerYes);
     await checkpoint("delete-court-publication-success");
@@ -74,7 +74,7 @@ export const courtReferenceData: Journey = {
     await act("delete the court again", findCourtToDelete);
     await act("answer yes while the court has subscriptions", answerYes);
     await checkpoint("delete-court-reference-data-refused-subscriptions");
-    await act("delete the court's subscriptions", () => link(page, "/delete-court-subscriptions").click());
+    await act("delete the court's subscriptions", () => link(page, "/delete-court-subscription-confirmation").click());
     await checkpoint("delete-court-subscription-confirmation");
     await act("answer yes", answerYes);
     await checkpoint("delete-court-subscription-success");
