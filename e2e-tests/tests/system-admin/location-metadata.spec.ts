@@ -91,7 +91,7 @@ test.describe("Location Metadata Management", () => {
   });
 
   test("success page displays correctly @nightly", async ({ page }) => {
-    await page.goto("/location-metadata-success");
+    await page.goto("/location-metadata-create-confirmed");
 
     // Success page should render with panel
     const panel = page.locator(".govuk-panel");

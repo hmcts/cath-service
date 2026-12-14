@@ -2993,7 +2993,7 @@ describe("publication-processor", async () => {
   });
 
   describe("Excel for SSCS lists", () => {
-    const SSCS_LIST_TYPES = listTypeData.filter((listType) => listType.urlPath === "sscs-daily-hearing-list").map((listType) => listType.name);
+    const SSCS_LIST_TYPES = listTypeData.filter((listType) => /^sscs-.+-daily-hearing-list$/.test(listType.urlPath ?? "")).map((listType) => listType.name);
     const uploadedExcel = Buffer.from("uploaded-sscs-excel");
     const reformattedExcel = Buffer.from("reformatted-sscs-excel");
     const excelParams = {
@@ -3146,7 +3146,7 @@ describe("publication-processor", async () => {
   });
 
   describe("uploaded Excel for Rolls Building lists", () => {
-    const ROLLS_BUILDING_URL_PATHS = ["business-and-property-division-rolls-building-daily-cause-list", "interim-applications-daily-cause-list"];
+    const ROLLS_BUILDING_URL_PATHS = ["business-and-property-division-rolls-building-daily-cause-list", "interim-applications-chd-daily-cause-list"];
     const ROLLS_BUILDING_LIST_TYPES = listTypeData
       .filter((listType) => ROLLS_BUILDING_URL_PATHS.includes(listType.urlPath ?? ""))
       .map((listType) => listType.name);
@@ -3275,8 +3275,10 @@ describe("publication-processor", async () => {
   describe("uploaded Excel for Tribunal lists", () => {
     const TRIBUNAL_URL_PATHS = [
       "pht-weekly-hearing-list",
-      "care-standards-tribunal-weekly-hearing-list",
-      "siac-poac-paac-weekly-hearing-list",
+      "cst-weekly-hearing-list",
+      "siac-weekly-hearing-list",
+      "poac-weekly-hearing-list",
+      "paac-weekly-hearing-list",
       "grc-weekly-hearing-list",
       "cic-weekly-hearing-list",
       "ast-daily-hearing-list"
@@ -3409,10 +3411,15 @@ describe("publication-processor", async () => {
   describe("uploaded Excel for First-tier Tribunal lists", () => {
     const FTT_URL_PATHS = [
       "wpafcc-weekly-hearing-list",
-      "ftt-tax-chamber-weekly-hearing-list",
-      "ftt-lands-registration-tribunal-weekly-hearing-list",
+      "ftt-tax-weekly-hearing-list",
+      "ftt-lr-weekly-hearing-list",
       "send-daily-hearing-list",
-      "ftt-rpt-weekly-hearing-list"
+      "rpt-eastern-weekly-hearing-list",
+      "rpt-london-weekly-hearing-list",
+      "ftt-rpt-market-rents-weekly-hearing-list",
+      "rpt-midlands-weekly-hearing-list",
+      "rpt-northern-weekly-hearing-list",
+      "rpt-southern-weekly-hearing-list"
     ];
     const FTT_LIST_TYPES = listTypeData.filter((listType) => FTT_URL_PATHS.includes(listType.urlPath ?? "")).map((listType) => listType.name);
     const FTT_CASES: [string, (buffer: Buffer, locale: string) => Promise<Buffer>, ReturnType<typeof vi.fn>][] = [
@@ -3578,7 +3585,7 @@ describe("publication-processor", async () => {
     const ADMIN_COURT_URL_PATHS = [
       "birmingham-administrative-court-daily-cause-list",
       "leeds-administrative-court-daily-cause-list",
-      "bristol-cardiff-administrative-court-daily-cause-list",
+      "bristol-and-cardiff-administrative-court-daily-cause-list",
       "manchester-administrative-court-daily-cause-list"
     ];
     const ADMIN_COURT_LIST_TYPES = listTypeData.filter((listType) => ADMIN_COURT_URL_PATHS.includes(listType.urlPath ?? "")).map((listType) => listType.name);
