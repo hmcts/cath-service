@@ -7,12 +7,9 @@ import {
   updateLocationJurisdictionData
 } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.locationJurisdiction) {
@@ -30,10 +27,10 @@ const getHandler = async (req: Request, res: Response) => {
   const currentRegionIds = locationData?.locationRegions?.map((lr: any) => lr.region?.regionId) || [];
 
   const jurisdictionLabelMap: Record<string, string> = {
-    Civil: t.civilCourtLabel,
-    Crime: t.criminalCourtLabel,
-    Family: t.familyCourtLabel,
-    Tribunal: t.tribunalLabel
+    Civil: en.civilCourtLabel,
+    Crime: en.criminalCourtLabel,
+    Family: en.familyCourtLabel,
+    Tribunal: en.tribunalLabel
   };
 
   const subJurisdictionGroups = jurisdictionsWithSubs
@@ -56,13 +53,11 @@ const getHandler = async (req: Request, res: Response) => {
   }));
 
   res.render("location-jurisdiction-update/index-dropdowns", {
-    en,
-    cy,
-    t,
+    ...en,
     locationName,
     subJurisdictionGroups,
     regionCheckboxes,
-    cancelHref: t.cancelHref
+    cancelHref: en.cancelHref
   });
 };
 

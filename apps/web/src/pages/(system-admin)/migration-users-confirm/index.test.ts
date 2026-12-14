@@ -1,7 +1,6 @@
 import { previewUserMigration, startUserMigration } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -124,7 +123,6 @@ describe("migration-users-confirm page", () => {
 
     it.each(["not-found", "ambiguous"] as const)("should send a %s individual user back to the options page with the search", async (kind) => {
       // Arrange
-      res.locals = { locale: "cy" };
       req.session = { migrationUsers: { pendingOptions: { scope: "INDIVIDUAL", query: "shared@example.com" } } } as never;
       vi.mocked(previewUserMigration).mockResolvedValue({ kind });
 
@@ -133,7 +131,7 @@ describe("migration-users-confirm page", () => {
 
       // Assert
       expect(req.session?.migrationUsers).toEqual({ lookupError: { kind, query: "shared@example.com" } });
-      expect(res.redirect).toHaveBeenCalledWith("/migration-users?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-users");
     });
 
     it("should show an error summary without a link when OG CaTH cannot be reached", async () => {
@@ -157,18 +155,6 @@ describe("migration-users-confirm page", () => {
 
       // Assert
       expect(res.redirect).toHaveBeenCalledWith("/migration-users");
-    });
-
-    it("should render Welsh content", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(previewUserMigration).mockResolvedValue({ kind: "ready", counts: { users: 0, subscriptions: 0 } });
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
     });
   });
 
@@ -230,13 +216,6 @@ describe("migration-users-confirm page", () => {
       expect(startUserMigration).not.toHaveBeenCalled();
       expect(res.redirect).toHaveBeenCalledWith("/migration-users");
     });
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    for (const key of ["selection", "user", "subscription"] as const) {
-      expect(Object.keys(en[key]).sort()).toEqual(Object.keys(cy[key]).sort());
-    }
   });
 
   it("should not log the user being searched for", async () => {

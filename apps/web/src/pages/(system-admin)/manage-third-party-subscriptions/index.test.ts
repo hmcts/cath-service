@@ -49,14 +49,6 @@ describe("manage-third-party-subscriptions page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users");
     });
 
-    it("should redirect to manage users page with Welsh locale when no id", async () => {
-      (res as any).locals = { locale: "cy" };
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users?lng=cy");
-    });
-
     it("should render error when user not found", async () => {
       req.query = { id: "non-existent-id" };
       vi.mocked(findThirdPartyUserById).mockResolvedValue(null);
@@ -137,14 +129,6 @@ describe("manage-third-party-subscriptions page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users");
     });
 
-    it("should redirect with Welsh locale when no session data", async () => {
-      (res as any).locals = { locale: "cy" };
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/manage-third-party-users?lng=cy");
-    });
-
     it("should update subscriptions and redirect to success page", async () => {
       (req.session as any).manageThirdPartyUser = {
         userId: "00000000-0000-0000-0000-000000000001",
@@ -159,22 +143,6 @@ describe("manage-third-party-subscriptions page", () => {
 
       expect(updateThirdPartySubscriptions).toHaveBeenCalledWith("00000000-0000-0000-0000-000000000001", [{ listTypeId: 1 }, { listTypeId: 2 }]);
       expect(res.redirect).toHaveBeenCalledWith("/third-party-subscriptions-updated");
-    });
-
-    it("should redirect with Welsh locale on success", async () => {
-      (res as any).locals = { locale: "cy" };
-      (req.session as any).manageThirdPartyUser = {
-        userId: "00000000-0000-0000-0000-000000000001",
-        userName: "Test User",
-        originalSubscriptions: []
-      };
-      req.body = { listTypes: "1" };
-      (updateThirdPartySubscriptions as any).mockResolvedValue(undefined);
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/third-party-subscriptions-updated?lng=cy");
     });
 
     it("should handle single listType as string", async () => {

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
 import { describeReverseUserMigrationOptions, REVERSE_USERS_AREA } from "./area.js";
 
@@ -29,9 +28,5 @@ describe("REVERSE_USERS_AREA", () => {
     { options: { scope: "NONSENSE" }, expected: "" }
   ])("should describe $options", ({ options, expected }) => {
     expect(describeReverseUserMigrationOptions(options, en)).toBe(expected);
-  });
-
-  it("should describe the options in Welsh", () => {
-    expect(describeReverseUserMigrationOptions({ scope: "ALL" }, cy)).toBe(cy.reverseUsers.scopes.ALL);
   });
 });

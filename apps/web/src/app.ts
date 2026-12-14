@@ -61,6 +61,7 @@ import {
   deploymentHealthCheck,
   errorHandler,
   expressSessionRedis,
+  listPagePaths,
   notFoundHandler
 } from "@hmcts/web-core";
 import { moduleRoot as webCoreModuleRoot } from "@hmcts/web-core/config";
@@ -178,7 +179,8 @@ export async function createApp(): Promise<Express> {
     },
     assetOptions: {
       distPath: path.join(__dirname, "../dist")
-    }
+    },
+    englishOnlyPaths: listPagePaths([`${__dirname}/pages/(admin)`, `${__dirname}/pages/(system-admin)`, systemAdminPages.path])
   });
 
   await configureCookieManager(app, {

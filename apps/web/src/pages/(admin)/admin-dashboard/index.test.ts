@@ -72,55 +72,6 @@ describe("admin dashboard page", () => {
       );
     });
 
-    it("should render dashboard page with Welsh content", async () => {
-      const req = {
-        query: { lng: "cy" },
-        user: { id: "test-user", email: "test@example.com", displayName: "Test User", role: "SYSTEM_ADMIN" }
-      } as unknown as Request;
-
-      const res = {
-        render: vi.fn(),
-        locals: {
-          locale: "cy",
-          navigation: {
-            verifiedItems: [
-              { text: "Dashboard", href: "/system-admin-dashboard", current: false },
-              { text: "Admin Dashboard", href: "/admin-dashboard", current: true }
-            ]
-          }
-        }
-      } as unknown as Response;
-
-      // GET is now an array [middleware, handler]
-      const handler = GET[GET.length - 1] as (req: Request, res: Response) => Promise<void>;
-      await handler(req, res);
-
-      // Verify res.locals.navigation still has the verifiedItems from middleware
-      expect(res.locals.navigation.verifiedItems).toHaveLength(2);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "admin-dashboard/index",
-        expect.objectContaining({
-          pageTitle: "Admin Dashboard",
-          tiles: expect.arrayContaining([
-            expect.objectContaining({
-              heading: "Upload",
-              description: expect.any(String)
-            }),
-            expect.objectContaining({
-              heading: "Upload Excel File",
-              description: expect.any(String)
-            }),
-            expect.objectContaining({
-              heading: "Remove",
-              description: expect.any(String)
-            })
-          ])
-          // navigation is not passed explicitly - it comes from res.locals via renderInterceptorMiddleware
-        })
-      );
-    });
-
     it("should include three tiles for SYSTEM_ADMIN", async () => {
       const req = {
         query: {},
@@ -200,9 +151,9 @@ describe("admin dashboard page", () => {
       });
     });
 
-    it("should set navigation.signOut with language-specific text", async () => {
+    it("should keep navigation items from middleware", async () => {
       const req = {
-        query: { lng: "en" },
+        query: {},
         user: { id: "test-user", email: "test@example.com", displayName: "Test User", role: "INTERNAL_ADMIN_CTSC" }
       } as unknown as Request;
 

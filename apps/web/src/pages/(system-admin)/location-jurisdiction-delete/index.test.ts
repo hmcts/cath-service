@@ -45,7 +45,7 @@ describe("location-jurisdiction-delete page", () => {
 
       expect(res.render).toHaveBeenCalledWith(
         "location-jurisdiction-delete/index",
-        expect.objectContaining({ t: expect.objectContaining({ title: "Are you sure you want to delete this data?" }) })
+        expect.objectContaining({ title: "Are you sure you want to delete this data?" })
       );
     });
 

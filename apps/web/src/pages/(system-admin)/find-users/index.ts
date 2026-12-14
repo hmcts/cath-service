@@ -1,7 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { searchUsers, validateSearchFilters } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface UserManagementSession {
@@ -18,9 +17,6 @@ interface UserManagementSession {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
-
   const session = req.session as UserManagementSession;
   const filters = session.userManagement?.filters || {};
   const page = Number(req.query.page) || session.userManagement?.page || 1;
@@ -34,7 +30,7 @@ const getHandler = async (req: Request, res: Response) => {
     const hasActiveFilters = Object.values(filters).some((value) => (Array.isArray(value) ? value.length > 0 : Boolean(value)));
     if (searchResult.totalCount === 0 && hasActiveFilters) {
       noResultsError = {
-        text: content.noResultsError,
+        text: en.noResultsError,
         href: "#email"
       };
     }
@@ -53,19 +49,16 @@ const getHandler = async (req: Request, res: Response) => {
     };
   }
 
-  const lngParam = language === "cy" ? "?lng=cy" : "";
-  const lngQueryParam = language === "cy" ? "&lng=cy" : "";
-
   // Build selected filter groups
   const selectedFilterGroups = [];
 
   if (filters.email) {
     selectedFilterGroups.push({
-      heading: content.emailLabel,
+      heading: en.emailLabel,
       tags: [
         {
           label: filters.email,
-          removeUrl: `/find-users/remove-filter?filter=email${lngQueryParam}`
+          removeUrl: "/find-users/remove-filter?filter=email"
         }
       ]
     });
@@ -73,11 +66,11 @@ const getHandler = async (req: Request, res: Response) => {
 
   if (filters.userId) {
     selectedFilterGroups.push({
-      heading: content.userIdLabel,
+      heading: en.userIdLabel,
       tags: [
         {
           label: filters.userId,
-          removeUrl: `/find-users/remove-filter?filter=userId${lngQueryParam}`
+          removeUrl: "/find-users/remove-filter?filter=userId"
         }
       ]
     });
@@ -85,11 +78,11 @@ const getHandler = async (req: Request, res: Response) => {
 
   if (filters.userProvenanceId) {
     selectedFilterGroups.push({
-      heading: content.userProvenanceIdLabel,
+      heading: en.userProvenanceIdLabel,
       tags: [
         {
           label: filters.userProvenanceId,
-          removeUrl: `/find-users/remove-filter?filter=userProvenanceId${lngQueryParam}`
+          removeUrl: "/find-users/remove-filter?filter=userProvenanceId"
         }
       ]
     });
@@ -97,58 +90,58 @@ const getHandler = async (req: Request, res: Response) => {
 
   if (filters.roles && filters.roles.length > 0) {
     const roleLabels: Record<string, string> = {
-      VERIFIED: content.roleVerified,
-      INTERNAL_ADMIN_CTSC: content.roleCtscAdmin,
-      INTERNAL_ADMIN_LOCAL: content.roleLocalAdmin,
-      SYSTEM_ADMIN: content.roleSystemAdmin
+      VERIFIED: en.roleVerified,
+      INTERNAL_ADMIN_CTSC: en.roleCtscAdmin,
+      INTERNAL_ADMIN_LOCAL: en.roleLocalAdmin,
+      SYSTEM_ADMIN: en.roleSystemAdmin
     };
 
     selectedFilterGroups.push({
-      heading: content.rolesLabel,
+      heading: en.rolesLabel,
       tags: filters.roles.map((role) => ({
         label: roleLabels[role] || role,
-        removeUrl: `/find-users/remove-filter?filter=role&value=${role}${lngQueryParam}`
+        removeUrl: `/find-users/remove-filter?filter=role&value=${role}`
       }))
     });
   }
 
   if (filters.provenances && filters.provenances.length > 0) {
     const provenanceLabels: Record<string, string> = {
-      CFT_IDAM: content.provenanceCftIdam,
-      SSO: content.provenanceSso,
-      PI_AAD: content.provenanceB2c,
-      CRIME_IDAM: content.provenanceCrimeIdam
+      CFT_IDAM: en.provenanceCftIdam,
+      SSO: en.provenanceSso,
+      PI_AAD: en.provenanceB2c,
+      CRIME_IDAM: en.provenanceCrimeIdam
     };
 
     selectedFilterGroups.push({
-      heading: content.provenancesLabel,
+      heading: en.provenancesLabel,
       tags: filters.provenances.map((provenance) => ({
         label: provenanceLabels[provenance] || provenance,
-        removeUrl: `/find-users/remove-filter?filter=provenance&value=${provenance}${lngQueryParam}`
+        removeUrl: `/find-users/remove-filter?filter=provenance&value=${provenance}`
       }))
     });
   }
 
   // Create label mappings for table display
   const roleLabels: Record<string, string> = {
-    VERIFIED: content.roleVerified,
-    INTERNAL_ADMIN_CTSC: content.roleCtscAdmin,
-    INTERNAL_ADMIN_LOCAL: content.roleLocalAdmin,
-    SYSTEM_ADMIN: content.roleSystemAdmin
+    VERIFIED: en.roleVerified,
+    INTERNAL_ADMIN_CTSC: en.roleCtscAdmin,
+    INTERNAL_ADMIN_LOCAL: en.roleLocalAdmin,
+    SYSTEM_ADMIN: en.roleSystemAdmin
   };
 
   const provenanceLabels: Record<string, string> = {
-    CFT_IDAM: content.provenanceCftIdam,
-    SSO: content.provenanceSso,
-    PI_AAD: content.provenanceB2c,
-    CRIME_IDAM: content.provenanceCrimeIdam
+    CFT_IDAM: en.provenanceCftIdam,
+    SSO: en.provenanceSso,
+    PI_AAD: en.provenanceB2c,
+    CRIME_IDAM: en.provenanceCrimeIdam
   };
 
   const userRows = searchResult.users.map((user) => [
     { text: user.email, classes: "app-wrap-anywhere" },
     { text: roleLabels[user.role] || user.role },
     { text: provenanceLabels[user.userProvenance] || user.userProvenance },
-    { html: `<a href="/manage-user/${user.userId}${lngParam}" class="govuk-link">${content.manageLink}</a>` }
+    { html: `<a href="/manage-user/${user.userId}" class="govuk-link">${en.manageLink}</a>` }
   ]);
 
   // Build pagination following GOV.UK Design System pattern
@@ -159,26 +152,26 @@ const getHandler = async (req: Request, res: Response) => {
     paginationItems.push({
       number: pageNum,
       current: pageNum === currentPage,
-      href: `/find-users?page=${pageNum}${lngQueryParam}`
+      href: `/find-users?page=${pageNum}`
     });
   }
 
   const paginationPrevious =
     currentPage > 1
       ? {
-          href: `/find-users?page=${currentPage - 1}${lngQueryParam}`
+          href: `/find-users?page=${currentPage - 1}`
         }
       : undefined;
 
   const paginationNext =
     currentPage < totalPages
       ? {
-          href: `/find-users?page=${currentPage + 1}${lngQueryParam}`
+          href: `/find-users?page=${currentPage + 1}`
         }
       : undefined;
 
   res.render("find-users/index", {
-    ...content,
+    ...en,
     userRows,
     totalCount: searchResult.totalCount,
     currentPage: searchResult.currentPage,
@@ -189,15 +182,11 @@ const getHandler = async (req: Request, res: Response) => {
     filters,
     selectedFilterGroups,
     hasFilters: selectedFilterGroups.length > 0,
-    errors: noResultsError ? [noResultsError] : undefined,
-    lng: language === "cy" ? "cy" : ""
+    errors: noResultsError ? [noResultsError] : undefined
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
-
   const filters = {
     email: req.body.email?.trim() || undefined,
     userId: req.body.userId?.trim() || undefined,
@@ -227,14 +216,13 @@ const postHandler = async (req: Request, res: Response) => {
     }
 
     return res.render("find-users/index", {
-      ...content,
+      ...en,
       users: searchResult.users,
       totalCount: searchResult.totalCount,
       currentPage: 1,
       totalPages: searchResult.totalPages,
       filters,
-      errors: validationErrors,
-      lng: language === "cy" ? "cy" : ""
+      errors: validationErrors
     });
   }
 
@@ -246,7 +234,7 @@ const postHandler = async (req: Request, res: Response) => {
   session.userManagement.filters = filters;
   session.userManagement.page = 1;
 
-  res.redirect(`/find-users${language === "cy" ? "?lng=cy" : ""}`);
+  res.redirect("/find-users");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
