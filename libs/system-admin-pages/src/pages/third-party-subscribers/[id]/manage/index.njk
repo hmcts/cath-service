@@ -4,7 +4,7 @@
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 
 {% block backLink %}
-  <a href="/third-party-subscribers{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/third-party-subscribers" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -49,7 +49,7 @@
           actions: {
             items: [
               {
-                href: "/third-party-subscribers/" + userId + "/status" + lngParam,
+                href: "/third-party-subscribers/" + userId + "/status",
                 text: change,
                 visuallyHiddenText: tableHeadings.status
               }
@@ -62,17 +62,17 @@
     <div class="govuk-button-group">
       {{ govukButton({
         text: manageSubscriptionsButton,
-        href: "/third-party-subscribers/" + userId + "/subscriptions/manage" + lngParam
+        href: "/third-party-subscribers/" + userId + "/subscriptions/manage"
       }) }}
 
       {{ govukButton({
         text: manageOauthConfigButton,
-        href: "/third-party-subscribers/" + userId + "/oauth-config" + lngParam
+        href: "/third-party-subscribers/" + userId + "/oauth-config"
       }) }}
 
       {{ govukButton({
         text: deleteUserButton,
-        href: "/third-party-subscribers/" + userId + "/delete/confirmation" + lngParam,
+        href: "/third-party-subscribers/" + userId + "/delete/confirmation",
         classes: "govuk-button--warning"
       }) }}
     </div>

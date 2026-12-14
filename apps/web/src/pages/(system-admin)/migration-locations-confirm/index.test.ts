@@ -2,7 +2,6 @@ import { getUsableDryRun, type RunSummary, runMigration } from "@hmcts/location-
 import { logAction } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -110,30 +109,17 @@ describe("migration-locations-confirm page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/migration-locations");
     });
 
-    it("should redirect back, keeping Welsh, when the dry run cannot be used", async () => {
+    it("should redirect back, when the dry run cannot be used", async () => {
       // Arrange
       req.query = { dryRunId: DRY_RUN_ID };
-      res.locals = { locale: "cy" };
       vi.mocked(getUsableDryRun).mockResolvedValue(null);
 
       // Act
       await getHandler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/migration-locations?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-locations");
       expect(res.render).not.toHaveBeenCalled();
-    });
-
-    it("should render Welsh content", async () => {
-      // Arrange
-      req.query = { dryRunId: DRY_RUN_ID };
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered(res)).toMatchObject({ pageTitle: cy.pageTitle, cancelHref: "/migration-locations?lng=cy" });
     });
   });
 
@@ -159,10 +145,9 @@ describe("migration-locations-confirm page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/migration-locations");
     });
 
-    it("should redirect after a failed migration, keeping Welsh, and audit the failure", async () => {
+    it("should redirect after a failed migration, and audit the failure", async () => {
       // Arrange
       req.body = { dryRunId: DRY_RUN_ID };
-      res.locals = { locale: "cy" };
       vi.mocked(runMigration).mockResolvedValue({ kind: "failed", runId: RUN_ID, isDryRun: false, reason: "plan-changed", counts: null });
 
       // Act
@@ -170,7 +155,7 @@ describe("migration-locations-confirm page", () => {
 
       // Assert
       expect(logAction).toHaveBeenCalledWith(expect.objectContaining({ details: `Run: ${RUN_ID}; Status: Failed; Reason: plan-changed` }));
-      expect(res.redirect).toHaveBeenCalledWith("/migration-locations?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-locations");
     });
 
     it("should reject an invalid dryRunId without running anything, audit it and show an error with a link back", async () => {

@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -49,23 +48,6 @@ describe("list-search-config-success template", () => {
       const link = $('a[href="/manage-list-types"]');
       expect(link).toHaveLength(1);
       expect(link.text().trim()).toBe(en.returnLink);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh heading, body and return link", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        heading: cy.heading,
-        body: cy.body,
-        returnLink: cy.returnLink
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text().trim()).toBe(cy.heading);
-      expect($("body").text()).toContain(cy.body);
-      expect($('a[href="/manage-list-types"]').text().trim()).toBe(cy.returnLink);
     });
   });
 });

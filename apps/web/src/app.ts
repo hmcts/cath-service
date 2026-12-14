@@ -47,6 +47,7 @@ import {
   moduleRoot as systemAdminModuleRoot,
   pages as systemAdminPages
 } from "@hmcts/system-admin-pages/config";
+import { isTestSupportEnabled } from "@hmcts/test-support/config";
 import { moduleRoot as utaacModuleRoot } from "@hmcts/upper-tribunal-administrative-appeals-chamber-daily-hearing-list/config";
 import { moduleRoot as utlcModuleRoot } from "@hmcts/upper-tribunal-lands-chamber-daily-hearing-list/config";
 import { moduleRoot as utccModuleRoot } from "@hmcts/upper-tribunal-tax-and-chancery-chamber-daily-hearing-list/config";
@@ -61,6 +62,7 @@ import {
   deploymentHealthCheck,
   errorHandler,
   expressSessionRedis,
+  listPagePaths,
   notFoundHandler
 } from "@hmcts/web-core";
 import { moduleRoot as webCoreModuleRoot } from "@hmcts/web-core/config";
@@ -178,7 +180,8 @@ export async function createApp(): Promise<Express> {
     },
     assetOptions: {
       distPath: path.join(__dirname, "../dist")
-    }
+    },
+    englishOnlyPaths: listPagePaths([`${__dirname}/pages/(admin)`, `${__dirname}/pages/(system-admin)`, systemAdminPages.path])
   });
 
   await configureCookieManager(app, {
@@ -229,7 +232,7 @@ export async function createApp(): Promise<Express> {
   app.use(await createSimpleRouter({ path: `${__dirname}/pages` }, systemAdminPages));
 
   // Enable test-support routes in non-production environments or when explicitly enabled
-  if (process.env.NODE_ENV !== "production" || process.env.ENABLE_TEST_SUPPORT === "true") {
+  if (isTestSupportEnabled()) {
     const { apiRoutes: testSupportRoutes, webRoutes: testSupportWebRoutes } = await import("@hmcts/test-support/config");
     app.use(express.json());
     app.use(await createSimpleRouter(testSupportRoutes));
