@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
@@ -12,7 +13,7 @@ const OAUTH_CONFIG = {
   tokenUrl: "https://login.example.com/oauth2/v2.0/token",
   scope: "api://e2e-third-party/.default",
   clientId: "e2e-client-id",
-  clientSecret: "e2e-client-secret"
+  clientSecret: randomBytes(16).toString("hex")
 };
 
 test.describe("Third party subscriber", () => {
