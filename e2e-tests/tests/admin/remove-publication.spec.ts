@@ -71,7 +71,7 @@ test.describe("Remove Publication Flow", () => {
     await page.waitForURL("/admin-dashboard");
   });
 
-  test("complete remove publication journey with validation, Welsh, and accessibility", async ({ page }) => {
+  test("complete remove publication journey with validation and accessibility", async ({ page }) => {
     // STEP 1: Verify remove tab on dashboard
     const removeLink = page.getByRole("heading", { level: 2, name: "Remove", exact: true }).getByRole("link");
     await expect(removeLink).toHaveAttribute("href", "/remove-list-search");
@@ -100,19 +100,12 @@ test.describe("Remove Publication Flow", () => {
     const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // STEP 5: Test Welsh on find page
-    await page.goto("/remove-list-search?lng=cy");
-    await page.waitForLoadState("networkidle");
-    await expect(page.locator("h1")).toContainText("Canfod cynnwys i'w dynnu");
-    await expect(page.getByRole("button", { name: "Parhau" })).toBeVisible();
-
-    // STEP 6: Navigate back to English and select location
-    // The locale is persisted in the session, so English must be requested explicitly
-    await page.goto("/remove-list-search?lng=en");
+    // STEP 5: Reload find page and select location
+    await page.goto("/remove-list-search");
     if (page.url().includes("login.microsoftonline.com")) {
       await loginWithSSO(page, process.env.SSO_TEST_LOCAL_ADMIN_EMAIL!, process.env.SSO_TEST_LOCAL_ADMIN_PASSWORD!);
       await page.waitForURL("/admin-dashboard");
-      await page.goto("/remove-list-search?lng=en");
+      await page.goto("/remove-list-search");
     }
 
     const courtInput = page.getByRole("combobox", { name: /search by court or tribunal name/i });
@@ -126,11 +119,11 @@ test.describe("Remove Publication Flow", () => {
 
     await page.getByRole("button", { name: "Continue" }).click();
 
-    // STEP 7: Should redirect to search results page
+    // STEP 6: Should redirect to search results page
     await expect(page).toHaveURL(/\/remove-list-search-results/);
     await expect(page.locator("table caption")).toHaveText("Select content to remove");
 
-    // STEP 8: Sort controls are buttons, sorting happens in place and keeps focus and selections
+    // STEP 7: Sort controls are buttons, sorting happens in place and keeps focus and selections
     const resultsUrl = page.url();
     const firstCheckbox = page.locator('input[name="artefacts"]').first();
     await firstCheckbox.check();
@@ -149,7 +142,7 @@ test.describe("Remove Publication Flow", () => {
     await expect(firstCheckbox).toBeChecked();
     expect(page.url()).toBe(resultsUrl);
 
-    // STEP 9: Test accessibility on the results page after sorting
+    // STEP 8: Test accessibility on the results page after sorting
     const resultsAccessibilityScan = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(resultsAccessibilityScan.violations).toEqual([]);
   });

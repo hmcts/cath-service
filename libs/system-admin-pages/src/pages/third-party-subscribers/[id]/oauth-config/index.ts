@@ -2,7 +2,6 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { prisma } from "@hmcts/postgres-prisma";
 import { createKeyVaultSecretName, findThirdPartyUserById, getSecret } from "@hmcts/third-party-user";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface ThirdPartyOauthConfigSession {
@@ -18,26 +17,20 @@ interface ThirdPartyOauthConfigSession {
 }
 
 export const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const user = (await findThirdPartyUserById(id)) ?? (await prisma.legacyThirdPartyUser.findUnique({ where: { id }, select: { id: true, name: true } }));
   if (!user) {
-    return res.redirect(`/third-party-subscribers${lngParam}`);
+    return res.redirect("/third-party-subscribers");
   }
 
   const sessionConfig = (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig;
   if (sessionConfig && sessionConfig.userId === id) {
     return res.render("third-party-subscribers/[id]/oauth-config/index", {
-      ...t,
-      en,
-      cy,
-      lngParam,
+      ...en,
       userId: user.id,
       isExisting: sessionConfig.isExisting,
-      buttonText: sessionConfig.isExisting ? t.updateButton : t.createButton,
+      buttonText: sessionConfig.isExisting ? en.updateButton : en.createButton,
       data: {
         destinationUrl: sessionConfig.destinationUrl,
         tokenUrl: sessionConfig.tokenUrl,
@@ -59,13 +52,10 @@ export const getHandler = async (req: Request, res: Response) => {
   const isExisting = !!(destinationUrl || tokenUrl || scope || clientId || clientSecret);
 
   res.render("third-party-subscribers/[id]/oauth-config/index", {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     userId: user.id,
     isExisting,
-    buttonText: isExisting ? t.updateButton : t.createButton,
+    buttonText: isExisting ? en.updateButton : en.createButton,
     data: {
       destinationUrl: destinationUrl ?? "",
       tokenUrl: tokenUrl ?? "",
@@ -77,9 +67,6 @@ export const getHandler = async (req: Request, res: Response) => {
 };
 
 export const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const lngParam = locale === "cy" ? "?lng=cy" : "";
   const id = req.params.id as string;
 
   const { destinationUrl, tokenUrl, scope, clientId, clientSecret } = req.body as {
@@ -92,21 +79,18 @@ export const postHandler = async (req: Request, res: Response) => {
   const isExisting = req.body.isExisting === "true";
 
   const errors: Array<{ text: string; href: string }> = [];
-  if (!destinationUrl?.trim()) errors.push({ text: t.destinationUrlRequired, href: "#destinationUrl" });
-  if (!tokenUrl?.trim()) errors.push({ text: t.tokenUrlRequired, href: "#tokenUrl" });
-  if (!scope?.trim()) errors.push({ text: t.scopeRequired, href: "#scope" });
-  if (!clientId?.trim()) errors.push({ text: t.clientIdRequired, href: "#clientId" });
-  if (!clientSecret?.trim()) errors.push({ text: t.clientSecretRequired, href: "#clientSecret" });
+  if (!destinationUrl?.trim()) errors.push({ text: en.destinationUrlRequired, href: "#destinationUrl" });
+  if (!tokenUrl?.trim()) errors.push({ text: en.tokenUrlRequired, href: "#tokenUrl" });
+  if (!scope?.trim()) errors.push({ text: en.scopeRequired, href: "#scope" });
+  if (!clientId?.trim()) errors.push({ text: en.clientIdRequired, href: "#clientId" });
+  if (!clientSecret?.trim()) errors.push({ text: en.clientSecretRequired, href: "#clientSecret" });
 
   if (errors.length > 0) {
     return res.render("third-party-subscribers/[id]/oauth-config/index", {
-      ...t,
-      en,
-      cy,
-      lngParam,
+      ...en,
       userId: id,
       isExisting,
-      buttonText: isExisting ? t.updateButton : t.createButton,
+      buttonText: isExisting ? en.updateButton : en.createButton,
       errors,
       data: { destinationUrl, tokenUrl, scope, clientId, clientSecret }
     });
@@ -122,7 +106,7 @@ export const postHandler = async (req: Request, res: Response) => {
     isExisting
   };
 
-  res.redirect(`/third-party-subscribers/${id}/oauth-config/summary${lngParam}`);
+  res.redirect(`/third-party-subscribers/${id}/oauth-config/summary`);
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

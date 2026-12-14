@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -97,15 +96,6 @@ describe("admin-dashboard template", () => {
       expect($('.govuk-notification-banner__link[href="/media-applications"]').text()).toBe(en.notificationLink);
     });
 
-    it("should render Welsh content when Welsh tiles are provided", () => {
-      const data = { pageTitle: cy.pageTitle, tiles: cy.tiles, pendingCount: 0, notificationText: cy.notificationText, notificationLink: cy.notificationLink };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      expect($('.admin-tile__heading a[href="/media-applications"]').text()).toBe(cy.tiles[3].heading);
-    });
-
     it("should not render an error summary", () => {
       const data = { pageTitle: en.pageTitle, tiles: en.tiles, pendingCount: 0, notificationText: en.notificationText, notificationLink: en.notificationLink };
 
@@ -115,17 +105,12 @@ describe("admin-dashboard template", () => {
     });
   });
 
-  describe("Locale consistency", () => {
-    it("should have same keys in English and Welsh", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-
+  describe("Locale content", () => {
     it("should have all required keys", () => {
       const requiredKeys = ["pageTitle", "tiles", "notificationText", "notificationLink"];
 
       requiredKeys.forEach((key) => {
         expect(en).toHaveProperty(key);
-        expect(cy).toHaveProperty(key);
       });
     });
   });

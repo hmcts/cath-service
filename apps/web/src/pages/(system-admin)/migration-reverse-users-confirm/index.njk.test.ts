@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -15,32 +14,23 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
 });
 
-function rows(locale: typeof en | typeof cy, isReady: boolean) {
+function rows(isReady: boolean) {
   const base = [
-    { key: { text: locale.selection.recordsSelected }, value: { text: "All records" } },
-    { key: { text: locale.selection.users }, value: { text: "5" } },
-    { key: { text: locale.selection.subscriptions }, value: { text: "9" } }
+    { key: { text: en.selection.recordsSelected }, value: { text: "All records" } },
+    { key: { text: en.selection.users }, value: { text: "5" } },
+    { key: { text: en.selection.subscriptions }, value: { text: "9" } }
   ];
   return isReady
-    ? [
-        ...base,
-        { key: { text: locale.selection.wouldWrite }, value: { text: locale.selection.fromDryRun(2, 4, "1 December 2026 at 10:00", "dry@example.com") } }
-      ]
+    ? [...base, { key: { text: en.selection.wouldWrite }, value: { text: en.selection.fromDryRun(2, 4, "1 December 2026 at 10:00", "dry@example.com") } }]
     : base;
 }
 
-function renderReady(locale: typeof en | typeof cy = en) {
-  return render(env, TEMPLATE, { ...locale, lngParam: locale === cy ? "?lng=cy" : "", selectionRows: rows(locale, true), isReady: true });
+function renderReady() {
+  return render(env, TEMPLATE, { ...en, selectionRows: rows(true), isReady: true });
 }
 
-function renderBlocked(reason: keyof typeof en.gate, locale: typeof en | typeof cy = en) {
-  return render(env, TEMPLATE, {
-    ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
-    selectionRows: rows(locale, false),
-    isReady: false,
-    blockedText: locale.gate[reason]
-  });
+function renderBlocked(reason: keyof typeof en.gate) {
+  return render(env, TEMPLATE, { ...en, selectionRows: rows(false), isReady: false, blockedText: en.gate[reason] });
 }
 
 describe("migration-reverse-users-confirm template", () => {
@@ -75,26 +65,4 @@ describe("migration-reverse-users-confirm template", () => {
       expect($("#selection").text()).not.toContain(en.selection.wouldWrite);
     }
   );
-
-  it("should keep the language on the dry run link in Welsh", () => {
-    const { $ } = renderBlocked("NO_MATCHING_DRY_RUN", cy);
-
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('a#run-dry-run-link[href="/migration-reverse-users?lng=cy"]').text()).toBe(cy.gate.backLink);
-    expect($("#dry-run-needed").text()).toContain(cy.gate.NO_MATCHING_DRY_RUN);
-  });
-
-  it("should render the ready state in Welsh, keeping the language on the form", () => {
-    const { $ } = renderReady(cy);
-
-    expect($('form[action="/migration-reverse-users-confirm?lng=cy"]')).toHaveLength(1);
-    expect($("button").eq(1).text()).toContain("Canslo");
-    expect($("#confirm-warning").text()).toContain(cy.warning);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    expect(Object.keys(en.gate).sort()).toEqual(Object.keys(cy.gate).sort());
-    expect(Object.keys(en.selection).sort()).toEqual(Object.keys(cy.selection).sort());
-  });
 });

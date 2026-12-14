@@ -61,7 +61,7 @@ test("user completes subscription", async ({ page }) => { /* ... */ });
 ### What to Include in Each Journey Test
 1. Complete user journey from start to finish
 2. All relevant validation checks encountered in the journey
-3. Welsh translation checks at key points
+3. Welsh translation checks at key points (public and verified journeys only — Admin and System Admin journeys are English only and must not include `?lng=cy`, `Cymraeg` toggle clicks or Welsh text checks)
 4. Accessibility checks at key points
 5. Keyboard navigation where relevant
 6. Successful completion of the journey

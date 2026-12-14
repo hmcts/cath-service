@@ -110,21 +110,6 @@ describe("third-party-subscribers subscriptions page", () => {
       expect(res.render).toHaveBeenCalledWith("third-party-subscribers/[id]/subscriptions/manage/index", expect.objectContaining({ useDropdown: true }));
     });
 
-    it("should render subscriptions page in Welsh", async () => {
-      // Arrange
-      vi.mocked(findThirdPartyUserById).mockResolvedValue(mockUser as never);
-      (res as any).locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "third-party-subscribers/[id]/subscriptions/manage/index",
-        expect.objectContaining({ lngParam: "?lng=cy", pageTitle: "Rheoli tanysgrifiadau" })
-      );
-    });
-
     it("should indicate last page when on final page", async () => {
       // Arrange
       vi.mocked(findThirdPartyUserById).mockResolvedValue(mockUser as never);
@@ -267,22 +252,6 @@ describe("third-party-subscribers subscriptions page", () => {
       });
     });
 
-    it("should keep the Welsh language when going to the next page", async () => {
-      // Arrange
-      vi.mocked(findThirdPartyUserById).mockResolvedValue(mockUser as never);
-      mockTwoPagesOfListTypes();
-      (res as any).locals = { locale: "cy" };
-      req.query = { page: "1" };
-      req.body = { action: "next" };
-
-      // Act
-      await postHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith(`${MANAGE_URL}?page=2&lng=cy`);
-      expect(updateThirdPartySubscriptions).not.toHaveBeenCalled();
-    });
-
     it("should stay on the last page without saving when action is next on the last page", async () => {
       // Arrange
       vi.mocked(findThirdPartyUserById).mockResolvedValue(mockUser as never);
@@ -403,22 +372,6 @@ describe("third-party-subscribers subscriptions page", () => {
       // Assert
       expect(res.redirect).toHaveBeenCalledWith(`${MANAGE_URL}?page=2`);
       expect(updateThirdPartySubscriptions).not.toHaveBeenCalled();
-    });
-
-    it("should redirect to the Welsh success page when saving in Welsh", async () => {
-      // Arrange
-      vi.mocked(findThirdPartyUserById).mockResolvedValue(mockUser as never);
-      mockTwoPagesOfListTypes();
-      (res as any).locals = { locale: "cy" };
-      req.query = { page: "1" };
-      req.body = { action: "save" };
-      vi.mocked(updateThirdPartySubscriptions).mockResolvedValue(undefined);
-
-      // Act
-      await postHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith(`${SUCCESS_URL}?lng=cy`);
     });
 
     it("should clamp a page beyond totalPages to the last page before saving", async () => {
