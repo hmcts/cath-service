@@ -2,7 +2,6 @@ import * as publication from "@hmcts/publication";
 import * as systemAdmin from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 vi.mock("@hmcts/auth", () => ({
@@ -126,19 +125,15 @@ describe("blob-explorer-confirm-resubmission page", () => {
       expect(renderedOptions(mockResponse).cancelHref).toBe(`/blob-explorer-json-file?artefactId=${ARTEFACT_ID}`);
     });
 
-    it("should point Cancel at the flat file page and keep lng=cy", async () => {
+    it("should point Cancel at the flat file page when the publication is a flat file", async () => {
       // Arrange
-      mockRequest.query = { artefactId: ARTEFACT_ID, action: "email", lng: "cy" };
       vi.mocked(publication.getArtefactType).mockResolvedValue("flat-file");
 
       // Act
       await getHandler(mockRequest as Request, mockResponse as Response, vi.fn());
 
       // Assert
-      const options = renderedOptions(mockResponse);
-      expect(options.cancelHref).toBe(`/blob-explorer-flat-file?artefactId=${ARTEFACT_ID}&lng=cy`);
-      expect(options.header).toBe(cy.actions.email.header);
-      expect(options.locale).toBe("cy");
+      expect(renderedOptions(mockResponse).cancelHref).toBe(`/blob-explorer-flat-file?artefactId=${ARTEFACT_ID}`);
     });
 
     it("should show the re-submit error and point Cancel at Locations when the publication does not exist", async () => {
@@ -204,18 +199,6 @@ describe("blob-explorer-confirm-resubmission page", () => {
       expect(mockResponse.redirect).toHaveBeenCalledWith(`/blob-explorer-resubmission-success?action=${action}`);
     });
 
-    it("should keep lng=cy on the success redirect", async () => {
-      // Arrange
-      mockRequest.query = { artefactId: ARTEFACT_ID, action: "email", lng: "cy" };
-      vi.mocked(publication.resendPublication).mockResolvedValue({ status: "sent", channels: { email: "sent" } });
-
-      // Act
-      await postHandler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      expect(mockResponse.redirect).toHaveBeenCalledWith("/blob-explorer-resubmission-success?action=email&lng=cy");
-    });
-
     it.each([
       ["courtel", en.actions.courtel.noRecipientsError],
       ["third-party", en.actions["third-party"].noRecipientsError],
@@ -250,20 +233,6 @@ describe("blob-explorer-confirm-resubmission page", () => {
       const options = renderedOptions(mockResponse);
       expect(options.error).toBe(en.actions[action].error);
       expect(options.metadata).toEqual(METADATA);
-    });
-
-    it("should use the Welsh messages and Gwall prefix when lng=cy", async () => {
-      // Arrange
-      mockRequest.query = { artefactId: ARTEFACT_ID, action: "courtel", lng: "cy" };
-      vi.mocked(publication.resendPublication).mockResolvedValue({ status: "no-recipients", channels: {} });
-
-      // Act
-      await postHandler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      const options = renderedOptions(mockResponse);
-      expect(options.error).toBe(cy.actions.courtel.noRecipientsError);
-      expect(options.title).toBe(`Gwall: ${cy.actions.courtel.title}`);
     });
 
     it("should show the Validation message without the table when the publication no longer exists", async () => {

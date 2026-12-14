@@ -8,7 +8,6 @@ import {
 } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -74,7 +73,7 @@ describe("migration-reverse-users page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     req = { body: {}, query: {}, session: {} as Request["session"], user: ADMIN as Request["user"] };
-    res = { render: vi.fn(), redirect: vi.fn(), locals: { locale: "en" } };
+    res = { render: vi.fn(), redirect: vi.fn(), locals: {} };
     vi.mocked(isOgCathTargetConfigured).mockReturnValue(true);
     vi.mocked(getReverseUserMigrationSummary).mockResolvedValue(EMPTY_SUMMARY);
     vi.mocked(findRecentAreaRuns).mockResolvedValue([]);
@@ -100,7 +99,7 @@ describe("migration-reverse-users page", () => {
       // Assert
       expect(vi.mocked(recoverStaleRuns).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(getReverseUserMigrationSummary).mock.invocationCallOrder[0]);
       expect(findRecentAreaRuns).toHaveBeenCalledWith(expect.objectContaining({ code: "REVERSE_USERS" }));
-      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, isConfigured: true, lngParam: "" }));
+      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, isConfigured: true }));
       expect(rendered().history).toEqual([
         expect.objectContaining({
           runId: RUN_ID,
@@ -176,19 +175,6 @@ describe("migration-reverse-users page", () => {
       // Assert
       expect(rendered().activeRun).toEqual({ text: `${text}, started by other@example.com at 1 December 2026 at 10:00.`, href });
     });
-
-    it("should render Welsh content and keep the language on links", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(findRecentAreaRuns).mockResolvedValue([buildRun()] as never);
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
-      expect(rendered().history[0].href).toBe(`/migration-reverse-users-run/${RUN_ID}?lng=cy`);
-    });
   });
 
   describe("POST", () => {
@@ -251,7 +237,6 @@ describe("migration-reverse-users page", () => {
 
     it("should redirect back with no audit entry when a run is already in progress", async () => {
       // Arrange
-      res.locals = { locale: "cy" };
       req.body = { action: "dryRun", scope: "ALL" };
       vi.mocked(startReverseUserMigration).mockResolvedValue({ kind: "already-running", activeRun: null });
 
@@ -260,7 +245,7 @@ describe("migration-reverse-users page", () => {
 
       // Assert
       expect(req.auditMetadata).toEqual({ shouldLog: false });
-      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users");
     });
 
     it("should hold the options in the session and go to the confirm page to start, starting nothing", async () => {
@@ -291,12 +276,5 @@ describe("migration-reverse-users page", () => {
       );
       expect(req.auditMetadata).toEqual({ shouldLog: false });
     });
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    for (const key of ["summary", "historyLabels", "validation", "dateParts"] as const) {
-      expect(Object.keys(en[key]).sort()).toEqual(Object.keys(cy[key]).sort());
-    }
   });
 });

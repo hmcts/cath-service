@@ -1,10 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
-import { cy as webCoreCy, en as webCoreEn } from "@hmcts/web-core";
+import { en as webCoreEn } from "@hmcts/web-core";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -33,8 +32,7 @@ const baseData = {
   filters: {},
   selectedFilterGroups: [],
   hasFilters: false,
-  errors: undefined,
-  lng: ""
+  errors: undefined
 };
 
 describe("find-users template", () => {
@@ -194,33 +192,6 @@ describe("find-users template", () => {
     });
   });
 
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and controls", () => {
-      const data = { ...baseData, ...cy };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1.govuk-heading-xl").text().trim()).toBe(cy.pageTitle);
-      expect($("button.govuk-button").text().trim()).toBe(cy.applyFiltersButton);
-      expect($("p.govuk-body").first().text().trim()).toBe(cy.resultsCount(1));
-    });
-
-    it("should render the Welsh error summary", () => {
-      const data = {
-        ...baseData,
-        ...cy,
-        totalCount: 0,
-        userRows: [],
-        totalPages: 0,
-        errors: [{ text: cy.noResultsError, href: "#email" }]
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.noResultsError]);
-    });
-  });
-
   describe("Filter panel order", () => {
     it("should render the filter hint first and the apply button last in the filter options", () => {
       const { $ } = render(env, TEMPLATE, { ...baseData, filterPanel: webCoreEn.filterPanel });
@@ -231,12 +202,6 @@ describe("find-users template", () => {
       expect(options.last().is("button.govuk-button")).toBe(true);
       expect(options.last().attr("aria-describedby")).toBe("filter-hint");
       expect($(".moj-filter__options > button.govuk-button")).toHaveLength(1);
-    });
-
-    it("should render the Welsh filter hint", () => {
-      const { $ } = render(env, TEMPLATE, { ...baseData, ...cy, filterPanel: webCoreCy.filterPanel });
-
-      expect($("#filter-hint").text().trim()).toBe(webCoreCy.filterPanel.hint);
     });
   });
 });

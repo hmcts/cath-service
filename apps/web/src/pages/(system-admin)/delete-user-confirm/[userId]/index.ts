@@ -2,12 +2,9 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { AuditLogAction, deleteUserById, getUserById, validateDeleteConfirmation } from "@hmcts/system-admin-pages";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const userId = getParam(req.params, "userId");
 
   if (!userId) {
@@ -24,14 +21,13 @@ const getHandler = async (req: Request, res: Response) => {
     // Prevent self-deletion
     if (req.user?.id === userId) {
       return res.status(403).render("errors/403", {
-        message: content.cannotDeleteSelfError
+        message: en.cannotDeleteSelfError
       });
     }
 
     res.render("delete-user-confirm/[userId]/index", {
-      ...content,
-      user,
-      lng: language === "cy" ? "cy" : ""
+      ...en,
+      user
     });
   } catch (error) {
     console.error("Error fetching user for deletion confirmation:", {
@@ -44,8 +40,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const userId = getParam(req.params, "userId");
 
   if (!userId) {
@@ -63,10 +57,9 @@ const postHandler = async (req: Request, res: Response) => {
       }
 
       return res.render("delete-user-confirm/[userId]/index", {
-        ...content,
+        ...en,
         user,
-        errors: [validationError],
-        lng: language === "cy" ? "cy" : ""
+        errors: [validationError]
       });
     } catch (error) {
       console.error("Error fetching user for validation re-render:", {
@@ -80,13 +73,13 @@ const postHandler = async (req: Request, res: Response) => {
   }
 
   if (confirmation === "no") {
-    return res.redirect(`/manage-user/${userId}${language === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect(`/manage-user/${userId}`);
   }
 
   // Prevent self-deletion
   if (req.user?.id === userId) {
     return res.status(403).render("errors/403", {
-      message: content.cannotDeleteSelfError
+      message: en.cannotDeleteSelfError
     });
   }
 
@@ -103,7 +96,7 @@ const postHandler = async (req: Request, res: Response) => {
     };
 
     await deleteUserById(userId);
-    res.redirect(`/delete-user-success${language === "cy" ? "?lng=cy" : ""}`);
+    res.redirect("/delete-user-success");
   } catch (error) {
     console.error("Error deleting user:", {
       error,

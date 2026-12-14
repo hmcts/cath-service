@@ -49,6 +49,7 @@ git log --oneline -5
 - **Styles** (`*.scss`): Mobile-first responsive, BEM methodology, performance
 - **Database** (`schema.prisma`, migrations): Data integrity, performance, security
 - **Tests** (`*.test.ts`): Coverage, realistic scenarios, accessibility testing, template variation tests
+- **Welsh**: public and verified pages need complete `en`/`cy` content. Admin and System Admin pages (`(admin)/`, `(system-admin)/`, `libs/system-admin-pages`, `libs/admin-pages`) are English only — flag any `cy.ts`, Welsh content, locale switching or Welsh tests added there
 
 ### 3. Review Output Format
 
@@ -86,11 +87,11 @@ export const POST = async (req: Request, res: Response) => {
 // ✅ GOOD: RequestHandler[] with middleware chain and validation
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { Request, RequestHandler, Response } from "express";
-import cy from "./cy.js";
-import en from "./en.js";
+// System Admin page: English only, so no cy.ts
+import { en } from "./en.js";
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
+  const lang = en;
   const { name, email } = req.body;
 
   // Validate input - return to form with errors if invalid
@@ -105,8 +106,7 @@ const postHandler = async (req: Request, res: Response) => {
 
   await userService.create({ name, email });
 
-  const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-  res.redirect(`/user-created${lng}`);
+  res.redirect("/user-created");
 };
 
 // Export as RequestHandler[] array with middleware

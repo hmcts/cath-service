@@ -1,19 +1,15 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { AuditLogAction, createSubJurisdiction, getAllJurisdictions, type JurisdictionOption, validateSubJurisdictionData } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
-
+const getHandler = async (_req: Request, res: Response) => {
   // Fetch all jurisdictions for dropdown
   const jurisdictions = await getAllJurisdictions();
 
   // Build dropdown items
   const jurisdictionItems = [
-    { value: "", text: content.jurisdictionPlaceholder },
+    { value: "", text: en.jurisdictionPlaceholder },
     ...jurisdictions.map((j: JurisdictionOption) => ({
       value: j.jurisdictionId.toString(),
       text: j.displayName
@@ -21,7 +17,7 @@ const getHandler = async (req: Request, res: Response) => {
   ];
 
   res.render("add-sub-jurisdiction/index", {
-    ...content,
+    ...en,
     jurisdictionItems,
     data: {
       jurisdictionId: "",
@@ -33,9 +29,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
-
   const formData = {
     jurisdictionId: req.body.jurisdictionId || "",
     name: req.body.name || "",
@@ -59,7 +52,7 @@ const postHandler = async (req: Request, res: Response) => {
     ];
 
     return res.render("add-sub-jurisdiction/index", {
-      ...content,
+      ...en,
       jurisdictionItems,
       data: formData,
       errors
@@ -81,7 +74,7 @@ const postHandler = async (req: Request, res: Response) => {
   };
 
   // Redirect to success page
-  res.redirect(`/add-sub-jurisdiction-success${language === "cy" ? "?lng=cy" : ""}`);
+  res.redirect("/add-sub-jurisdiction-success");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

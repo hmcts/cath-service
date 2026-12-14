@@ -2,25 +2,20 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getLocationWithDetails } from "@hmcts/location";
 import type { JurisdictionDataSession } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const isEmpty = (value: string | undefined) => !value || value.trim() === "";
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   const errors = session.locationJurisdictionSearchErrors;
   delete session.locationJurisdictionSearchErrors;
 
-  res.render("location-jurisdiction-search/index", { en, cy, t, errors });
+  res.render("location-jurisdiction-search/index", { ...en, errors });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   const locationIdStr = req.body.locationId as string | undefined;
@@ -33,21 +28,21 @@ const postHandler = async (req: Request, res: Response) => {
 
   const userTypedButDidNotSelect = displayValue && displayValue.trim().length >= 3 && isEmpty(locationIdStr);
   if (userTypedButDidNotSelect) {
-    return redirectWithError(t.locationNotFound);
+    return redirectWithError(en.locationNotFound);
   }
 
   if (isEmpty(locationIdStr)) {
-    return redirectWithError(t.locationNameRequired);
+    return redirectWithError(en.locationNameRequired);
   }
 
   const locationId = Number.parseInt(locationIdStr!, 10);
   if (Number.isNaN(locationId)) {
-    return redirectWithError(t.locationNotFound);
+    return redirectWithError(en.locationNotFound);
   }
 
   const location = await getLocationWithDetails(locationId);
   if (!location) {
-    return redirectWithError(t.locationNotFound);
+    return redirectWithError(en.locationNotFound);
   }
 
   session.locationJurisdiction = {

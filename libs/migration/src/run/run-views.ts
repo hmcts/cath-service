@@ -8,45 +8,45 @@ const ATTENTION_STATUSES = ["FAILED", "COMPLETED_WITH_ERRORS"];
 
 // View models shared by every area's page and run page, so their controllers stay thin
 
-export function toHistoryRow(area: MigrationArea, run: MigrationRunRecord, m: MigrationLocale, lngParam: string): HistoryRow {
+export function toHistoryRow(area: MigrationArea, run: MigrationRunRecord, m: MigrationLocale): HistoryRow {
   const view = toAreaRunView(area, run, m);
   const [users, subscriptions] = view.tallies;
   return {
     ...view,
     usersCounts: toCountLines(users, view.isDryRun, m),
     subscriptionsCounts: toCountLines(subscriptions, view.isDryRun, m),
-    href: `${runPagePath(area.code, view.runId)}${lngParam}`,
+    href: runPagePath(area.code, view.runId) ?? "",
     linkLabel: m.history.labels.viewRunLabel(view.startedAt)
   };
 }
 
 // Links to the active run whichever area it belongs to, when that area has a run page
-export function toActiveRunView(activeRun: ActiveRun | null, m: MigrationLocale, lngParam: string): ActiveRunView | undefined {
+export function toActiveRunView(activeRun: ActiveRun | null, m: MigrationLocale): ActiveRunView | undefined {
   if (!activeRun) return undefined;
   const runPage = runPagePath(activeRun.area, activeRun.runId);
   return {
     text: m.alreadyRunning(activeRun.area, activeRun.startedByEmail, m.formatDateTime(activeRun.startedAt)),
-    href: runPage ? `${runPage}${lngParam}` : undefined
+    href: runPage
   };
 }
 
 // #1483 Decision 3: the page alerts on the latest run when it failed or completed with errors
-export function toLatestRunBanner(area: MigrationArea, run: MigrationRunRecord | undefined, m: MigrationLocale, lngParam: string): LatestRunBanner | undefined {
+export function toLatestRunBanner(area: MigrationArea, run: MigrationRunRecord | undefined, m: MigrationLocale): LatestRunBanner | undefined {
   if (!run || !ATTENTION_STATUSES.includes(run.status)) return undefined;
   const view = toAreaRunView(area, run, m);
   return {
     title: m.history.latestRunProblem,
     text: [m.history.latestRunFailed(view.startedAt, view.statusTag.text), view.reasonText].filter(Boolean).join(" "),
-    href: `${runPagePath(area.code, run.runId)}${lngParam}`
+    href: runPagePath(area.code, run.runId) ?? ""
   };
 }
 
 // The section ID is the page links' fragment, so the browser lands on the section the admin paged
-export function toFailureSectionView(section: FailureSectionReport, { runHref, lngSuffix, m }: SectionLinks): FailureSectionView {
+export function toFailureSectionView(section: FailureSectionReport, { runHref, m }: SectionLinks): FailureSectionView {
   const labels = m.runPage;
   const id = `failures-${section.reason.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const reasonQuery = `reason=${encodeURIComponent(section.reason)}`;
-  const pageHref = (target: number) => `${runHref}?${reasonQuery}&page=${target}${lngSuffix}#${id}`;
+  const pageHref = (target: number) => `${runHref}?${reasonQuery}&page=${target}#${id}`;
 
   return {
     id,
@@ -57,7 +57,7 @@ export function toFailureSectionView(section: FailureSectionReport, { runHref, l
     isExpanded: section.isExpanded,
     hasDetail: section.hasDetail,
     rows: section.rows,
-    csvHref: `${runHref}/failures?${reasonQuery}${lngSuffix}`,
+    csvHref: `${runHref}/failures?${reasonQuery}`,
     csvHiddenText: labels.downloadSectionCsvHidden(section.label),
     pagination:
       section.totalPages > 1
@@ -119,6 +119,5 @@ export interface FailureSectionView {
 
 interface SectionLinks {
   runHref: string;
-  lngSuffix: string;
   m: MigrationLocale;
 }

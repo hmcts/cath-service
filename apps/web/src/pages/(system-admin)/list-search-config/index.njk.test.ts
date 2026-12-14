@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,7 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/list-search-config/index.njk";
 
-const buildData = (lang: typeof en | typeof cy) => ({
+const buildData = (lang: typeof en) => ({
   pageTitle: lang.pageTitle,
   heading: lang.heading,
   body: lang.body,
@@ -102,34 +101,6 @@ describe("list-search-config template", () => {
       assertErrorSummary($, [en.errorCaseNumberInvalid, en.errorCaseNameInvalid]);
       expect($("#caseNumberFieldName-error").text()).toContain(en.errorCaseNumberInvalid);
       expect($("#caseNameFieldName-error").text()).toContain(en.errorCaseNameInvalid);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading, labels and button", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text().trim()).toBe(cy.heading);
-      expect($("p.govuk-body").text().trim()).toBe(cy.body);
-      expect($('label[for="caseNumberFieldName"]').text().trim()).toBe(cy.caseNumberFieldLabel);
-      expect($('label[for="caseNameFieldName"]').text().trim()).toBe(cy.caseNameFieldLabel);
-      expect($("button[type='submit']").text().trim()).toBe(cy.saveButton);
-    });
-
-    it("should render the Welsh error summary when validation fails", () => {
-      const data = {
-        ...buildData(cy),
-        errors: [{ text: cy.errorCaseNumberInvalid, href: "#case-number-field-name" }],
-        fieldErrors: {
-          caseNumberFieldName: { text: cy.errorCaseNumberInvalid }
-        }
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.errorCaseNumberInvalid]);
     });
   });
 });
