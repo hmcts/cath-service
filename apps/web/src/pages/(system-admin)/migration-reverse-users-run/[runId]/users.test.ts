@@ -1,4 +1,4 @@
-import { buildReverseUserMigrationWorkbook, migrationCy, migrationEn } from "@hmcts/migration";
+import { buildReverseUserMigrationWorkbook, migrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./users.js";
@@ -10,7 +10,6 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", () => ({
   buildReverseUserMigrationWorkbook: vi.fn(),
-  migrationCy: { locale: "cy" },
   migrationEn: { locale: "en" }
 }));
 
@@ -24,7 +23,7 @@ describe("migration-reverse-users-run users Excel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     req = { params: { runId: RUN_ID }, query: {} };
-    res = { setHeader: vi.fn(), send: vi.fn(), render: vi.fn(), status: vi.fn().mockReturnThis(), locals: { locale: "en" } };
+    res = { setHeader: vi.fn(), send: vi.fn(), render: vi.fn(), status: vi.fn().mockReturnThis() };
   });
 
   it("should require the system admin role", () => {
@@ -45,18 +44,6 @@ describe("migration-reverse-users-run users Excel", () => {
     expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-reverse-users-${RUN_ID}.xlsx"`);
     expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
     expect(res.send).toHaveBeenCalledWith(workbook);
-  });
-
-  it("should build the workbook in Welsh for a Welsh admin", async () => {
-    // Arrange
-    vi.mocked(buildReverseUserMigrationWorkbook).mockResolvedValue(Buffer.from("xlsx"));
-    res.locals = { locale: "cy" };
-
-    // Act
-    await getHandler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(buildReverseUserMigrationWorkbook).toHaveBeenCalledWith(RUN_ID, migrationCy);
   });
 
   it("should render not found for a run with no workbook", async () => {

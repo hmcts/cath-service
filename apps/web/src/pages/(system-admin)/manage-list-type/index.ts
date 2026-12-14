@@ -1,13 +1,9 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { findListTypeById } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const t = language === "cy" ? cy : en;
-
   const rawId = req.query.id as string;
   const id = Number.parseInt(rawId, 10);
 
@@ -22,12 +18,10 @@ const getHandler = async (req: Request, res: Response) => {
   }
 
   const subJurisdictionsText =
-    listType.subJurisdictions.length > 0
-      ? listType.subJurisdictions.map((sj) => (language === "cy" ? sj.subJurisdiction.welshName : sj.subJurisdiction.name)).join(", ")
-      : t.noneSelected;
+    listType.subJurisdictions.length > 0 ? listType.subJurisdictions.map((sj) => sj.subJurisdiction.name).join(", ") : en.noneSelected;
 
   res.render("manage-list-type/index", {
-    t,
+    t: en,
     listType,
     subJurisdictionsText
   });

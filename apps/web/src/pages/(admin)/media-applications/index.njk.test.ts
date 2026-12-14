@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -17,10 +16,6 @@ const mockApplications = [
 ];
 
 describe("media-applications index template", () => {
-  it("should have matching English and Welsh locale keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-  });
-
   let env: nunjucks.Environment;
 
   beforeEach(() => {
@@ -148,32 +143,6 @@ describe("media-applications index template", () => {
       expect(summary).toHaveLength(1);
       expect(summary.text()).toContain(en.errorMessages.loadFailed);
       expect($(".govuk-table")).toHaveLength(0);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and table headers", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        tableHeaders: cy.tableHeaders,
-        viewLink: cy.viewLink,
-        viewLinkHidden: cy.viewLinkHidden,
-        tableCaption: cy.tableCaption,
-        noApplications: cy.noApplications,
-        applications: mockApplications
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-
-      const headers = $(".govuk-table__head .govuk-table__header")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(headers).toEqual([cy.tableHeaders.name, cy.tableHeaders.employer, cy.tableHeaders.dateApplied, cy.tableHeaders.action]);
-
-      expect($(".govuk-table__body a.govuk-link").first().text().trim()).toBe(`${cy.viewLink} ${cy.viewLinkHidden} John Smith`);
-      expect($("table caption").text().trim()).toBe(cy.tableCaption);
     });
   });
 });

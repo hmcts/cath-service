@@ -43,19 +43,6 @@ describe("location-metadata-search page", () => {
       );
     });
 
-    it("should render search page with Welsh content", async () => {
-      req.query = { lng: "cy" };
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "location-metadata-search/index",
-        expect.objectContaining({
-          heading: "Dod o hyd i'r metadata lleoliad i'w reoli"
-        })
-      );
-    });
-
     it("should display errors from session and clear them", async () => {
       const errors = [{ text: "Error message", href: "#location-search" }];
       req.session = { locationMetadataSearchErrors: errors } as any;
@@ -126,29 +113,6 @@ describe("location-metadata-search page", () => {
         locationWelshName: "Llys Prawf"
       });
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-manage");
-    });
-
-    it("should redirect to manage page with Welsh language parameter", async () => {
-      req.query = { lng: "cy" };
-      req.body = { locationId: "123" };
-      (getLocationWithDetails as any).mockResolvedValue({
-        locationId: 123,
-        name: "Test Court",
-        welshName: "Llys Prawf"
-      });
-
-      await postHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-manage?lng=cy");
-    });
-
-    it("should redirect with Welsh language parameter on error", async () => {
-      req.query = { lng: "cy" };
-      req.body = { locationId: "" };
-
-      await postHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search?lng=cy");
     });
   });
 });

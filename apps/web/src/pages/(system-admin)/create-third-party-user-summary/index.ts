@@ -1,7 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { AuditLogAction, createThirdPartyUser } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface CreateThirdPartyUserSession {
@@ -13,30 +12,27 @@ interface CreateThirdPartyUserSession {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const session = req.session as CreateThirdPartyUserSession;
 
   if (!session.createThirdPartyUser) {
-    return res.redirect(`/create-third-party-user${language === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect("/create-third-party-user");
   }
 
   res.render("create-third-party-user-summary/index", {
-    ...content,
+    ...en,
     name: session.createThirdPartyUser.name
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
   const session = req.session as CreateThirdPartyUserSession;
 
   if (!session.createThirdPartyUser) {
-    return res.redirect(`/create-third-party-user${language === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect("/create-third-party-user");
   }
 
   if (session.createThirdPartyUser.createdUserId) {
-    return res.redirect(`/third-party-user-created${language === "cy" ? "?lng=cy" : ""}`);
+    return res.redirect("/third-party-user-created");
   }
 
   const user = await createThirdPartyUser(session.createThirdPartyUser.name);
@@ -49,7 +45,7 @@ const postHandler = async (req: Request, res: Response) => {
     entityInfo: `ID: ${user.id}, Name: ${user.name}`
   };
 
-  res.redirect(`/third-party-user-created${language === "cy" ? "?lng=cy" : ""}`);
+  res.redirect("/third-party-user-created");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
