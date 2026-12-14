@@ -12,7 +12,7 @@ import { link, primaryButton } from "./steps.js";
 const LIST_TYPE = "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST";
 const SEARCH_CONFIG_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../fixtures/list-search-config.json");
 const UNLINKED_NOTE =
-  "Reached by URL: no CaTH page links to /list-search-config/<listTypeId> (manage list types leads to manage-list-type, which offers only edit and delete).";
+  "Reached by URL: no CaTH page links to /edit-list-type-search-config (manage list types leads to manage-list-type, which offers only edit and delete).";
 
 export const listTypeSearchConfig: Journey = {
   id: "list-type-search-config",
@@ -29,7 +29,7 @@ export const listTypeSearchConfig: Journey = {
       await goto("/system-admin-dashboard");
       await act("manage list types card", () => link(page, "/manage-list-types").click());
       await checkpoint("manage-list-types");
-      await goto(`/list-search-config/${listTypeId}`);
+      await goto(`/edit-list-type-search-config?listType=${LIST_TYPE}`);
       await checkpoint("edit-list-type-search-config", UNLINKED_NOTE);
       await act("save the current fields", () => primaryButton(page).click());
       await checkpoint("edit-list-type-search-config-success");

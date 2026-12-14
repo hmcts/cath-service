@@ -165,7 +165,7 @@ test.describe("System Admin test data clean-up", () => {
     expect((await checkFlatFileExists(seeded.artefactId, ".pdf", "artefact")).exists).toBe(true);
 
     // The request and the withdrawal are audited
-    await page.goto(`/audit-log-list?actions=${encodeURIComponent("Test data clean-up request")}&actions=${encodeURIComponent("Test data clean-up reject")}`);
+    await page.goto(`/audit-log-viewer?actions=${encodeURIComponent("Test data clean-up request")}&actions=${encodeURIComponent("Test data clean-up reject")}`);
     await expect(page.locator("table")).toContainText("Test data clean-up request");
     await expect(page.locator("table")).toContainText("Test data clean-up reject");
   });
@@ -209,7 +209,7 @@ test.describe("System Admin test data clean-up", () => {
     await expectNoAccessibilityViolations(page);
 
     // The approval and the run are audited
-    await page.goto(`/audit-log-list?actions=${encodeURIComponent("Test data clean-up approve")}&actions=${encodeURIComponent("Test data clean-up run")}`);
+    await page.goto(`/audit-log-viewer?actions=${encodeURIComponent("Test data clean-up approve")}&actions=${encodeURIComponent("Test data clean-up run")}`);
     await expect(page.locator("table")).toContainText("Test data clean-up approve");
     await expect(page.locator("table")).toContainText("Test data clean-up run");
 

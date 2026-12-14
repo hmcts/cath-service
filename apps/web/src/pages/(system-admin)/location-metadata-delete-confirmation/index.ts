@@ -46,8 +46,7 @@ const postHandler = async (req: Request, res: Response) => {
 
   try {
     await deleteLocationMetadata(session.locationMetadata.locationId);
-    session.locationMetadata.operation = "deleted";
-    res.redirect("/location-metadata-success");
+    res.redirect("/location-metadata-delete-confirmed");
   } catch (error) {
     const { locationName } = session.locationMetadata;
     return res.render("location-metadata-delete-confirmation/index", {
