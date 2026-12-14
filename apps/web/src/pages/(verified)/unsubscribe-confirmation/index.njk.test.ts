@@ -42,7 +42,7 @@ describe("unsubscribe-confirmation template", () => {
 
       const { $ } = render(env, TEMPLATE, data);
 
-      expect($('a[href="/add-email-subscription"]').text()).toContain(en.addNewSubscriptionLink);
+      expect($('a[href="/subscription-add"]').text()).toContain(en.addNewSubscriptionLink);
       expect($('a[href="/subscription-management"]').text()).toContain(en.manageSubscriptionsLink);
       expect($('a[href="/search"]').text()).toContain(en.findCourtLink);
     });

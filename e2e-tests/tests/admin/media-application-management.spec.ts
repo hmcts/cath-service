@@ -75,9 +75,9 @@ test.describe("Media Application Management", () => {
     // STEP 4: View application details and test accessibility
     // The View link's accessible name includes the applicant, so each link in the table is unique
     const viewLink = page.getByRole("link", { name: `View application for ${approvalApplicantName}`, exact: true });
-    await expect(viewLink).toHaveAttribute("href", `/media-applications/${approvalApplicationId}`);
+    await expect(viewLink).toHaveAttribute("href", `/media-account-review?applicantId=${approvalApplicationId}`);
     await viewLink.click();
-    await page.waitForURL(new RegExp(`/media-applications/${approvalApplicationId}`));
+    await page.waitForURL(new RegExp(`/media-account-review\\?applicantId=${approvalApplicationId}`));
     await expect(page.locator("h1")).toContainText("Applicant's details");
     await expect(page.getByText("Test Media User")).toBeVisible();
     await expect(page.getByText("@test.hmcts.net")).toBeVisible();
@@ -94,7 +94,7 @@ test.describe("Media Application Management", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // The proof of ID link starts with its visible text "View" and says it opens in a new tab
-    await page.goto(`/media-applications/${proofOfIdApplicationId}`);
+    await page.goto(`/media-account-review?applicantId=${proofOfIdApplicationId}`);
     const proofOfIdLink = page.getByRole("link", { name: "View proof of ID (opens in new tab)", exact: true });
     await expect(proofOfIdLink).toBeVisible();
     await expect(proofOfIdLink).not.toHaveAttribute("aria-label", /.*/);
@@ -104,11 +104,11 @@ test.describe("Media Application Management", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // STEP 5: Navigate to approval confirmation page
-    await page.goto(`/media-applications/${approvalApplicationId}`);
+    await page.goto(`/media-account-review?applicantId=${approvalApplicationId}`);
     const approveButton = page.getByRole("button", { name: /approve application/i });
     await expect(approveButton).toBeVisible();
     await approveButton.click();
-    await page.waitForURL(new RegExp(`/media-applications/${approvalApplicationId}/approve`));
+    await page.waitForURL(new RegExp(`/media-account-approval\\?applicantId=${approvalApplicationId}`));
     await expect(page.locator("h1")).toContainText("Are you sure you want to approve this application?");
 
     // STEP 6: Test validation - no radio option selected
@@ -121,17 +121,17 @@ test.describe("Media Application Management", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // STEP 8: Test selecting No returns to details page
-    await page.goto(`/media-applications/${approvalApplicationId}/approve`);
+    await page.goto(`/media-account-approval?applicantId=${approvalApplicationId}`);
     await page.check('input[value="no"]');
     await page.getByRole("button", { name: /continue/i }).click();
-    await page.waitForURL(new RegExp(`/media-applications/${approvalApplicationId}$`));
+    await page.waitForURL(new RegExp(`/media-account-review\\?applicantId=${approvalApplicationId}$`));
     await expect(page.locator("h1")).toContainText("Applicant's details");
 
     // STEP 9: Complete approval
-    await page.goto(`/media-applications/${approvalApplicationId}/approve`);
+    await page.goto(`/media-account-approval?applicantId=${approvalApplicationId}`);
     await page.check('input[value="yes"]');
     await page.getByRole("button", { name: /continue/i }).click();
-    await page.waitForURL(new RegExp(`/media-applications/${approvalApplicationId}/approved`));
+    await page.waitForURL(new RegExp(`/media-account-approval-confirmation\\?applicantId=${approvalApplicationId}`));
 
     // STEP 10: Verify success page
     await expect(page.locator(".govuk-panel--confirmation")).toBeVisible();
@@ -163,14 +163,14 @@ test.describe("Media Application Management", () => {
     await expect(rejectionRow).toBeVisible();
 
     // STEP 3: View application details
-    await page.goto(`/media-applications/${rejectionApplicationId}`);
+    await page.goto(`/media-account-review?applicantId=${rejectionApplicationId}`);
     await expect(page.locator("h1")).toContainText("Applicant's details");
 
     // STEP 4: Navigate to rejection reasons page
     const rejectButton = page.getByRole("button", { name: /reject application/i });
     await expect(rejectButton).toBeVisible();
     await rejectButton.click();
-    await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}/reject-reasons`));
+    await page.waitForURL(new RegExp(`/media-account-rejection-reasons\\?applicantId=${rejectionApplicationId}`));
     await expect(page.locator("h1")).toContainText("Select rejection reasons");
     await expect(page.getByRole("group", { name: "Why are you rejecting this application?" })).toBeVisible();
 
@@ -184,12 +184,12 @@ test.describe("Media Application Management", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // STEP 7: Select reasons and continue
-    await page.goto(`/media-applications/${rejectionApplicationId}/reject-reasons`);
+    await page.goto(`/media-account-rejection-reasons?applicantId=${rejectionApplicationId}`);
     await page.check('input[name="notAccredited"]');
     await page.check('input[name="invalidId"]');
     await page.getByRole("button", { name: /continue/i }).click();
 
-    await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}/reject`));
+    await page.waitForURL(new RegExp(`/media-account-rejection\\?applicantId=${rejectionApplicationId}`));
     await expect(page.locator("h1")).toContainText("Are you sure you want to reject this application?");
 
     // STEP 8: Test validation on confirmation page
@@ -202,23 +202,23 @@ test.describe("Media Application Management", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // STEP 10: Test selecting No returns to details page
-    await page.goto(`/media-applications/${rejectionApplicationId}/reject-reasons`);
+    await page.goto(`/media-account-rejection-reasons?applicantId=${rejectionApplicationId}`);
     await page.check('input[name="notAccredited"]');
     await page.getByRole("button", { name: /continue/i }).click();
     await page.check('input[value="no"]');
     await page.getByRole("button", { name: /continue/i }).click();
-    await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}$`));
+    await page.waitForURL(new RegExp(`/media-account-review\\?applicantId=${rejectionApplicationId}$`));
     await expect(page.locator("h1")).toContainText("Applicant's details");
 
     // STEP 11: Complete rejection
-    await page.goto(`/media-applications/${rejectionApplicationId}/reject-reasons`);
+    await page.goto(`/media-account-rejection-reasons?applicantId=${rejectionApplicationId}`);
     await page.check('input[name="notAccredited"]');
     await page.check('input[name="invalidId"]');
     await page.getByRole("button", { name: /continue/i }).click();
-    await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}/reject`));
+    await page.waitForURL(new RegExp(`/media-account-rejection\\?applicantId=${rejectionApplicationId}`));
     await page.check('input[value="yes"]');
     await page.getByRole("button", { name: /continue/i }).click();
-    await page.waitForURL(new RegExp(`/media-applications/${rejectionApplicationId}/rejected`));
+    await page.waitForURL(new RegExp(`/media-account-rejection-confirmation\\?applicantId=${rejectionApplicationId}`));
 
     // STEP 12: Verify success page
     await expect(page.locator(".govuk-panel--confirmation")).toBeVisible();
