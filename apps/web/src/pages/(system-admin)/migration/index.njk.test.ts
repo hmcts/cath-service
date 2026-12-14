@@ -19,11 +19,11 @@ function renderPage() {
 }
 
 describe("migration template", () => {
-  it("should render the heading and four tiles, for the connection check, locations, users and reverse users", () => {
+  it("should render the heading and a tile for each migration tool", () => {
     const { $ } = renderPage();
 
     expect($("h1").text()).toContain(en.title);
-    expect($("a.admin-tile")).toHaveLength(4);
+    expect($("a.admin-tile")).toHaveLength(5);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__heading').text()).toBe(en.tiles[0].title);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__description').text()).toBe(en.tiles[0].description);
     expect($('a.admin-tile[href="/migration-locations"] .admin-tile__heading').text()).toBe("Locations");
@@ -34,6 +34,15 @@ describe("migration template", () => {
     expect($('a.admin-tile[href="/migration-reverse-users"] .admin-tile__description').text()).toBe(
       "Move users and their subscriptions from AI CaTH back to OG CaTH"
     );
+    expect($('a.admin-tile[href="/test-data-cleanup"] .admin-tile__heading').text()).toBe("Test data clean-up");
+    expect($('a.admin-tile[href="/test-data-cleanup"] .admin-tile__description').text()).toBe(en.tiles[4].description);
+  });
+
+  it("should render only the tiles it is given", () => {
+    const { $ } = render(env, TEMPLATE, { ...en, tiles: [en.tiles[0]] });
+
+    expect($("a.admin-tile")).toHaveLength(1);
+    expect($('a.admin-tile[href="/test-data-cleanup"]')).toHaveLength(0);
   });
 
   it("should render a back link to the dashboard", () => {
