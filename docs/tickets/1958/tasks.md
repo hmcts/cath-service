@@ -21,4 +21,4 @@
   - `yarn test`, `yarn lint:fix` and `yarn build` pass
   - `yarn dev` starts with no ESM/TDZ errors
 - [x] Task 14: Manual check. Ingest `x-provenance: CP_CATH` publications for a magistrates list and a crown list. Confirm "Data source: Libra" on the page in English and `?lng=cy`, in the downloaded PDF, and in the system admin blob explorer.
-- [ ] Task 15: Raise the follow-up issue for Clarification 3 (locale-aware Welsh labels on non-locale-aware pages and PDFs) if it is confirmed out of scope.
+- [x] Task 15: Raise the follow-up issue for Clarification 3 (locale-aware Welsh labels on non-locale-aware pages and PDFs) if it is confirmed out of scope. Raised as #2084.
