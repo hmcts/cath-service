@@ -14,7 +14,8 @@
     "pip": {
       "baseUrl": "https://localhost:8180",
       "storage": {
-        "connectionString": "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://localhost:20000/devstoreaccount1;"
+        "$connectionStringEnv": "pip/baseline.sh sets it, with the Azurite account key it generates for each local pip stack",
+        "connectionStringEnv": "PIP_STORAGE_CONNECTION_STRING"
       }
     }
   },
