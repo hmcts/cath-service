@@ -97,7 +97,8 @@ To work with SSO locally, you need to authenticate with Azure to access Key Vaul
    cp apps/web/.env.example .env
    ```
    Note the `.env` lives at the **repository root**, not in `apps/web` — that is the path
-   both `yarn dev` and the E2E runner load it from.
+   both `yarn dev` and the E2E runner load it from. Set `SESSION_SECRET` in it (for example
+   `openssl rand -hex 32`): the web app refuses to start without one.
 
 6. **Start the application**:
    ```bash
@@ -267,7 +268,7 @@ LOCAL_DEV=true
 VAULT_URI_SUFFIX=aat
 PORT=8080
 BASE_URL=https://localhost:8080
-SESSION_SECRET=your-session-secret
+SESSION_SECRET=<output of openssl rand -hex 32>
 REDIS_URL=redis://localhost:6380
 SSO_ALLOW_HTTP_REDIRECT=true
 # ... other non-sensitive configuration

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Environment } from "../environments.js";
 import type { ParityUser } from "../fixtures/manifest.js";
@@ -10,6 +11,8 @@ vi.mock("../core/index.js", async () => ({
 const { launchChromium } = await import("../core/index.js");
 
 const BASE_URL = "https://pip.example.net";
+const PASSWORD_NAME = randomBytes(8).toString("hex");
+const PASSWORD = randomBytes(16).toString("hex");
 
 function user(id: string, role: string, provenance: ParityUser["provenance"] = "CFT_IDAM"): ParityUser {
   return { id, provenance, role, provenanceUserId: id, email: `${id}@example.com`, forenames: "F", surname: "S" };
@@ -83,8 +86,8 @@ describe("signInToPipWithAccounts", () => {
     // Arrange
     const { browser, pages } = fakeBrowser();
     const { env, secret } = environment(
-      { "VERIFIED/CFT_IDAM": { user: "idam-user", password: "idam-pwd", keyVault: "cath-kv" } },
-      { "idam-user": "real@example.com", "idam-pwd": "pw" }
+      { "VERIFIED/CFT_IDAM": { user: "idam-user", password: PASSWORD_NAME, keyVault: "cath-kv" } },
+      { "idam-user": "real@example.com", [PASSWORD_NAME]: PASSWORD }
     );
 
     // Act
@@ -108,7 +111,10 @@ describe("signInToPipWithAccounts", () => {
   it("should keep users of the same role but another provenance apart, and report those with no account", async () => {
     // Arrange
     fakeBrowser();
-    const { env } = environment({ "VERIFIED/CFT_IDAM": { user: "idam-user", password: "idam-pwd" } }, { "idam-user": "real@example.com", "idam-pwd": "pw" });
+    const { env } = environment(
+      { "VERIFIED/CFT_IDAM": { user: "idam-user", password: PASSWORD_NAME } },
+      { "idam-user": "real@example.com", [PASSWORD_NAME]: PASSWORD }
+    );
 
     // Act
     const result = await signInToPipWithAccounts(env, [
@@ -128,7 +134,7 @@ describe("signInToPipWithAccounts", () => {
   it("should report an account that is not in its vault", async () => {
     // Arrange
     fakeBrowser();
-    const { env } = environment({ "VERIFIED/CFT_IDAM": { user: "gone", password: "gone-pwd" } }, {});
+    const { env } = environment({ "VERIFIED/CFT_IDAM": { user: "gone", password: PASSWORD_NAME } }, {});
 
     // Act
     const result = await signInToPipWithAccounts(env, [user("media", "VERIFIED")]);
@@ -140,7 +146,7 @@ describe("signInToPipWithAccounts", () => {
   it("should report an account that signs in without the role, and carry on with the others", async () => {
     // Arrange
     fakeBrowser({ redirectTo: "/cft-rejected-login" });
-    const { env } = environment({ "VERIFIED/CFT_IDAM": { user: "u", password: "p" } }, { u: "real@example.com", p: "pw" });
+    const { env } = environment({ "VERIFIED/CFT_IDAM": { user: "u", password: PASSWORD_NAME } }, { u: "real@example.com", [PASSWORD_NAME]: PASSWORD });
 
     // Act
     const result = await signInToPipWithAccounts(env, [user("media", "VERIFIED")]);
@@ -155,7 +161,7 @@ describe("signInToPipWithAccounts", () => {
   it("should report a sign-in that leaves no session cookie", async () => {
     // Arrange
     fakeBrowser({ cookies: [] });
-    const { env } = environment({ "VERIFIED/CFT_IDAM": { user: "u", password: "p" } }, { u: "real@example.com", p: "pw" });
+    const { env } = environment({ "VERIFIED/CFT_IDAM": { user: "u", password: PASSWORD_NAME } }, { u: "real@example.com", [PASSWORD_NAME]: PASSWORD });
 
     // Act
     const result = await signInToPipWithAccounts(env, [user("media", "VERIFIED")]);

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockPrismaPg, mockPrismaClient } = vi.hoisted(() => ({
@@ -14,10 +15,12 @@ vi.unmock("@hmcts/postgres-prisma");
 vi.mock("@prisma/adapter-pg", () => ({ PrismaPg: mockPrismaPg }));
 vi.mock("../generated/prisma/client.js", () => ({ PrismaClient: mockPrismaClient }));
 
+const POSTGRES_PASSWORD = randomBytes(16).toString("hex");
+
 const POSTGRES_ENV = {
   POSTGRES_HOST: "db-host",
   POSTGRES_USER: "db-user",
-  POSTGRES_PASSWORD: "db-pass",
+  POSTGRES_PASSWORD,
   POSTGRES_PORT: "5432",
   POSTGRES_DATABASE: "cath"
 };
@@ -52,7 +55,7 @@ describe("postgres-prisma index", () => {
       await importIndex();
 
       // Assert
-      const expectedUrl = "postgresql://db-user:db-pass@db-host:5432/cath?sslmode=require";
+      const expectedUrl = `postgresql://db-user:${POSTGRES_PASSWORD}@db-host:5432/cath?sslmode=require`;
       expect(process.env.DATABASE_URL).toBe(expectedUrl);
       expect(mockPrismaPg).toHaveBeenCalledWith({ connectionString: expectedUrl });
     });
