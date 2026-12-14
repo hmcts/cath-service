@@ -19,15 +19,13 @@ vi.mock("@hmcts/system-admin-pages", async (importOriginal) => {
   };
 });
 
-const { courtMaintenanceCy, courtMaintenanceEn, listJurisdictionsWithSubJurisdictions, listRegions, validateRegionsStep, validateSubJurisdictionsStep } =
-  await import("@hmcts/system-admin-pages");
+const { courtMaintenanceEn, listJurisdictionsWithSubJurisdictions, listRegions, validateRegionsStep, validateSubJurisdictionsStep } = await import(
+  "@hmcts/system-admin-pages"
+);
 const { createCourtRegionsHandlers } = await import("./regions-handlers.js");
 const { createCourtSubJurisdictionsHandlers } = await import("./sub-jurisdictions-handlers.js");
 
-const content = {
-  en: { ...courtMaintenanceEn, pageTitle: "Regions" },
-  cy: { ...courtMaintenanceCy, pageTitle: "Rhanbarthau" }
-};
+const content = { ...courtMaintenanceEn, pageTitle: "Regions" };
 
 const REGIONS = [
   { regionId: 1, name: "Wales", welshName: "Cymru" },
@@ -51,8 +49,8 @@ function buildRequest(session: Record<string, unknown> = {}, overrides: Partial<
   return { session, query: {}, body: {}, ...overrides } as unknown as Request;
 }
 
-function buildResponse(locale = "en") {
-  return { locals: { locale }, render: vi.fn(), redirect: vi.fn() } as unknown as Response;
+function buildResponse() {
+  return { locals: { locale: "en" }, render: vi.fn(), redirect: vi.fn() } as unknown as Response;
 }
 
 describe("court selection handlers", () => {
@@ -95,9 +93,9 @@ describe("court selection handlers", () => {
       expect(res.redirect).toHaveBeenCalledWith("/add-court-details");
     });
 
-    it("should render the checkboxes with the saved choices in Welsh", async () => {
+    it("should render the checkboxes with the saved choices", async () => {
       // Arrange
-      const res = buildResponse("cy");
+      const res = buildResponse();
 
       // Act
       await lastHandler(GET)(buildRequest({ addCourt: { completedSteps: ["details"], regionIds: [2] } }), res);
@@ -106,10 +104,10 @@ describe("court selection handlers", () => {
       expect(res.render).toHaveBeenCalledWith(
         "add-court-regions/index",
         expect.objectContaining({
-          t: content.cy,
+          t: content,
           items: [
-            { value: "1", text: "Cymru", checked: false },
-            { value: "2", text: "Llundain", checked: true }
+            { value: "1", text: "Wales", checked: false },
+            { value: "2", text: "London", checked: true }
           ],
           backLink: "/add-court-details"
         })

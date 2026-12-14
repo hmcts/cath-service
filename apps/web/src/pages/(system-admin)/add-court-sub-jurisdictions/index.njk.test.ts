@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -80,12 +79,5 @@ describe("add-court-sub-jurisdictions template", () => {
     expect($(".govuk-form-group--error")).toHaveLength(1);
     expect($("#subJurisdictionIds-error").text()).toContain("Select at least one sub-jurisdiction");
     expect($(".govuk-form-group--error > fieldset").attr("aria-describedby")).toBe("subJurisdictionIds-hint subJurisdictionIds-error");
-  });
-
-  it("should render Welsh content and have matching keys", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($("fieldset > legend h1").text().trim()).toBe(cy.subJurisdictions.heading);
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });

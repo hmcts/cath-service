@@ -118,13 +118,6 @@ export function isJourneyComplete(state: CourtJourneyState): boolean {
   return COURT_QUESTION_STEPS.every((step) => state.completedSteps.includes(step));
 }
 
-export function withLocale(path: string, locale: string): string {
-  if (locale !== "cy") {
-    return path;
-  }
-  return `${path}${path.includes("?") ? "&" : "?"}lng=cy`;
-}
-
 export type CourtJourneyMode = (typeof COURT_JOURNEY_MODES)[number];
 export type CourtQuestionStep = (typeof COURT_QUESTION_STEPS)[number];
 export type CourtJourneyStep = CourtQuestionStep | "check";

@@ -25,12 +25,12 @@ function lastHandler(handlers: RequestHandler[]) {
   return handlers[handlers.length - 1] as (req: Request, res: Response) => Promise<void>;
 }
 
-function buildResponse(locale = "en") {
-  return { locals: { locale }, render: vi.fn(), redirect: vi.fn(), setHeader: vi.fn() } as unknown as Response;
+function buildResponse() {
+  return { locals: { locale: "en" }, render: vi.fn(), redirect: vi.fn(), setHeader: vi.fn() } as unknown as Response;
 }
 
 describe("court success handlers", () => {
-  const { GET } = createCourtSuccessHandlers("add", { en: content, cy: { ...content, panelTitle: "Llys wedi'i ychwanegu" } });
+  const { GET } = createCourtSuccessHandlers("add", content);
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -70,17 +70,6 @@ describe("court success handlers", () => {
       expect.objectContaining({ courtName: "Newport Court", hasReference: false, referenceDataLink: "/reference-data" })
     );
     expect(session.addCourtSuccess).toEqual(RESULT);
-  });
-
-  it("should show the Welsh name in Welsh", async () => {
-    // Arrange
-    const res = buildResponse("cy");
-
-    // Act
-    await lastHandler(GET)({ session: { addCourtSuccess: RESULT } } as unknown as Request, res);
-
-    // Assert
-    expect(res.render).toHaveBeenCalledWith("add-court-success/index", expect.objectContaining({ courtName: "Llys Casnewydd" }));
   });
 
   it("should not read the other journey's result", async () => {

@@ -3,9 +3,7 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy as updateCy } from "../update-court-details/cy.js";
 import { en as updateEn } from "../update-court-details/en.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -100,18 +98,5 @@ describe("add-court-details template", () => {
 
     expect($("input[name='change']").attr("value")).toBe("true");
     expect($(".govuk-back-link").attr("href")).toBe("/add-court-check");
-  });
-
-  it("should render Welsh content", () => {
-    const { $ } = renderDetails({ heading: cy.heading(""), locationIdHint: cy.details.locationIdHint(389) }, cy);
-
-    expect($("h1").text().trim()).toBe(cy.heading(""));
-    expect($("label[for='name']").text().trim()).toBe(cy.details.nameLabel);
-    expect($("button.govuk-button").text().trim()).toBe(cy.continueButton);
-  });
-
-  it("should have matching English and Welsh keys for both modes", () => {
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(updateCy).sort()).toEqual(Object.keys(updateEn).sort());
   });
 });

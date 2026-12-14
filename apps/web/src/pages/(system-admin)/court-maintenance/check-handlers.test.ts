@@ -20,14 +20,12 @@ vi.mock("@hmcts/system-admin-pages", async (importOriginal) => {
   };
 });
 
-const { courtMaintenanceCy, courtMaintenanceEn, createCourt, getCourtReferences, listJurisdictionsWithSubJurisdictions, listRegions, updateCourt } =
-  await import("@hmcts/system-admin-pages");
+const { courtMaintenanceEn, createCourt, getCourtReferences, listJurisdictionsWithSubJurisdictions, listRegions, updateCourt } = await import(
+  "@hmcts/system-admin-pages"
+);
 const { createCourtCheckHandlers } = await import("./check-handlers.js");
 
-const content = {
-  en: { ...courtMaintenanceEn, pageTitle: "Check location details", submitButton: "Add court" },
-  cy: { ...courtMaintenanceCy, pageTitle: "Gwirio", submitButton: "Ychwanegu llys" }
-};
+const content = { ...courtMaintenanceEn, pageTitle: "Check location details", submitButton: "Add court" };
 
 const COMPLETE_STATE = () => ({
   locationId: 390,
@@ -53,8 +51,8 @@ function buildRequest(session: Record<string, unknown> = {}, overrides: Partial<
   return { session, query: {}, body: {}, ...overrides } as unknown as Request & { auditMetadata?: unknown };
 }
 
-function buildResponse(locale = "en") {
-  const res = { locals: { locale }, render: vi.fn(), redirect: vi.fn(), status: vi.fn() } as unknown as Response;
+function buildResponse() {
+  const res = { locals: { locale: "en" }, render: vi.fn(), redirect: vi.fn(), status: vi.fn() } as unknown as Response;
   vi.mocked(res.status).mockReturnValue(res);
   return res;
 }
@@ -156,7 +154,7 @@ describe("court check handlers", () => {
       const errors = [{ field: "welshName" as const, key: "welshNameInUse" as const }];
       vi.mocked(createCourt).mockResolvedValue({ ok: false, errors });
       const session = { addCourt: COMPLETE_STATE() } as Record<string, any>;
-      const res = buildResponse("cy");
+      const res = buildResponse();
 
       // Act
       await lastHandler(POST)(buildRequest(session), res);
@@ -164,7 +162,7 @@ describe("court check handlers", () => {
       // Assert
       expect(session.addCourt).toEqual({ ...COMPLETE_STATE(), pendingErrors: errors });
       expect(session.addCourtSuccess).toBeUndefined();
-      expect(res.redirect).toHaveBeenCalledWith("/add-court-details?change=true&lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/add-court-details?change=true");
     });
 
     it("should render the save failure on the check page when saving throws", async () => {
@@ -197,7 +195,7 @@ describe("court check handlers", () => {
     it("should send a second submit to the success page without saving or auditing again", async () => {
       // Arrange
       const req = buildRequest({ addCourtSuccess: SAVE_RESULT });
-      const res = buildResponse("cy");
+      const res = buildResponse();
 
       // Act
       await lastHandler(POST)(req, res);
@@ -205,7 +203,7 @@ describe("court check handlers", () => {
       // Assert
       expect(createCourt).not.toHaveBeenCalled();
       expect(req.auditMetadata).toEqual({ shouldLog: false });
-      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-success?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-success");
     });
 
     it("should still send an incomplete journey to the first incomplete step on submit", async () => {

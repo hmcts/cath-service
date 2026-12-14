@@ -11,22 +11,21 @@ import {
   listJurisdictionsWithSubJurisdictions,
   saveStepAnswers,
   toIdArray,
-  validateSubJurisdictionsStep,
-  withLocale
+  validateSubJurisdictionsStep
 } from "@hmcts/system-admin-pages";
 import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { getJourneyState, getLocale, isChangingAnswer, redirectWithFormErrors, setJourneyState, takeFormErrors } from "./court-journey-session.js";
-import type { CourtStepPageContent, PageContent } from "./details-handlers.js";
+import { getJourneyState, isChangingAnswer, redirectWithFormErrors, setJourneyState, takeFormErrors } from "./court-journey-session.js";
+import type { CourtStepPageContent } from "./details-handlers.js";
 
 const TEMPLATE = "add-court-sub-jurisdictions/index";
 
-export function createCourtSubJurisdictionsHandlers(mode: CourtJourneyMode, content: PageContent<CourtStepPageContent>) {
+export function createCourtSubJurisdictionsHandlers(mode: CourtJourneyMode, t: CourtStepPageContent) {
   const getHandler = async (req: Request, res: Response) => {
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "subJurisdictions");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, getLocale(res)));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     const formErrors = takeFormErrors<number[]>(req, COURT_JOURNEY_PATHS[mode].subJurisdictions);
@@ -39,11 +38,10 @@ export function createCourtSubJurisdictionsHandlers(mode: CourtJourneyMode, cont
   };
 
   const postHandler = async (req: Request, res: Response) => {
-    const locale = getLocale(res);
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "subJurisdictions");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, locale));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     const subJurisdictionIds = toIdArray(req.body?.subJurisdictionIds);
@@ -55,19 +53,15 @@ export function createCourtSubJurisdictionsHandlers(mode: CourtJourneyMode, cont
     const nextState = saveStepAnswers(state, "subJurisdictions", { subJurisdictionIds });
     setJourneyState(req, mode, nextState);
 
-    res.redirect(withLocale(getNextStepPath(mode, nextState, "subJurisdictions", isChangingAnswer(req)), locale));
+    res.redirect(getNextStepPath(mode, nextState, "subJurisdictions", isChangingAnswer(req)));
   };
 
   async function renderPage(req: Request, res: Response, selectedIds: number[], errors: CourtFieldError[]) {
-    const locale = getLocale(res);
-    const t = locale === "cy" ? content.cy : content.en;
     const isChanging = isChangingAnswer(req);
-    const groups = buildCourtSubJurisdictionGroups(await listJurisdictionsWithSubJurisdictions(), selectedIds, locale);
+    const groups = buildCourtSubJurisdictionGroups(await listJurisdictionsWithSubJurisdictions(), selectedIds);
     const summary = buildErrorSummary(errors, t, groups[0]?.jurisdictionId);
 
     res.render(TEMPLATE, {
-      en: content.en,
-      cy: content.cy,
       t,
       mode,
       groups,

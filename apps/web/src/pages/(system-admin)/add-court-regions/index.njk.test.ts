@@ -4,7 +4,6 @@ import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } fro
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
 import { en as updateEn } from "../update-court-regions/en.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,12 +59,7 @@ describe("add-court-regions template", () => {
     expect($("#regionIds-error").text()).toContain("Select at least one region");
   });
 
-  it("should render no caption in update mode and Welsh content", () => {
+  it("should render no caption in update mode", () => {
     expect(renderRegions({ mode: "update" }, updateEn).$(".govuk-caption-l")).toHaveLength(0);
-    expect(renderRegions({}, cy).$("legend h1").text().trim()).toBe(cy.regions.heading);
-  });
-
-  it("should have matching English and Welsh keys", () => {
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });

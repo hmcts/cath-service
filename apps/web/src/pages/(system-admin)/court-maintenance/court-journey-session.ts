@@ -1,14 +1,10 @@
 import type { CourtFieldError, CourtJourneyMode, CourtJourneyState, CourtSaveResult } from "@hmcts/system-admin-pages";
-import { courtMaintenanceCy, courtMaintenanceEn, withLocale } from "@hmcts/system-admin-pages";
+import { courtMaintenanceEn } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 
 const STATE_KEY = { add: "addCourt", update: "updateCourt" } as const;
 const SUCCESS_KEY = { add: "addCourtSuccess", update: "updateCourtSuccess" } as const;
 const COURT_NOT_FOUND_TEMPLATE = "update-court-search/court-not-found";
-
-export function getLocale(res: Response): string {
-  return res.locals.locale === "cy" ? "cy" : "en";
-}
 
 export function getJourneyState(req: Request, mode: CourtJourneyMode): CourtJourneyState | undefined {
   return req.session[STATE_KEY[mode]];
@@ -57,7 +53,7 @@ export function takeFormErrors<T>(req: Request, path: string): CourtFormErrors<T
 }
 
 export function redirectToPage(req: Request, res: Response, path: string): void {
-  res.redirect(303, withLocale(withChangeFlag(req, path), getLocale(res)));
+  res.redirect(303, withChangeFlag(req, path));
 }
 
 export function withChangeFlag(req: Request, path: string): string {
@@ -79,12 +75,7 @@ export function saveSessionNow(req: Request): Promise<void> {
 export function renderCourtNotFound(req: Request, res: Response): void {
   req.auditMetadata = { shouldLog: false };
   clearJourneyState(req, "update");
-  const t = getLocale(res) === "cy" ? courtMaintenanceCy : courtMaintenanceEn;
-  res.status(404).render(COURT_NOT_FOUND_TEMPLATE, {
-    en: courtMaintenanceEn.courtNotFound,
-    cy: courtMaintenanceCy.courtNotFound,
-    t
-  });
+  res.status(404).render(COURT_NOT_FOUND_TEMPLATE, { t: courtMaintenanceEn });
 }
 
 export interface CourtFormErrors<T> {

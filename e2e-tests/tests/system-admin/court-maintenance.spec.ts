@@ -7,9 +7,6 @@ import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { prefixName } from "../../utils/test-prefix.js";
 import { deleteTestLocation, getTestLocations } from "../../utils/test-support-api.js";
 
-// Admin pages have no language toggle, so Welsh is requested with ?lng=cy. The locale sticks in the session, so every
-// Welsh check is followed by a ?lng=en visit to put the journey back into English
-const WELSH_PLACEHOLDER = "[WELSH TRANSLATION REQUIRED:";
 const MAX_AUDIT_ROWS_CHECKED = 10;
 // Enough presses to get past the header, service navigation and every checkbox on the longest page
 const MAX_TAB_PRESSES = 120;
@@ -119,17 +116,7 @@ test.describe("Court maintenance", () => {
     await expect(page.locator(".govuk-error-summary")).toContainText(`Location ID ${existingCourt.locationId} is already used by ${existingCourt.name}`);
     await expect(page.getByLabel("Court or tribunal name", { exact: true })).toHaveValue(courtName);
     await expect(page.getByLabel("Welsh court or tribunal name")).toHaveValue(welshCourtName);
-
-    // The same error in Welsh, checked with axe
-    await page.goto("/add-court-details?lng=cy");
-    await page.locator("#locationId").fill(String(existingCourt.locationId));
-    await page.locator("#name").fill(courtName);
-    await page.locator("#welshName").fill(welshCourtName);
-    await page.locator("form button.govuk-button").click();
-    await expect(page.locator(".govuk-error-summary")).toContainText(WELSH_PLACEHOLDER);
-    await expect(page.locator(".govuk-error-summary")).toContainText(`Location ID ${existingCourt.locationId} is already used by`);
     await expectNoAxeViolations(page);
-    await page.goto("/add-court-details?lng=en");
 
     // Pages 1 to 5 are completed with the keyboard only
     await tabTo(page, page.getByLabel("Location ID"));
@@ -307,16 +294,11 @@ test.describe("Court maintenance", () => {
     await expect(page.locator(".govuk-summary-list")).toContainText(String(court.locationId));
     await expect(page.getByLabel("Court or tribunal name", { exact: true })).toHaveValue(court.name);
 
-    // Another court's name is refused, also in Welsh
+    // Another court's name is refused
     await page.getByLabel("Court or tribunal name", { exact: true }).fill(otherCourt.name);
     await page.getByRole("button", { name: "Continue" }).click();
     await expectErrorSummaryLinksTo(page, "Another court or tribunal already has this name", "name");
-    await page.goto("/update-court-details?lng=cy");
-    await page.locator("#name").fill(otherCourt.name);
-    await page.locator("form button.govuk-button").click();
-    await expect(page.locator(".govuk-error-summary")).toContainText(WELSH_PLACEHOLDER);
     await expectNoAxeViolations(page);
-    await page.goto("/update-court-details?lng=en");
 
     // The court's own name is accepted; change the contact number
     await page.getByLabel("Court or tribunal name", { exact: true }).fill(court.name);

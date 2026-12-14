@@ -18,25 +18,25 @@ const FIELD_HREF: Partial<Record<CourtField, string>> = {
   provenanceLocationType: "#provenanceLocationType"
 };
 
-export function buildCourtRegionItems(regions: NamedRegion[], selectedIds: number[], locale: string): CheckboxItem[] {
+export function buildCourtRegionItems(regions: NamedRegion[], selectedIds: number[]): CheckboxItem[] {
   return regions.map((region) => ({
     value: String(region.regionId),
-    text: locale === "cy" ? region.welshName : region.name,
+    text: region.name,
     checked: selectedIds.includes(region.regionId)
   }));
 }
 
 // Each group gets its own idPrefix so checkbox ids stay unique across the jurisdiction groups
-export function buildCourtSubJurisdictionGroups(jurisdictions: NamedJurisdiction[], selectedIds: number[], locale: string): SubJurisdictionGroup[] {
+export function buildCourtSubJurisdictionGroups(jurisdictions: NamedJurisdiction[], selectedIds: number[]): SubJurisdictionGroup[] {
   return jurisdictions
     .filter((jurisdiction) => jurisdiction.subJurisdictions.length > 0)
     .map((jurisdiction) => ({
       jurisdictionId: jurisdiction.jurisdictionId,
-      legend: locale === "cy" ? jurisdiction.welshName : jurisdiction.name,
+      legend: jurisdiction.name,
       idPrefix: `subJurisdictionIds-${jurisdiction.jurisdictionId}`,
       items: jurisdiction.subJurisdictions.map((subJurisdiction) => ({
         value: String(subJurisdiction.subJurisdictionId),
-        text: locale === "cy" ? subJurisdiction.welshName : subJurisdiction.name,
+        text: subJurisdiction.name,
         checked: selectedIds.includes(subJurisdiction.subJurisdictionId)
       }))
     }));
@@ -67,11 +67,11 @@ export function buildCheckAnswerRows(state: CourtJourneyState, mode: CourtJourne
     ...(step ? { actions: { items: [{ href: buildChangeHref(mode, step), text: check.change, visuallyHiddenText: label }] } } : {})
   });
 
-  const regionNames = lookups.regions.filter((region) => state.regionIds?.includes(region.regionId)).map((region) => pickName(region, lookups.locale));
+  const regionNames = lookups.regions.filter((region) => state.regionIds?.includes(region.regionId)).map((region) => region.name);
   const subJurisdictionNames = lookups.jurisdictions
     .flatMap((jurisdiction) => jurisdiction.subJurisdictions)
     .filter((subJurisdiction) => state.subJurisdictionIds?.includes(subJurisdiction.subJurisdictionId))
-    .map((subJurisdiction) => pickName(subJurisdiction, lookups.locale));
+    .map((subJurisdiction) => subJurisdiction.name);
   const newReferences = (state.newReferences ?? []).map((reference) => formatReference(reference, t)).join("; ");
 
   const rows = [
@@ -114,10 +114,6 @@ export function buildErrorSummary(errors: CourtFieldError[], t: CourtMaintenance
   };
 }
 
-function pickName(item: { name: string; welshName: string }, locale: string): string {
-  return locale === "cy" ? item.welshName : item.name;
-}
-
 function buildCodeRadio(value: string, name: string, selected: string): CheckboxItem {
   return { value, text: name, checked: value === selected };
 }
@@ -152,7 +148,6 @@ export interface CheckAnswerLookups {
   regions: NamedRegion[];
   jurisdictions: NamedJurisdiction[];
   existingReferences: CourtExistingReference[];
-  locale: string;
 }
 
 export interface CheckboxItem {

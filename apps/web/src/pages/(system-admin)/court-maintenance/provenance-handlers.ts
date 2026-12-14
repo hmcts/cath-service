@@ -23,14 +23,12 @@ import {
   saveStepAnswers,
   selectOwnReferenceIds,
   UPDATE_COURT_ADD_PROVENANCE_PATH,
-  validateProvenanceStep,
-  withLocale
+  validateProvenanceStep
 } from "@hmcts/system-admin-pages";
 import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import {
   getJourneyState,
-  getLocale,
   isChangingAnswer,
   redirectToPage,
   redirectWithFormErrors,
@@ -39,7 +37,7 @@ import {
   takeFormErrors,
   withChangeFlag
 } from "./court-journey-session.js";
-import type { CourtStepPageContent, PageContent } from "./details-handlers.js";
+import type { CourtStepPageContent } from "./details-handlers.js";
 
 const FORM_TEMPLATE = "add-court-provenance/index";
 const LIST_TEMPLATE = "update-court-provenance/index";
@@ -52,14 +50,14 @@ const EMPTY_REFERENCE: ProvenanceFormInput = { provenance: "", provenanceLocatio
 
 // The page with the reference fields. In the add journey it is the provenance step and holds the court's one reference;
 // in the update journey it is reached from "Add another provenance" and adds one more reference to the list
-export function createCourtProvenanceFormHandlers(mode: CourtJourneyMode, content: PageContent<CourtStepPageContent>) {
+export function createCourtProvenanceFormHandlers(mode: CourtJourneyMode, t: CourtStepPageContent) {
   const formPath = mode === "add" ? COURT_JOURNEY_PATHS.add.provenance : UPDATE_COURT_ADD_PROVENANCE_PATH;
 
   const getHandler = async (req: Request, res: Response) => {
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "provenance");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, getLocale(res)));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     const formErrors = takeFormErrors<ProvenanceFormInput>(req, formPath);
@@ -69,11 +67,10 @@ export function createCourtProvenanceFormHandlers(mode: CourtJourneyMode, conten
   };
 
   const postHandler = async (req: Request, res: Response) => {
-    const locale = getLocale(res);
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "provenance");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, locale));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     const input = parseProvenanceForm(req.body ?? {});
@@ -85,7 +82,7 @@ export function createCourtProvenanceFormHandlers(mode: CourtJourneyMode, conten
       }
       const nextState = saveStepAnswers(state, "provenance", { newReferences: [input] });
       setJourneyState(req, mode, nextState);
-      return res.redirect(withLocale(getNextStepPath(mode, nextState, "provenance", isChangingAnswer(req)), locale));
+      return res.redirect(getNextStepPath(mode, nextState, "provenance", isChangingAnswer(req)));
     }
 
     const existingReferences = state.locationId === undefined ? null : await getCourtReferences(state.locationId);
@@ -101,17 +98,14 @@ export function createCourtProvenanceFormHandlers(mode: CourtJourneyMode, conten
     }
 
     setJourneyState(req, mode, { ...state, newReferences: [...newReferences, input] });
-    res.redirect(withLocale(withChangeFlag(req, LIST_PATH), locale));
+    res.redirect(withChangeFlag(req, LIST_PATH));
   };
 
   function renderForm(req: Request, res: Response, data: ProvenanceFormInput, errors: CourtFieldError[]) {
-    const t = getLocale(res) === "cy" ? content.cy : content.en;
     const isChanging = isChangingAnswer(req);
     const summary = buildErrorSummary(errors, t);
 
     res.render(FORM_TEMPLATE, {
-      en: content.en,
-      cy: content.cy,
       t,
       data,
       provenanceItems: buildProvenanceRadios(data.provenance, t),
@@ -131,12 +125,12 @@ export function createCourtProvenanceFormHandlers(mode: CourtJourneyMode, conten
 
 // The update journey's provenance step: the court's references and the ones added in this journey, each with a Remove
 // link, and a button to add another. Removing and adding are only staged; the changes are saved on the check page
-export function createCourtProvenanceListHandlers(content: PageContent<CourtStepPageContent>) {
+export function createCourtProvenanceListHandlers(t: CourtStepPageContent) {
   const getHandler = async (req: Request, res: Response) => {
     const state = getJourneyState(req, "update");
     const redirect = getJourneyGuardRedirect("update", state, "provenance");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS.update.start, getLocale(res)));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS.update.start);
     }
 
     const existingReferences = state.locationId === undefined ? null : await getCourtReferences(state.locationId);
@@ -148,11 +142,10 @@ export function createCourtProvenanceListHandlers(content: PageContent<CourtStep
   };
 
   const postHandler = async (req: Request, res: Response) => {
-    const locale = getLocale(res);
     const state = getJourneyState(req, "update");
     const redirect = getJourneyGuardRedirect("update", state, "provenance");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS.update.start, locale));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS.update.start);
     }
 
     const existingReferences = state.locationId === undefined ? null : await getCourtReferences(state.locationId);
@@ -171,11 +164,10 @@ export function createCourtProvenanceListHandlers(content: PageContent<CourtStep
 
     const nextState = saveStepAnswers(state, "provenance", { removeReferenceIds: selectOwnReferenceIds(state.removeReferenceIds ?? [], existingReferences) });
     setJourneyState(req, "update", nextState);
-    res.redirect(withLocale(getNextStepPath("update", nextState, "provenance", isChangingAnswer(req)), locale));
+    res.redirect(getNextStepPath("update", nextState, "provenance", isChangingAnswer(req)));
   };
 
   function renderList(req: Request, res: Response, state: CourtJourneyState, existingReferences: CourtExistingReference[], errors: CourtFieldError[]) {
-    const t = getLocale(res) === "cy" ? content.cy : content.en;
     const isChanging = isChangingAnswer(req);
     const summary = buildErrorSummary(errors, t);
 
@@ -197,8 +189,6 @@ export function createCourtProvenanceListHandlers(content: PageContent<CourtStep
     ];
 
     res.render(LIST_TEMPLATE, {
-      en: content.en,
-      cy: content.cy,
       t,
       references,
       errors: summary.errorList.length > 0 ? summary.errorList.map(({ text }) => ({ text, href: LIST_ERROR_HREF })) : undefined,

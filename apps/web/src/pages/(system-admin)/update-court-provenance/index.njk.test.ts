@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -121,13 +120,5 @@ describe("update-court-provenance template", () => {
 
     assertErrorSummary($, ["This provenance reference is already used by Cardiff"]);
     expect($(".govuk-error-summary a").attr("href")).toBe("#provenance-references");
-  });
-
-  it("should render Welsh content and have matching keys", () => {
-    const { $ } = renderList({}, cy);
-
-    expect($("h1").text().trim()).toBe(cy.pageTitle);
-    expect($("a.govuk-button--secondary").text().trim()).toBe(cy.provenance.addAnother);
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });

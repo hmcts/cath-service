@@ -14,11 +14,10 @@ vi.mock("@hmcts/system-admin-pages", async (importOriginal) => {
 });
 
 const { requireRole } = await import("@hmcts/auth");
-const { courtMaintenanceCy, courtMaintenanceEn, getHighestLocationId, validateCourtDetailsStep } = await import("@hmcts/system-admin-pages");
+const { courtMaintenanceEn, getHighestLocationId, validateCourtDetailsStep } = await import("@hmcts/system-admin-pages");
 const { createCourtDetailsHandlers } = await import("./details-handlers.js");
 
 const en = { ...courtMaintenanceEn, pageTitle: "Add", heading: (name: string) => `Update ${name}` };
-const cy = { ...courtMaintenanceCy, pageTitle: "Ychwanegu", heading: (name: string) => `Diweddaru ${name}` };
 
 const VALID_BODY = { locationId: "390", name: " Newport  Court ", welshName: "Llys Casnewydd", email: "", contactNo: "0123" };
 
@@ -30,8 +29,8 @@ function buildRequest(session: Record<string, unknown> = {}, overrides: Partial<
   return { session, query: {}, body: {}, ...overrides } as unknown as Request;
 }
 
-function buildResponse(locale = "en") {
-  const res = { locals: { locale }, render: vi.fn(), redirect: vi.fn(), status: vi.fn() } as unknown as Response;
+function buildResponse() {
+  const res = { locals: { locale: "en" }, render: vi.fn(), redirect: vi.fn(), status: vi.fn() } as unknown as Response;
   vi.mocked(res.status).mockReturnValue(res);
   return res;
 }
@@ -45,7 +44,7 @@ describe("court details handlers", () => {
 
   it("should put the system admin role guard first on GET and POST", () => {
     // Act
-    const { GET, POST } = createCourtDetailsHandlers("add", { en, cy });
+    const { GET, POST } = createCourtDetailsHandlers("add", en);
 
     // Assert
     expect(requireRole).toHaveBeenCalledWith(["SYSTEM_ADMIN"]);
@@ -54,7 +53,7 @@ describe("court details handlers", () => {
   });
 
   describe("add mode GET", () => {
-    const { GET } = createCourtDetailsHandlers("add", { en, cy });
+    const { GET } = createCourtDetailsHandlers("add", en);
 
     it("should reset the journey and redirect when starting a new journey", async () => {
       // Arrange
@@ -68,18 +67,6 @@ describe("court details handlers", () => {
       // Assert
       expect(session).toEqual({ addCourt: { completedSteps: [] } });
       expect(res.redirect).toHaveBeenCalledWith("/add-court-details");
-    });
-
-    it("should keep Welsh on the reset redirect", async () => {
-      // Arrange
-      const req = buildRequest({}, { query: { new: "true" } } as Partial<Request>);
-      const res = buildResponse("cy");
-
-      // Act
-      await lastHandler(GET)(req, res);
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/add-court-details?lng=cy");
     });
 
     it("should create a journey and render the highest ID hint", async () => {
@@ -145,7 +132,7 @@ describe("court details handlers", () => {
   });
 
   describe("add mode POST", () => {
-    const { GET, POST } = createCourtDetailsHandlers("add", { en, cy });
+    const { GET, POST } = createCourtDetailsHandlers("add", en);
 
     it("should save the answers and go to the regions page", async () => {
       // Arrange
@@ -211,17 +198,17 @@ describe("court details handlers", () => {
       expect(refreshRes.render).toHaveBeenCalledWith("add-court-details/index", expect.objectContaining({ errors: undefined }));
     });
 
-    it("should keep the change flag and the Welsh locale when redirecting back with errors", async () => {
+    it("should keep the change flag when redirecting back with errors", async () => {
       // Arrange
       vi.mocked(validateCourtDetailsStep).mockResolvedValue([{ field: "name", key: "nameRequired" }]);
       const session = { addCourt: { completedSteps: ["details"] } };
-      const res = buildResponse("cy");
+      const res = buildResponse();
 
       // Act
       await lastHandler(POST)(buildRequest(session, { body: { ...VALID_BODY, change: "true" } }), res);
 
       // Assert
-      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-details?change=true&lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith(303, "/add-court-details?change=true");
     });
 
     it("should redirect to the first page when the journey has not started", async () => {
@@ -238,7 +225,7 @@ describe("court details handlers", () => {
   });
 
   describe("update mode", () => {
-    const { GET, POST } = createCourtDetailsHandlers("update", { en, cy });
+    const { GET, POST } = createCourtDetailsHandlers("update", en);
     const updateState = () => ({
       locationId: 390,
       originalName: "Newport Court",

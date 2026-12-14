@@ -10,15 +10,13 @@ import {
   getStepErrors,
   parseCourtDetailsForm,
   saveStepAnswers,
-  validateCourtDetailsStep,
-  withLocale
+  validateCourtDetailsStep
 } from "@hmcts/system-admin-pages";
 import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import {
   clearSaveResult,
   getJourneyState,
-  getLocale,
   isChangingAnswer,
   redirectWithFormErrors,
   renderCourtNotFound,
@@ -28,14 +26,12 @@ import {
 
 const TEMPLATE = "add-court-details/index";
 
-export function createCourtDetailsHandlers(mode: CourtJourneyMode, content: PageContent<CourtDetailsPageContent>) {
+export function createCourtDetailsHandlers(mode: CourtJourneyMode, t: CourtDetailsPageContent) {
   const getHandler = async (req: Request, res: Response) => {
-    const locale = getLocale(res);
-
     if (mode === "add" && req.query.new === "true") {
       clearSaveResult(req, "add");
       setJourneyState(req, "add", { completedSteps: [] });
-      return res.redirect(withLocale(COURT_JOURNEY_PATHS.add.details, locale));
+      return res.redirect(COURT_JOURNEY_PATHS.add.details);
     }
     if (mode === "add" && !getJourneyState(req, "add")) {
       setJourneyState(req, "add", { completedSteps: [] });
@@ -44,7 +40,7 @@ export function createCourtDetailsHandlers(mode: CourtJourneyMode, content: Page
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "details");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, locale));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     const formErrors = takeFormErrors<CourtDetailsInput>(req, COURT_JOURNEY_PATHS[mode].details);
@@ -52,11 +48,10 @@ export function createCourtDetailsHandlers(mode: CourtJourneyMode, content: Page
   };
 
   const postHandler = async (req: Request, res: Response) => {
-    const locale = getLocale(res);
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "details");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, locale));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     const input = parseCourtDetailsForm(req.body ?? {}, mode);
@@ -76,18 +71,15 @@ export function createCourtDetailsHandlers(mode: CourtJourneyMode, content: Page
     const nextState = saveStepAnswers(state, "details", answers);
     setJourneyState(req, mode, nextState);
 
-    res.redirect(withLocale(getNextStepPath(mode, nextState, "details", isChangingAnswer(req)), locale));
+    res.redirect(getNextStepPath(mode, nextState, "details", isChangingAnswer(req)));
   };
 
   async function renderPage(req: Request, res: Response, state: CourtJourneyState, data: CourtDetailsInput, errors: CourtFieldError[]) {
-    const t = getLocale(res) === "cy" ? content.cy : content.en;
     const isChanging = isChangingAnswer(req);
     const highestLocationId = mode === "add" ? await getHighestLocationId() : null;
     const summary = buildErrorSummary(errors, t);
 
     res.render(TEMPLATE, {
-      en: content.en,
-      cy: content.cy,
       t,
       mode,
       heading: t.heading(state.originalName ?? ""),
@@ -119,11 +111,6 @@ function toFormData(state: CourtJourneyState): CourtDetailsInput {
 
 function namesAndContact(input: CourtDetailsInput) {
   return { name: input.name, welshName: input.welshName, email: input.email, contactNo: input.contactNo };
-}
-
-export interface PageContent<T> {
-  en: T;
-  cy: T;
 }
 
 export interface CourtStepPageContent extends CourtMaintenanceContent {

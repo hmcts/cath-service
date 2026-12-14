@@ -29,7 +29,7 @@ describe("reference-data landing page", () => {
       expect(res.render).toHaveBeenCalledWith(
         "reference-data/index-tiles",
         expect.objectContaining({
-          t: expect.objectContaining({ title: "What do you want to do?" }),
+          title: "What do you want to do?",
           radioItems: expect.arrayContaining([expect.objectContaining({ value: "upload-reference-data" })])
         })
       );
@@ -37,7 +37,6 @@ describe("reference-data landing page", () => {
 
     it("should offer six options including adding and updating a court", async () => {
       const { en } = await import("./en.js");
-      const { cy } = await import("./cy.js");
 
       expect(en.options).toHaveLength(6);
       expect(en.options.map((option) => option.href)).toEqual([
@@ -49,21 +48,6 @@ describe("reference-data landing page", () => {
         "/update-court-search"
       ]);
       expect(en.options.slice(4).map((option) => option.label)).toEqual(["Add a court or tribunal", "Update a court or tribunal"]);
-      expect(cy.options.map((option) => option.href)).toEqual(en.options.map((option) => option.href));
-    });
-
-    it("should render in Welsh when locale is cy", async () => {
-      res.locals = { locale: "cy" };
-
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.render).toHaveBeenCalledWith(
-        "reference-data/index-tiles",
-        expect.objectContaining({
-          t: expect.objectContaining({ title: "Beth yr ydych eisiau ei wneud?" })
-        })
-      );
     });
   });
 

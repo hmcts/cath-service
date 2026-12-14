@@ -3,7 +3,6 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import ExcelJSPkg from "exceljs";
-import { switchLanguage } from "../../utils/language-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { generateTestEmail } from "../../utils/test-prefix.js";
 import { createTestUser } from "../../utils/test-support-api.js";
@@ -110,13 +109,6 @@ test.describe("User Management", () => {
     await page.getByRole("button", { name: "Apply filters" }).click();
     await expect(page.getByRole("cell", { name: testEmail })).toBeVisible();
 
-    // Test Welsh translation on find users page
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { name: "Dod o hyd i, diweddaru a dileu defnyddiwr", level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Cymhwyso hidlwyr" })).toBeVisible();
-
-    // Switch back to English
-    await switchLanguage(page, "en");
     await expect(page.getByRole("heading", { name: "Find, update and delete a user", level: 1 })).toBeVisible();
 
     // Click "Manage" on the test user
@@ -135,14 +127,6 @@ test.describe("User Management", () => {
     // Test accessibility on manage user page
     const manageUserAccessibility = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(manageUserAccessibility.violations).toEqual([]);
-
-    // Test Welsh translation on manage user page
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { name: `Rheoli ${testEmail}`, level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Dileu defnyddiwr" })).toBeVisible();
-
-    // Switch back to English
-    await switchLanguage(page, "en");
 
     // Click delete user button
     await page.getByRole("button", { name: "Delete user" }).click();
@@ -164,14 +148,6 @@ test.describe("User Management", () => {
     await expect(page.locator("#main-content .govuk-error-message")).toContainText("Select yes or no to continue");
     await page.locator(".govuk-error-summary").getByRole("link", { name: "Select yes or no to continue" }).click();
     await expect(deleteConfirmGroup.getByRole("radio").first()).toBeFocused();
-
-    // Test Welsh translation on delete confirmation page
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { name: `Ydych chi'n siŵr eich bod am ddileu ${testEmail}?`, level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Parhau" })).toBeVisible();
-
-    // Switch back to English
-    await switchLanguage(page, "en");
 
     // Select yes and submit
     await page.locator('input[name="confirmation"][value="yes"]').check();

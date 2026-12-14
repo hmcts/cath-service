@@ -37,10 +37,8 @@ export {
   getStepErrors,
   REFERENCE_DATA_PATH,
   saveStepAnswers,
-  UPDATE_COURT_ADD_PROVENANCE_PATH,
-  withLocale
+  UPDATE_COURT_ADD_PROVENANCE_PATH
 } from "./court-maintenance/journey.js";
-export { cy as courtMaintenanceCy } from "./court-maintenance/locales/cy.js";
 export { en as courtMaintenanceEn } from "./court-maintenance/locales/en.js";
 export {
   type CourtExistingReference,

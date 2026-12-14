@@ -13,15 +13,13 @@ import {
   getJourneyGuardRedirect,
   listJurisdictionsWithSubJurisdictions,
   listRegions,
-  updateCourt,
-  withLocale
+  updateCourt
 } from "@hmcts/system-admin-pages";
 import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import {
   clearJourneyState,
   getJourneyState,
-  getLocale,
   redirectWithFormErrors,
   renderCourtNotFound,
   saveSessionNow,
@@ -29,17 +27,17 @@ import {
   setSaveResult,
   takeFormErrors
 } from "./court-journey-session.js";
-import type { CourtStepPageContent, PageContent } from "./details-handlers.js";
+import type { CourtStepPageContent } from "./details-handlers.js";
 
 const TEMPLATE = "add-court-check/index";
 const SAVE_FAILED: CourtFieldError = { field: "save", key: "saveFailed" };
 
-export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageContent<CourtCheckPageContent>) {
+export function createCourtCheckHandlers(mode: CourtJourneyMode, t: CourtCheckPageContent) {
   const getHandler = async (req: Request, res: Response) => {
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "check");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, getLocale(res)));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     // Errors from an earlier submit are only for the step they were sent to. If the admin comes back here without fixing
@@ -58,17 +56,16 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
   };
 
   const postHandler = async (req: Request, res: Response) => {
-    const locale = getLocale(res);
     const state = getJourneyState(req, mode);
     // Without JavaScript, preventDoubleClick cannot stop a second submit. The first submit has already taken the journey,
     // so the second shows the success page for the first one's save instead of saving again
     if (!state) {
       req.auditMetadata = { shouldLog: false };
-      return res.redirect(303, withLocale(COURT_JOURNEY_PATHS[mode].success, locale));
+      return res.redirect(303, COURT_JOURNEY_PATHS[mode].success);
     }
     const redirect = getJourneyGuardRedirect(mode, state, "check");
     if (redirect) {
-      return res.redirect(withLocale(redirect, locale));
+      return res.redirect(redirect);
     }
 
     clearJourneyState(req, mode);
@@ -85,7 +82,7 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
         return redirectWithFormErrors(req, res, COURT_JOURNEY_PATHS[mode].check, null, outcome.errors);
       }
       setJourneyState(req, mode, { ...state, pendingErrors: outcome.errors });
-      return res.redirect(withLocale(buildChangeHref(mode, errorStep), locale));
+      return res.redirect(buildChangeHref(mode, errorStep));
     }
 
     const { result } = outcome;
@@ -96,7 +93,7 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
     };
     setSaveResult(req, mode, result);
 
-    res.redirect(303, withLocale(COURT_JOURNEY_PATHS[mode].success, locale));
+    res.redirect(303, COURT_JOURNEY_PATHS[mode].success);
   };
 
   async function saveCourt(state: CourtJourneyState): Promise<CourtSaveOutcome> {
@@ -116,17 +113,13 @@ export function createCourtCheckHandlers(mode: CourtJourneyMode, content: PageCo
   }
 
   async function renderPage(res: Response, state: CourtJourneyState, existingReferences: CourtExistingReference[], errors: CourtFieldError[]) {
-    const locale = getLocale(res);
-    const t = locale === "cy" ? content.cy : content.en;
     const [regions, jurisdictions] = await Promise.all([listRegions(), listJurisdictionsWithSubJurisdictions()]);
     const summary = buildErrorSummary(errors, t);
 
     res.render(TEMPLATE, {
-      en: content.en,
-      cy: content.cy,
       t,
       mode,
-      rows: buildCheckAnswerRows(state, mode, { regions, jurisdictions, existingReferences, locale }, t),
+      rows: buildCheckAnswerRows(state, mode, { regions, jurisdictions, existingReferences }, t),
       errors: summary.errorList.length > 0 ? summary.errorList : undefined,
       backLink: getBackLinkPath(mode, "check", false)
     });

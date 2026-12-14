@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 vi.mock("@hmcts/publication", () => ({
@@ -42,21 +41,7 @@ describe("blob-explorer-resubmission-success page", () => {
       await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
 
       // Assert
-      expect(mockResponse.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ header, title: header, locale: "en" }));
-    });
-
-    it("should render Welsh content when lng=cy", async () => {
-      // Arrange
-      mockRequest.query = { action: "courtel", lng: "cy" };
-
-      // Act
-      await GET[1](mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        TEMPLATE,
-        expect.objectContaining({ header: cy.actions.courtel.header, successNextSteps: cy.successNextSteps, locale: "cy" })
-      );
+      expect(mockResponse.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ header, title: header }));
     });
 
     it("should not pass the per-action map to the template", async () => {

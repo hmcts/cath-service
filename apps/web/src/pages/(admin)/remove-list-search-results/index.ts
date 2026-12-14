@@ -5,7 +5,6 @@ import { getArtefactsByLocation } from "@hmcts/publication";
 import { findAllListTypes } from "@hmcts/system-admin-pages";
 import { saveSession } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const NO_DATE = "—";
@@ -47,13 +46,12 @@ function sortArtefacts(rows: ArtefactRow[], sortBy: SortColumn, order: SortOrder
 
 async function buildArtefactRows(
   locationId: string,
-  locale: string,
   sortBy: SortColumn,
   order: SortOrder
 ): Promise<{ artefactRows: ArtefactRow[]; resultCount: number; courtName: string }> {
   const artefacts = await getArtefactsByLocation(locationId);
   const location = await getLocationById(Number.parseInt(locationId, 10));
-  const courtName = location ? (locale === "cy" ? location.welshName : location.name) : locationId;
+  const courtName = location ? location.name : locationId;
 
   const listTypes = await findAllListTypes();
   const listTypeMap = new Map(listTypes.map((lt) => [lt.id, lt]));
@@ -61,14 +59,7 @@ async function buildArtefactRows(
   const artefactRows = sortArtefacts(
     artefacts.map((artefact) => {
       const listType = listTypeMap.get(artefact.listTypeId);
-      let listTypeName = String(artefact.listTypeId);
-      if (listType) {
-        if (locale === "cy") {
-          listTypeName = listType.welshFriendlyName || listType.friendlyName || String(artefact.listTypeId);
-        } else {
-          listTypeName = listType.friendlyName || String(artefact.listTypeId);
-        }
-      }
+      const listTypeName = listType?.friendlyName || String(artefact.listTypeId);
 
       return {
         artefactId: artefact.artefactId,
@@ -90,28 +81,24 @@ async function buildArtefactRows(
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-
   const sessionData = req.session.removalData;
   if (!sessionData?.locationId) {
-    const lng = locale === "cy" ? "?lng=cy" : "";
-    return res.redirect(`/remove-list-search${lng}`);
+    return res.redirect("/remove-list-search");
   }
 
   const { sortBy, order } = parseSortQuery(req.query);
 
-  const { artefactRows, resultCount } = await buildArtefactRows(sessionData.locationId, locale, sortBy, order);
+  const { artefactRows, resultCount } = await buildArtefactRows(sessionData.locationId, sortBy, order);
 
   res.render("remove-list-search-results/index", {
-    pageTitle: t.pageTitle,
-    heading: t.heading,
-    subHeading: t.subHeading,
-    showingResults: t.showingResults,
-    resultsText: t.resultsText,
-    noResults: t.noResults,
-    tableHeaders: t.tableHeaders,
-    continueButton: t.continueButton,
+    pageTitle: en.pageTitle,
+    heading: en.heading,
+    subHeading: en.subHeading,
+    showingResults: en.showingResults,
+    resultsText: en.resultsText,
+    noResults: en.noResults,
+    tableHeaders: en.tableHeaders,
+    continueButton: en.continueButton,
     artefactRows,
     resultCount,
     sortBy,
@@ -120,13 +107,9 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-
   const sessionData = req.session.removalData;
   if (!sessionData?.locationId) {
-    const lng = locale === "cy" ? "?lng=cy" : "";
-    return res.redirect(`/remove-list-search${lng}`);
+    return res.redirect("/remove-list-search");
   }
 
   const selectedArtefacts = Array.isArray(req.body.artefacts) ? req.body.artefacts : req.body.artefacts ? [req.body.artefacts] : [];
@@ -134,28 +117,28 @@ const postHandler = async (req: Request, res: Response) => {
   if (selectedArtefacts.length === 0) {
     const { sortBy, order } = parseSortQuery(req.query);
 
-    const { artefactRows, resultCount } = await buildArtefactRows(sessionData.locationId, locale, sortBy, order);
+    const { artefactRows, resultCount } = await buildArtefactRows(sessionData.locationId, sortBy, order);
 
     return res.render("remove-list-search-results/index", {
-      pageTitle: t.pageTitle,
-      heading: t.heading,
-      subHeading: t.subHeading,
-      showingResults: t.showingResults,
-      resultsText: t.resultsText,
-      noResults: t.noResults,
-      tableHeaders: t.tableHeaders,
-      continueButton: t.continueButton,
+      pageTitle: en.pageTitle,
+      heading: en.heading,
+      subHeading: en.subHeading,
+      showingResults: en.showingResults,
+      resultsText: en.resultsText,
+      noResults: en.noResults,
+      tableHeaders: en.tableHeaders,
+      continueButton: en.continueButton,
       artefactRows,
       resultCount,
       sortBy,
       order,
       errors: [
         {
-          text: t.errorNoSelection,
+          text: en.errorNoSelection,
           href: "#artefacts"
         }
       ],
-      errorSummaryTitle: t.errorSummaryTitle
+      errorSummaryTitle: en.errorSummaryTitle
     });
   }
 
@@ -163,8 +146,7 @@ const postHandler = async (req: Request, res: Response) => {
 
   await saveSession(req.session);
 
-  const lng = locale === "cy" ? "?lng=cy" : "";
-  res.redirect(`/remove-list-confirmation${lng}`);
+  res.redirect("/remove-list-confirmation");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN, USER_ROLES.INTERNAL_ADMIN_CTSC, USER_ROLES.INTERNAL_ADMIN_LOCAL]), getHandler];

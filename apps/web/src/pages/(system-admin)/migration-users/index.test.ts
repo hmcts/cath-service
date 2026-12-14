@@ -1,7 +1,6 @@
-import { findRecentUserRuns, getUserMigrationSummary, isUserSourceConfigured, migrationCy, recoverStaleRuns, startUserMigration } from "@hmcts/migration";
+import { findRecentUserRuns, getUserMigrationSummary, isUserSourceConfigured, recoverStaleRuns, startUserMigration } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -86,7 +85,7 @@ describe("migration-users page", () => {
       // Assert
       expect(recoverStaleRuns).toHaveBeenCalled();
       expect(vi.mocked(recoverStaleRuns).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(getUserMigrationSummary).mock.invocationCallOrder[0]);
-      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, isConfigured: true, lngParam: "" }));
+      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, isConfigured: true }));
       expect(rendered().history).toEqual([
         expect.objectContaining({
           runId: RUN_ID,
@@ -174,24 +173,6 @@ describe("migration-users page", () => {
       });
     });
 
-    it("should show the would-migrate figure in Welsh", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(getUserMigrationSummary).mockResolvedValue({
-        ...EMPTY_SUMMARY,
-        wouldMigrate: { users: 6, subscriptions: 7, asAt: STARTED_AT, startedByEmail: "dry-runner@example.com" }
-      });
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered().summaryRows[4]).toEqual({
-        key: { text: cy.summary.newData },
-        value: { text: cy.summary.newDataFromDryRun(6, 7, migrationCy.formatDateTime(STARTED_AT), "dry-runner@example.com") }
-      });
-    });
-
     it("should alert on the latest run when it failed or completed with errors", async () => {
       // Arrange
       vi.mocked(getUserMigrationSummary).mockResolvedValue({
@@ -250,20 +231,6 @@ describe("migration-users page", () => {
 
       // Assert
       expect(rendered().activeRun.href).toBe(`/migration-users-run/${RUN_ID}`);
-    });
-
-    it("should render Welsh content and keep the language on links", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(findRecentUserRuns).mockResolvedValue([buildRun({ mode: "MIGRATE" })] as never);
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
-      expect(rendered().history[0].href).toBe(`/migration-users-run/${RUN_ID}?lng=cy`);
-      expect(rendered().history[0].usersCounts).toEqual([cy.counts.migrated(6), cy.counts.skipped(1), cy.counts.failed(1)]);
     });
 
     it("should show an individual user the confirmation page could not find as a field error, once", async () => {
@@ -367,7 +334,6 @@ describe("migration-users page", () => {
 
     it("should redirect back without an audit entry when a migration is already running", async () => {
       // Arrange
-      res.locals = { locale: "cy" };
       req.body = { action: "dryRun", scope: "ALL" };
       vi.mocked(startUserMigration).mockResolvedValue({ kind: "already-running", activeRun: null });
 
@@ -376,7 +342,7 @@ describe("migration-users page", () => {
 
       // Assert
       expect(req.auditMetadata).toEqual({ shouldLog: false });
-      expect(res.redirect).toHaveBeenCalledWith("/migration-users?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-users");
     });
 
     it("should hold the options in the session and go to the confirmation page to start a migration", async () => {
@@ -405,12 +371,5 @@ describe("migration-users page", () => {
       expect(rendered()).toEqual(expect.objectContaining({ isConfigured: false }));
       expect(req.auditMetadata).toEqual({ shouldLog: false });
     });
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    for (const key of ["summary", "historyLabels", "validation", "lookupErrors", "dateParts"] as const) {
-      expect(Object.keys(en[key]).sort()).toEqual(Object.keys(cy[key]).sort());
-    }
   });
 });

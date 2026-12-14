@@ -1,10 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { courtMaintenanceCy, courtMaintenanceEn } from "@hmcts/system-admin-pages";
+import { courtMaintenanceEn } from "@hmcts/system-admin-pages";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -39,14 +38,6 @@ describe("update-court-search template", () => {
     assertErrorSummary($, [en.locationNotFound]);
     expect($("#location-search-error").text()).toContain(en.locationNotFound);
   });
-
-  it("should render Welsh content and have matching keys", () => {
-    const { $ } = render(env, TEMPLATE, { t: cy, locale: "cy" });
-
-    expect($("h1").text().trim()).toBe(cy.heading);
-    expect($("input#location-search").attr("data-locale")).toBe("cy");
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-  });
 });
 
 describe("court-not-found template", () => {
@@ -57,11 +48,5 @@ describe("court-not-found template", () => {
 
     expect($("h1").text().trim()).toBe("Court not found");
     expect($("a[href='/update-court-search']").text().trim()).toBe(courtMaintenanceEn.courtNotFound.linkText);
-  });
-
-  it("should render Welsh content", () => {
-    const { $ } = render(env, TEMPLATE, { t: courtMaintenanceCy });
-
-    expect($("h1").text().trim()).toBe(courtMaintenanceCy.courtNotFound.heading);
   });
 });

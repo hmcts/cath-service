@@ -9,8 +9,7 @@ import {
   getStepErrors,
   isJourneyComplete,
   markStepComplete,
-  saveStepAnswers,
-  withLocale
+  saveStepAnswers
 } from "./journey.js";
 
 const COMPLETE_STATE: CourtJourneyState = { completedSteps: ["details", "regions", "subJurisdictions", "provenance"] };
@@ -241,19 +240,6 @@ describe("court journey", () => {
       // Act & Assert
       expect(isJourneyComplete(COMPLETE_STATE)).toBe(true);
       expect(isJourneyComplete({ completedSteps: ["details"] })).toBe(false);
-    });
-  });
-
-  describe("withLocale", () => {
-    it("should leave English paths alone", () => {
-      // Act & Assert
-      expect(withLocale("/add-court-regions", "en")).toBe("/add-court-regions");
-    });
-
-    it("should add the Welsh flag with the right separator", () => {
-      // Act & Assert
-      expect(withLocale("/add-court-regions", "cy")).toBe("/add-court-regions?lng=cy");
-      expect(withLocale("/add-court-regions?change=true", "cy")).toBe("/add-court-regions?change=true&lng=cy");
     });
   });
 });

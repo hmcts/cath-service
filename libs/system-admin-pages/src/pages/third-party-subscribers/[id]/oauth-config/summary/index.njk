@@ -3,7 +3,7 @@
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 
 {% block backLink %}
-  <a href="/third-party-subscribers/{{ userId }}/oauth-config{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/third-party-subscribers/{{ userId }}/oauth-config" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -18,28 +18,28 @@
           key: { text: destinationUrlLabel },
           value: { text: config.destinationUrl },
           actions: {
-            items: [{ href: "/third-party-subscribers/" + userId + "/oauth-config" + lngParam, text: changeLink, visuallyHiddenText: destinationUrlLabel }]
+            items: [{ href: "/third-party-subscribers/" + userId + "/oauth-config", text: changeLink, visuallyHiddenText: destinationUrlLabel }]
           }
         },
         {
           key: { text: tokenUrlLabel },
           value: { text: config.tokenUrl },
           actions: {
-            items: [{ href: "/third-party-subscribers/" + userId + "/oauth-config" + lngParam, text: changeLink, visuallyHiddenText: tokenUrlLabel }]
+            items: [{ href: "/third-party-subscribers/" + userId + "/oauth-config", text: changeLink, visuallyHiddenText: tokenUrlLabel }]
           }
         },
         {
           key: { text: scopeLabel },
           value: { text: config.scope },
           actions: {
-            items: [{ href: "/third-party-subscribers/" + userId + "/oauth-config" + lngParam, text: changeLink, visuallyHiddenText: scopeLabel }]
+            items: [{ href: "/third-party-subscribers/" + userId + "/oauth-config", text: changeLink, visuallyHiddenText: scopeLabel }]
           }
         },
         {
           key: { text: clientIdLabel },
           value: { text: config.clientId },
           actions: {
-            items: [{ href: "/third-party-subscribers/" + userId + "/oauth-config" + lngParam, text: changeLink, visuallyHiddenText: clientIdLabel }]
+            items: [{ href: "/third-party-subscribers/" + userId + "/oauth-config", text: changeLink, visuallyHiddenText: clientIdLabel }]
           }
         }
       ]

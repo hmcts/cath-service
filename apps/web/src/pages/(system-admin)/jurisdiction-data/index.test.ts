@@ -36,23 +36,6 @@ describe("jurisdiction-data landing page", () => {
         })
       );
     });
-
-    it("should render in Welsh when locale is cy", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "jurisdiction-data/index",
-        expect.objectContaining({
-          t: expect.objectContaining({ title: "Beth yr ydych eisiau ei wneud?" })
-        })
-      );
-    });
   });
 
   describe("POST", () => {

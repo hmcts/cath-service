@@ -51,14 +51,7 @@ test.describe("Reference Data Management", () => {
     await expect(heading).toContainText("What do you want to do?");
 
     // Accessibility check
-    let accessibilityScanResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-
-    // Test Welsh
-    await page.goto("/reference-data?lng=cy");
-    await expect(heading).toContainText("Beth yr ydych eisiau ei wneud?");
-
-    accessibilityScanResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    const accessibilityScanResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
   });
 
@@ -121,9 +114,7 @@ test.describe("Reference Data Management", () => {
     const manageLink = page.locator('a[href="/jurisdiction-data"]');
     await expect(manageLink).toBeVisible();
 
-    // Test Welsh on success page
-    await page.goto("/jurisdiction-data-create-success?lng=cy");
-
+    // Accessibility check on success page
     accessibilityScanResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
   });

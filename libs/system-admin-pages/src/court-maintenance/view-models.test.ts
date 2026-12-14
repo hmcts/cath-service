@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { CourtJourneyState } from "./journey.js";
-import { cy } from "./locales/cy.js";
 import { en } from "./locales/en.js";
 import {
   buildCheckAnswerRows,
@@ -49,13 +48,13 @@ const EXISTING_REFERENCES = [
   { locationReferenceId: "ref-2", provenance: "PDDA", provenanceLocationId: "2", provenanceLocationType: "REGION" }
 ];
 
-const LOOKUPS = { regions: REGIONS, jurisdictions: JURISDICTIONS, existingReferences: EXISTING_REFERENCES, locale: "en" };
+const LOOKUPS = { regions: REGIONS, jurisdictions: JURISDICTIONS, existingReferences: EXISTING_REFERENCES };
 
 describe("court maintenance view models", () => {
   describe("buildCourtRegionItems", () => {
     it("should build checked items in English", () => {
       // Act
-      const items = buildCourtRegionItems(REGIONS, [2], "en");
+      const items = buildCourtRegionItems(REGIONS, [2]);
 
       // Assert
       expect(items).toEqual([
@@ -64,19 +63,19 @@ describe("court maintenance view models", () => {
       ]);
     });
 
-    it("should use Welsh names for cy", () => {
+    it("should use the English names even though Welsh names are stored", () => {
       // Act
-      const items = buildCourtRegionItems(REGIONS, [], "cy");
+      const items = buildCourtRegionItems(REGIONS, []);
 
       // Assert
-      expect(items.map((item) => item.text)).toEqual(["Cymru", "Llundain"]);
+      expect(items.map((item) => item.text)).toEqual(["Wales", "London"]);
     });
   });
 
   describe("buildCourtSubJurisdictionGroups", () => {
     it("should give each jurisdiction a unique idPrefix and skip empty jurisdictions", () => {
       // Act
-      const groups = buildCourtSubJurisdictionGroups(JURISDICTIONS, [3], "en");
+      const groups = buildCourtSubJurisdictionGroups(JURISDICTIONS, [3]);
 
       // Assert
       expect(groups.map((group) => group.idPrefix)).toEqual(["subJurisdictionIds-1", "subJurisdictionIds-2"]);
@@ -88,13 +87,13 @@ describe("court maintenance view models", () => {
       });
     });
 
-    it("should use Welsh legends and labels for cy", () => {
+    it("should use the English legends and labels even though Welsh names are stored", () => {
       // Act
-      const groups = buildCourtSubJurisdictionGroups(JURISDICTIONS, [], "cy");
+      const groups = buildCourtSubJurisdictionGroups(JURISDICTIONS, []);
 
       // Assert
-      expect(groups[0].legend).toBe("Sifil");
-      expect(groups[0].items.map((item) => item.text)).toEqual(["Llys Sifil", "Llys Sirol"]);
+      expect(groups[0].legend).toBe("Civil");
+      expect(groups[0].items.map((item) => item.text)).toEqual(["Civil Court", "County Court"]);
     });
   });
 
@@ -123,14 +122,6 @@ describe("court maintenance view models", () => {
         text: "Owning hearing location",
         checked: false
       });
-    });
-
-    it("should use the Welsh names for cy", () => {
-      // Act
-      const types = buildLocationTypeRadios("", cy);
-
-      // Assert
-      expect(types.find((item) => item.value === "VENUE")).toMatchObject({ text: cy.provenance.locationTypeNames.VENUE });
     });
   });
 
@@ -241,15 +232,6 @@ describe("court maintenance view models", () => {
       expect(rows).toHaveLength(8);
       expect(rows.map((row) => row.key.text)).not.toContain("Provenance references to remove");
     });
-
-    it("should use Welsh content and names for cy", () => {
-      // Act
-      const rows = buildCheckAnswerRows(STATE, "add", { ...LOOKUPS, locale: "cy" }, cy);
-
-      // Assert
-      expect(rows[5].value.text).toBe("Llundain");
-      expect(rows[3].value.text).toBe(cy.check.none);
-    });
   });
 
   describe("buildErrorSummary", () => {
@@ -289,12 +271,12 @@ describe("court maintenance view models", () => {
           { field: "name", key: "nameRequired" },
           { field: "name", key: "nameInUse" }
         ],
-        cy
+        en
       );
 
       // Assert
-      expect(summary.errorList[0]).toEqual({ text: cy.errorMessages.saveFailed });
-      expect(summary.fieldErrors.name).toEqual({ text: cy.errorMessages.nameRequired });
+      expect(summary.errorList[0]).toEqual({ text: en.errorMessages.saveFailed });
+      expect(summary.fieldErrors.name).toEqual({ text: en.errorMessages.nameRequired });
     });
   });
 });

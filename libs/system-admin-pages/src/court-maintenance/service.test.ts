@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CourtJourneyState } from "./journey.js";
-import { cy } from "./locales/cy.js";
 import { en } from "./locales/en.js";
 import { buildErrorSummary } from "./view-models.js";
 
@@ -429,11 +428,9 @@ describe("court maintenance service", () => {
       // Assert
       expect(outcome).toEqual({ ok: false, errors: [{ field: "locationId", key: "locationIdInUse" }] });
       const errors = outcome.ok ? [] : outcome.errors;
-      for (const t of [en, cy]) {
-        const [message] = buildErrorSummary(errors, t).errorList;
-        expect(message.text).not.toContain("undefined");
-        expect(message.href).toBe("#locationId");
-      }
+      const [message] = buildErrorSummary(errors, en).errorList;
+      expect(message.text).not.toContain("undefined");
+      expect(message.href).toBe("#locationId");
       expect(buildErrorSummary(errors, en).errorList[0].text).toBe("This location ID is already used by another court or tribunal");
     });
 
@@ -543,11 +540,9 @@ describe("court maintenance service", () => {
         ok: false,
         errors: [{ field: "provenanceLocationId", key: "referenceInUse", params: { courtName: "Cardiff Court" } }]
       });
-      for (const t of [en, cy]) {
-        const [message] = buildErrorSummary(outcome.ok ? [] : outcome.errors, t).errorList;
-        expect(message.text).toContain("Cardiff Court");
-        expect(message.text).not.toContain("undefined");
-      }
+      const [message] = buildErrorSummary(outcome.ok ? [] : outcome.errors, en).errorList;
+      expect(message.text).toContain("Cardiff Court");
+      expect(message.text).not.toContain("undefined");
     });
 
     it("should render the fallback reference clash without undefined", async () => {

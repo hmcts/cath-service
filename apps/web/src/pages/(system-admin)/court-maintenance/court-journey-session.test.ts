@@ -1,11 +1,10 @@
-import { courtMaintenanceCy, courtMaintenanceEn } from "@hmcts/system-admin-pages";
+import { courtMaintenanceEn } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 import {
   clearJourneyState,
   clearSaveResult,
   getJourneyState,
-  getLocale,
   getSaveResult,
   isChangingAnswer,
   renderCourtNotFound,
@@ -14,12 +13,6 @@ import {
 } from "./court-journey-session.js";
 
 describe("court journey session", () => {
-  it("should read the locale from res.locals and default to English", () => {
-    // Act & Assert
-    expect(getLocale({ locals: { locale: "cy" } } as unknown as Response)).toBe("cy");
-    expect(getLocale({ locals: {} } as unknown as Response)).toBe("en");
-  });
-
   it("should keep the add and update journeys in separate session keys", () => {
     // Arrange
     const req = { session: {} } as unknown as Request;
@@ -56,10 +49,10 @@ describe("court journey session", () => {
     expect(isChangingAnswer({ query: { change: "https://evil.example" }, body: undefined } as unknown as Request)).toBe(false);
   });
 
-  it("should render court not found with 404 in the current language, clear the update journey and skip the audit entry", () => {
+  it("should render court not found with 404 in English, clear the update journey and skip the audit entry", () => {
     // Arrange
     const session: Record<string, unknown> = { updateCourt: { completedSteps: [] } };
-    const res = { locals: { locale: "cy" }, status: vi.fn(), render: vi.fn() } as unknown as Response;
+    const res = { locals: { locale: "en" }, status: vi.fn(), render: vi.fn() } as unknown as Response;
     vi.mocked(res.status).mockReturnValue(res);
     const req = { session } as unknown as Request;
 
@@ -70,10 +63,6 @@ describe("court journey session", () => {
     expect(req.auditMetadata).toEqual({ shouldLog: false });
     expect(session.updateCourt).toBeUndefined();
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.render).toHaveBeenCalledWith("update-court-search/court-not-found", {
-      en: courtMaintenanceEn.courtNotFound,
-      cy: courtMaintenanceCy.courtNotFound,
-      t: courtMaintenanceCy
-    });
+    expect(res.render).toHaveBeenCalledWith("update-court-search/court-not-found", { t: courtMaintenanceEn });
   });
 });

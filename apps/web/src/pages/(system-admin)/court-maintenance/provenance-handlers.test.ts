@@ -13,13 +13,10 @@ vi.mock("@hmcts/system-admin-pages", async (importOriginal) => {
   return { ...actual, getCourtReferences: vi.fn(), validateProvenanceStep: vi.fn() };
 });
 
-const { courtMaintenanceCy, courtMaintenanceEn, getCourtReferences, validateProvenanceStep } = await import("@hmcts/system-admin-pages");
+const { courtMaintenanceEn, getCourtReferences, validateProvenanceStep } = await import("@hmcts/system-admin-pages");
 const { createCourtProvenanceFormHandlers, createCourtProvenanceListHandlers } = await import("./provenance-handlers.js");
 
-const content = {
-  en: { ...courtMaintenanceEn, pageTitle: "Provenance reference" },
-  cy: { ...courtMaintenanceCy, pageTitle: "Cyfeirnod" }
-};
+const content = { ...courtMaintenanceEn, pageTitle: "Provenance reference" };
 
 const REFERENCE = { provenance: "SNL", provenanceLocationId: "123", provenanceLocationType: "VENUE" };
 const STAGED = { provenance: "PDDA", provenanceLocationId: "77", provenanceLocationType: "NATIONAL" };
@@ -37,8 +34,8 @@ function buildRequest(session: Record<string, unknown> = {}, overrides: Partial<
   return { session, query: {}, body: {}, ...overrides } as unknown as Request;
 }
 
-function buildResponse(locale = "en") {
-  const res = { locals: { locale }, render: vi.fn(), redirect: vi.fn(), status: vi.fn() } as unknown as Response;
+function buildResponse() {
+  const res = { locals: { locale: "en" }, render: vi.fn(), redirect: vi.fn(), status: vi.fn() } as unknown as Response;
   vi.mocked(res.status).mockReturnValue(res);
   return res;
 }
@@ -173,7 +170,7 @@ describe("court provenance handlers", () => {
     it("should add the reference to the ones already added and go back to the list without completing the step", async () => {
       // Arrange
       const session = { updateCourt: updateState() } as Record<string, any>;
-      const res = buildResponse("cy");
+      const res = buildResponse();
 
       // Act
       await lastHandler(POST)(buildRequest(session, { body: REFERENCE }), res);
@@ -182,7 +179,7 @@ describe("court provenance handlers", () => {
       expect(validateProvenanceStep).toHaveBeenCalledWith(REFERENCE, 390, ["ref-2"], [STAGED]);
       expect(session.updateCourt.newReferences).toEqual([STAGED, REFERENCE]);
       expect(session.updateCourt.completedSteps).toEqual(PRIOR_STEPS);
-      expect(res.redirect).toHaveBeenCalledWith("/update-court-provenance?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/update-court-provenance");
     });
 
     it("should redirect back with the clash and keep what was typed", async () => {
@@ -291,7 +288,7 @@ describe("court provenance handlers", () => {
       // Arrange
       const session = { updateCourt: updateState() } as Record<string, any>;
       const req = buildRequest(session, { body: { action: "remove-reference", locationReferenceId: "ref-1", change: "true" } });
-      const res = buildResponse("cy");
+      const res = buildResponse();
 
       // Act
       await lastHandler(POST)(req, res);
@@ -301,7 +298,7 @@ describe("court provenance handlers", () => {
       expect(session.updateCourt.newReferences).toEqual([STAGED]);
       expect(session.updateCourt.completedSteps).toEqual(PRIOR_STEPS);
       expect((req as Request & { auditMetadata?: unknown }).auditMetadata).toEqual({ shouldLog: false });
-      expect(res.redirect).toHaveBeenCalledWith(303, "/update-court-provenance?change=true&lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith(303, "/update-court-provenance?change=true");
     });
 
     it("should ignore a removal of a reference that belongs to another court", async () => {

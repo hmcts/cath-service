@@ -3,9 +3,7 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy as updateCy } from "../update-court-success/cy.js";
 import { en as updateEn } from "../update-court-success/en.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -56,13 +54,5 @@ describe("add-court-success template", () => {
 
     expect($(".govuk-panel__title").text().trim()).toBe("Court updated");
     expect($(".govuk-list a").eq(0).attr("href")).toBe("/update-court-search");
-  });
-
-  it("should render Welsh content and have matching keys", () => {
-    const { $ } = renderSuccess(cy, false);
-
-    expect($(".govuk-panel__title").text().trim()).toBe(cy.panelTitle);
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(updateCy).sort()).toEqual(Object.keys(updateEn).sort());
   });
 });

@@ -11,22 +11,21 @@ import {
   listRegions,
   saveStepAnswers,
   toIdArray,
-  validateRegionsStep,
-  withLocale
+  validateRegionsStep
 } from "@hmcts/system-admin-pages";
 import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { getJourneyState, getLocale, isChangingAnswer, redirectWithFormErrors, setJourneyState, takeFormErrors } from "./court-journey-session.js";
-import type { CourtStepPageContent, PageContent } from "./details-handlers.js";
+import { getJourneyState, isChangingAnswer, redirectWithFormErrors, setJourneyState, takeFormErrors } from "./court-journey-session.js";
+import type { CourtStepPageContent } from "./details-handlers.js";
 
 const TEMPLATE = "add-court-regions/index";
 
-export function createCourtRegionsHandlers(mode: CourtJourneyMode, content: PageContent<CourtStepPageContent>) {
+export function createCourtRegionsHandlers(mode: CourtJourneyMode, t: CourtStepPageContent) {
   const getHandler = async (req: Request, res: Response) => {
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "regions");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, getLocale(res)));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     const formErrors = takeFormErrors<number[]>(req, COURT_JOURNEY_PATHS[mode].regions);
@@ -34,11 +33,10 @@ export function createCourtRegionsHandlers(mode: CourtJourneyMode, content: Page
   };
 
   const postHandler = async (req: Request, res: Response) => {
-    const locale = getLocale(res);
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "regions");
     if (redirect || !state) {
-      return res.redirect(withLocale(redirect ?? COURT_JOURNEY_PATHS[mode].start, locale));
+      return res.redirect(redirect ?? COURT_JOURNEY_PATHS[mode].start);
     }
 
     const regionIds = toIdArray(req.body?.regionIds);
@@ -50,21 +48,17 @@ export function createCourtRegionsHandlers(mode: CourtJourneyMode, content: Page
     const nextState = saveStepAnswers(state, "regions", { regionIds });
     setJourneyState(req, mode, nextState);
 
-    res.redirect(withLocale(getNextStepPath(mode, nextState, "regions", isChangingAnswer(req)), locale));
+    res.redirect(getNextStepPath(mode, nextState, "regions", isChangingAnswer(req)));
   };
 
   async function renderPage(req: Request, res: Response, selectedIds: number[], errors: CourtFieldError[]) {
-    const locale = getLocale(res);
-    const t = locale === "cy" ? content.cy : content.en;
     const isChanging = isChangingAnswer(req);
     const summary = buildErrorSummary(errors, t);
 
     res.render(TEMPLATE, {
-      en: content.en,
-      cy: content.cy,
       t,
       mode,
-      items: buildCourtRegionItems(await listRegions(), selectedIds, locale),
+      items: buildCourtRegionItems(await listRegions(), selectedIds),
       errors: summary.errorList.length > 0 ? summary.errorList : undefined,
       fieldErrors: summary.fieldErrors,
       isChanging,

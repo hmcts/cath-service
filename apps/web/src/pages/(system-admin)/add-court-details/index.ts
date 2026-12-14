@@ -1,5 +1,4 @@
 import { createCourtDetailsHandlers } from "../court-maintenance/details-handlers.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-export const { GET, POST } = createCourtDetailsHandlers("add", { en, cy });
+export const { GET, POST } = createCourtDetailsHandlers("add", en);

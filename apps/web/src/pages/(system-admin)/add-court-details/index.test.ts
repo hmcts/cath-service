@@ -12,8 +12,6 @@ const { requireRole } = await import("@hmcts/auth");
 const { GET, POST } = await import("./index.js");
 // Read before the global clearMocks resets the call history
 const requestedRoles = vi.mocked(requireRole).mock.calls.map(([roles]) => roles);
-const { cy } = await import("./cy.js");
-const { en } = await import("./en.js");
 
 function lastHandler(handlers: RequestHandler[]) {
   return handlers[handlers.length - 1] as (req: Request, res: Response) => Promise<void>;
@@ -39,10 +37,5 @@ describe("add-court-details page", () => {
     // Assert
     expect(session.addCourt).toEqual({ completedSteps: [] });
     expect(res.redirect).toHaveBeenCalledWith("/add-court-details");
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });

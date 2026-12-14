@@ -4,9 +4,7 @@ import { buildCheckAnswerRows } from "@hmcts/system-admin-pages";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy as updateCy } from "../update-court-check/cy.js";
 import { en as updateEn } from "../update-court-check/en.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,8 +26,7 @@ const LOOKUPS = {
   jurisdictions: [
     { jurisdictionId: 2, name: "Crime", welshName: "Trosedd", subJurisdictions: [{ subJurisdictionId: 3, name: "Crown Court", welshName: "Llys y Goron" }] }
   ],
-  existingReferences: [{ locationReferenceId: "ref-1", provenance: "SNL", provenanceLocationId: "1", provenanceLocationType: "VENUE" }],
-  locale: "en"
+  existingReferences: [{ locationReferenceId: "ref-1", provenance: "SNL", provenanceLocationId: "1", provenanceLocationType: "VENUE" }]
 };
 
 let env: nunjucks.Environment;
@@ -98,14 +95,5 @@ describe("add-court-check template", () => {
   it("should render the save failure error summary only when present", () => {
     assertNoErrors(renderCheck("add", en).$);
     assertErrorSummary(renderCheck("add", en, { errors: [{ text: en.errorMessages.saveFailed }] }).$, [en.errorMessages.saveFailed as string]);
-  });
-
-  it("should render Welsh content and have matching keys", () => {
-    const { $ } = renderCheck("add", cy);
-
-    expect($("h1").text().trim()).toBe(cy.check.heading);
-    expect($("form button").text().trim()).toBe(cy.submitButton);
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    expect(Object.keys(updateCy).sort()).toEqual(Object.keys(updateEn).sort());
   });
 });

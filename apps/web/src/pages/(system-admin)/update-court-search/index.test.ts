@@ -15,7 +15,6 @@ vi.mock("@hmcts/system-admin-pages", async (importOriginal) => {
 
 const { loadCourtForUpdate } = await import("@hmcts/system-admin-pages");
 const { GET, POST } = await import("./index.js");
-const { cy } = await import("./cy.js");
 const { en } = await import("./en.js");
 
 const COURT_STATE = {
@@ -33,8 +32,8 @@ function buildRequest(session: Record<string, unknown>, body: Record<string, unk
   return { session, query: {}, body } as unknown as Request;
 }
 
-function buildResponse(locale = "en") {
-  return { locals: { locale }, render: vi.fn(), redirect: vi.fn() } as unknown as Response;
+function buildResponse() {
+  return { locals: { locale: "en" }, render: vi.fn(), redirect: vi.fn() } as unknown as Response;
 }
 
 describe("update-court-search page", () => {
@@ -78,14 +77,14 @@ describe("update-court-search page", () => {
   it("should say there are no results when text was typed but nothing picked", async () => {
     // Arrange
     const session: Record<string, unknown> = {};
-    const res = buildResponse("cy");
+    const res = buildResponse();
 
     // Act
     await lastHandler(POST)(buildRequest(session, { locationId: "", "location-search-display": "Newp" }), res);
 
     // Assert
-    expect(session.updateCourtSearchErrors).toEqual([{ text: cy.locationNotFound, href: "#location-search" }]);
-    expect(res.redirect).toHaveBeenCalledWith("/update-court-search?lng=cy");
+    expect(session.updateCourtSearchErrors).toEqual([{ text: en.locationNotFound, href: "#location-search" }]);
+    expect(res.redirect).toHaveBeenCalledWith("/update-court-search");
   });
 
   it("should say there are no results for free text, an out-of-range ID or an unknown court", async () => {
@@ -122,10 +121,5 @@ describe("update-court-search page", () => {
     expect(session.updateCourt).toEqual(COURT_STATE);
     expect(session.updateCourtSuccess).toBeUndefined();
     expect(res.redirect).toHaveBeenCalledWith("/update-court-details");
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    // Assert
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });

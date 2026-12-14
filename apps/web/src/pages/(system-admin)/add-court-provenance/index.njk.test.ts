@@ -5,7 +5,6 @@ import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } fro
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
 import { en as updateEn } from "../update-court-add-provenance/en.js";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -108,12 +107,5 @@ describe("add-court-provenance template", () => {
     assertErrorSummary($, ["Select a provenance", "This provenance reference is already used by Cardiff"]);
     expect($("#provenance-error").text()).toContain("Select a provenance");
     expect($("#provenanceLocationId-error").text()).toContain("already used by Cardiff");
-  });
-
-  it("should render Welsh content and have matching keys", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($("h1").text().trim()).toBe(cy.pageTitle);
-    expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
   });
 });
