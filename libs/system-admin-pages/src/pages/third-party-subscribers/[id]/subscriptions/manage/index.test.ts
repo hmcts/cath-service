@@ -18,13 +18,13 @@ vi.mock("@hmcts/postgres-prisma", () => ({
   }
 }));
 
-vi.mock("../../../../../feature-flags/launch-darkly.js", () => ({
+vi.mock("@hmcts/feature-flags", () => ({
   isFeatureEnabled: vi.fn().mockResolvedValue(false)
 }));
 
+import { isFeatureEnabled } from "@hmcts/feature-flags";
 import { prisma } from "@hmcts/postgres-prisma";
 import { findThirdPartyUserById, updateThirdPartySubscriptions } from "@hmcts/third-party-user";
-import { isFeatureEnabled } from "../../../../../feature-flags/launch-darkly.js";
 
 const USER_ID = "00000000-0000-0000-0000-000000000001";
 const OTHER_USER_ID = "00000000-0000-0000-0000-000000000002";
