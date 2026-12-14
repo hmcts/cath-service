@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { createOrUpdateUser, updateLastVerifiedDate } from "@hmcts/account/repository/query";
 import { getB2cBaseUrl, getB2cConfig, isB2cConfigured } from "@hmcts/auth";
 import { trackException } from "@hmcts-cft/cloud-native-platform";
@@ -16,6 +17,8 @@ vi.mock("@hmcts/auth", async (importOriginal) => {
 });
 vi.mock("@hmcts/account/repository/query");
 vi.mock("@hmcts-cft/cloud-native-platform");
+
+const CLIENT_SECRET = randomBytes(16).toString("hex");
 
 describe("B2C Callback Handler", () => {
   let mockReq: Partial<Request>;
@@ -61,7 +64,7 @@ describe("B2C Callback Handler", () => {
       tenantName: "test-tenant",
       tenantId: "test-tenant-id",
       clientId: "test-client-id",
-      clientSecret: "test-secret",
+      clientSecret: CLIENT_SECRET,
       policyCath: "B2C_1_CathSignIn",
       policyResetCredentials: "B2C_1A_PASSWORD_RESET",
       policyMediaVerification: "B2C_1_SignInMediaVerification",
