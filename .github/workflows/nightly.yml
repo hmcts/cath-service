@@ -18,6 +18,77 @@ permissions:
   id-token: write
 
 jobs:
+  fortify:
+    name: Fortify SAST Scan
+    # Only on labelling, not on every push: FoD rejects a new scan while one is still running on the release
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-fortify')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    env:
+      FOD_URL: https://emea.fortify.com
+      FOD_TENANT: mojuk
+      FOD_RELEASE: "208563"
+      FCLI_BOOTSTRAP_VERSION: v3.31.1
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Load Fortify credentials from Key Vault
+        run: |
+          set -euo pipefail
+          export_secret() {
+            local value
+            value=$(az keyvault secret show --vault-name cath-aat --name "$2" --query value -o tsv)
+            echo "::add-mask::$value"
+            echo "$1=$value" >> "$GITHUB_ENV"
+          }
+
+          export_secret FOD_USER fortify-username
+          export_secret FOD_PASSWORD fortify-access-token
+
+      - name: Run Fortify SAST scan
+        uses: fortify/github-action@v3
+        env:
+          DO_SETUP: "false"
+          DO_SAST_SCAN: "true"
+          # A labelled PR waits so a failed scan fails the run; the nightly only submits, as scans can take hours
+          DO_WAIT: ${{ github.event_name == 'pull_request' }}
+          DO_SAST_EXPORT: "false"
+          DO_CHECK_POLICY: "false"
+
+      # The first login's token can expire before a long scan finishes
+      - name: Azure login for failure alert
+        if: failure() && github.ref == 'refs/heads/master'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Alert Slack on failure
+        if: failure() && github.ref == 'refs/heads/master'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          webhook=$(az keyvault secret show --vault-name cath-aat --name slack-webhook-url --query value -o tsv)
+          echo "::add-mask::$webhook"
+
+          text=$(printf ':red_circle: *CaTH nightly Fortify SAST scan failed on master*.\n<%s|View the run>' "$RUN_URL")
+
+          jq -n --arg text "$text" '{text: $text}' | curl -fsS -X POST -H 'Content-Type: application/json' --data @- "$webhook"
+
   e2e:
     name: E2E Tests (Including Nightly)
     if: >-
