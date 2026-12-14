@@ -1,42 +1,16 @@
 {% extends "layouts/base-template.njk" %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
-{% from "govuk/components/date-input/macro.njk" import govukDateInput %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 {% from "govuk/components/input/macro.njk" import govukInput %}
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
-{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "govuk/components/radios/macro.njk" import govukRadios %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
-{% from "govuk/components/tag/macro.njk" import govukTag %}
-
-{% macro dateInput(field, legend) %}
-  {% set fieldError = fieldErrors[field] %}
-  {% set highlight = fieldError.highlight if fieldError else [] %}
-  {{ govukDateInput({
-    id: field,
-    namePrefix: field,
-    fieldset: { legend: { text: legend, classes: "govuk-fieldset__legend--s" } },
-    hint: { text: dateHint },
-    errorMessage: { text: fieldError.text } if fieldError else undefined,
-    items: [
-      { name: "day", label: dateParts.day, classes: "govuk-input--width-2" + (" govuk-input--error" if "day" in highlight else ""), value: data[field + "-day"] },
-      { name: "month", label: dateParts.month, classes: "govuk-input--width-2" + (" govuk-input--error" if "month" in highlight else ""), value: data[field + "-month"] },
-      { name: "year", label: dateParts.year, classes: "govuk-input--width-4" + (" govuk-input--error" if "year" in highlight else ""), value: data[field + "-year"] }
-    ]
-  }) }}
-{% endmacro %}
+{% from "migration/date-range.njk" import migrationDateInput with context %}
+{% from "migration/run-history.njk" import migrationActiveRun, migrationLatestRunBanner, migrationRunHistory with context %}
 
 {% block backLink %}
   <a href="/migration{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
-
-{% macro countLines(lines) %}
-  <ul class="govuk-list govuk-!-margin-bottom-0 migration-counts">
-    {% for line in lines %}
-      <li>{{ line }}</li>
-    {% endfor %}
-  </ul>
-{% endmacro %}
 
 {% block page_content %}
 {# The banner, error summary and summary list span the page; the forms stay at two-thirds, as GOV.UK recommends for line length #}
@@ -50,13 +24,7 @@
       }) }}
     {% endif %}
 
-    {% if latestRunBanner %}
-      {% set bannerHtml %}
-        <p class="govuk-notification-banner__heading">{{ latestRunBanner.text }}</p>
-        <p class="govuk-body"><a class="govuk-notification-banner__link" href="{{ latestRunBanner.href }}">{{ viewRun }}</a></p>
-      {% endset %}
-      {{ govukNotificationBanner({ titleText: latestRunBanner.title, html: bannerHtml }) }}
-    {% endif %}
+    {{ migrationLatestRunBanner(latestRunBanner) }}
 
     <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
 
@@ -70,16 +38,12 @@
     {% if not isConfigured %}
       {{ govukInsetText({ text: notConfiguredText, attributes: { id: "not-configured" } }) }}
     {% elif activeRun %}
-      {% set activeRunHtml %}
-        <p class="govuk-body">{{ activeRun.text }}</p>
-        {% if activeRun.href %}<p class="govuk-body"><a class="govuk-link" href="{{ activeRun.href }}">{{ viewActiveRun }}</a></p>{% endif %}
-      {% endset %}
-      {{ govukInsetText({ html: activeRunHtml, attributes: { id: "active-run" } }) }}
+      {{ migrationActiveRun(activeRun) }}
     {% else %}
       {% set dateRangeHtml %}
         <p class="govuk-hint" id="date-range-hint">{{ dateRangeHint }}</p>
-        {{ dateInput("lastSignedInFrom", lastSignedInFromLegend) }}
-        {{ dateInput("lastSignedInTo", lastSignedInToLegend) }}
+        {{ migrationDateInput("lastSignedInFrom", lastSignedInFromLegend) }}
+        {{ migrationDateInput("lastSignedInTo", lastSignedInToLegend) }}
       {% endset %}
 
       {% set individualHtml %}
@@ -121,45 +85,7 @@
 
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-full">
-    <h2 class="govuk-heading-m">{{ historyHeading }}</h2>
-    {% if history.length == 0 %}
-      <p class="govuk-body" id="no-runs">{{ noRuns }}</p>
-    {% else %}
-      <table class="govuk-table govuk-table--small-text-until-tablet" id="run-history">
-        <caption class="govuk-table__caption govuk-visually-hidden">{{ historyHeading }}</caption>
-        <thead class="govuk-table__head">
-          <tr class="govuk-table__row">
-            <th scope="col" class="govuk-table__header">{{ historyLabels.started }}</th>
-            <th scope="col" class="govuk-table__header">{{ historyLabels.type }}</th>
-            <th scope="col" class="govuk-table__header">{{ historyLabels.options }}</th>
-            <th scope="col" class="govuk-table__header">{{ historyLabels.status }}</th>
-            <th scope="col" class="govuk-table__header">{{ historyLabels.users }}</th>
-            <th scope="col" class="govuk-table__header">{{ historyLabels.subscriptions }}</th>
-            <th scope="col" class="govuk-table__header">{{ historyLabels.details }}</th>
-          </tr>
-        </thead>
-        <tbody class="govuk-table__body">
-          {% for run in history %}
-            <tr class="govuk-table__row">
-              <td class="govuk-table__cell">{{ run.startedAt }}</td>
-              <td class="govuk-table__cell">
-                {% if run.isDryRun %}{{ govukTag({ text: run.modeText, classes: "govuk-tag--grey" }) }}{% else %}{{ run.modeText }}{% endif %}
-              </td>
-              <td class="govuk-table__cell">{{ run.optionsText }}</td>
-              <td class="govuk-table__cell">
-                {{ govukTag({ text: run.statusTag.text, classes: run.statusTag.classes + " migration-status-tag" }) }}
-                {% if run.reasonText %}<p class="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-0">{{ run.reasonText }}</p>{% endif %}
-              </td>
-              <td class="govuk-table__cell">{{ countLines(run.usersCounts) }}</td>
-              <td class="govuk-table__cell">{{ countLines(run.subscriptionsCounts) }}</td>
-              <td class="govuk-table__cell">
-                <a class="govuk-link" href="{{ run.href }}">{{ historyLabels.view }}<span class="govuk-visually-hidden"> {{ run.linkLabel }}</span></a>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% endif %}
+    {{ migrationRunHistory(history) }}
   </div>
 </div>
 {% endblock %}

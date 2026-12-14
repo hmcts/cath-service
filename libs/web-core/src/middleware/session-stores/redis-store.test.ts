@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expressSessionRedis } from "./redis-store.js";
 
@@ -15,10 +16,12 @@ vi.mock("express-session", () => ({
   default: (options: unknown) => ({ sessionOptions: options })
 }));
 
+const SESSION_SECRET = generateSecret();
+
 describe("expressSessionRedis", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    delete process.env.SESSION_SECRET;
+    process.env.SESSION_SECRET = SESSION_SECRET;
     delete process.env.NODE_ENV;
   });
 
@@ -31,7 +34,7 @@ describe("expressSessionRedis", () => {
 
     expect(middleware).toEqual({
       sessionOptions: expect.objectContaining({
-        secret: "default-secret-change-in-production",
+        secret: SESSION_SECRET,
         resave: false,
         saveUninitialized: false,
         cookie: expect.objectContaining({
@@ -50,7 +53,6 @@ describe("expressSessionRedis", () => {
   });
 
   it("should use SESSION_SECRET from environment", () => {
-    process.env.SESSION_SECRET = "my-secret-key";
     const mockRedisClient = { connect: vi.fn() };
 
     const middleware = expressSessionRedis({
@@ -59,14 +61,13 @@ describe("expressSessionRedis", () => {
 
     expect(middleware).toEqual({
       sessionOptions: expect.objectContaining({
-        secret: "my-secret-key"
+        secret: SESSION_SECRET
       })
     });
   });
 
   it("should set secure cookie in production", () => {
     process.env.NODE_ENV = "production";
-    process.env.SESSION_SECRET = "my-secret-key";
     const mockRedisClient = { connect: vi.fn() };
 
     const middleware = expressSessionRedis({
@@ -98,25 +99,27 @@ describe("expressSessionRedis", () => {
     });
   });
 
-  it("should throw when SESSION_SECRET is missing in production", () => {
-    process.env.NODE_ENV = "production";
+  it.each(["production", "development", undefined])("should throw when SESSION_SECRET is missing and NODE_ENV is %s", (nodeEnv) => {
+    delete process.env.SESSION_SECRET;
+    if (nodeEnv) process.env.NODE_ENV = nodeEnv;
     const mockRedisClient = { connect: vi.fn() };
 
-    expect(() => expressSessionRedis({ redisConnection: mockRedisClient })).toThrow("SESSION_SECRET must be set in production");
+    expect(() => expressSessionRedis({ redisConnection: mockRedisClient })).toThrow("SESSION_SECRET must be set");
   });
 
-  it("should not require SESSION_SECRET in production when a secret is passed in session options", () => {
-    process.env.NODE_ENV = "production";
+  it("should not require SESSION_SECRET when a secret is passed in session options", () => {
+    delete process.env.SESSION_SECRET;
+    const customSecret = generateSecret();
     const mockRedisClient = { connect: vi.fn() };
 
     const middleware = expressSessionRedis({
       redisConnection: mockRedisClient,
-      sessionOptions: { secret: "custom-secret" }
+      sessionOptions: { secret: customSecret }
     });
 
     expect(middleware).toEqual({
       sessionOptions: expect.objectContaining({
-        secret: "custom-secret"
+        secret: customSecret
       })
     });
   });
@@ -165,12 +168,13 @@ describe("expressSessionRedis", () => {
   });
 
   it("should allow custom session options to override defaults", () => {
+    const customSecret = generateSecret();
     const mockRedisClient = { connect: vi.fn() };
 
     const middleware = expressSessionRedis({
       redisConnection: mockRedisClient,
       sessionOptions: {
-        secret: "custom-secret",
+        secret: customSecret,
         resave: true,
         cookie: {
           secure: true,
@@ -182,7 +186,7 @@ describe("expressSessionRedis", () => {
 
     expect(middleware).toEqual({
       sessionOptions: expect.objectContaining({
-        secret: "custom-secret",
+        secret: customSecret,
         resave: true,
         cookie: expect.objectContaining({
           secure: true,
@@ -220,3 +224,7 @@ describe("expressSessionRedis", () => {
     expect(middleware2).toBeDefined();
   });
 });
+
+function generateSecret() {
+  return randomBytes(32).toString("hex");
+}

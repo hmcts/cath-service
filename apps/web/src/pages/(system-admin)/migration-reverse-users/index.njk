@@ -1,0 +1,80 @@
+{% extends "layouts/base-template.njk" %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+{% from "migration/date-range.njk" import migrationDateInput with context %}
+{% from "migration/run-history.njk" import migrationActiveRun, migrationLatestRunBanner, migrationRunHistory with context %}
+
+{% block backLink %}
+  <a href="/migration{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+{% endblock %}
+
+{% block page_content %}
+{# The warning, banner, error summary and summary list span the page; the form stays at two-thirds, as GOV.UK recommends for line length #}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+
+    {% if errors %}
+      {{ govukErrorSummary({
+        titleText: errorSummaryTitle,
+        errorList: errors
+      }) }}
+    {% endif %}
+
+    {{ migrationLatestRunBanner(latestRunBanner) }}
+
+    <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+    {{ govukWarningText({ text: topWarning, iconFallbackText: warningIconText, attributes: { id: "top-warning" } }) }}
+
+    <h2 class="govuk-heading-m">{{ summaryHeading }}</h2>
+    {{ govukSummaryList({ rows: summaryRows, attributes: { id: "migration-summary" } }) }}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    {% if not isConfigured %}
+      {{ govukInsetText({ text: notConfiguredText, attributes: { id: "not-configured" } }) }}
+    {% elif activeRun %}
+      {{ migrationActiveRun(activeRun) }}
+    {% else %}
+      {% set dateRangeHtml %}
+        <p class="govuk-hint" id="date-range-hint">{{ dateRangeHint }}</p>
+        {{ migrationDateInput("changedFrom", changedFromLegend) }}
+        {{ migrationDateInput("changedTo", changedToLegend) }}
+      {% endset %}
+
+      <form method="post" action="/migration-reverse-users{{ lngParam }}" novalidate id="migration-options">
+        {{ govukRadios({
+          idPrefix: "scope",
+          name: "scope",
+          fieldset: { legend: { text: formLegend, classes: "govuk-fieldset__legend--m" } },
+          errorMessage: { text: fieldErrors.scope.text } if fieldErrors.scope else undefined,
+          items: [
+            { value: "ALL", text: scopeLabels.ALL, checked: data.scope == "ALL" },
+            { value: "DATE_RANGE", text: scopeLabels.DATE_RANGE, checked: data.scope == "DATE_RANGE", conditional: { html: dateRangeHtml } }
+          ]
+        }) }}
+
+        <p class="govuk-body">{{ dryRunHint }}</p>
+
+        {# Dry run comes first, so pressing Enter takes the action that writes nothing #}
+        <div class="govuk-button-group">
+          {{ govukButton({ text: dryRunButton, name: "action", value: "dryRun", preventDoubleClick: true, attributes: { id: "dry-run-button" } }) }}
+          {{ govukButton({ text: startButton, name: "action", value: "start", classes: "govuk-button--warning", preventDoubleClick: true, attributes: { id: "start-button" } }) }}
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    {{ migrationRunHistory(history) }}
+  </div>
+</div>
+{% endblock %}
