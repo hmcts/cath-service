@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { consumeReturnTo, exchangeCrimeCodeForToken, getCrimeIdamConfig } from "@hmcts/auth";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,8 @@ vi.mock("@hmcts-cft/cloud-native-platform");
 vi.mock("@hmcts/auth");
 
 const actualAuth = await vi.importActual<typeof import("@hmcts/auth")>("@hmcts/auth");
+
+const CLIENT_SECRET = randomBytes(16).toString("hex");
 
 describe("crime-callback", () => {
   let mockRequest: Partial<Request>;
@@ -86,7 +89,7 @@ describe("crime-callback", () => {
       vi.mocked(getCrimeIdamConfig).mockReturnValue({
         crimeIdamUrl: "https://idam.crime.hmcts.net",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://example.com/crime-login/return",
         scope: "openid profile roles",
         authorizationEndpoint: "https://idam.crime.hmcts.net/idp/oauth2/authorize",
@@ -131,7 +134,7 @@ describe("crime-callback", () => {
       vi.mocked(getCrimeIdamConfig).mockReturnValue({
         crimeIdamUrl: "https://idam.crime.hmcts.net",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://example.com/crime-login/return",
         scope: "openid profile roles",
         authorizationEndpoint: "https://idam.crime.hmcts.net/idp/oauth2/authorize",
@@ -235,7 +238,7 @@ describe("crime-callback", () => {
       vi.mocked(getCrimeIdamConfig).mockReturnValue({
         crimeIdamUrl: "https://idam.crime.hmcts.net",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://example.com/crime-login/return",
         scope: "openid profile roles",
         authorizationEndpoint: "https://idam.crime.hmcts.net/idp/oauth2/authorize",
@@ -282,7 +285,7 @@ describe("crime-callback", () => {
       vi.mocked(getCrimeIdamConfig).mockReturnValue({
         crimeIdamUrl: "https://idam.crime.hmcts.net",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://example.com/crime-login/return",
         scope: "openid profile roles",
         authorizationEndpoint: "https://idam.crime.hmcts.net/idp/oauth2/authorize",
@@ -320,7 +323,7 @@ describe("crime-callback", () => {
       vi.mocked(getCrimeIdamConfig).mockReturnValue({
         crimeIdamUrl: "https://idam.crime.hmcts.net",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://example.com/crime-login/return",
         scope: "openid profile roles",
         authorizationEndpoint: "https://idam.crime.hmcts.net/idp/oauth2/authorize",
@@ -349,7 +352,7 @@ describe("crime-callback", () => {
       vi.mocked(getCrimeIdamConfig).mockReturnValue({
         crimeIdamUrl: "https://idam.crime.hmcts.net",
         clientId: "test-client-id",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://example.com/crime-login/return",
         scope: "openid profile roles",
         authorizationEndpoint: "https://idam.crime.hmcts.net/idp/oauth2/authorize",
