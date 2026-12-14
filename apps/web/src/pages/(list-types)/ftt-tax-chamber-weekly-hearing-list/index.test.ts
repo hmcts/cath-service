@@ -5,8 +5,8 @@ const mockValidate = vi.hoisted(() => vi.fn());
 
 vi.mock("@hmcts/list-types-common", () => ({
   createJsonValidator: () => mockValidate,
-  provenanceLabelsEn: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" },
-  provenanceLabelsCy: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" }
+  provenanceLabelsEn: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" },
+  provenanceLabelsCy: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "SNL", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" }
 }));
 
 vi.mock("@hmcts/postgres-prisma", () => ({
@@ -22,17 +22,17 @@ vi.mock("@hmcts/publication", () => ({
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn().mockReturnValue(true),
   resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
-  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist" }
+  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL" }
 }));
 
 vi.mock("@hmcts/ftt-tax-chamber-weekly-hearing-list", () => ({
   fttTaxChamberWeeklyHearingListEn: {
     pageTitle: "First-tier Tribunal (Tax Chamber) Weekly Hearing List",
-    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist" }
+    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL" }
   },
   fttTaxChamberWeeklyHearingListCy: {
     pageTitle: "First-tier Tribunal (Tax Chamber) Weekly Hearing List",
-    provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "ListAssist" }
+    provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "SNL" }
   },
   renderFttTaxChamberData: vi.fn()
 }));

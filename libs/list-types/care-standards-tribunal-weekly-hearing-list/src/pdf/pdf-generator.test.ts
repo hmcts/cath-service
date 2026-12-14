@@ -136,7 +136,7 @@ describe("generateCareStandardsTribunalWeeklyHearingListPdf", () => {
   it.each([
     ["en", "MANUAL_UPLOAD", "Manual Upload"],
     ["cy", "MANUAL_UPLOAD", "Lanlwytho â Llaw"],
-    ["cy", "SNL", "ListAssist"]
+    ["cy", "SNL", "SNL"]
   ])("should show the %s locale data source label for %s, as legacy does", async (locale, provenance, expectedLabel) => {
     // Arrange
     vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF"), sizeBytes: 100 });

@@ -1504,6 +1504,37 @@ describe("getArtefactMetadata", () => {
     expect(result?.provenance).toBe("PDDA");
   });
 
+  it("should return Libra as the provenance label for CP_CATH", async () => {
+    // Arrange
+    const mockArtefact = {
+      artefactId: "550e8400-e29b-41d4-a716-446655440000",
+      locationId: "123",
+      listTypeId: 999,
+      contentDate: new Date("2025-10-25T00:00:00.000Z"),
+      sensitivity: "PUBLIC",
+      language: "ENGLISH",
+      displayFrom: new Date("2025-10-20T10:00:00.000Z"),
+      displayTo: new Date("2025-10-30T16:00:00.000Z"),
+      isFlatFile: false,
+      provenance: "CP_CATH",
+      listType: { friendlyName: "Magistrates Standard List" }
+    } as any;
+    vi.mocked(prisma.artefact.findUnique).mockResolvedValue(mockArtefact);
+    vi.mocked(getLocationById).mockResolvedValue({
+      locationId: 123,
+      name: "Test Court",
+      welshName: "Llys Prawf",
+      regions: [1],
+      subJurisdictions: [1]
+    });
+
+    // Act
+    const result = await getArtefactMetadata("550e8400-e29b-41d4-a716-446655440000");
+
+    // Assert
+    expect(result?.provenance).toBe("Libra");
+  });
+
   it("should return null when artefact not found", async () => {
     vi.mocked(prisma.artefact.findUnique).mockResolvedValue(null);
 

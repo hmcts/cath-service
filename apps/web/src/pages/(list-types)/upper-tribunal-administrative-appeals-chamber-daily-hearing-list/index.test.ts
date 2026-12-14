@@ -22,18 +22,16 @@ vi.mock("@hmcts/publication", () => ({
   resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
   PROVENANCE_LABELS: {
     MANUAL_UPLOAD: "Manual Upload",
-    SNL: "ListAssist"
+    SNL: "SNL"
   }
 }));
 
 vi.mock("@hmcts/upper-tribunal-administrative-appeals-chamber-daily-hearing-list", () => ({
   upperTribunalAdministrativeAppealsChamberDailyHearingListEn: {
-    pageTitle: "Upper Tribunal (Administrative Appeals Chamber) Daily Hearing list",
-    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload" }
+    pageTitle: "Upper Tribunal (Administrative Appeals Chamber) Daily Hearing list"
   },
   upperTribunalAdministrativeAppealsChamberDailyHearingListCy: {
-    pageTitle: "Upper Tribunal (Administrative Appeals Chamber) Daily Hearing list",
-    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload" }
+    pageTitle: "Upper Tribunal (Administrative Appeals Chamber) Daily Hearing list"
   },
   renderUtaacDailyHearingListData: vi.fn()
 }));

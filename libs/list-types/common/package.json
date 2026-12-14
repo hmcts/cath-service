@@ -11,6 +11,10 @@
       "production": "./dist/list-type-data.js",
       "default": "./src/list-type-data.ts"
     },
+    "./provenance-labels": {
+      "production": "./dist/provenance-labels.js",
+      "default": "./src/provenance-labels.ts"
+    },
     "./list-type-provenance": {
       "production": "./dist/list-type-provenance.js",
       "default": "./src/list-type-provenance.ts"

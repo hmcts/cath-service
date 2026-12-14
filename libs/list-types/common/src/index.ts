@@ -45,8 +45,6 @@ export {
 export { type ReformatSheetConfig, reformatUploadedWorkbook } from "./excel/uploaded-workbook-reformatter.js";
 export { type ListTypeData, listTypeData } from "./list-type-data.js";
 export { assertValidProvenances, PUBLISHER_PROVENANCES } from "./list-type-provenance.js";
-export { provenanceLabels as provenanceLabelsCy } from "./locales/cy.js";
-export { provenanceLabels as provenanceLabelsEn } from "./locales/en.js";
 export type {
   CauseListCase,
   CauseListData,
@@ -75,6 +73,7 @@ export {
   type RenderedPdfData,
   savePdfToStorage
 } from "./pdf/pdf-utilities.js";
+export { provenanceLabelsCy, provenanceLabelsEn } from "./provenance-labels.js";
 export {
   createPartyDetails,
   extractPddaSittingsSummary,

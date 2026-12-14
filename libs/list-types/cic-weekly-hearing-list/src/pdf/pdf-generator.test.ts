@@ -15,7 +15,7 @@ vi.mock("@hmcts/list-types-common", async (importOriginal) => {
 vi.mock("@hmcts/publication", () => ({
   PROVENANCE_LABELS: {
     MANUAL_UPLOAD: "Manual Upload",
-    SNL: "ListAssist"
+    SNL: "SNL"
   }
 }));
 
@@ -113,8 +113,8 @@ describe("generateCicWeeklyHearingListPdf", () => {
   it.each([
     ["en", "MANUAL_UPLOAD", "Manual Upload"],
     ["cy", "MANUAL_UPLOAD", "Lanlwytho â Llaw"],
-    ["en", "SNL", "ListAssist"],
-    ["cy", "SNL", "ListAssist"]
+    ["en", "SNL", "SNL"],
+    ["cy", "SNL", "SNL"]
   ])("should use the %s locale data source label for %s, as legacy does", async (locale, provenance, expectedLabel) => {
     await generateCicWeeklyHearingListPdf({ ...baseOptions, locale, provenance });
 

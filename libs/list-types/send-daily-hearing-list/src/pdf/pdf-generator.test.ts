@@ -13,7 +13,7 @@ vi.mock("@hmcts/list-types-common", async (importOriginal) => {
 vi.mock("@hmcts/publication", () => ({
   PROVENANCE_LABELS: {
     MANUAL_UPLOAD: "Manual Upload",
-    SNL: "ListAssist"
+    SNL: "SNL"
   }
 }));
 

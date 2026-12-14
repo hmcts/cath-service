@@ -23,12 +23,10 @@ vi.mock("../rendering/renderer.js", () => ({
   renderMagistratesStandardListData: vi.fn()
 }));
 
-vi.mock("@hmcts/publication", () => ({
-  PROVENANCE_LABELS: {
-    MANUAL_UPLOAD: "Manual Upload",
-    SNL: "SNL"
-  }
-}));
+vi.mock("@hmcts/publication", async () => {
+  const { provenanceLabelsEn } = await import("@hmcts/list-types-common/provenance-labels");
+  return { PROVENANCE_LABELS: provenanceLabelsEn };
+});
 
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
 import { renderMagistratesStandardListData } from "../rendering/renderer.js";
@@ -102,6 +100,14 @@ describe("generateMagistratesStandardListPdf", () => {
     await generateMagistratesStandardListPdf(baseOptions);
 
     expect(mockNunjucksEnv.render).toHaveBeenCalledWith("pdf-template.njk", expect.objectContaining({ dataSource: "Manual Upload" }));
+  });
+
+  it("should pass Libra as the data source for CP_CATH", async () => {
+    // Act
+    await generateMagistratesStandardListPdf({ ...baseOptions, provenance: "CP_CATH" });
+
+    // Assert
+    expect(mockNunjucksEnv.render).toHaveBeenCalledWith("pdf-template.njk", expect.objectContaining({ dataSource: "Libra" }));
   });
 
   it("should use empty string for unknown provenance", async () => {
