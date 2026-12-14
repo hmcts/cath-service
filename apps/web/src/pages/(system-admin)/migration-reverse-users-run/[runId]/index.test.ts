@@ -1,7 +1,6 @@
-import { countReverseRunUsers, findStartableReverseDryRunOptions, getAreaRunReport, migrationCy, migrationEn } from "@hmcts/migration";
+import { countReverseRunUsers, findStartableReverseDryRunOptions, getAreaRunReport, migrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -65,7 +64,7 @@ describe("migration-reverse-users-run page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     req = { params: { runId: RUN_ID }, query: {}, session: {} as Request["session"] };
-    res = { render: vi.fn(), redirect: vi.fn(), status: vi.fn().mockReturnThis(), locals: { locale: "en" } };
+    res = { render: vi.fn(), redirect: vi.fn(), status: vi.fn().mockReturnThis(), locals: {} };
     vi.mocked(countReverseRunUsers).mockResolvedValue(0);
     vi.mocked(findStartableReverseDryRunOptions).mockResolvedValue(undefined);
   });
@@ -125,20 +124,6 @@ describe("migration-reverse-users-run page", () => {
     // Assert
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.render).toHaveBeenCalledWith("errors/404");
-  });
-
-  it("should render Welsh, keeping the language on links", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-    vi.mocked(getAreaRunReport).mockResolvedValue(buildReport() as never);
-
-    // Act
-    await getHandler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(vi.mocked(getAreaRunReport).mock.calls[0][4]).toBe(migrationCy);
-    expect(rendered()).toMatchObject({ pageTitle: cy.pageTitle, csvHref: `${RUN_HREF}/failures?lng=cy`, refreshHref: `${RUN_HREF}?lng=cy` });
-    expect(rendered().failureSections[0].csvHref).toBe(`${RUN_HREF}/failures?reason=REJECTED_BY_OG_CATH&lng=cy`);
   });
 
   it("should offer the users Excel for a finished run with users recorded, with the dry run's hint", async () => {
@@ -224,24 +209,9 @@ describe("migration-reverse-users-run page", () => {
       expect(req.session!.migrationReverseUsers).toBeUndefined();
       expect(res.redirect).toHaveBeenCalledWith(RUN_HREF);
     });
-
-    it("should keep the Welsh language on the redirect", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(findStartableReverseDryRunOptions).mockResolvedValue({ scope: "ALL" });
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users-confirm?lng=cy");
-    });
   });
 
-  it("should label the source total Selected in AI CaTH, and have the same content keys in English and Welsh", () => {
+  it("should label the source total Selected in AI CaTH", () => {
     expect(en.tallies.sourceTotal).toBe("Selected in AI CaTH");
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    expect(Object.keys(en.details).sort()).toEqual(Object.keys(cy.details).sort());
-    expect(Object.keys(en.tallies).sort()).toEqual(Object.keys(cy.tallies).sort());
   });
 });

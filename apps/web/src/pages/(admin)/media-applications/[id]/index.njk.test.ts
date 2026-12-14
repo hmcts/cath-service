@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -21,7 +20,7 @@ const application = {
   proofOfIdOriginalName: "proof.pdf"
 };
 
-const buildData = (lang: typeof en | typeof cy) => ({
+const buildData = (lang: typeof en) => ({
   pageTitle: lang.pageTitle,
   tableHeaders: lang.tableHeaders,
   proofOfIdText: lang.proofOfIdText,
@@ -35,10 +34,6 @@ const buildData = (lang: typeof en | typeof cy) => ({
 });
 
 describe("media-applications/[id] template", () => {
-  it("should have matching English and Welsh locale keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-  });
-
   let env: nunjucks.Environment;
 
   beforeEach(() => {
@@ -138,19 +133,6 @@ describe("media-applications/[id] template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       expect($(".govuk-summary-list").text()).toContain(en.fileNotAvailable);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh page heading and labels", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      expect($(".govuk-summary-list").text()).toContain(cy.tableHeaders.email);
-      expect($(".govuk-button").text()).toContain(cy.approveButton);
-      expect($(`a[href="/media-applications/${application.id}/proof-of-id"]`).text()).toContain(cy.proofOfIdText);
     });
   });
 

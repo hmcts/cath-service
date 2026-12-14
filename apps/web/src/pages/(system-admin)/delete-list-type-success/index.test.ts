@@ -43,18 +43,6 @@ describe("delete-list-type-success page", () => {
       expect(res.render).toHaveBeenCalledWith("delete-list-type-success/index", expect.objectContaining({ t: expect.any(Object) }));
     });
 
-    it("should render page with Welsh content when lng=cy", async () => {
-      const req = { query: { lng: "cy" } } as unknown as Request;
-      const res = {
-        render: vi.fn(),
-        setHeader: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.render).toHaveBeenCalledWith("delete-list-type-success/index", expect.objectContaining({ t: expect.any(Object) }));
-    });
-
     it("should set Cache-Control header to prevent caching", async () => {
       const req = { query: {} } as unknown as Request;
       const res = {

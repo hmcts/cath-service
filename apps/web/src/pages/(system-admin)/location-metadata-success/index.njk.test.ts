@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -56,25 +55,6 @@ describe("location-metadata-success template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       expect($(".govuk-panel__title").text().trim()).toBe(en.pageTitleDeleted);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh panel title, heading and a Welsh search link", () => {
-      const data = {
-        ...cy,
-        pageTitle: cy.pageTitleCreated,
-        lng: "cy"
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text().trim()).toBe(cy.pageTitleCreated);
-      expect($("p.govuk-body.govuk-\\!-font-weight-bold").text().trim()).toBe(cy.nextStepsTitle);
-
-      const searchLink = $('a[href="/location-metadata-search?lng=cy"]');
-      expect(searchLink).toHaveLength(1);
-      expect(searchLink.text().trim()).toBe(cy.searchLocationMetadataLink);
     });
   });
 });

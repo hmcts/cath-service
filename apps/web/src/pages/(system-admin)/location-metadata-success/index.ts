@@ -1,28 +1,25 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { LocationMetadataSession } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const session = req.session as LocationMetadataSession;
 
   const operation = session.locationMetadata?.operation || "created";
 
-  let pageTitle = content.pageTitleCreated;
+  let pageTitle = en.pageTitleCreated;
 
   if (operation === "updated") {
-    pageTitle = content.pageTitleUpdated;
+    pageTitle = en.pageTitleUpdated;
   } else if (operation === "deleted") {
-    pageTitle = content.pageTitleDeleted;
+    pageTitle = en.pageTitleDeleted;
   }
 
   delete session.locationMetadata;
 
   res.render("location-metadata-success/index", {
-    ...content,
+    ...en,
     pageTitle
   });
 };
