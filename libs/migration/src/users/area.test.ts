@@ -9,7 +9,7 @@ import {
   findRecentUserRuns,
   getUserMigrationRun,
   toUserRunView
-} from "./run-report.js";
+} from "./area.js";
 import { buildUserRunWorkbook } from "./run-workbook.js";
 
 vi.mock("../run/run-queries.js", () => ({

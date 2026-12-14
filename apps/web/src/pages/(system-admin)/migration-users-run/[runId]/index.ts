@@ -1,5 +1,5 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { type FailureSectionReport, findMigratableDryRunOptions, getUserMigrationRun, migrationEn, toUserRunView } from "@hmcts/migration";
+import { findMigratableDryRunOptions, getUserMigrationRun, migrationEn, toFailureSectionView, toUserRunView } from "@hmcts/migration";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
@@ -42,7 +42,7 @@ const getHandler = async (req: Request, res: Response) => {
         [en.userChanges.listPreferencesChanged, report.existingUserChanges.listPreferencesChanged]
       ] as const
     ).map(([label, count]) => [{ text: label }, { text: String(count), format: "numeric" }]),
-    failureSections: report.failureSections.map((section) => toSectionView(section, runHref)),
+    failureSections: report.failureSections.map((section) => toFailureSectionView(section, { runHref, m: migrationEn })),
     failureHeadings: migrationEn.csvHeadings,
     totalFailures: report.totalFailures,
     hasUsersExcel: report.userCount > 0 && !run.isInProgress,
@@ -52,39 +52,6 @@ const getHandler = async (req: Request, res: Response) => {
     refreshHref: runHref
   });
 };
-
-// The section ID is the page links' fragment, so the browser lands on the section the admin paged
-function toSectionView(section: FailureSectionReport, runHref: string) {
-  const id = `failures-${section.reason.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-  const reasonQuery = `reason=${encodeURIComponent(section.reason)}`;
-  const pageHref = (target: number) => `${runHref}?${reasonQuery}&page=${target}#${id}`;
-
-  return {
-    id,
-    reason: section.reason,
-    label: section.label,
-    summary: en.sectionSummary(section.total),
-    caption: en.sectionCaption(section.label),
-    isExpanded: section.isExpanded,
-    hasDetail: section.hasDetail,
-    rows: section.rows,
-    csvHref: `${runHref}/failures?${reasonQuery}`,
-    csvHiddenText: en.downloadSectionCsvHidden(section.label),
-    pagination:
-      section.totalPages > 1
-        ? {
-            landmarkLabel: en.sectionPaginationLabel(section.label),
-            previous: section.page > 1 ? { href: pageHref(section.page - 1), labelText: en.paginationLabels.previous } : undefined,
-            next: section.page < section.totalPages ? { href: pageHref(section.page + 1), labelText: en.paginationLabels.next } : undefined,
-            items: Array.from({ length: section.totalPages }, (_, index) => ({
-              number: index + 1,
-              href: pageHref(index + 1),
-              current: index + 1 === section.page
-            }))
-          }
-        : undefined
-  };
-}
 
 // Migrates the same users as a finished dry run through the usual confirmation page, which counts them again from
 // OG CaTH and asks the admin to confirm. Starting the run here would skip that check
