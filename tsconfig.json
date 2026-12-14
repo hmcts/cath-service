@@ -102,6 +102,7 @@
       "@hmcts/media-reporting": ["libs/media-reporting/src"],
       "@hmcts/notifications": ["libs/notifications/src"],
       "@hmcts/govuk-notify": ["libs/govuk-notify/src"],
+      "@hmcts/feature-flags": ["libs/feature-flags/src"],
       "@hmcts/inactive-accounts": ["libs/inactive-accounts/src"],
       "@hmcts/pdda-html-upload": ["libs/pdda-html-upload/src"],
       "@hmcts/list-search-config": ["libs/list-search-config/src"],
