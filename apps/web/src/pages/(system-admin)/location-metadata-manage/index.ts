@@ -3,14 +3,9 @@ import { createLocationMetadata, getLocationMetadataByLocationId, updateLocation
 import type { LocationMetadataSession } from "@hmcts/system-admin-pages";
 import { findDisallowedHtmlTags } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const MESSAGE_FIELDS = ["cautionMessage", "welshCautionMessage", "noListMessage", "welshNoListMessage"] as const;
-
-const getLanguage = (req: Request) => (req.query.lng === "cy" ? "cy" : "en");
-const getContent = (language: "cy" | "en") => (language === "cy" ? cy : en);
-const getLanguageParam = (language: "cy" | "en") => (language === "cy" ? "?lng=cy" : "");
 
 const extractFormData = (body: Request["body"]) => ({
   cautionMessage: body.cautionMessage as string | undefined,
@@ -28,18 +23,18 @@ const hasAtLeastOneMessage = (formData: FormData) =>
   hasNonEmptyValue(formData.welshNoListMessage);
 
 // Agreed mock-up: an empty form lists the summary-only "at least one" message, then one required message per field.
-const validateMessages = (formData: FormData, content: Content): MessageError[] => {
+const validateMessages = (formData: FormData): MessageError[] => {
   if (!hasAtLeastOneMessage(formData)) {
     return [
-      { text: content.atLeastOneMessageRequired, href: "#cautionMessage" },
-      ...MESSAGE_FIELDS.map((field) => ({ text: content[`${field}Required`], href: `#${field}`, field }))
+      { text: en.atLeastOneMessageRequired, href: "#cautionMessage" },
+      ...MESSAGE_FIELDS.map((field) => ({ text: en[`${field}Required`], href: `#${field}`, field }))
     ];
   }
 
   return MESSAGE_FIELDS.flatMap((field) => {
     const value = formData[field];
     const tags = value ? findDisallowedHtmlTags(value) : [];
-    return tags.length > 0 ? [{ text: content.htmlTagsNotAllowed(content[`${field}Label`], tags), href: `#${field}`, field }] : [];
+    return tags.length > 0 ? [{ text: en.htmlTagsNotAllowed(en[`${field}Label`], tags), href: `#${field}`, field }] : [];
   });
 };
 
@@ -49,20 +44,18 @@ const toFieldErrors = (errors: MessageError[]) =>
   >;
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = getLanguage(req);
-  const content = getContent(language);
   const session = req.session as LocationMetadataSession;
 
   if (!session.locationMetadata) {
-    return res.redirect(`/location-metadata-search${getLanguageParam(language)}`);
+    return res.redirect("/location-metadata-search");
   }
 
-  const { locationId, locationName, locationWelshName } = session.locationMetadata;
+  const { locationId, locationName } = session.locationMetadata;
   const existingMetadata = await getLocationMetadataByLocationId(locationId);
 
   res.render("location-metadata-manage/index", {
-    ...content,
-    locationName: language === "cy" ? locationWelshName : locationName,
+    ...en,
+    locationName,
     cautionMessage: existingMetadata?.cautionMessage || "",
     welshCautionMessage: existingMetadata?.welshCautionMessage || "",
     noListMessage: existingMetadata?.noListMessage || "",
@@ -74,19 +67,17 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language = getLanguage(req);
-  const content = getContent(language);
   const session = req.session as LocationMetadataSession;
 
   if (!session.locationMetadata) {
-    return res.redirect(`/location-metadata-search${getLanguageParam(language)}`);
+    return res.redirect("/location-metadata-search");
   }
 
-  const { locationId, locationName, locationWelshName } = session.locationMetadata;
+  const { locationId, locationName } = session.locationMetadata;
   const action = req.body.action as string;
 
   if (action === "delete") {
-    return res.redirect(`/location-metadata-delete-confirmation${getLanguageParam(language)}`);
+    return res.redirect("/location-metadata-delete-confirmation");
   }
 
   const formData = extractFormData(req.body);
@@ -94,8 +85,8 @@ const postHandler = async (req: Request, res: Response) => {
   const renderWithErrors = async (messageErrors: MessageError[]) => {
     const existingMetadata = await getLocationMetadataByLocationId(locationId);
     return res.render("location-metadata-manage/index", {
-      ...content,
-      locationName: language === "cy" ? locationWelshName : locationName,
+      ...en,
+      locationName,
       cautionMessage: formData.cautionMessage || "",
       welshCautionMessage: formData.welshCautionMessage || "",
       noListMessage: formData.noListMessage || "",
@@ -106,7 +97,7 @@ const postHandler = async (req: Request, res: Response) => {
     });
   };
 
-  const validationErrors = validateMessages(formData, content);
+  const validationErrors = validateMessages(formData);
   if (validationErrors.length > 0) {
     return renderWithErrors(validationErrors);
   }
@@ -120,7 +111,7 @@ const postHandler = async (req: Request, res: Response) => {
       session.locationMetadata.operation = "updated";
     }
 
-    res.redirect(`/location-metadata-success${getLanguageParam(language)}`);
+    res.redirect("/location-metadata-success");
   } catch (error) {
     return renderWithErrors([{ text: (error as Error).message, href: "#cautionMessage" }]);
   }
@@ -129,7 +120,6 @@ const postHandler = async (req: Request, res: Response) => {
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
 
-type Content = typeof en | typeof cy;
 type FormData = ReturnType<typeof extractFormData>;
 type MessageField = (typeof MESSAGE_FIELDS)[number];
 

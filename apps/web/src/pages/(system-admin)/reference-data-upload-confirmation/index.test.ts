@@ -35,7 +35,7 @@ describe("reference-data-upload-confirmation page", () => {
 
       const renderCall = (mockResponse.render as any).mock.calls[0];
       expect(renderCall[0]).toBe("reference-data-upload-confirmation/index");
-      expect(renderCall[1]).toHaveProperty("locale", "en");
+      expect(renderCall[1]).toHaveProperty("title", "File upload successful");
     });
 
     it("should render with all expected properties", async () => {

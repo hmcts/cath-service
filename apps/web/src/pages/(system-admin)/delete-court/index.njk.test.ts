@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -37,16 +36,6 @@ describe("delete-court template", () => {
       expect($("input#court-search[name='locationId']")).toHaveLength(1);
       expect($("label[for='court-search']").text()).toContain(en.courtNameLabel);
       expect($("button.govuk-button").text()).toContain(en.continueButtonText);
-    });
-
-    it("should render the Welsh heading, label and button", () => {
-      const data = { ...cy, errors: undefined };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      expect($("label[for='court-search']").text()).toContain(cy.courtNameLabel);
-      expect($("button.govuk-button").text()).toContain(cy.continueButtonText);
     });
 
     it("should not render an error summary when there are no errors", () => {
@@ -84,43 +73,13 @@ describe("delete-court template", () => {
       expect($(".govuk-error-summary__title").text()).toContain(en.errorSummaryTitle);
       expect($("#court-search-error").text()).toContain(en.courtNotFound);
     });
-
-    it("should render a Welsh error summary when errors are present", () => {
-      const data = {
-        ...cy,
-        errors: [{ text: cy.courtNameRequired, href: "#court-search" }]
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.courtNameRequired]);
-      expect($(".govuk-error-summary__title").text()).toContain(cy.errorSummaryTitle);
-    });
-
-    it("should render the Welsh court not found error in the summary", () => {
-      const data = {
-        ...cy,
-        errors: [{ text: cy.courtNotFound, href: "#court-search" }]
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.courtNotFound]);
-      expect($(".govuk-error-summary__title").text()).toContain(cy.errorSummaryTitle);
-      expect($("#court-search-error").text()).toContain(cy.courtNotFound);
-    });
   });
 
-  describe("Locale consistency", () => {
-    it("should have same keys in English and Welsh", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-
+  describe("Locale content", () => {
     it("should have all required keys", () => {
       const requiredKeys = ["pageTitle", "courtNameLabel", "continueButtonText", "errorSummaryTitle", "courtNameRequired", "courtNotFound"];
       for (const key of requiredKeys) {
         expect(en).toHaveProperty(key);
-        expect(cy).toHaveProperty(key);
       }
     });
   });

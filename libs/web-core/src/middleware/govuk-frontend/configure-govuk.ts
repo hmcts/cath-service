@@ -43,7 +43,7 @@ export async function configureGovuk(app: Express, paths: string[], options: Gov
 
   if (mergedI18nPaths.length > 0) {
     const translations = await loadTranslationsFromMultiplePaths(mergedI18nPaths);
-    app.use(localeMiddleware());
+    app.use(localeMiddleware({ englishOnlyPaths: options.englishOnlyPaths }));
     app.use(renderInterceptorMiddleware());
     app.use(translationMiddleware(translations));
   }
@@ -118,4 +118,5 @@ function mergeConfigs(paths: string[]): {
 export interface GovukSetupOptions {
   nunjucksGlobals?: Record<string, unknown>;
   assetOptions: AssetOptions;
+  englishOnlyPaths?: string[];
 }

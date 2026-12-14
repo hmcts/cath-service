@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,7 +19,7 @@ const sampleArtefact = {
   sensitivity: "Public"
 };
 
-function baseData(lang: typeof en | typeof cy) {
+function baseData(lang: typeof en) {
   return {
     pageTitle: lang.pageTitle,
     heading: lang.heading,
@@ -134,45 +133,6 @@ describe("remove-list-confirmation template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertErrorSummary($, [en.errorNoSelection]);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and headers", () => {
-      const data = baseData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1.govuk-heading-l").text().trim()).toBe(cy.heading);
-      const headers = $("thead .govuk-table__header")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(headers).toContain(cy.tableHeaders.listType);
-      expect(headers).toContain(cy.tableHeaders.sensitivity);
-    });
-
-    it("should render Welsh radio and button text", () => {
-      const data = baseData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("button[type='submit']").text().trim()).toBe(cy.continueButton);
-      const labels = $(".govuk-radios__label")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(labels).toEqual([cy.radioYes, cy.radioNo]);
-    });
-
-    it("should render Welsh error summary", () => {
-      const data = {
-        ...baseData(cy),
-        errorSummaryTitle: cy.errorSummaryTitle,
-        errors: [{ text: cy.errorNoSelection, href: "#confirmation" }]
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.errorNoSelection]);
     });
   });
 });

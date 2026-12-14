@@ -68,34 +68,11 @@ describe("third-party-subscribers status page", () => {
         expect.objectContaining({
           pageTitle: "Manage User Status",
           userId: USER_ID,
-          lngParam: "",
           errors: undefined,
           statusItems: [
             { value: "PENDING", text: "Pending", selected: false },
             { value: "ACTIVE", text: "Active", selected: false },
             { value: "SUSPENDED", text: "Suspended", selected: true }
-          ]
-        })
-      );
-    });
-
-    it("should render Welsh labels and the Welsh language parameter", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        TEMPLATE,
-        expect.objectContaining({
-          pageTitle: "Rheoli Statws Defnyddiwr",
-          lngParam: "?lng=cy",
-          statusItems: [
-            { value: "PENDING", text: "Yn yr arfaeth", selected: true },
-            { value: "ACTIVE", text: "Gweithredol", selected: false },
-            { value: "SUSPENDED", text: "Wedi'i atal", selected: false }
           ]
         })
       );
@@ -128,19 +105,15 @@ describe("third-party-subscribers status page", () => {
       expect(console.error).toHaveBeenCalled();
     });
 
-    it.each([
-      ["en", "/third-party-subscribers"],
-      ["cy", "/third-party-subscribers?lng=cy"]
-    ])("should redirect to the subscriber list in %s when the subscriber is not found", async (locale, expected) => {
+    it("should redirect to the subscriber list when the subscriber is not found", async () => {
       // Arrange
-      res.locals = { locale };
       vi.mocked(findThirdPartyUserById).mockResolvedValue(null);
 
       // Act
       await getHandler(req as Request, res as Response);
 
       // Assert
-      expect(res.redirect).toHaveBeenCalledWith(expected);
+      expect(res.redirect).toHaveBeenCalledWith("/third-party-subscribers");
       expect(res.render).not.toHaveBeenCalled();
       expect(logAction).not.toHaveBeenCalled();
     });
@@ -148,11 +121,10 @@ describe("third-party-subscribers status page", () => {
 
   describe("postHandler", () => {
     it.each([
-      ["en", "PENDING", "ACTIVE", `/third-party-subscribers/${USER_ID}/status/success`],
-      ["cy", "ACTIVE", "SUSPENDED", `/third-party-subscribers/${USER_ID}/status/success?lng=cy`]
-    ])("should update the status, record the change and redirect to success in %s", async (locale, before, after, expected) => {
+      ["PENDING", "ACTIVE"],
+      ["ACTIVE", "SUSPENDED"]
+    ])("should update the status from %s to %s, record the change and redirect to success", async (before, after) => {
       // Arrange
-      res.locals = { locale };
       req.body = { status: after };
       vi.mocked(findThirdPartyUserById).mockResolvedValue(buildUser({ status: before }));
 
@@ -166,7 +138,7 @@ describe("third-party-subscribers status page", () => {
         action: "Update third party subscriber status",
         entityInfo: `Name: Test Corp, ID: ${USER_ID}, Before: ${before}, After: ${after}`
       });
-      expect(res.redirect).toHaveBeenCalledWith(expected);
+      expect(res.redirect).toHaveBeenCalledWith(`/third-party-subscribers/${USER_ID}/status/success`);
     });
 
     it("should treat resubmitting the same status as a successful update", async () => {
@@ -221,17 +193,6 @@ describe("third-party-subscribers status page", () => {
       // Assert
       expect(updateThirdPartyUserStatus).not.toHaveBeenCalled();
       expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ errors: [{ text: "Select a status", href: "#status" }] }));
-    });
-
-    it("should show the Welsh error when the status is missing in Welsh", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await postHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ errors: [{ text: "Dewiswch statws", href: "#status" }] }));
     });
 
     it("should redirect to the subscriber list without updating when the subscriber is not found", async () => {
