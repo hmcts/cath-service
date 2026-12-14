@@ -10,6 +10,16 @@ import {
 import { schemaPath } from "@hmcts/sscs-daily-hearing-list/config";
 import { createSimpleListTypeHandler, resolveDataSource } from "../list-type-handler.js";
 
+export const ROUTES = [
+  "/sscs-midlands-daily-hearing-list",
+  "/sscs-south-east-daily-hearing-list",
+  "/sscs-wales-and-south-west-daily-hearing-list",
+  "/sscs-scotland-daily-hearing-list",
+  "/sscs-north-east-daily-hearing-list",
+  "/sscs-north-west-daily-hearing-list",
+  "/sscs-london-daily-hearing-list"
+];
+
 const validate = createJsonValidator(schemaPath);
 
 function getImportantInformationText(listTypeName: string | undefined): string {

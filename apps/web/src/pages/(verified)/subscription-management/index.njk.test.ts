@@ -50,7 +50,7 @@ describe("subscription-management template", () => {
 
       const { $ } = render(env, TEMPLATE, data);
 
-      const addButton = $('a[href="/add-email-subscription"]');
+      const addButton = $('a[href="/subscription-add"]');
       expect(addButton.text()).toContain(en.addEmailSubscriptionButton);
       expect($('a[href="/bulk-unsubscribe"]').text()).toContain(en.bulkUnsubscribeButton);
     });
@@ -102,7 +102,7 @@ describe("subscription-management template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       expect($("h1").text()).toContain(cy.heading);
-      expect($('a[href="/add-email-subscription"]').text()).toContain(cy.addEmailSubscriptionButton);
+      expect($('a[href="/subscription-add"]').text()).toContain(cy.addEmailSubscriptionButton);
     });
 
     it("should render the Welsh no-subscriptions message when count is zero", () => {
