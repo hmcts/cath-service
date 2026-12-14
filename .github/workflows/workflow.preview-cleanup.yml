@@ -22,8 +22,8 @@ concurrency:
 
 env:
   CHANGE_ID: ${{ github.event.pull_request.number }}
-  # Where job.helm-deploy.yml deploys previews (its cluster-suffix defaults to 00)
-  CLUSTER: cft-preview-00
+  # Where workflow.preview.yml deploys previews (its cluster-suffix). Keep the two in step.
+  CLUSTER: cft-preview-01
   REGISTRY_NAME: hmctsprod
 
 jobs:
