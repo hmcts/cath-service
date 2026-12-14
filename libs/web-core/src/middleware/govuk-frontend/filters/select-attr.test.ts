@@ -19,7 +19,6 @@ describe("selectAttrFilter", () => {
   });
 
   it("should return empty array when input is not an array", () => {
-    // biome-ignore lint/suspicious/noExplicitAny: testing invalid input
     expect(selectAttrFilter(null as any, "href", "equalto", "#name")).toEqual([]);
   });
 

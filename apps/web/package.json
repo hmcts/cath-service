@@ -66,6 +66,7 @@
     "@hmcts/upper-tribunal-administrative-appeals-chamber-daily-hearing-list": "workspace:*",
     "@hmcts/upper-tribunal-lands-chamber-daily-hearing-list": "workspace:*",
     "@hmcts/upper-tribunal-tax-and-chancery-chamber-daily-hearing-list": "workspace:*",
+    "@hmcts/user-communication": "workspace:*",
     "@hmcts/web-core": "workspace:*",
     "@ministryofjustice/frontend": "10.0.1",
     "compression": "1.8.2",

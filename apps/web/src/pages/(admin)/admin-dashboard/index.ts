@@ -1,5 +1,6 @@
 import { getPendingCount } from "@hmcts/admin-pages";
 import { requireRole, USER_ROLES } from "@hmcts/auth";
+import { getUserMessages } from "@hmcts/user-communication";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -14,12 +15,15 @@ const getHandler = async (req: Request, res: Response) => {
 
   const pendingCount = userRole === USER_ROLES.INTERNAL_ADMIN_CTSC ? await getPendingCount() : 0;
 
+  const communicationMessages = [...(res.locals.communicationMessages ?? []), ...(await getUserMessages(req.user, res.locals.locale || "en"))];
+
   res.render("admin-dashboard/index", {
     pageTitle: lang.pageTitle,
     tiles,
     pendingCount,
     notificationText: lang.notificationText,
-    notificationLink: lang.notificationLink
+    notificationLink: lang.notificationLink,
+    communicationMessages
   });
 };
 

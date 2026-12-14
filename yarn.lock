@@ -2618,6 +2618,7 @@ __metadata:
     "@hmcts/azure-blob": "workspace:*"
     "@hmcts/postgres-prisma": "workspace:*"
     "@hmcts/third-party-user": "workspace:*"
+    "@hmcts/user-communication": "workspace:*"
     "@types/nunjucks": "npm:3.2.6"
     cheerio: "npm:1.2.0"
     nunjucks: "npm:3.2.4"
@@ -2799,6 +2800,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@hmcts/user-communication@workspace:*, @hmcts/user-communication@workspace:libs/user-communication":
+  version: 0.0.0-use.local
+  resolution: "@hmcts/user-communication@workspace:libs/user-communication"
+  dependencies:
+    "@hmcts/postgres-prisma": "workspace:*"
+    typescript: "npm:6.0.3"
+  peerDependencies:
+    express: ^5.2.0
+  languageName: unknown
+  linkType: soft
+
 "@hmcts/utiac-jr-daily-hearing-list@workspace:*, @hmcts/utiac-jr-daily-hearing-list@workspace:libs/list-types/utiac-jr-daily-hearing-list":
   version: 0.0.0-use.local
   resolution: "@hmcts/utiac-jr-daily-hearing-list@workspace:libs/list-types/utiac-jr-daily-hearing-list"
@@ -2917,6 +2929,7 @@ __metadata:
     "@hmcts/upper-tribunal-administrative-appeals-chamber-daily-hearing-list": "workspace:*"
     "@hmcts/upper-tribunal-lands-chamber-daily-hearing-list": "workspace:*"
     "@hmcts/upper-tribunal-tax-and-chancery-chamber-daily-hearing-list": "workspace:*"
+    "@hmcts/user-communication": "workspace:*"
     "@hmcts/web-core": "workspace:*"
     "@ministryofjustice/frontend": "npm:10.0.1"
     "@types/config": "npm:4.4.0"

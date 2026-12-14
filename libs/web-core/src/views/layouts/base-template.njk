@@ -1,5 +1,6 @@
 {% extends "govuk/template.njk" %}
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/macros/attributes.njk" import govukAttributes %}
 
 {% set govukRebrand = true %}
 {% set bodyAttributes = {
@@ -42,16 +43,27 @@
   {% endblock %}
 {% endblock %}
 
-{% block content %}
-  {% block error_summary %}
-    {# Error summary would go here #}
-  {% endblock %}
-
-  {% block page_content %}
-    {% if title %}
-      <h1 class="govuk-heading-l">{{ title }}</h1>
+{# Override `main` (mirroring govuk-frontend's markup) so the communication banner sits
+   at the top of the main landmark on every page, including those that override `content`.
+   The GOV.UK error summary must come first in main, so the banner is left out when a page
+   renders one. Pages gate their error summary on `errors`, `error` or `errorList`. #}
+{% block main %}
+  <main class="govuk-main-wrapper {%- if mainClasses %} {{ mainClasses }}{% endif %}" id="main-content" {%- if mainLang %} lang="{{ mainLang }}"{% endif %} {{- govukAttributes(mainAttributes) }}>
+    {% if not (errors or error or errorList) %}
+      {% include "components/communication-banner.njk" %}
     {% endif %}
-  {% endblock %}
+    {% block content %}
+      {% block error_summary %}
+        {# Error summary would go here #}
+      {% endblock %}
+
+      {% block page_content %}
+        {% if title %}
+          <h1 class="govuk-heading-l">{{ title }}</h1>
+        {% endif %}
+      {% endblock %}
+    {% endblock %}
+  </main>
 {% endblock %}
 
 {# Override `govukFooter` (not `footer`) so govuk-frontend v6 still wraps it in

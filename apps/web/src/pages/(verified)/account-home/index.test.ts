@@ -9,6 +9,10 @@ import { en } from "./en.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+vi.mock("@hmcts/user-communication", () => ({
+  getUserMessages: vi.fn().mockResolvedValue([])
+}));
+
 vi.mock("@hmcts/auth", () => ({
   buildVerifiedUserNavigation: vi.fn(() => []),
   requireAuth: vi.fn(() => (_req: any, _res: any, next: any) => next()),

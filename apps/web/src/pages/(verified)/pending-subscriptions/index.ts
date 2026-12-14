@@ -61,8 +61,8 @@ const getHandler = async (req: Request, res: Response) => {
     });
   }
 
-  // If no locations and no cases, show error
-  if (pendingLocationIds.length === 0) {
+  // Session IDs that no longer resolve to a location must still show the error, so check the resolved list
+  if (pendingLocations.length === 0) {
     return res.render("pending-subscriptions/index", {
       ...t,
       errors: {

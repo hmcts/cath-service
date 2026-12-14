@@ -1,6 +1,11 @@
+import { getUserMessages } from "@hmcts/user-communication";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
+
+vi.mock("@hmcts/user-communication", () => ({
+  getUserMessages: vi.fn().mockResolvedValue([])
+}));
 
 describe("system-admin-dashboard page", () => {
   let req: Partial<Request>;
@@ -71,5 +76,37 @@ describe("system-admin-dashboard page", () => {
         user: testUser
       })
     );
+  });
+
+  describe("Communication banner", () => {
+    it("should append the user's targeted messages to the all-users messages", async () => {
+      // Arrange
+      res.locals = { locale: "cy", communicationMessages: ["All users"] };
+      vi.mocked(getUserMessages).mockResolvedValueOnce(["System admin message"]);
+      const handler = GET[GET.length - 1];
+
+      // Act
+      await handler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(getUserMessages).toHaveBeenCalledWith(req.user, "cy");
+      expect(res.render).toHaveBeenCalledWith(
+        "system-admin-dashboard/index",
+        expect.objectContaining({ communicationMessages: ["All users", "System admin message"] })
+      );
+    });
+
+    it("should render with only the all-users messages when the targeted lookup returns none", async () => {
+      // Arrange
+      res.locals = { communicationMessages: ["All users"] };
+      const handler = GET[GET.length - 1];
+
+      // Act
+      await handler(req as Request, res as Response, vi.fn());
+
+      // Assert
+      expect(getUserMessages).toHaveBeenCalledWith(req.user, "en");
+      expect(res.render).toHaveBeenCalledWith("system-admin-dashboard/index", expect.objectContaining({ communicationMessages: ["All users"] }));
+    });
   });
 });

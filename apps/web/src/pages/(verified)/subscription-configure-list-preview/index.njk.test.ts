@@ -84,7 +84,13 @@ describe("subscription-configure-list-preview template", () => {
     });
 
     it("should render an error summary and select-list link when no list types are selected", () => {
-      const data = { ...en, listTypes: [], languageDisplay: en.noLanguageSelected, pendingLanguage: undefined };
+      const data = {
+        ...en,
+        listTypes: [],
+        languageDisplay: en.noLanguageSelected,
+        pendingLanguage: undefined,
+        errors: { titleText: en.errorSummaryTitle, errorList: [{ text: en.errorNoListTypes, href: "#list-types-table" }] }
+      };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -104,7 +110,13 @@ describe("subscription-configure-list-preview template", () => {
     });
 
     it("should render the Welsh error summary when no list types are selected", () => {
-      const data = { ...cy, listTypes: [], languageDisplay: cy.noLanguageSelected, pendingLanguage: undefined };
+      const data = {
+        ...cy,
+        listTypes: [],
+        languageDisplay: cy.noLanguageSelected,
+        pendingLanguage: undefined,
+        errors: { titleText: cy.errorSummaryTitle, errorList: [{ text: cy.errorNoListTypes, href: "#list-types-table" }] }
+      };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -138,5 +150,22 @@ describe("subscription-configure-list-preview template", () => {
 
   it("should have matching English and Welsh content keys", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
+  });
+
+  describe("communication banner", () => {
+    it("should not render the banner above the error summary when no list types are selected", () => {
+      const data = {
+        ...en,
+        listTypes: [],
+        languageDisplay: en.noLanguageSelected,
+        communicationMessages: ["Planned maintenance"],
+        errors: { titleText: en.errorSummaryTitle, errorList: [{ text: en.errorNoListTypes, href: "#list-types-table" }] }
+      };
+
+      const { $ } = render(env, TEMPLATE, data);
+
+      expect($("main .govuk-notification-banner")).toHaveLength(0);
+      assertErrorSummary($, [en.errorNoListTypes]);
+    });
   });
 });

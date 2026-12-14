@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
+import { load } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
 import { en } from "../../locales/en.js";
@@ -73,5 +74,67 @@ describe("base-template session timeout dialog", () => {
     const { $ } = render(env, TEMPLATE, { ...SIGNED_IN, sessionIdleMs: undefined });
 
     expect($("dialog#session-timeout-dialog")).toHaveLength(0);
+  });
+});
+
+describe("base-template communication banner", () => {
+  function renderChild(data: object) {
+    const html = env.renderString('{% extends "layouts/base-template.njk" %}{% block content %}<h1 id="child-heading">Child page</h1>{% endblock %}', data);
+    return load(html);
+  }
+
+  it("should keep the main content landmark", () => {
+    const { $ } = render(env, TEMPLATE, { ...en, communicationMessages: ["Planned maintenance"] });
+
+    expect($("main#main-content")).toHaveLength(1);
+    expect($("main#main-content").hasClass("govuk-main-wrapper")).toBe(true);
+  });
+
+  it("should render the banner inside main before the page content", () => {
+    const { $ } = render(env, TEMPLATE, { ...en, title: "Page heading", communicationMessages: ["Planned maintenance"] });
+
+    const children = $("main#main-content").children();
+    expect($("main#main-content .govuk-notification-banner")).toHaveLength(1);
+    expect(children.first().hasClass("govuk-notification-banner")).toBe(true);
+    expect($("main#main-content h1.govuk-heading-l").text()).toBe("Page heading");
+  });
+
+  it("should render the banner when a child template overrides content", () => {
+    const $ = renderChild({ ...en, communicationMessages: ["Planned maintenance"] });
+
+    expect($("main#main-content .govuk-notification-banner p").text()).toBe("Planned maintenance");
+    expect($("main#main-content").children().first().hasClass("govuk-notification-banner")).toBe(true);
+    expect($("main#main-content #child-heading")).toHaveLength(1);
+  });
+
+  it.each([
+    ["errors", { errors: [{ text: "Enter a name", href: "#name" }] }],
+    ["error", { error: "Select a court" }],
+    ["errorList", { errorList: [{ text: "Enter a name", href: "#name" }] }]
+  ])("should not render the banner when the page has %s, so the error summary comes first", (_name, errorData) => {
+    const { $ } = render(env, TEMPLATE, { ...en, communicationMessages: ["Planned maintenance"], ...errorData });
+
+    expect($("main#main-content .govuk-notification-banner")).toHaveLength(0);
+  });
+
+  it("should pass mainClasses, mainLang and mainAttributes through to main", () => {
+    const { $ } = render(env, TEMPLATE, {
+      ...en,
+      mainClasses: "app-main-class",
+      mainLang: "cy",
+      mainAttributes: { "data-module": "app-main" }
+    });
+
+    const main = $("main#main-content");
+    expect(main.hasClass("govuk-main-wrapper")).toBe(true);
+    expect(main.hasClass("app-main-class")).toBe(true);
+    expect(main.attr("lang")).toBe("cy");
+    expect(main.attr("data-module")).toBe("app-main");
+  });
+
+  it("should not render a banner when there are no messages", () => {
+    const { $ } = render(env, TEMPLATE, { ...en });
+
+    expect($("main#main-content .govuk-notification-banner")).toHaveLength(0);
   });
 });

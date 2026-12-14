@@ -45,11 +45,14 @@ async function renderPage(req: Request, res: Response, locale: string) {
   const localeKey = locale === "cy" ? "cy" : "en";
   const languageDisplay = pendingLanguage && LANGUAGE_DISPLAY[pendingLanguage] ? LANGUAGE_DISPLAY[pendingLanguage][localeKey] : t.noLanguageSelected;
 
+  const errors = listTypes.length === 0 ? { titleText: t.errorSummaryTitle, errorList: [{ text: t.errorNoListTypes, href: "#list-types-table" }] } : undefined;
+
   res.render("subscription-configure-list-preview/index", {
     ...t,
     listTypes,
     languageDisplay,
-    pendingLanguage
+    pendingLanguage,
+    errors
   });
 }
 

@@ -115,8 +115,10 @@ function credentialsAlreadyInEnvironment() {
   return Object.values(SECRET_MAPPINGS).every((envVar) => !!process.env[envVar]);
 }
 
+const SEQUENTIAL_PROJECTS_FLAG = '--sequential-projects=';
+
 async function runPlaywright() {
-  const args = process.argv.slice(2);
+  const { projects, args } = parseArgs(process.argv.slice(2));
 
   console.log(process.env.CI === 'true' ? 'ℹ️  Running in CI' : 'ℹ️  Running locally');
   console.log('');
@@ -138,23 +140,52 @@ async function runPlaywright() {
     }
   }
 
-  // Spawn Playwright with all environment variables
+  if (projects.length === 0) {
+    process.exit(await spawnPlaywright(args, process.env));
+  }
+
+  // Each project gets its own invocation, so CLI filters apply to all of them (Playwright ignores
+  // them for dependency projects) and no two projects ever run at the same time. Every project
+  // runs even if an earlier one failed, and the exit code is the first failure's.
+  // --pass-with-no-tests lets a spec path that only matches one project still pass
+  let exitCode = 0;
+  for (const [index, project] of projects.entries()) {
+    console.log(`🎭 Running Playwright project "${project}" (${index + 1}/${projects.length})`);
+    const env = index === 0 ? process.env : { ...process.env, E2E_OUTPUT_NAME: project };
+    const code = await spawnPlaywright([`--project=${project}`, '--pass-with-no-tests', ...args], env);
+    exitCode = exitCode || code;
+  }
+  process.exit(exitCode);
+}
+
+function parseArgs(rawArgs) {
+  const flag = rawArgs.find((arg) => arg.startsWith(SEQUENTIAL_PROJECTS_FLAG));
+  return {
+    projects: flag ? flag.slice(SEQUENTIAL_PROJECTS_FLAG.length).split(',').filter(Boolean) : [],
+    args: rawArgs.filter((arg) => arg !== flag),
+  };
+}
+
+function spawnPlaywright(args, env) {
   console.log('🎭 Starting Playwright tests...');
   console.log('');
 
-  const playwright = spawn('npx', ['playwright', 'test', ...args], {
-    stdio: 'inherit',
-    env: process.env,
-    shell: true,
-  });
+  return new Promise((resolve) => {
+    const playwright = spawn('npx', ['playwright', 'test', ...args], {
+      stdio: 'inherit',
+      env,
+      shell: true,
+    });
 
-  playwright.on('close', (code) => {
-    process.exit(code || 0);
-  });
+    playwright.on('close', (code, signal) => {
+      if (signal) console.error(`Playwright was terminated by ${signal}`);
+      resolve(code ?? 1);
+    });
 
-  playwright.on('error', (error) => {
-    console.error('Failed to start Playwright:', error);
-    process.exit(1);
+    playwright.on('error', (error) => {
+      console.error('Failed to start Playwright:', error);
+      resolve(1);
+    });
   });
 }
 
