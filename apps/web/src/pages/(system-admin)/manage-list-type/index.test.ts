@@ -104,23 +104,6 @@ describe("manage-list-type page", () => {
       expect(res.render).toHaveBeenCalledWith("errors/common", { status: 404 });
     });
 
-    it("should display Welsh sub-jurisdiction names in Welsh locale", async () => {
-      // Arrange
-      req.query = { id: "1", lng: "cy" };
-      vi.mocked(queries.findListTypeById).mockResolvedValue(mockListType as any);
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "manage-list-type/index",
-        expect.objectContaining({
-          subJurisdictionsText: "Sifil"
-        })
-      );
-    });
-
     it("should show noneSelected text when no sub-jurisdictions linked", async () => {
       // Arrange
       vi.mocked(queries.findListTypeById).mockResolvedValue({

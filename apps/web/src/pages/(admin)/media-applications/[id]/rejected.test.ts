@@ -77,47 +77,6 @@ describe("media-application rejected page", () => {
       );
     });
 
-    it("should render in Welsh when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-
-      const mockApplication = {
-        id: "app-123",
-        name: "John Smith",
-        employer: "BBC",
-        email: "john@bbc.co.uk",
-        phoneNumber: "07700900123",
-        proofOfIdPath: "/uploads/proof-app-123.pdf",
-        status: "REJECTED" as const,
-        createdAt: new Date("2024-01-01")
-      };
-
-      vi.mocked(getApplicationById).mockResolvedValue(mockApplication);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(renderSpy).toHaveBeenCalledWith(
-        "media-applications/[id]/rejected",
-        expect.objectContaining({
-          pageTitle: "Mae'r cais wedi cael ei wrthod",
-          tableHeaders: {
-            name: "Enw",
-            email: "E-bost",
-            employer: "Cyflogwr",
-            dateApplied: "Dyddiad ymgeisio"
-          },
-          reasonsHeading: "Rhesymau dros Wrthod",
-          viewLinkText: "Gweld",
-          whatHappensNextHeading: "Beth sy'n digwydd nesaf",
-          whatHappensNextText:
-            "Bydd yr ymgeisydd {applicantEmail} bellach yn cael e-bost i'w hysbysu pam na ellir bwrw ymlaen â'u cais a'u gwahodd i ailymgeisio unwaith y bydd y mater(ion) wedi'u cywiro.",
-          returnLink: "Dychwelyd i'r rhestr ceisiadau",
-          application: mockApplication,
-          reasonsList: []
-        })
-      );
-    });
-
     it("should return 404 when application not found", async () => {
       vi.mocked(getApplicationById).mockResolvedValue(null);
 

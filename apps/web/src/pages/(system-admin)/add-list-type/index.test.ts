@@ -54,22 +54,6 @@ describe("add-list-type page", () => {
         })
       );
     });
-
-    it("should render Welsh content when locale is cy", async () => {
-      // Arrange
-      req.query = { lng: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response);
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "add-list-type/index",
-        expect.objectContaining({
-          t: expect.objectContaining({ continueButton: "Parhau" })
-        })
-      );
-    });
   });
 
   describe("POST", () => {

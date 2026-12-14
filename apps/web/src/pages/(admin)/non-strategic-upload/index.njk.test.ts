@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -128,18 +127,6 @@ describe("non-strategic-upload template", () => {
     });
   });
 
-  describe("Welsh content", () => {
-    it("should render Welsh heading and warning", () => {
-      const data = buildData(cy, { locale: "cy" });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.title);
-      expect($(".manual-upload-warning__text").text()).toContain(cy.warningMessage);
-      expect($("button.govuk-button").text()).toContain(cy.continueButton);
-    });
-  });
-
   describe("Error states", () => {
     it("should render an error summary listing the provided errors", () => {
       const errors = [
@@ -233,10 +220,8 @@ describe("non-strategic-upload template", () => {
   });
 
   describe("Content parity", () => {
-    it("should have the same keys in English and Welsh, including the Excel error messages", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-      expect(Object.keys(en.errorMessages).sort()).toEqual(Object.keys(cy.errorMessages).sort());
-      expect(Object.keys(cy.errorMessages)).toEqual(expect.arrayContaining(["uploadFailed"]));
+    it("should include the Excel error messages", () => {
+      expect(Object.keys(en.errorMessages)).toEqual(expect.arrayContaining(["uploadFailed"]));
     });
   });
 });

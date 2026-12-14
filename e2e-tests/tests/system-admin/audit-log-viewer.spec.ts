@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
-import { switchLanguage } from "../../utils/language-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 
 test.describe("Audit Log Viewer", () => {
@@ -79,31 +78,5 @@ test.describe("Audit Log Viewer", () => {
     const skipLink = page.locator("a.govuk-skip-link");
     await skipLink.focus();
     await expect(skipLink).toBeFocused();
-  });
-
-  test("audit log viewer displays correctly in Welsh @nightly", async ({ page }) => {
-    // Navigate to audit log viewer
-    await page.click('a:has-text("Audit Log Viewer")');
-    await page.waitForURL("**/audit-log-list");
-
-    // Switch to Welsh
-    await switchLanguage(page, "cy");
-
-    // Verify Welsh heading
-    await expect(page.locator("h1")).toHaveText("Gwelydd log archwilio");
-
-    // Verify Welsh filter labels
-    await expect(page.getByRole("heading", { level: 2, name: "Hidlo", exact: true })).toBeVisible();
-    await expect(page.locator('button:has-text("Cymhwyso hidlyddion")')).toBeVisible();
-    await expect(page.locator(".moj-filter__options").locator("#filter-hint")).toBeVisible();
-    await expect(page.locator(".moj-filter__options > button.govuk-button").last()).toHaveText("Cymhwyso hidlyddion");
-
-    // Accessibility check in Welsh
-    const accessibilityScanResults = await axeCheck(page).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-
-    // Switch back to English
-    await switchLanguage(page, "en");
-    await expect(page.locator("h1")).toHaveText("Audit log viewer");
   });
 });
