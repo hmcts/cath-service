@@ -1,13 +1,15 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requestAccessToken, type TokenRequestConfig } from "./access-token.js";
 
+const CLIENT_SECRET = generateSecret();
 const fetchMock = vi.fn();
 
 const CONFIG: TokenRequestConfig = {
   tokenUrl: "https://token.example.com/oauth2/token",
   scope: "api://scope/.default",
   clientId: "client-id-value",
-  clientSecret: "client-secret-value"
+  clientSecret: CLIENT_SECRET
 };
 
 function jsonResponse(body: unknown, status = 200) {
@@ -38,19 +40,20 @@ describe("requestAccessToken", () => {
     expect(Object.fromEntries(form)).toEqual({
       grant_type: "client_credentials",
       client_id: "client-id-value",
-      client_secret: "client-secret-value",
+      client_secret: CLIENT_SECRET,
       scope: "api://scope/.default"
     });
   });
 
   it("should url-encode special characters in credentials", async () => {
+    const clientSecret = `${generateSecret()}&${generateSecret()}=${generateSecret()} ${generateSecret()}`;
     fetchMock.mockResolvedValue(jsonResponse({ access_token: "t" }));
 
-    await requestAccessToken({ ...CONFIG, clientSecret: "a&b=c d" });
+    await requestAccessToken({ ...CONFIG, clientSecret });
 
     const body: string = fetchMock.mock.calls[0][1].body;
-    expect(body).not.toContain("a&b=c d");
-    expect(new URLSearchParams(body).get("client_secret")).toBe("a&b=c d");
+    expect(body).not.toContain(clientSecret);
+    expect(new URLSearchParams(body).get("client_secret")).toBe(clientSecret);
   });
 
   it.each([400, 401, 500, 302])("should return http-status for a %s response", async (status) => {
@@ -112,3 +115,7 @@ describe("requestAccessToken", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

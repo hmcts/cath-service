@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { archiveAndDeleteUser } from "@hmcts/account/user-archive";
 import { deleteB2cUser, getGraphApiAccessToken } from "@hmcts/auth/graph-api";
 import { validateEmailRateLimit } from "@hmcts/email-rate-limit";
@@ -33,7 +34,7 @@ vi.mock("./queries.js", () => ({
 }));
 
 const SETTINGS = { startDate: new Date("2026-01-01T00:00:00.000Z"), mediaVerificationEmailDays: 350 } as ReturnType<typeof getInactivitySettings>;
-const NOTIFICATION_SETTINGS = { apiKey: "key" } as ReturnType<typeof getNotificationSettings>;
+const NOTIFICATION_SETTINGS = { apiKey: randomUUID() } as ReturnType<typeof getNotificationSettings>;
 const EMPTY = { succeeded: 0, skipped: 0, failed: 0 };
 const FINDERS = [
   findMediaUsersForVerification,

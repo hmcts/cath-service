@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCftIdamConfig, isCftIdamConfigured } from "./cft-idam-config.js";
 
@@ -6,6 +7,8 @@ vi.mock("config", () => ({
     get: vi.fn()
   }
 }));
+
+const CLIENT_SECRET = randomBytes(16).toString("hex");
 
 describe("CFT IDAM Configuration", () => {
   beforeEach(() => {
@@ -20,7 +23,7 @@ describe("CFT IDAM Configuration", () => {
   describe("getCftIdamConfig", () => {
     it("should return configuration from environment variables", () => {
       process.env.CFT_IDAM_URL = "https://hmcts-access.aat.platform.hmcts.net";
-      process.env.CFT_IDAM_CLIENT_SECRET = "test-secret";
+      process.env.CFT_IDAM_CLIENT_SECRET = CLIENT_SECRET;
       process.env.BASE_URL = "https://example.com";
 
       const config = getCftIdamConfig();
@@ -29,7 +32,7 @@ describe("CFT IDAM Configuration", () => {
         cftIdamUrl: "https://hmcts-access.aat.platform.hmcts.net",
         baseUrl: "https://example.com",
         clientId: "app-cath-frontend",
-        clientSecret: "test-secret",
+        clientSecret: CLIENT_SECRET,
         redirectUri: "https://example.com/cft-login/return",
         scope: "openid profile roles",
         authorizationEndpoint: "https://hmcts-access.aat.platform.hmcts.net/o/authorize",
@@ -78,7 +81,7 @@ describe("CFT IDAM Configuration", () => {
     it("should return false in development without ENABLE_CFT_IDAM flag", () => {
       process.env.NODE_ENV = "development";
       process.env.CFT_IDAM_URL = "https://idam.example.com";
-      process.env.CFT_IDAM_CLIENT_SECRET = "secret";
+      process.env.CFT_IDAM_CLIENT_SECRET = CLIENT_SECRET;
 
       expect(isCftIdamConfigured()).toBe(false);
     });
@@ -87,7 +90,7 @@ describe("CFT IDAM Configuration", () => {
       process.env.NODE_ENV = "development";
       process.env.ENABLE_CFT_IDAM = "true";
       process.env.CFT_IDAM_URL = "https://idam.example.com";
-      process.env.CFT_IDAM_CLIENT_SECRET = "secret";
+      process.env.CFT_IDAM_CLIENT_SECRET = CLIENT_SECRET;
 
       expect(isCftIdamConfigured()).toBe(true);
     });
@@ -95,14 +98,14 @@ describe("CFT IDAM Configuration", () => {
     it("should return true when all required config is present", () => {
       process.env.NODE_ENV = "production";
       process.env.CFT_IDAM_URL = "https://idam.example.com";
-      process.env.CFT_IDAM_CLIENT_SECRET = "secret";
+      process.env.CFT_IDAM_CLIENT_SECRET = CLIENT_SECRET;
 
       expect(isCftIdamConfigured()).toBe(true);
     });
 
     it("should return false when CFT_IDAM_URL is missing", () => {
       process.env.NODE_ENV = "production";
-      process.env.CFT_IDAM_CLIENT_SECRET = "secret";
+      process.env.CFT_IDAM_CLIENT_SECRET = CLIENT_SECRET;
 
       expect(isCftIdamConfigured()).toBe(false);
     });
