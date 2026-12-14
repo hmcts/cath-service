@@ -124,6 +124,11 @@ function createSjpPressListPayload(locationId: number) {
 }
 
 // Helper function to upload publication via API
+// The payload's contentDate is today's UTC date, so format in UTC to match on runners west of UTC
+function formatTodayUtc(localeCode: string): string {
+  return new Date().toLocaleDateString(localeCode, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 async function uploadSjpPressListViaApi(locationId: number): Promise<string> {
   const { upload, payload } = createSjpPressListPayload(locationId);
   const { artefactId } = await uploadTestPublication({ ...upload, payload, mirrorJsonToWeb: true });
@@ -161,6 +166,12 @@ test.describe("SJP Press List @nightly", () => {
 
     // Check Show/Hide filters button
     await expect(page.getByRole("button", { name: /filters/ })).toBeVisible();
+
+    // Check the list and published dates (the content date is today, see createSjpPressListPayload)
+    const englishToday = formatTodayUtc("en-GB");
+    const dateLine = page.locator("p.govuk-body").filter({ hasText: "List for" });
+    await expect(dateLine).toContainText(`List for ${englishToday}`);
+    await expect(dateLine).toContainText(`Published ${englishToday}`);
 
     // Check dates of birth: ISO and dd/MM/yyyy are shown as parsed dates, an unreadable value as sent
     const caseSummary = (name: string) => page.locator(".govuk-summary-list").filter({ hasText: name }).first();
@@ -213,6 +224,17 @@ test.describe("SJP Press List @nightly", () => {
 
     // Check Welsh button text
     await expect(page.getByRole("button", { name: /hidlwyr/i })).toBeVisible();
+
+    // Check the list and published dates use Welsh month names (the content date is today, see createSjpPressListPayload)
+    const welshToday = formatTodayUtc("cy-GB");
+    const dateLine = page.locator("p.govuk-body").filter({ hasText: "Rhestr ar gyfer" });
+    await expect(dateLine).toContainText(`Rhestr ar gyfer ${welshToday}`);
+    await expect(dateLine).toContainText(`Cyhoeddwyd ${welshToday}`);
+
+    // Check dates of birth use Welsh month names, and an unreadable value is still shown as sent
+    const caseSummary = (name: string) => page.locator(".govuk-summary-list").filter({ hasText: name }).first();
+    await expect(caseSummary("Jane Doe")).toContainText("22 Awst 1990 (34)");
+    await expect(caseSummary("Alice Brown")).toContainText("unknown (29)");
 
     // Test accessibility in Welsh (disable region rule - known site-wide issue)
     const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();

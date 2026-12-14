@@ -1,4 +1,4 @@
-import { calculatePagination, determineListType, extractPressCases, type SjpJson } from "@hmcts/list-types-common";
+import { calculatePagination, determineListType, extractPressCases, formatDisplayDate, type SjpCasePress, type SjpJson } from "@hmcts/list-types-common";
 import { canAccessPublicationData, getArtefactById, getPublicationJson, PROVENANCE_LABELS, resolveListType } from "@hmcts/publication";
 import { sjpPressListCy as cy, sjpPressListEn as en, validateSjpPressList } from "@hmcts/sjp-press-list";
 import type { Request, RequestHandler, Response } from "express";
@@ -50,7 +50,10 @@ const getHandler = async (req: Request, res: Response) => {
     const filters = parseFiltersFromQuery(req.query);
     const allCases = extractPressCases(validatedData);
     const filteredCases = applyFilters(allCases, filters);
-    const paginatedCases = paginateCases(filteredCases, page);
+    const paginatedCases = paginateCases(filteredCases, page).map((c) => ({
+      ...c,
+      formattedDateOfBirth: c.dateOfBirth ? formatDisplayDate(c.dateOfBirth, locale) : null
+    }));
     const { prosecutors, postcodes, hasLondonPostcodes, londonPostcodes } = extractFilterOptions(allCases);
 
     const isVerifiedUser = req.user?.role === "VERIFIED";
@@ -64,7 +67,7 @@ const getHandler = async (req: Request, res: Response) => {
       title: req.path.includes("delta") ? t.SJP_DELTA_PRESS_LIST.title : t.SJP_PRESS_LIST.title,
       ...t.common,
       locale,
-      list: buildListMetadata(artefactId, validatedData, artefact),
+      list: buildListMetadata(artefactId, validatedData, artefact, locale),
       cases: paginatedCases,
       prosecutors,
       postcodeAreas: postcodes,
@@ -122,7 +125,7 @@ function parseQueryAsStringArray(param: string | ParsedQs | (string | ParsedQs)[
   return items.filter((item): item is string => typeof item === "string");
 }
 
-function applyFilters(cases: PressCase[], filters: Filters): PressCase[] {
+function applyFilters(cases: SjpCasePress[], filters: Filters): SjpCasePress[] {
   let result = [...cases];
 
   if (filters.postcodes?.length) {
@@ -159,12 +162,12 @@ function isLondonPostcode(postcode: string): boolean {
   return false;
 }
 
-function paginateCases(cases: PressCase[], page: number): PressCase[] {
+function paginateCases(cases: SjpCasePress[], page: number): SjpCasePress[] {
   const startIdx = (page - 1) * CASES_PER_PAGE;
   return cases.slice(startIdx, startIdx + CASES_PER_PAGE);
 }
 
-function extractFilterOptions(cases: PressCase[]) {
+function extractFilterOptions(cases: SjpCasePress[]) {
   const prosecutors = [...new Set(cases.map((c) => c.prosecutor).filter((p): p is string => p !== null))].sort((a, b) => a.localeCompare(b));
 
   const postcodes = [...new Set(cases.map((c) => c.postcode).filter((p): p is string => p !== null))].sort((a, b) => a.localeCompare(b));
@@ -179,13 +182,16 @@ function extractFilterOptions(cases: PressCase[]) {
   };
 }
 
-function buildListMetadata(artefactId: string, jsonData: SjpJson, artefact: { contentDate: Date; locationId: string }) {
+function buildListMetadata(artefactId: string, jsonData: SjpJson, artefact: { contentDate: Date; locationId: string }, locale: string) {
+  const publishedAt = new Date(jsonData.document.publicationDate);
   return {
     artefactId,
     listType: "press" as const,
-    generatedAt: new Date(jsonData.document.publicationDate),
-    publishedAt: new Date(jsonData.document.publicationDate),
+    generatedAt: publishedAt,
+    publishedAt,
+    publishedDateText: formatDisplayDate(publishedAt, locale),
     contentDate: artefact.contentDate,
+    contentDateText: formatDisplayDate(artefact.contentDate, locale),
     caseCount: extractPressCases(jsonData).length,
     locationId: Number.parseInt(artefact.locationId, 10)
   };
@@ -205,13 +211,6 @@ function appendArrayToParams(params: URLSearchParams, key: string, values: strin
 interface Filters {
   postcodes?: string[];
   prosecutors?: string[];
-}
-
-interface PressCase {
-  name: string;
-  reference?: string | null;
-  postcode?: string | null;
-  prosecutor?: string | null;
 }
 
 const requireVerifiedWithProvenance = createRequireVerifiedWithProvenance({ allowSystemAdmin: true, readBodyArtefactId: true });

@@ -12,6 +12,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "sjp-press-list.njk";
+const ENGLISH_CONTENT_DATE = "15 January 2026";
+const WELSH_CONTENT_DATE = "15 Ionawr 2026";
+const ENGLISH_PUBLISHED_DATE = "14 January 2026";
+const WELSH_PUBLISHED_DATE = "14 Ionawr 2026";
 const MEDIA_PROTOCOL_URL =
   "https://www.gov.uk/government/publications/guidance-to-staff-on-supporting-media-access-to-courts-and-tribunals/protocol-on-sharing-court-lists-registers-and-documents-with-the-media-accessible-version";
 
@@ -24,6 +28,7 @@ interface OffenceOverrides {
 interface CaseOverrides {
   name?: string;
   dateOfBirth?: Date | null;
+  formattedDateOfBirth?: string | null;
   rawDateOfBirth?: string | null;
   age?: string | null;
   reference?: string | null;
@@ -43,6 +48,7 @@ function buildCase(overrides: CaseOverrides = {}) {
   return {
     name: "John Doe",
     dateOfBirth: new Date(1985, 2, 15),
+    formattedDateOfBirth: "15 March 1985",
     rawDateOfBirth: "15/03/1985",
     age: "39",
     reference: "REF123456",
@@ -54,13 +60,16 @@ function buildCase(overrides: CaseOverrides = {}) {
 }
 
 function baseData(locale: typeof en | typeof cy = en) {
+  const isWelsh = locale === cy;
   return {
     title: locale.SJP_PRESS_LIST.title,
     ...locale.common,
     list: {
       artefactId: "test-artefact-123",
       contentDate: new Date("2026-01-15"),
-      publishedAt: new Date("2026-01-15T10:00:00Z")
+      contentDateText: isWelsh ? WELSH_CONTENT_DATE : ENGLISH_CONTENT_DATE,
+      publishedAt: new Date("2026-01-15T10:00:00Z"),
+      publishedDateText: isWelsh ? WELSH_PUBLISHED_DATE : ENGLISH_PUBLISHED_DATE
     },
     cases: [] as unknown[],
     prosecutors: [] as string[],
@@ -98,12 +107,6 @@ let env: nunjucks.Environment;
 beforeEach(() => {
   const webCoreViews = path.resolve(__dirname, "../../../../../../libs/web-core/src/views");
   env = createTestEnvironment([__dirname, webCoreViews]);
-
-  env.addFilter("date", (value: string | Date) => {
-    if (!value) return "";
-    const date = typeof value === "string" ? new Date(value) : value;
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  });
 
   env.addFilter("time12", (value: string | Date) => {
     if (!value) return "";
@@ -159,9 +162,8 @@ describe("sjp-press-list template", () => {
       const { $ } = renderList();
 
       const dateLine = $("p.govuk-body").filter((_, el) => $(el).find("strong").length > 0);
-      expect(dateLine.find("strong").text()).toContain(en.common.listFor);
-      expect(dateLine.text()).toContain(en.common.published);
-      expect(dateLine.text()).toContain(en.common.at);
+      expect(dateLine.find("strong").text()).toContain(`${en.common.listFor} ${ENGLISH_CONTENT_DATE}`);
+      expect(dateLine.text()).toContain(`${en.common.published} ${ENGLISH_PUBLISHED_DATE} ${en.common.at}`);
     });
 
     it("should render the important information section with the media protocol link", () => {
@@ -517,14 +519,16 @@ describe("sjp-press-list template", () => {
     });
 
     it("should render an empty date of birth when no date of birth is present", () => {
-      const { $ } = renderList({ cases: [buildCase({ name: "Bob Jones", dateOfBirth: null, rawDateOfBirth: null, age: null, offences: [] })] });
+      const { $ } = renderList({
+        cases: [buildCase({ name: "Bob Jones", dateOfBirth: null, formattedDateOfBirth: null, rawDateOfBirth: null, age: null, offences: [] })]
+      });
 
       expect(caseSummaryValues($)[ROW.name]).toBe("Bob Jones");
       expect(caseSummaryValues($)[ROW.dob]).toBe("");
     });
 
     it("should render the age alone when there is an age but no date of birth", () => {
-      const { $ } = renderList({ cases: [buildCase({ dateOfBirth: null, rawDateOfBirth: null, age: "40", offences: [] })] });
+      const { $ } = renderList({ cases: [buildCase({ dateOfBirth: null, formattedDateOfBirth: null, rawDateOfBirth: null, age: "40", offences: [] })] });
 
       expect(caseSummaryValues($)[ROW.dob]).toBe("(40)");
     });
@@ -536,13 +540,13 @@ describe("sjp-press-list template", () => {
     });
 
     it("should render the date of birth as sent with the age when it can't be parsed", () => {
-      const { $ } = renderList({ cases: [buildCase({ dateOfBirth: null, rawDateOfBirth: "unknown", age: "35", offences: [] })] });
+      const { $ } = renderList({ cases: [buildCase({ dateOfBirth: null, formattedDateOfBirth: null, rawDateOfBirth: "unknown", age: "35", offences: [] })] });
 
       expect(caseSummaryValues($)[ROW.dob]).toBe("unknown (35)");
     });
 
     it("should escape markup in a date of birth shown as sent", () => {
-      const { $ } = renderList({ cases: [buildCase({ dateOfBirth: null, rawDateOfBirth: "<b>x</b>", age: null, offences: [] })] });
+      const { $ } = renderList({ cases: [buildCase({ dateOfBirth: null, formattedDateOfBirth: null, rawDateOfBirth: "<b>x</b>", age: null, offences: [] })] });
 
       const dobCell = $(".govuk-summary-list").eq(0).find(".govuk-summary-list__value").eq(ROW.dob);
       expect(dobCell.find("b")).toHaveLength(0);
@@ -675,9 +679,32 @@ describe("sjp-press-list template", () => {
 
       expect($("h1.govuk-heading-l").text()).toContain(cy.SJP_PRESS_LIST.title);
       const dateLine = $("p.govuk-body").filter((_, el) => $(el).find("strong").length > 0);
-      expect(dateLine.find("strong").text()).toContain(cy.common.listFor);
-      expect(dateLine.text()).toContain(cy.common.published);
-      expect(dateLine.text()).toContain(cy.common.at);
+      expect(dateLine.find("strong").text()).toContain(`${cy.common.listFor} ${WELSH_CONTENT_DATE}`);
+      expect(dateLine.text()).toContain(`${cy.common.published} ${WELSH_PUBLISHED_DATE} ${cy.common.at}`);
+    });
+
+    it("should render the Welsh date of birth with the age", () => {
+      const { $ } = renderList(
+        { cases: [buildCase({ dateOfBirth: new Date(1990, 0, 1), formattedDateOfBirth: "1 Ionawr 1990", age: "35", offences: [] })] },
+        cy
+      );
+
+      expect(caseSummaryValues($)[ROW.dob]).toBe("1 Ionawr 1990 (35)");
+    });
+
+    it("should render the date of birth as sent with the age when it can't be parsed", () => {
+      const { $ } = renderList(
+        { cases: [buildCase({ dateOfBirth: null, formattedDateOfBirth: null, rawDateOfBirth: "unknown", age: "35", offences: [] })] },
+        cy
+      );
+
+      expect(caseSummaryValues($)[ROW.dob]).toBe("unknown (35)");
+    });
+
+    it("should render the age alone when there is an age but no date of birth", () => {
+      const { $ } = renderList({ cases: [buildCase({ dateOfBirth: null, formattedDateOfBirth: null, rawDateOfBirth: null, age: "40", offences: [] })] }, cy);
+
+      expect(caseSummaryValues($)[ROW.dob]).toBe("(40)");
     });
 
     it("should render the Welsh filter labels", () => {
