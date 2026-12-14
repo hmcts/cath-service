@@ -170,7 +170,7 @@ const postHandler = async (req: Request, res: Response) => {
       entityInfo: `Court: ${location?.name || uploadData.locationId}, List Type: ${listType?.friendlyName || listTypeId}, File: ${uploadData.fileName}`
     };
 
-    res.redirect("/manual-upload-success");
+    res.redirect("/manual-upload-confirmation");
   } catch (error) {
     console.error("Upload processing error:", error);
 
