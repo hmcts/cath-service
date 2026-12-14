@@ -30,16 +30,13 @@ export function expressSessionRedis(options: ExpressSessionRedisOptions): Reques
   });
 }
 
+// No fallback: a known default would let anyone forge session cookies
 function resolveSessionSecret(): string {
-  if (process.env.SESSION_SECRET) {
-    return process.env.SESSION_SECRET;
+  if (!process.env.SESSION_SECRET) {
+    throw new Error("SESSION_SECRET must be set");
   }
 
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("SESSION_SECRET must be set in production");
-  }
-
-  return "default-secret-change-in-production";
+  return process.env.SESSION_SECRET;
 }
 
 export type ExpressSessionRedisOptions = {
