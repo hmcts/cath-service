@@ -25,6 +25,18 @@ export const en = {
       label: "Manage Location Metadata",
       description: "View, update and remove location metadata",
       href: "/location-metadata-search"
+    },
+    {
+      value: "add-court",
+      label: "Add a court or tribunal",
+      description: "Add one court or tribunal without uploading a CSV file",
+      href: "/add-court-details?new=true"
+    },
+    {
+      value: "update-court",
+      label: "Update a court or tribunal",
+      description: "Change the details of one court or tribunal",
+      href: "/update-court-search"
     }
   ],
   continueButtonText: "Continue",
