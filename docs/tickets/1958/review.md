@@ -1,5 +1,7 @@
 # Code Review: Issue #1958
 
+> **Revised 2026-12-15 after PR review.** The reviewer asked that only the Libra label change. The single-source-of-truth refactor and the SNL "ListAssist" → "SNL" change were reverted. The fix is now the one-line `CP_CATH` → "Libra" change in `PROVENANCE_LABELS`, plus the Libra tests. Findings below about the subpath export, the alias and the SNL decision refer to the earlier version. See `plan.md` for the current approach.
+
 ## Summary
 
 The change gives provenance labels one source of truth. `PROVENANCE_LABELS` in `@hmcts/publication` is now an alias of the shared English map in `@hmcts/list-types-common`, loaded through a new lightweight subpath export, `@hmcts/list-types-common/provenance-labels` (`libs/publication/src/provenance.ts:1-3`). The shared en/cy maps give `CP_CATH: "Libra"` and, following the resolved Clarification 1, `SNL: "SNL"` (`libs/list-types/common/src/locales/en.ts:3-5`, `cy.ts:3-5`). The three unused UT locale `provenanceLabels` blocks are deleted, and the test mocks are aligned with the new values.

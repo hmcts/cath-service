@@ -1,24 +1,7 @@
 ## Implementation Tasks
 
-- [x] Task 1: Resolve Clarification 1 (SNL: "SNL" or "ListAssist") before merging. **Decided 2026-12-14: "SNL"** — shared en/cy maps and all test mocks updated. If the answer is "SNL", change `SNL` in `libs/list-types/common/src/locales/en.ts` and `cy.ts`.
-- [x] Task 2: Add `libs/list-types/common/src/provenance-labels.ts`. It re-exports `provenanceLabelsEn` and `provenanceLabelsCy` from the locale files and has no other imports. Add the `./provenance-labels` subpath export to `libs/list-types/common/package.json`, with both production and default entries. Point the `src/index.ts` re-exports at it.
-- [x] Task 3: Make `PROVENANCE_LABELS` in `libs/publication/src/provenance.ts` an alias of `provenanceLabelsEn`, imported from `@hmcts/list-types-common/provenance-labels`. Do not import the root index. Remove the "CP-CaTH" literal.
-- [x] Task 4: Update `libs/publication/src/provenance.test.ts`:
-  - `CP_CATH` is "Libra"
-  - `PROVENANCE_LABELS` equals `provenanceLabelsEn`
-  - every `Provenance` value has a label in en and cy
-  - no label is "CP-CaTH"
-- [x] Task 5: Add `libs/list-types/common/src/provenance-labels.test.ts`: en/cy key parity, and `CP_CATH` is "Libra" in both.
-- [x] Task 6: Add `CP_CATH` → `dataSource: "Libra"` cases (en and cy) to `apps/web/src/pages/(list-types)/magistrates-standard-list/index.test.ts`. Keep the existing unlabelled-provenance cases passing.
-- [x] Task 7: Add a `CP_CATH` → "Libra" case to `apps/web/src/pages/(list-types)/crown-daily-cause-list/index.test.ts`.
-- [x] Task 8: Add `resolveDataSource` tests to `apps/web/src/pages/(list-types)/list-type-handler.test.ts` (locale label wins, fallback to `PROVENANCE_LABELS`, unknown code returns the raw code). Extend its mock with `CP_CATH: "Libra"`.
-- [x] Task 9: Switch the `@hmcts/publication` mock in `libs/list-types/magistrates-standard-list/src/pdf/pdf-generator.test.ts` to `importOriginal`. Add a `CP_CATH` → "Libra" PDF case.
-- [x] Task 10: Add or adjust a `getArtefactMetadata` `CP_CATH` → "Libra" assertion in `libs/publication/src/repository/queries.test.ts`.
-- [x] Task 11: Delete the unused `provenanceLabels` blocks from the en/cy locales of the three UT libs: administrative appeals, lands and tax-and-chancery chambers. Do this after confirming Clarification 2 and re-grepping for readers. Remove the matching `provenanceLabels` keys from the three UT page `index.test.ts` mocks.
-- [x] Task 12: Change the `CP_CATH: "CP-CaTH"` mock in `apps/web/src/pages/(list-types)/sjp-press-list/index.test.ts` to "Libra", and `SNL` too if Task 1 changes it.
-- [x] Task 13: Regression sweep:
-  - `grep -rn "CP-CaTH" apps libs e2e-tests --include='*.ts' --include='*.njk'` (excluding `node_modules`/`dist`) returns nothing
-  - `yarn test`, `yarn lint:fix` and `yarn build` pass
-  - `yarn dev` starts with no ESM/TDZ errors
-- [x] Task 14: Manual check. Ingest `x-provenance: CP_CATH` publications for a magistrates list and a crown list. Confirm "Data source: Libra" on the page in English and `?lng=cy`, in the downloaded PDF, and in the system admin blob explorer.
-- [x] Task 15: Raise the follow-up issue for Clarification 3 (locale-aware Welsh labels on non-locale-aware pages and PDFs) if it is confirmed out of scope. Raised as #2084.
+- [x] Task 1: Change `PROVENANCE_LABELS[Provenance.CP_CATH]` in `libs/publication/src/provenance.ts` to "Libra".
+- [x] Task 2: Add `CP_CATH` → "Libra" tests: `provenance.test.ts`, `queries.test.ts` (`getArtefactMetadata`), `list-type-handler.test.ts` (`resolveDataSource`), magistrates standard page (en and cy), crown daily page, magistrates standard PDF.
+- [x] Task 3: Update the "CP-CaTH" test mocks (SJP press list, test data clean-up service) to "Libra".
+- [x] Task 4: Leave SNL labels unchanged everywhere (PR review, 2026-12-15: changes are for Libra only).
+- [x] Task 5: Raise the follow-up for Welsh labels on non-locale-aware pages and PDFs. Raised as #2084.
