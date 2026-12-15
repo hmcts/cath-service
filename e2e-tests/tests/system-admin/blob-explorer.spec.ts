@@ -110,6 +110,12 @@ test.describe("Blob Explorer", () => {
     const metadataSummaryList = page.locator(".govuk-summary-list").first();
     await expect(metadataSummaryList).toBeVisible();
 
+    // A JSON publication from the API is labelled JSON, not Excel
+    const publicationTypeRow = metadataSummaryList
+      .locator(".govuk-summary-list__row")
+      .filter({ has: page.locator(".govuk-summary-list__key", { hasText: "Publication Type" }) });
+    await expect(publicationTypeRow.locator(".govuk-summary-list__value")).toHaveText("JSON");
+
     // STEP 8: The four resend actions are shown in order
     // Scoped to main because the cookie banner has its own button group
     const resendButtons = page.getByRole("main").locator(".govuk-button-group").getByRole("button");

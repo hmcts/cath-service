@@ -3,10 +3,12 @@ import { CONTAINER, deleteBlob } from "@hmcts/azure-blob";
 import { getLocationById } from "@hmcts/location";
 import { prisma } from "@hmcts/postgres-prisma";
 import { trackBackgroundTask } from "@hmcts/web-core";
-import { PROVENANCE_LABELS } from "../provenance.js";
+import { PROVENANCE_LABELS, Provenance } from "../provenance.js";
 import type { Artefact, ArtefactWithListType } from "./model.js";
 
 const SJP_LIST_TYPE_NAMES = ["SJP_PRESS_LIST", "SJP_PUBLIC_LIST", "SJP_DELTA_PRESS_LIST", "SJP_DELTA_PUBLIC_LIST"];
+const PUBLICATION_TYPE_LABELS = { json: "JSON", excel: "Excel", flatFile: "Flat File" } as const;
+const EXCEL_FILE_NAME = /\.xlsx$/i;
 
 export interface ArtefactSummary {
   artefactId: string;
@@ -283,6 +285,7 @@ export async function getArtefactMetadata(artefactId: string): Promise<ArtefactM
       displayTo: true,
       isFlatFile: true,
       provenance: true,
+      sourceArtefactId: true,
       listType: {
         select: {
           friendlyName: true
@@ -302,7 +305,7 @@ export async function getArtefactMetadata(artefactId: string): Promise<ArtefactM
     artefactId: artefact.artefactId,
     locationId: artefact.locationId,
     locationName: location?.name || "Unknown",
-    publicationType: artefact.isFlatFile ? "Flat File" : "JSON",
+    publicationType: describePublicationType(artefact),
     listType: artefact.listType?.friendlyName || "Unknown",
     provenance: PROVENANCE_LABELS[artefact.provenance] || artefact.provenance,
     language: artefact.language,
@@ -410,4 +413,16 @@ async function deleteDerivedFiles(artefactId: string): Promise<void> {
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+// Non-strategic Excel uploads are stored as converted JSON, so the original .xlsx file name kept in
+// source_artefact_id is the only record of the upload format. /manual-upload never accepts .xlsx.
+function describePublicationType(artefact: { isFlatFile: boolean; provenance: string; sourceArtefactId: string | null }): string {
+  if (artefact.isFlatFile) {
+    return PUBLICATION_TYPE_LABELS.flatFile;
+  }
+  if (artefact.provenance === Provenance.MANUAL_UPLOAD && EXCEL_FILE_NAME.test(artefact.sourceArtefactId ?? "")) {
+    return PUBLICATION_TYPE_LABELS.excel;
+  }
+  return PUBLICATION_TYPE_LABELS.json;
 }
