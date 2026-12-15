@@ -5,8 +5,8 @@ const mockValidate = vi.hoisted(() => vi.fn());
 
 vi.mock("@hmcts/list-types-common", () => ({
   createJsonValidator: () => mockValidate,
-  provenanceLabelsEn: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" },
-  provenanceLabelsCy: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "SNL", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" }
+  provenanceLabelsEn: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" },
+  provenanceLabelsCy: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" }
 }));
 
 vi.mock("@hmcts/postgres-prisma", () => ({
@@ -22,17 +22,17 @@ vi.mock("@hmcts/publication", () => ({
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn().mockReturnValue(true),
   resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
-  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL" }
+  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist" }
 }));
 
 vi.mock("@hmcts/ftt-lands-registration-tribunal-weekly-hearing-list", () => ({
   fttLrtWeeklyHearingListEn: {
     pageTitle: "First-tier Tribunal (Land Registration Tribunal) Weekly Hearing List",
-    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL" }
+    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist" }
   },
   fttLrtWeeklyHearingListCy: {
     pageTitle: "First-tier Tribunal (Land Registration Tribunal) Weekly Hearing List",
-    provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "SNL" }
+    provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "ListAssist" }
   },
   renderFttLrtData: vi.fn()
 }));

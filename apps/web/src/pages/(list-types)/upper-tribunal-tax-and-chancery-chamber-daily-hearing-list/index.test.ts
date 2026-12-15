@@ -22,16 +22,18 @@ vi.mock("@hmcts/publication", () => ({
   resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
   PROVENANCE_LABELS: {
     MANUAL_UPLOAD: "Manual Upload",
-    SNL: "SNL"
+    SNL: "ListAssist"
   }
 }));
 
 vi.mock("@hmcts/upper-tribunal-tax-and-chancery-chamber-daily-hearing-list", () => ({
   upperTribunalTaxAndChanceryChamberDailyHearingListEn: {
-    pageTitle: "Upper Tribunal Tax and Chancery Chamber Daily Hearing list"
+    pageTitle: "Upper Tribunal Tax and Chancery Chamber Daily Hearing list",
+    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload" }
   },
   upperTribunalTaxAndChanceryChamberDailyHearingListCy: {
-    pageTitle: "Upper Tribunal Tax and Chancery Chamber Daily Hearing list"
+    pageTitle: "Upper Tribunal Tax and Chancery Chamber Daily Hearing list",
+    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload" }
   },
   renderUtccDailyHearingListData: vi.fn()
 }));

@@ -34,7 +34,7 @@ vi.mock("@hmcts/publication", () => ({
     MANUAL_UPLOAD: "Manual Upload",
     SNL: "SNL",
     COMMON_PLATFORM: "Common Platform",
-    CP_CATH: "Libra",
+    CP_CATH: "CP-CaTH",
     PDDA: "PDDA"
   },
   canAccessPublicationData: vi.fn().mockReturnValue(true),

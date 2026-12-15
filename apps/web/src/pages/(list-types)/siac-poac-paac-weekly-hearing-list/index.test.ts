@@ -5,8 +5,8 @@ const mockValidate = vi.hoisted(() => vi.fn());
 
 vi.mock("@hmcts/list-types-common", () => ({
   createJsonValidator: () => mockValidate,
-  provenanceLabelsEn: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" },
-  provenanceLabelsCy: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "SNL", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" }
+  provenanceLabelsEn: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" },
+  provenanceLabelsCy: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" }
 }));
 
 vi.mock("@hmcts/postgres-prisma", () => ({
@@ -22,7 +22,7 @@ vi.mock("@hmcts/publication", () => ({
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn().mockReturnValue(true),
   resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
-  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL" }
+  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist" }
 }));
 
 vi.mock("@hmcts/siac-poac-paac-weekly-hearing-list", () => ({
@@ -33,7 +33,7 @@ vi.mock("@hmcts/siac-poac-paac-weekly-hearing-list", () => ({
     siacPageTitle: "Special Immigration Appeals Commission Weekly Hearing List",
     poacPageTitle: "Proscribed Organisations Appeal Commission Weekly Hearing List",
     paacPageTitle: "Pathogens Access Appeal Commission Weekly Hearing List",
-    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL" },
+    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist" },
     importantInformationText: "The tribunal sometimes uses reference numbers or initials to protect the anonymity of those involved in the appeal.",
     importantInformationVenue: "All hearings take place at Field House, 15-25 Bream's Buildings, London EC4A 1DZ."
   },
@@ -44,7 +44,7 @@ vi.mock("@hmcts/siac-poac-paac-weekly-hearing-list", () => ({
     siacPageTitle: "Rhestr o Wrandawiadau Wythnosol y Comisiwn Apeliadau Mewnfudo Arbennig",
     poacPageTitle: "Rhestr o Wrandawiadau Wythnosol y Comisiwn Apeliadau Sefydliadau Gwaharddedig",
     paacPageTitle: "Rhestr o Wrandawiadau Wythnosol y Comisiwn Apeliadau Mynediad Pathogenau",
-    provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "SNL" },
+    provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "ListAssist" },
     importantInformationText: "The tribunal sometimes uses reference numbers or initials to protect the anonymity of those involved in the appeal.",
     importantInformationVenue: "All hearings take place at Field House, 15-25 Bream's Buildings, London EC4A 1DZ."
   },

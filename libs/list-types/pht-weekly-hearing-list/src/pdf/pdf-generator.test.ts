@@ -144,8 +144,8 @@ describe("generatePhtWeeklyHearingListPdf", () => {
   it.each([
     ["en", "MANUAL_UPLOAD", "Manual Upload"],
     ["cy", "MANUAL_UPLOAD", "Lanlwytho â Llaw"],
-    ["en", "SNL", "SNL"],
-    ["cy", "SNL", "SNL"]
+    ["en", "SNL", "ListAssist"],
+    ["cy", "SNL", "ListAssist"]
   ])("should use the %s locale data source label for %s, as legacy does", async (locale, provenance, expectedLabel) => {
     const { generateListPdf } = await import("@hmcts/list-types-common");
 

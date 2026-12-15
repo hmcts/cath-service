@@ -23,10 +23,13 @@ vi.mock("../rendering/renderer.js", () => ({
   renderMagistratesStandardListData: vi.fn()
 }));
 
-vi.mock("@hmcts/publication", async () => {
-  const { provenanceLabelsEn } = await import("@hmcts/list-types-common/provenance-labels");
-  return { PROVENANCE_LABELS: provenanceLabelsEn };
-});
+vi.mock("@hmcts/publication", () => ({
+  PROVENANCE_LABELS: {
+    MANUAL_UPLOAD: "Manual Upload",
+    SNL: "SNL",
+    CP_CATH: "Libra"
+  }
+}));
 
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
 import { renderMagistratesStandardListData } from "../rendering/renderer.js";

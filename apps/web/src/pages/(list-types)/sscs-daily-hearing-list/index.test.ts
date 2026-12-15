@@ -16,7 +16,7 @@ vi.mock("@hmcts/publication", () => ({
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn().mockReturnValue(true),
   resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
-  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL", COMMON_PLATFORM: "Common Platform" }
+  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform" }
 }));
 
 vi.mock("@hmcts/postgres-prisma", () => ({

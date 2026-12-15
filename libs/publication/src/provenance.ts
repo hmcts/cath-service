@@ -1,7 +1,3 @@
-import { provenanceLabelsEn } from "@hmcts/list-types-common/provenance-labels";
-
-export const PROVENANCE_LABELS: Record<string, string> = provenanceLabelsEn;
-
 export enum Provenance {
   MANUAL_UPLOAD = "MANUAL_UPLOAD",
   SNL = "SNL",
@@ -9,3 +5,11 @@ export enum Provenance {
   CP_CATH = "CP_CATH",
   PDDA = "PDDA"
 }
+
+export const PROVENANCE_LABELS: Record<string, string> = {
+  [Provenance.MANUAL_UPLOAD]: "Manual Upload",
+  [Provenance.SNL]: "SNL",
+  [Provenance.COMMON_PLATFORM]: "Common Platform",
+  [Provenance.CP_CATH]: "Libra",
+  [Provenance.PDDA]: "PDDA"
+};

@@ -5,8 +5,8 @@ const mockValidate = vi.hoisted(() => vi.fn());
 
 vi.mock("@hmcts/list-types-common", () => ({
   createJsonValidator: () => mockValidate,
-  provenanceLabelsEn: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" },
-  provenanceLabelsCy: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "SNL", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" }
+  provenanceLabelsEn: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" },
+  provenanceLabelsCy: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "ListAssist", COMMON_PLATFORM: "Common Platform", CP_CATH: "Libra", PDDA: "PDDA" }
 }));
 
 vi.mock("@hmcts/postgres-prisma", () => ({
@@ -22,7 +22,7 @@ vi.mock("@hmcts/publication", () => ({
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn().mockReturnValue(true),
   resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
-  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL" }
+  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist" }
 }));
 
 const { RPT_REGIONAL_EMAIL, MARKET_RENTS_EXTRA_INFORMATION_EN, MARKET_RENTS_EXTRA_INFORMATION_CY } = vi.hoisted(() => ({
@@ -42,7 +42,7 @@ vi.mock("@hmcts/ftt-rpt-weekly-hearing-list", () => {
   return {
     buildImportantInformationText: (template: string, email: string) => template.replace("{email}", email),
     fttRptWeeklyHearingListEn: {
-      provenanceLabels: { MANUAL_UPLOAD: "Manual Upload", SNL: "SNL" },
+      provenanceLabels: { MANUAL_UPLOAD: "Manual Upload", SNL: "ListAssist" },
       rptEasternCourtName: "First-tier Tribunal (Residential Property Tribunal): Eastern region",
       rptLondonCourtName: "First-tier Tribunal (Residential Property Tribunal): London region",
       rptMidlandsCourtName: "First-tier Tribunal (Residential Property Tribunal): Midlands region",
@@ -60,7 +60,7 @@ vi.mock("@hmcts/ftt-rpt-weekly-hearing-list", () => {
       marketRentsExtraInformation: MARKET_RENTS_EXTRA_INFORMATION_EN
     },
     fttRptWeeklyHearingListCy: {
-      provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "SNL" },
+      provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw", SNL: "ListAssist" },
       rptEasternCourtName: "First-tier Tribunal (Residential Property Tribunal): Eastern region",
       rptLondonCourtName: "First-tier Tribunal (Residential Property Tribunal): London region",
       rptMidlandsCourtName: "First-tier Tribunal (Residential Property Tribunal): Midlands region",
