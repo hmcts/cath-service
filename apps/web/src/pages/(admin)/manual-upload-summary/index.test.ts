@@ -449,7 +449,7 @@ describe("manual-upload-summary page", () => {
       expect(req.session.manualUploadForm).toBeUndefined();
       expect(req.session.manualUploadSubmitted).toBeUndefined();
       expect(req.session.uploadConfirmed).toBe(true);
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
     });
 
     it("should return 400 when uploadId is missing", async () => {
@@ -584,7 +584,7 @@ describe("manual-upload-summary page", () => {
       await callHandler(POST, req, res);
 
       // Verify upload succeeded by checking redirect
-      expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining("/manual-upload-success"));
+      expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining("/manual-upload-confirmation"));
     });
 
     it("should complete upload successfully (notification errors handled internally by processPublication)", async () => {
@@ -610,7 +610,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
       expect(processPublication).toHaveBeenCalledWith(
         expect.objectContaining({
           artefactId: "test-artefact-id-123",
@@ -642,7 +642,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
       expect(processPublication).toHaveBeenCalledWith(
         expect.objectContaining({
           artefactId: "test-artefact-id-123",
@@ -672,7 +672,7 @@ describe("manual-upload-summary page", () => {
       await callHandler(POST, req, res);
       const trackedTask = vi.mocked(trackBackgroundTask).mock.calls[0][0];
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
       await expect(trackedTask).resolves.toBeUndefined();
     });
 
@@ -699,7 +699,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
     });
 
     it("should still redirect to success when background publication processing fails", async () => {
@@ -729,7 +729,7 @@ describe("manual-upload-summary page", () => {
       await callHandler(POST, req, res);
 
       // Redirected to success even though the background processing rejected
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
       expect(res.render).not.toHaveBeenCalled();
 
       // Flush the microtask queue so the background .catch runs and logs
@@ -767,7 +767,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
 
       // Flush the microtask queue so the background .catch runs and logs
       await Promise.resolve();
@@ -911,7 +911,7 @@ describe("manual-upload-summary page", () => {
       await callHandler(POST, req, res);
 
       expect(extractAndStoreArtefactSearch).toHaveBeenCalledWith("test-artefact-id-123", 6, { data: "test" });
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
     });
 
     it("should continue upload when extractAndStoreArtefactSearch throws", async () => {
@@ -934,7 +934,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
     });
 
     it("should handle missing fileName gracefully when determining isFlatFile", async () => {
