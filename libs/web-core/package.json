@@ -52,7 +52,7 @@
     "@types/express": "5.0.6",
     "@types/express-session": "1.19.0",
     "@types/multer": "2.3.0",
-    "@types/nunjucks": "3.2.6",
+    "@types/nunjucks": "3.2.7",
     "@types/passport": "^1.0.17",
     "@types/sanitize-html": "2.16.1",
     "connect-redis": "9.0.0",
