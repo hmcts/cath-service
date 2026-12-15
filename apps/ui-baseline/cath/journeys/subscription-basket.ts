@@ -4,7 +4,7 @@ import { inlineAction, link, primaryButton, unsubscribeFromEverything } from "./
 
 // CaTH's side of pip/journeys/subscription-basket.ts: the same user goal, with the same checkpoint
 // names, through CaTH's own pages. Where CaTH does a step differently (a Remove button rather than a
-// link, choosing the method on /add-email-subscription), the action says so.
+// link, choosing the method on /subscription-add), the action says so.
 const FIRST_COURT = "1";
 const SECOND_COURT = "2";
 // Chosen by name, not position: CaTH orders list types by their name in the page's language, so
@@ -27,12 +27,12 @@ export const subscriptionBasket: Journey = {
       await continueButton().click();
     };
 
-    await goto("/add-email-subscription");
+    await goto("/subscription-add");
     await act(`choose courts ${FIRST_COURT} and ${SECOND_COURT}`, () => chooseCourts(FIRST_COURT, SECOND_COURT));
     await checkpoint("pending-subscriptions-two-courts");
     await act(`remove court ${SECOND_COURT}`, () => inlineAction(page, "remove", SECOND_COURT).click());
     await checkpoint("pending-subscriptions-after-remove");
-    await act("add another email subscription", () => link(page, "/add-email-subscription").click());
+    await act("add another email subscription", () => link(page, "/subscription-add").click());
     await act(`choose court ${SECOND_COURT} again`, () => chooseCourts(SECOND_COURT));
     await checkpoint("pending-subscriptions-re-added");
     await act("continue", () => continueButton().click());

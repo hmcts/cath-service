@@ -9,8 +9,17 @@ vi.mock("@hmcts/azure-blob", async (importOriginal) => {
   };
 });
 
+vi.mock("@hmcts/postgres-prisma", () => ({
+  prisma: {
+    artefact: { findUnique: vi.fn() },
+    listType: { findUnique: vi.fn() }
+  }
+}));
+
 import { CONTAINER, getBlobProperties } from "@hmcts/azure-blob";
-import { hasDownloadableFiles } from "./sjp-download-shared.js";
+import { prisma } from "@hmcts/postgres-prisma";
+import type { NextFunction, Request, Response } from "express";
+import { hasDownloadableFiles, requireListDownloadAccess } from "./sjp-download-shared.js";
 
 const ARTEFACT_ID = "12345678-1234-1234-1234-123456789abc";
 
@@ -82,5 +91,74 @@ describe("hasDownloadableFiles", () => {
     expect(consoleErrorSpy).toHaveBeenCalledWith(`Failed to check downloadable files for artefact ${ARTEFACT_ID}`, error);
     expectPublicationsContainerQueried();
     consoleErrorSpy.mockRestore();
+  });
+});
+
+describe("requireListDownloadAccess", () => {
+  const request = (user: object | undefined) =>
+    ({ user, query: { artefactId: ARTEFACT_ID }, body: {}, session: {}, originalUrl: `/list-download-files?artefactId=${ARTEFACT_ID}` }) as unknown as Request;
+  const response = () => ({ redirect: vi.fn() }) as unknown as Response;
+  const givenList = (name: string) => {
+    vi.mocked(prisma.artefact.findUnique).mockImplementation((async (args: { select?: unknown }) =>
+      args.select ? { listType: { name } } : { artefactId: ARTEFACT_ID, listTypeId: 7 }) as never);
+    vi.mocked(prisma.listType.findUnique).mockResolvedValue({ id: 7, name, allowedProvenance: ["PI_AAD"] } as never);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should let a user of the press list's provenance through", async () => {
+    // Arrange
+    givenList("SJP_PRESS_LIST");
+    const next = vi.fn() as NextFunction;
+    const res = response();
+
+    // Act
+    await requireListDownloadAccess(request({ role: "VERIFIED", provenance: "PI_AAD" }), res, next);
+
+    // Assert
+    expect(next).toHaveBeenCalled();
+    expect(res.redirect).not.toHaveBeenCalled();
+  });
+
+  it("should send a verified user of another provenance to sign in for a press list", async () => {
+    // Arrange
+    givenList("SJP_DELTA_PRESS_LIST");
+    const next = vi.fn() as NextFunction;
+    const res = response();
+
+    // Act
+    await requireListDownloadAccess(request({ role: "VERIFIED", provenance: "CFT_IDAM" }), res, next);
+
+    // Assert
+    expect(next).not.toHaveBeenCalled();
+    expect(res.redirect).toHaveBeenCalledWith("/sign-in");
+  });
+
+  it("should let any verified user through for a public list", async () => {
+    // Arrange
+    givenList("SJP_PUBLIC_LIST");
+    const next = vi.fn() as NextFunction;
+
+    // Act
+    await requireListDownloadAccess(request({ role: "VERIFIED", provenance: "CFT_IDAM" }), response(), next);
+
+    // Assert
+    expect(next).toHaveBeenCalled();
+  });
+
+  it("should send a user who is not verified to sign in", async () => {
+    // Arrange
+    givenList("SJP_PUBLIC_LIST");
+    const next = vi.fn() as NextFunction;
+    const res = response();
+
+    // Act
+    await requireListDownloadAccess(request(undefined), res, next);
+
+    // Assert
+    expect(next).not.toHaveBeenCalled();
+    expect(res.redirect).toHaveBeenCalledWith("/sign-in");
   });
 });

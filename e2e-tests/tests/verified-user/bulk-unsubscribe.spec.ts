@@ -200,7 +200,7 @@ test.describe("Bulk Unsubscribe", () => {
 
     // STEP 13: Proceed to confirmation page
     await bulkUnsubscribeSubmitButton.click();
-    await expect(page).toHaveURL(/\/confirm-bulk-unsubscribe/);
+    await expect(page).toHaveURL(/\/bulk-unsubscribe-confirmation/);
 
     // STEP 14: Verify confirmation page displays selected subscriptions
     await expect(page.getByRole("heading", { name: /are you sure you want to remove these subscriptions/i, level: 1 })).toBeVisible();
@@ -242,13 +242,13 @@ test.describe("Bulk Unsubscribe", () => {
     await checkbox1.check();
     await checkbox2.check();
     await bulkUnsubscribeSubmitButton.click();
-    await expect(page).toHaveURL(/\/confirm-bulk-unsubscribe/);
+    await expect(page).toHaveURL(/\/bulk-unsubscribe-confirmation/);
 
     await yesRadio.check();
     await continueButton.click();
 
     // STEP 19: Verify success page
-    await expect(page).toHaveURL("/bulk-unsubscribe-success");
+    await expect(page).toHaveURL("/bulk-unsubscribe-confirmed");
 
     const successPanel = page.locator(".govuk-panel--confirmation");
     await expect(successPanel).toBeVisible();
@@ -265,7 +265,7 @@ test.describe("Bulk Unsubscribe", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     // STEP 20: Test Welsh translation on success page
-    await page.goto("/bulk-unsubscribe-success?lng=cy");
+    await page.goto("/bulk-unsubscribe-confirmed?lng=cy");
     await expect(page.locator(".govuk-panel--confirmation")).toBeVisible();
 
     // STEP 21: Verify subscriptions were actually deleted from database
