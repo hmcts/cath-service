@@ -1,4 +1,4 @@
-const NO_MATCH_PREFIX = "NoMatch";
+export const NO_MATCH_PREFIX = "NoMatch";
 
 export function buildNoMatchLocationId(unmatchedLocationId: string): string {
   return `${NO_MATCH_PREFIX}${unmatchedLocationId}`;
