@@ -17,10 +17,10 @@ function createSjpPressListPayload(locationId: number) {
   ];
   const names = [
     { forenames: "John", surname: "Smith", dob: "15/05/1985", age: 40 },
-    // The schema only accepts dd/MM/yyyy; 31/02/1990 matches it but is not a real date, so it checks an unparseable value is shown as sent
+    // dd/MM/yyyy is the format the live feed sends (as PIP assumed); "unknown" checks a value the parser cannot read is shown as sent
     { forenames: "Jane", surname: "Doe", dob: "22/08/1990", age: 34 },
     { forenames: "Bob", surname: "Wilson", dob: "10/03/1982", age: 43 },
-    { forenames: "Alice", surname: "Brown", dob: "31/02/1990", age: 29 }
+    { forenames: "Alice", surname: "Brown", dob: "unknown", age: 29 }
   ];
 
   const hearings = [];
@@ -177,7 +177,7 @@ test.describe("SJP Press List @nightly", () => {
     const caseSummary = (name: string) => page.locator(".govuk-summary-list").filter({ hasText: name }).first();
     await expect(caseSummary("John Smith")).toContainText("15 May 1985 (40)");
     await expect(caseSummary("Jane Doe")).toContainText("22 August 1990 (34)");
-    await expect(caseSummary("Alice Brown")).toContainText("31/02/1990 (29)");
+    await expect(caseSummary("Alice Brown")).toContainText("unknown (29)");
 
     // Test accessibility (disable region rule - known site-wide issue)
     const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
@@ -234,7 +234,7 @@ test.describe("SJP Press List @nightly", () => {
     // Check dates of birth use Welsh month names, and an unreadable value is still shown as sent
     const caseSummary = (name: string) => page.locator(".govuk-summary-list").filter({ hasText: name }).first();
     await expect(caseSummary("Jane Doe")).toContainText("22 Awst 1990 (34)");
-    await expect(caseSummary("Alice Brown")).toContainText("31/02/1990 (29)");
+    await expect(caseSummary("Alice Brown")).toContainText("unknown (29)");
 
     // Test accessibility in Welsh (disable region rule - known site-wide issue)
     const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();

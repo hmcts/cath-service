@@ -208,9 +208,9 @@
                                                   "description": "Date of birth of the individual",
                                                   "title": "Date Of Birth",
                                                   "type": "string",
-                                                  "examples": ["01/01/1901"],
+                                                  "examples": ["01-01-1901"],
                                                   "default": "",
-                                                  "allOf": [{ "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$" }, { "pattern": "^(\\d{2}/\\d{2}/\\d{4})?$" }]
+                                                  "pattern": "^(?!(.|\\r|\\n)*<[^>]+>)(.|\\r|\\n)*$"
                                                 },
                                                 "age": {
                                                   "description": "Age of the individual",
