@@ -22,7 +22,7 @@ test.describe("Third party subscriber", () => {
     await page.waitForURL("/system-admin-dashboard");
   });
 
-  test("system admin can create, manage and delete a third party subscriber", async ({ page }, testInfo) => {
+  test("system admin can create, manage and delete a third party subscriber @nightly", async ({ page }, testInfo) => {
     // The full create/manage/OAuth/delete journey runs close to the 60s default on CI
     test.setTimeout(120_000);
     // Validation only allows letters, numbers, spaces, hyphens and apostrophes.

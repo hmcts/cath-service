@@ -54,7 +54,7 @@ test.describe("Delete Court Journey", () => {
 
   // Note: No afterAll cleanup needed - all data uses test prefix and is cleaned up by global teardown
 
-  test("user can complete delete court journey with validation checks", async ({ page }) => {
+  test("user can complete delete court journey with validation checks @nightly", async ({ page }) => {
     // Create dedicated test courts for this test
     await createTestCourt("Delete Test Court A", "Llys Prawf Dileu A");
     await createTestCourt("Delete Test Court B", "Llys Prawf Dileu B");
@@ -145,7 +145,7 @@ test.describe("Delete Court Journey", () => {
     expect(successAccessibility.violations).toEqual([]);
   });
 
-  test("user can clear blocking publications and subscriptions then delete the court", async ({ page }) => {
+  test("user can clear blocking publications and subscriptions then delete the court @nightly", async ({ page }) => {
     // Create a dedicated test court with active data
     const courtName = "Delete Test Court With Data";
     const courtWelshName = "Llys Prawf Dileu Gyda Data";
