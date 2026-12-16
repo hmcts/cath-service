@@ -4,10 +4,11 @@ import path from "node:path";
 import type { Express } from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createApp } from "./app.js";
+import { type AppOptions, createApp } from "./app.js";
+import { FixNotSetUp } from "./fix-dispatch.js";
 import { createRunner, type Runner, type RunRecord } from "./runs.js";
 
-async function appWith() {
+async function appWith(extra: { compare?: unknown; fixes?: AppOptions["fixes"]; startFix?: AppOptions["startFix"] } = {}) {
   const dataDir = await mkdtemp(path.join(tmpdir(), "app-"));
   const runner = createRunner({
     dataDir,
@@ -27,6 +28,10 @@ async function appWith() {
         );
         return 0;
       }
+      if (extra.compare) {
+        await mkdir(path.join(out, "compare/lists"), { recursive: true });
+        await writeFile(path.join(out, "compare/lists/compare.json"), JSON.stringify(extra.compare));
+      }
       await mkdir(path.join(out, "report"), { recursive: true });
       await writeFile(path.join(out, "report/index.html"), "<p>the report</p>");
       // A report page as make-report.mjs writes it now, and one written before it had room for the app's links
@@ -39,6 +44,12 @@ async function appWith() {
         '<nav class="govuk-service-navigation__wrapper" aria-label="Menu"><ul class="govuk-service-navigation__list"><li>Overview</li></ul></nav><main>the other pages</main>'
       );
       await mkdir(path.join(out, "report/lists/cath"), { recursive: true });
+      // Two list types' pages, as make-report.mjs writes them: their details, then English and Welsh tabs
+      for (const id of ["sjp-public-list", "civil-daily-cause-list"])
+        await writeFile(
+          path.join(out, `report/lists/${id}.html`),
+          `<nav class="govuk-service-navigation__wrapper app-navigation"><ul class="govuk-service-navigation__list"><!-- ui-baseline: app navigation --></ul></nav><main><h1>${id}</h1><div class="govuk-tabs" data-module="govuk-tabs">tabs</div></main>`
+        );
       // A file's page, as each PDF and Excel file has one of its own
       await mkdir(path.join(out, "report/pdfs"), { recursive: true });
       await writeFile(
@@ -71,7 +82,14 @@ async function appWith() {
       return 0;
     }
   });
-  const app = createApp({ environment: "aat", runner, dataDir, baselineStatus: async () => ({ ready: true, description: "recorded today" }) });
+  const app = createApp({
+    environment: "aat",
+    runner,
+    dataDir,
+    baselineStatus: async () => ({ ready: true, description: "recorded today" }),
+    fixes: extra.fixes,
+    startFix: extra.startFix
+  });
   return { app, runner };
 }
 
@@ -152,6 +170,222 @@ describe("createApp", () => {
     expect(page.text).toContain("no journeys in scope");
     expect(page.text).toContain("Open the full report");
     expect(report.text).toBe("<p>the report</p>");
+  });
+
+  describe("drafting a pull request from a list type's report page", () => {
+    const compare = {
+      source: "pip",
+      target: "cath",
+      comparedAt: "2026-11-03T12:00:00Z",
+      patterns: [],
+      totals: { pairs: 2, match: 0, differs: 2, notCaptured: 0 },
+      results: [
+        {
+          id: "sjp-public-list",
+          locale: "en",
+          state: "default",
+          verdict: "differs",
+          findings: [
+            { category: "text", change: "changed", detail: "Hearing date" },
+            { category: "table", change: "missing", detail: "column 5: Case reference" }
+          ]
+        },
+        { id: "sjp-press-list", locale: "cy", state: "default", verdict: "differs", findings: [{ category: "text", change: "changed", detail: "b" }] }
+      ]
+    };
+
+    async function finishedCheck(extra: { fixes?: AppOptions["fixes"]; startFix?: AppOptions["startFix"] } = {}) {
+      const { app, runner } = await appWith({ compare, ...extra });
+      await postForm(app, { kind: "check", scope: "list-types", listTypes: "SJP_PUBLIC_LIST\nSJP_PRESS_LIST" });
+      await runner.idle();
+      const runId = runner.list()[0].id;
+      return { app, runId, page: `/runs/${runId}/report/lists/sjp-public-list.html` };
+    }
+
+    // Presses the page's "Create draft pull request" button, with its cookie and token, and every
+    // difference ticked but those it is told to untick (by their place in the table)
+    async function pressButton(app: Express, page: string, untick: number[] = []) {
+      const shown = await request(app).get(page);
+      const cookie = (shown.headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+      const token = shown.text.match(/name="formToken" value="([0-9a-f]+)"/)?.[1] as string;
+      const action = shown.text.match(/<form method="post" action="([^"]+)"/)?.[1] as string;
+      const ticked = [...shown.text.matchAll(/name="findings" type="checkbox" value="(f-[0-9a-f]+)"/g)]
+        .map((match) => match[1])
+        .filter((_, n) => !untick.includes(n));
+      const form = new URLSearchParams([["formToken", token], ["publication", "sjp-public-list"], ...ticked.map((id) => ["findings", id])]);
+      return request(app).post(action).set("Cookie", cookie).type("form").send(form.toString());
+    }
+
+    it("should show what the pull request will change below the list type's tabs, with the button that starts it", async () => {
+      // Arrange
+      const { app, page } = await finishedCheck();
+
+      // Act
+      const shown = await request(app).get(page);
+
+      // Assert
+      expect(shown.text).toContain("Draft a pull request");
+      expect(shown.text).toContain("<code>SJP_PUBLIC_LIST</code>");
+      expect(shown.text).toContain("Hearing date");
+      expect(shown.text).toContain("Create draft pull request");
+      expect(shown.text).toContain('<script src="/draft-pr.js" defer></script>');
+      expect(shown.text.indexOf("Draft a pull request")).toBeGreaterThan(shown.text.indexOf('<div class="govuk-tabs" data-module="govuk-tabs">'));
+      expect(shown.text.indexOf("Draft a pull request")).toBeLessThan(shown.text.indexOf("</main>"));
+    });
+
+    it("should serve the script that adds Select all", async () => {
+      // Arrange
+      const { app } = await appWith();
+
+      // Act
+      const script = await request(app).get("/draft-pr.js");
+
+      // Assert
+      expect(script.status).toBe(200);
+      expect(script.text).toContain("Select all");
+    });
+
+    it("should start the fix of that list type and say so", async () => {
+      // Arrange
+      const started: string[] = [];
+      const { app, runId, page } = await finishedCheck({
+        startFix: async (id, listType, findings) => void started.push(`${id} ${listType} ${findings.join(",") || "all"}`)
+      });
+
+      // Act
+      const pressed = await pressButton(app, page);
+      const after = await request(app).get(pressed.headers.location);
+
+      // Assert
+      expect(pressed.status).toBe(303);
+      expect(pressed.headers.location).toBe(`${page}?fix=started#draft-pr`);
+      expect(started).toEqual([`${runId} SJP_PUBLIC_LIST all`]);
+      expect(after.text).toContain("Claude has started on the fix");
+    });
+
+    it("should start the fix of only the differences left ticked", async () => {
+      // Arrange
+      const started: string[][] = [];
+      const { app, page } = await finishedCheck({ startFix: async (_id, _listType, findings) => void started.push(findings) });
+      const shown = await request(app).get(page);
+      const ids = [...shown.text.matchAll(/name="findings" type="checkbox" value="(f-[0-9a-f]+)"/g)].map((match) => match[1]);
+
+      // Act
+      const pressed = await pressButton(app, page, [0]);
+
+      // Assert
+      expect(ids).toHaveLength(2);
+      expect(pressed.headers.location).toBe(`${page}?fix=started#draft-pr`);
+      expect(started).toEqual([[ids[1]]]);
+    });
+
+    it("should ask for a difference to be ticked when none are, and start nothing", async () => {
+      // Arrange
+      const started: string[] = [];
+      const { app, page } = await finishedCheck({ startFix: async (id) => void started.push(id) });
+
+      // Act
+      const pressed = await pressButton(app, page, [0, 1]);
+      const after = await request(app).get(pressed.headers.location);
+
+      // Assert
+      expect(pressed.headers.location).toBe(`${page}?fix=none-chosen#draft-pr`);
+      expect(after.text).toContain("Tick at least one difference to fix");
+      expect(after.text).not.toMatch(/name="findings" type="checkbox" value="f-[0-9a-f]+" checked/);
+      expect(started).toEqual([]);
+    });
+
+    it("should say what is missing when the check has no GitHub App to start the fix with", async () => {
+      // Arrange
+      const { app, page } = await finishedCheck({
+        startFix: async () => {
+          throw new FixNotSetUp(["ui-baseline-fix-github-app-id"]);
+        }
+      });
+
+      // Act
+      const pressed = await pressButton(app, page);
+      const after = await request(app).get(pressed.headers.location);
+
+      // Assert
+      expect(pressed.headers.location).toBe(`${page}?fix=not-set-up#draft-pr`);
+      expect(after.text).toContain("no GitHub App to start it with");
+    });
+
+    it("should link the draft pull request once it is open, and not start another", async () => {
+      // Arrange
+      const started: string[] = [];
+      const { app, page } = await finishedCheck({
+        fixes: async (runId) => ({
+          runId,
+          updatedAt: "t",
+          targets: {
+            SJP_PUBLIC_LIST: { outcome: "pr", pr: { number: 2141, url: "https://github.com/hmcts/cath-service/pull/2141" }, workflowUrl: "w", at: "t" }
+          }
+        }),
+        startFix: async (id) => void started.push(id)
+      });
+
+      // Act
+      const shown = await request(app).get(page);
+      const startPage = await request(app).get("/");
+      const reposted = await request(app)
+        .post(page.replace(/report\/lists\/.*/, "fixes"))
+        .set("Cookie", (startPage.headers["set-cookie"] as unknown as string[])[0].split(";")[0])
+        .type("form")
+        .send({ formToken: startPage.text.match(/name="formToken" value="([0-9a-f]+)"/)?.[1], publication: "sjp-public-list" });
+
+      // Assert
+      expect(shown.text).toContain('href="https://github.com/hmcts/cath-service/pull/2141"');
+      expect(shown.text).not.toContain("Create draft pull request");
+      expect(reposted.headers.location).toBe(`${page}#draft-pr`);
+      expect(started).toEqual([]);
+    });
+
+    it("should still show the page, offering the fix, when what was done cannot be read", async () => {
+      // Arrange
+      const { app, page } = await finishedCheck({
+        fixes: async () => {
+          throw new Error("storage is down");
+        }
+      });
+
+      // Act
+      const shown = await request(app).get(page);
+
+      // Assert
+      expect(shown.status).toBe(200);
+      expect(shown.text).toContain("Create draft pull request");
+    });
+
+    it("should refuse a fix posted from another site", async () => {
+      // Arrange
+      const started: string[] = [];
+      const { app, runId } = await finishedCheck({ startFix: async (id) => void started.push(id) });
+
+      // Act
+      const posted = await request(app)
+        .post(`/runs/${runId}/fixes`)
+        .type("form")
+        .send({ publication: "sjp-public-list", formToken: "a".repeat(64) });
+
+      // Assert
+      expect(posted.status).toBe(403);
+      expect(started).toEqual([]);
+    });
+
+    it("should leave a list type without differences, and other report pages, as they were", async () => {
+      // Arrange
+      const { app, runId } = await finishedCheck();
+
+      // Act
+      const other = await request(app).get(`/runs/${runId}/report/lists/civil-daily-cause-list.html`);
+      const lists = await request(app).get(`/runs/${runId}/report/lists.html`);
+
+      // Assert
+      expect(other.text).not.toContain("Draft a pull request");
+      expect(lists.text).not.toContain("Draft a pull request");
+    });
   });
 
   it("should offer every part of a check of everything, all ticked, and leave out those unticked", async () => {

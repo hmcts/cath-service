@@ -598,6 +598,78 @@ its report, and of what happens when the pod is redeployed mid-run.
 - **Checks sign in** to CaTH and pip as the IDAM test account
   ([The IDAM test account](#the-idam-test-account)), read from `cath-aat` when a check starts.
 
+### Fixing what a run found
+
+The "UI baseline - fix a check's differences" workflow (`.github/workflows/ui-baseline-fix.yml`)
+takes a finished check run and opens draft pull requests that fix the differences from pip it
+found. Each pull request says, for every finding in it, whether Claude **fixed** it, judged it an
+**intended** difference (and what shows that), or left it for a **person**.
+
+In a finished check's report, each list type's page with differences of its own has a **Draft a
+pull request** section at the bottom, below its English and Welsh tabs: each difference with a tick,
+all ticked to begin with (a **Select all** button, with JavaScript, ticks or clears them), and a
+**Create draft pull request** button. The button starts the workflow for that list type on
+`master`, for the differences left ticked, as the GitHub App whose id and private key are in the
+`cath-aat` vault (`ui-baseline-fix-github-app-id`, `ui-baseline-fix-github-app-private-key`);
+without them the page says it cannot start it. Once started, the section says so, then links the
+pull request, or says why there was nothing to fix, or that the fix failed and can be started again;
+its table says which differences the fix was asked to take on and which were left out. A list
+type's fix is started once per run: the button only comes back if it failed, or nothing was
+recorded within an hour. The hosted check has no sign-in, so anyone on the VPN can press it.
+
+Pages other than list types, the shared findings, combining several list types in one pull request
+and a ticket's branch are started from the Actions tab or with `gh`:
+
+```bash
+gh workflow run ui-baseline-fix.yml --repo hmcts/cath-service \
+  -f run-id=2026-12-16T10-12-03-123Z-a1b2c3 \
+  -f targets=CROWN_DAILY_LIST,/search \
+  -f together=true \
+  -f base-branch=master
+```
+
+| Input | What it does |
+|---|---|
+| `run-id` | The hosted check run, from its run page or report |
+| `targets` | The list types (CaTH's name) and pages (CaTH's route) to fix, comma-separated; empty for all of them. `shared` is the findings on more than one of them |
+| `findings` | Only these findings, by id (`f-` and ten hex digits), comma-separated: the report's ticks. Empty for all of them |
+| `together` | One pull request for all the targets, instead of one each; at most 10 |
+| `base-branch` | Where the pull requests go: `master`, or a ticket's branch |
+
+How the findings become pull requests (`fix-targets.ts`):
+
+- **One per list type or page**, by default. A list type covers all its languages and views; a page
+  covers every role's view of it.
+- **Differences seen on more than one** list type or page are one cause (a shared template, layout
+  or locale file), so they go in a pull request of their own, `shared`, which is never combined with
+  others. The other pull requests say it should be merged first.
+- **A list type or page that an open fix already covers is left out**, whichever run opened it, so
+  two pull requests never fix the same one. The open fixes are found by the `claude:ui-baseline-fix`
+  label and a marker in their body naming what they cover.
+- **Nothing to fix**, when every finding is intended or for a person, opens no pull request; the
+  list type's page says so.
+
+For each pull request, Claude reads the findings and both apps' captures of the pages they are on,
+changes CaTH and its tests, and commits. It is given the watchdog's deny list: it cannot push or run
+`gh`, `az`, `curl` and the like. The steps after it fail the pull request if Claude left
+uncommitted changes, did not give one verdict with a reason for every finding, committed without
+marking anything fixed (or the other way round), or the tests of the packages it changed fail.
+Only then is its branch (`ui-baseline-fix/<target>/run-<id>`) pushed. One last job opens every pull
+request as a draft from the GitHub App, with the pip | CaTH image of each page, records what
+happened for the report, and, for a ticket's branch, lists the fixes in a comment on its pull
+request.
+
+Limits:
+
+- **Bedrock:** each pull request is one Claude session of up to 80 turns, on the watchdog's AWS role
+  (`HMCTSClaudeGitHubActionsRole`); at most three run at once.
+- **Evidence images** are pushed to the `ui-baseline-fix-evidence` branch, as GitHub only takes
+  attachments through its web editor. It holds nothing else, and can be deleted at any time; older
+  pull requests then lose their images.
+- **Not re-checked:** the workflow does not run the check again on what it changed. Compare the
+  pages with pip before merging, not just the diff.
+- **Hosted runs only:** a check run locally cannot be fixed this way yet.
+
 ### Before it works in aat
 
 - Create the permanent AAT IDAM test account and store its email and password in `cath-aat`
@@ -605,6 +677,14 @@ its report, and of what happens when the pod is redeployed mid-run.
 - Apply the Terraform for aat, which adds the `ui-baseline` container to `cathsaaat`
   (`ui_baseline` in `infrastructure/env-config.tf`).
 - Record and store a baseline: run the "UI baseline - record pip" workflow once.
+- For the report's **Create draft pull request** button, add a GitHub App that can run workflows
+  in cath-service (Actions: write) to `cath-aat`: its id as `ui-baseline-fix-github-app-id` and
+  its private key as `ui-baseline-fix-github-app-private-key`. The pod reads them when the button
+  is pressed, so the pod starts without them.
+- For the fix workflow, set the repository variable `UI_BASELINE_URL` to the hosted check's
+  address in aat, so its pull requests link to the run's page; without it they link to the workflow
+  run. It uses the GitHub App (`CLAUDE_CODE_APP_ID`, `CLAUDE_CODE_PRIVATE_KEY`), the Azure login and
+  the AWS role the watchdog already has.
 
 Recommended, not yet done:
 
@@ -647,7 +727,8 @@ Planned next, roughly in this order:
 | `ARCHITECTURE.md` | How the parts fit together, with diagrams |
 | `core/` | The generic tool: capture, journeys, compare (pages, PDFs, Excel), review (`npx tsx core/cli.ts` for usage) |
 | `src/`, `helm/` | The hosted check for testers, and its chart |
-| `check.ts`, `pr-comment.ts` | `yarn ui-baseline:check` and its PR comment |
+| `check.ts`, `pr-comment.ts`, `side-by-side.ts` | `yarn ui-baseline:check`, its PR comment and its pip \| CaTH images |
+| `fix.ts`, `fix-targets.ts`, `fix-pr.ts` | `yarn ui-baseline:fix`: the fix workflow's fixed steps, which findings go in which pull request, and each pull request's body |
 | `compare-files.ts`, `artefact-files.ts` | `yarn ui-baseline:compare-files`: one publication's files in pip and CaTH |
 | `baseline.ts`, `baseline-store.ts` | `yarn ui-baseline:baseline push\|pull`: the stored baseline |
 | `environments.json`, `environments.ts` | Where CaTH and pip run in each environment a check targets, and how to sign in |
