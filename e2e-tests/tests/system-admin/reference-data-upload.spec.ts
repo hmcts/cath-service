@@ -134,7 +134,7 @@ test.describe("Add Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Complete End-to-End Journey", () => {
-    test("should complete full jurisdiction creation flow from form to success", async ({ page }) => {
+    test("should complete full jurisdiction creation flow from form to success @nightly", async ({ page }) => {
       // Step 1: Load add jurisdiction form
       await page.goto("/add-jurisdiction");
       await expect(page.locator("h1")).toHaveText("Add Jurisdiction");
@@ -216,7 +216,7 @@ test.describe("Add Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Add Jurisdiction Form Page", () => {
-    test("should load the page with all form fields", async ({ page }) => {
+    test("should load the page with all form fields @nightly", async ({ page }) => {
       await page.goto("/add-jurisdiction");
 
       const heading = page.locator("h1");
@@ -378,7 +378,7 @@ test.describe("Add Jurisdiction End-to-End Flow", () => {
       await expect(errorLink).toBeVisible();
     });
 
-    test("should meet WCAG 2.2 AA standards", async ({ page }) => {
+    test("should meet WCAG 2.2 AA standards @nightly", async ({ page }) => {
       await page.goto("/add-jurisdiction");
 
       const accessibilityScanResults = await axeCheck(page).analyze();
@@ -399,7 +399,7 @@ test.describe("Add Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Add Jurisdiction Success Page", () => {
-    test("should display success page with all navigation links", async ({ page }) => {
+    test("should display success page with all navigation links @nightly", async ({ page }) => {
       const timestamp = Date.now();
       const random = Math.floor(Math.random() * 1000000);
       const workerId = process.env.TEST_WORKER_INDEX || "0";
@@ -475,7 +475,7 @@ test.describe("Add Sub Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Complete End-to-End Journey", () => {
-    test("should complete full sub-jurisdiction creation flow from form to success", async ({ page }) => {
+    test("should complete full sub-jurisdiction creation flow from form to success @nightly", async ({ page }) => {
       // Step 1: Load add sub-jurisdiction form
       await page.goto("/add-sub-jurisdiction");
       await expect(page.locator("h1")).toHaveText("Add Sub-Jurisdiction");
@@ -571,7 +571,7 @@ test.describe("Add Sub Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Add Sub Jurisdiction Form Page", () => {
-    test("should load the page with all form fields", async ({ page }) => {
+    test("should load the page with all form fields @nightly", async ({ page }) => {
       await page.goto("/add-sub-jurisdiction");
 
       const heading = page.locator("h1");
@@ -784,7 +784,7 @@ test.describe("Add Sub Jurisdiction End-to-End Flow", () => {
       await expect(errorLink).toBeVisible();
     });
 
-    test("should meet WCAG 2.2 AA standards", async ({ page }) => {
+    test("should meet WCAG 2.2 AA standards @nightly", async ({ page }) => {
       await page.goto("/add-sub-jurisdiction");
 
       const accessibilityScanResults = await axeCheck(page).analyze();
@@ -805,7 +805,7 @@ test.describe("Add Sub Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Add Sub Jurisdiction Success Page", () => {
-    test("should display success page with all navigation links", async ({ page }) => {
+    test("should display success page with all navigation links @nightly", async ({ page }) => {
       const timestamp = Date.now();
       const random = Math.floor(Math.random() * 1000000);
       const workerId = process.env.TEST_WORKER_INDEX || "0";
@@ -899,7 +899,7 @@ test.describe("Add Region End-to-End Flow", () => {
   });
 
   test.describe("Complete End-to-End Journey", () => {
-    test("should complete full region creation flow from form to success", async ({ page }) => {
+    test("should complete full region creation flow from form to success @nightly", async ({ page }) => {
       // Step 1: Load add region form
       await page.goto("/add-region");
       await expect(page.locator("h1")).toHaveText("Add Region");
@@ -981,7 +981,7 @@ test.describe("Add Region End-to-End Flow", () => {
   });
 
   test.describe("Add Region Form Page", () => {
-    test("should load the page with all form fields", async ({ page }) => {
+    test("should load the page with all form fields @nightly", async ({ page }) => {
       await page.goto("/add-region");
 
       const heading = page.locator("h1");
@@ -1174,7 +1174,7 @@ test.describe("Add Region End-to-End Flow", () => {
       await expect(page.locator('input[name="welshName"]')).toHaveValue(testWelshName);
     });
 
-    test("should meet WCAG 2.2 AA standards", async ({ page }) => {
+    test("should meet WCAG 2.2 AA standards @nightly", async ({ page }) => {
       await page.goto("/add-region");
 
       const accessibilityScanResults = await axeCheck(page).analyze();
@@ -1195,7 +1195,7 @@ test.describe("Add Region End-to-End Flow", () => {
   });
 
   test.describe("Add Region Success Page", () => {
-    test("should display success page with all navigation links", async ({ page }) => {
+    test("should display success page with all navigation links @nightly", async ({ page }) => {
       const timestamp = Date.now();
       const random = Math.floor(Math.random() * 1000000);
       const workerId = process.env.TEST_WORKER_INDEX || "0";
@@ -1343,7 +1343,7 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
   });
 
   test.describe("Complete End-to-End Journey", () => {
-    test("should complete full upload flow from upload to confirmation", async ({ page }) => {
+    test("should complete full upload flow from upload to confirmation @nightly", async ({ page }) => {
       const validCsvContent = await validCsv();
       test.setTimeout(120000); // Increase timeout for SSO authentication
 
@@ -1497,7 +1497,7 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
       await expect(errorSummary).toContainText("Unsupported file type. Please upload a .csv file");
     });
 
-    test("should accept valid CSV file", async ({ page }) => {
+    test("should accept valid CSV file @nightly", async ({ page }) => {
       const validCsvContent = await validCsv();
       await page.goto("/reference-data-upload");
 
