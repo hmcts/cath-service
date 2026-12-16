@@ -12,7 +12,6 @@
       <label class="govuk-label govuk-checkboxes__label" for="findings-all">Select all<span class="govuk-visually-hidden"> differences to fix</span></label>
     </div>
   </div>`;
-  heading.style.whiteSpace = "nowrap";
   const all = heading.querySelector("input");
   const show = () => {
     const ticked = boxes.filter((box) => box.checked).length;

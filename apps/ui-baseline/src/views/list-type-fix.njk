@@ -16,7 +16,7 @@
 {% endmacro %}
 
 {% set noneChosen = notice == "none-chosen" %}
-<section class="govuk-!-margin-top-8" id="draft-pr" aria-labelledby="draft-pr-heading">
+<section class="app-draft-pr govuk-!-margin-top-8" id="draft-pr" aria-labelledby="draft-pr-heading">
   {% if notice == "started" %}
     {{ govukNotificationBanner({ type: "success", html: "<p class=\"govuk-notification-banner__heading\">Claude has started on the fix</p><p class=\"govuk-body\">The draft pull request will be linked here when it is open. That usually takes 15 to 30 minutes.</p>" }) }}
   {% elif notice == "not-set-up" %}
