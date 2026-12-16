@@ -63,6 +63,14 @@ export async function deleteCommunication(id: string): Promise<{ id: string } | 
   );
 }
 
+export async function deleteCommunicationsUpdatedBefore(cutoff: Date): Promise<number> {
+  const { count } = await prisma.userCommunication.deleteMany({
+    where: { updatedAt: { lt: cutoff } }
+  });
+
+  return count;
+}
+
 async function nullIfMissing<T>(operation: () => Promise<T>): Promise<T | null> {
   try {
     return await operation();

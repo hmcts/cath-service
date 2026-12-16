@@ -1,6 +1,13 @@
 import { prisma } from "@hmcts/postgres-prisma";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createCommunication, deleteCommunication, findAllCommunications, findCommunicationById, updateCommunication } from "./management-queries.js";
+import {
+  createCommunication,
+  deleteCommunication,
+  deleteCommunicationsUpdatedBefore,
+  findAllCommunications,
+  findCommunicationById,
+  updateCommunication
+} from "./management-queries.js";
 import type { UserCommunicationInput } from "./model.js";
 
 vi.mock("@hmcts/postgres-prisma", () => ({
@@ -10,7 +17,8 @@ vi.mock("@hmcts/postgres-prisma", () => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
-      delete: vi.fn()
+      delete: vi.fn(),
+      deleteMany: vi.fn()
     }
   }
 }));
@@ -153,6 +161,33 @@ describe("user communication management queries", () => {
 
       // Act and Assert
       await expect(deleteCommunication(ID)).rejects.toThrow("Connection lost");
+    });
+  });
+
+  describe("deleteCommunicationsUpdatedBefore", () => {
+    const CUTOFF = new Date("2026-11-16T02:00:00.000Z");
+
+    it("should delete rows updated strictly before the cutoff and return the count", async () => {
+      // Arrange
+      vi.mocked(prisma.userCommunication.deleteMany).mockResolvedValue({ count: 3 });
+
+      // Act
+      const result = await deleteCommunicationsUpdatedBefore(CUTOFF);
+
+      // Assert
+      expect(result).toBe(3);
+      expect(prisma.userCommunication.deleteMany).toHaveBeenCalledExactlyOnceWith({ where: { updatedAt: { lt: CUTOFF } } });
+    });
+
+    it("should return 0 when no rows are older than the cutoff", async () => {
+      // Arrange
+      vi.mocked(prisma.userCommunication.deleteMany).mockResolvedValue({ count: 0 });
+
+      // Act
+      const result = await deleteCommunicationsUpdatedBefore(CUTOFF);
+
+      // Assert
+      expect(result).toBe(0);
     });
   });
 });
