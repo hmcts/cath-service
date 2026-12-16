@@ -29,7 +29,14 @@ const USER = {
   createdDate: new Date("2024-03-01T08:30:00Z"),
   lastVerifiedDate: new Date("2025-11-20T10:00:00Z")
 };
-const SUBSCRIPTION = { searchType: "LOCATION_ID", searchValue: "1", caseName: null, caseNumber: null };
+const SUBSCRIPTION = {
+  searchType: "LOCATION_ID",
+  searchValue: "1",
+  caseName: null,
+  caseNumber: null,
+  dateAdded: new Date("2024-03-01T08:30:00Z"),
+  lastUpdatedDate: new Date("2025-06-10T12:00:00Z")
+};
 
 function plan(overrides = {}) {
   return { user: USER, subscriptions: [SUBSCRIPTION], ogSubscriptionKeys: ["LOCATION_ID|1"], listTypeIds: [11], listLanguage: ["ENGLISH"], ...overrides };

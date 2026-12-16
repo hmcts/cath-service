@@ -208,18 +208,26 @@ export function mapSubscription(subscription: SourceSubscription, reference: Ref
     return { kind: "fail", reason: FAILURE_REASON.SUBSCRIPTION_INVALID };
   }
 
+  const dates = toSubscriptionDates(subscription);
+
   // Location IDs are the same in both systems (Decision 12), so a missing one fails and is never remapped
   if (searchType === "LOCATION_ID") {
     const locationId = LOCATION_ID.test(searchValue) ? Number(searchValue) : Number.NaN;
     if (!reference.locationIds.has(locationId)) {
       return { kind: "fail", reason: FAILURE_REASON.LOCATION_NOT_FOUND };
     }
-    return { kind: "map", subscription: { searchType, searchValue: String(locationId), caseName: null, caseNumber: null } };
+    return { kind: "map", subscription: { searchType, searchValue: String(locationId), caseName: null, caseNumber: null, ...dates } };
   }
 
   return {
     kind: "map",
-    subscription: { searchType, searchValue, caseName: subscription.caseName?.trim() || null, caseNumber: subscription.caseNumber?.trim() || null }
+    subscription: {
+      searchType,
+      searchValue,
+      caseName: subscription.caseName?.trim() || null,
+      caseNumber: subscription.caseNumber?.trim() || null,
+      ...dates
+    }
   };
 }
 
@@ -275,6 +283,14 @@ function findInvalidUserField(source: SourceUser, email: string): string | undef
   return undefined;
 }
 
+// pip sets lastUpdatedDate to createdDate on create and never changes it, so an OG row without one takes its created
+// date. A date OG CaTH has no valid value for is left out, so the column's now() default applies
+function toSubscriptionDates(subscription: SourceSubscription): Pick<TargetSubscription, "dateAdded" | "lastUpdatedDate"> {
+  const dateAdded = toDate(subscription.createdDate);
+  const lastUpdatedDate = toDate(subscription.lastUpdatedDate) ?? dateAdded;
+  return { ...(dateAdded && { dateAdded }), ...(lastUpdatedDate && { lastUpdatedDate }) };
+}
+
 function toDate(value: string | undefined): Date | null {
   if (!value) return null;
   const date = new Date(value);
@@ -299,6 +315,8 @@ export interface TargetSubscription {
   searchValue: string;
   caseName: string | null;
   caseNumber: string | null;
+  dateAdded?: Date;
+  lastUpdatedDate?: Date;
 }
 
 export type SkipReason = (typeof SKIP_REASON)[keyof typeof SKIP_REASON];
