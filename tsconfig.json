@@ -104,6 +104,7 @@
       "@hmcts/govuk-notify": ["libs/govuk-notify/src"],
       "@hmcts/inactive-accounts": ["libs/inactive-accounts/src"],
       "@hmcts/user-communication": ["libs/user-communication/src"],
+      "@hmcts/user-communication/retention": ["libs/user-communication/src/user-communication/retention"],
       "@hmcts/pdda-html-upload": ["libs/pdda-html-upload/src"],
       "@hmcts/list-search-config": ["libs/list-search-config/src"],
       "@hmcts/pdf-generation": ["libs/pdf-generation/src"],

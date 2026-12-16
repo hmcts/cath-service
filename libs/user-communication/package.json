@@ -6,6 +6,10 @@
     ".": {
       "production": "./dist/index.js",
       "default": "./src/index.ts"
+    },
+    "./retention": {
+      "production": "./dist/user-communication/retention.js",
+      "default": "./src/user-communication/retention.ts"
     }
   },
   "scripts": {
