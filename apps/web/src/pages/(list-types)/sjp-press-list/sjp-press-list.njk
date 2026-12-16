@@ -33,8 +33,8 @@
     }) }}
 
     <p class="govuk-body">
-      <strong>{{ listFor }} {{ list.contentDate | date }}</strong><br>
-      {{ published }} {{ list.publishedAt | date }} {{ at }} {{ list.publishedAt | time12 }}
+      <strong>{{ listFor }} {{ list.contentDateText }}</strong><br>
+      {{ published }} {{ list.publishedDateText }} {{ at }} {{ list.publishedAt | time12 }}
     </p>
 
     {{ govukDetails({
@@ -195,7 +195,7 @@
 
     {% if cases.length > 0 %}
       {% for case in cases %}
-        {% set dobText = (case.dateOfBirth | date) if case.dateOfBirth else (case.rawDateOfBirth or '') %}
+        {% set dobText = case.formattedDateOfBirth if case.formattedDateOfBirth else (case.rawDateOfBirth or '') %}
         {% set ageText = ('(' + case.age + ')') if case.age else '' %}
         <div>
           {{ govukSummaryList({
