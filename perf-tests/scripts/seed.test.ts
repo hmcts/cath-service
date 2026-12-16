@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { newRunId, seedRun } from "./seed.js";
 import type { TestSupportClient } from "./test-support-client.js";
 
+const FILTERS = { regionId: 24, subJurisdictionIds: [31, 32] };
+
 function fakeClient() {
   let nextLocationId = 500;
   return vi.fn(async (_method: string, endpoint: string) => {
@@ -12,19 +14,21 @@ function fakeClient() {
 }
 
 describe("seedRun", () => {
-  it("should create the run's locations with a reference for every provenance the shapes publish with", async () => {
+  it("should create the run's locations with a reference for every provenance and the chosen region and sub-jurisdictions", async () => {
     // Arrange
     const api = fakeClient();
 
     // Act
-    const locationIds = await seedRun(api, "PERF_1_", { locations: 2, subscribersPerLocation: 1 });
+    const locationIds = await seedRun(api, "PERF_1_", { locations: 2, subscribersPerLocation: 1, ...FILTERS });
 
     // Assert
     expect(locationIds).toEqual(["500", "501"]);
     expect(api).toHaveBeenCalledWith("POST", "/locations", {
       name: "PERF_1_Court 1",
       welshName: "PERF_1_Llys 1",
-      locationReferences: [{ provenance: "SNL" }, { provenance: "PDDA" }, { provenance: "COMMON_PLATFORM" }]
+      locationReferences: [{ provenance: "SNL" }, { provenance: "PDDA" }, { provenance: "COMMON_PLATFORM" }],
+      regionIds: [24],
+      subJurisdictionIds: [31, 32]
     });
   });
 
@@ -33,7 +37,7 @@ describe("seedRun", () => {
     const api = fakeClient();
 
     // Act
-    await seedRun(api, "PERF_1_", { locations: 2, subscribersPerLocation: 2 });
+    await seedRun(api, "PERF_1_", { locations: 2, subscribersPerLocation: 2, ...FILTERS });
 
     // Assert
     const emails = api.mock.calls.filter(([, endpoint]) => endpoint === "/users").map(([, , body]) => (body as { email: string }).email);
@@ -46,7 +50,7 @@ describe("seedRun", () => {
     const api = fakeClient();
 
     // Act
-    const locationIds = await seedRun(api, "PERF_1_", { locations: 3, subscribersPerLocation: 0 });
+    const locationIds = await seedRun(api, "PERF_1_", { locations: 3, subscribersPerLocation: 0, ...FILTERS });
 
     // Assert
     expect(locationIds).toEqual(["500", "501", "502"]);
@@ -58,7 +62,7 @@ describe("seedRun", () => {
     const api = fakeClient();
 
     // Act
-    const locationIds = await seedRun(api, "PERF_1_", { locations: 0, subscribersPerLocation: 5 });
+    const locationIds = await seedRun(api, "PERF_1_", { locations: 0, subscribersPerLocation: 5, ...FILTERS });
 
     // Assert
     expect(locationIds).toEqual([]);
@@ -72,7 +76,7 @@ describe("seedRun", () => {
     }) as unknown as TestSupportClient & ReturnType<typeof vi.fn>;
 
     // Act
-    const seeding = seedRun(api, "PERF_1_", { locations: 2, subscribersPerLocation: 1 });
+    const seeding = seedRun(api, "PERF_1_", { locations: 2, subscribersPerLocation: 1, ...FILTERS });
 
     // Assert
     await expect(seeding).rejects.toThrow("POST /test-support/locations failed: 500 boom");

@@ -44,6 +44,19 @@ describe("testSupportClient", () => {
     expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/test-support/cleanup?prefix=PERF_1_`, expect.objectContaining({ method: "DELETE", body: undefined }));
   });
 
+  it("should GET the test-support route without a body", async () => {
+    // Arrange
+    fetchMock.mockResolvedValue(new Response(JSON.stringify([{ regionId: 7, name: "North West" }]), { status: 200 }));
+    const api = testSupportClient(API_URL);
+
+    // Act
+    const result = await api("GET", "/regions");
+
+    // Assert
+    expect(result).toEqual([{ regionId: 7, name: "North West" }]);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/test-support/regions`, expect.objectContaining({ method: "GET", body: undefined }));
+  });
+
   it("should throw with the method, route, status and response body when the call fails", async () => {
     // Arrange
     fetchMock.mockResolvedValue(new Response("Test support is disabled", { status: 404 }));

@@ -8,7 +8,12 @@
     "type-check": "tsc --noEmit",
     "bundle": "gatling build --typescript",
     "prepare-run": "tsx --env-file-if-exists=../.env scripts/prepare.ts",
+    "prepare-public": "tsx --env-file-if-exists=../.env scripts/prepare-public.ts",
     "perf": "gatling run --typescript --simulation publication-ingestion",
+    "perf:view-civil-and-family-daily-cause-list": "gatling run --typescript --simulation view-civil-and-family-daily-cause-list",
+    "perf:public-search": "gatling run --typescript --simulation public-search",
+    "perf:alphabetical-search": "gatling run --typescript --simulation alphabetical-search",
+    "perf:summary-of-publications": "gatling run --typescript --simulation summary-of-publications",
     "cleanup": "tsx --env-file-if-exists=../.env scripts/cleanup.ts",
     "courtel-stub": "tsx courtel-stub/server.ts",
     "test": "vitest run",
@@ -25,6 +30,7 @@
   "devDependencies": {
     "@hmcts/civil-and-family-daily-cause-list": "workspace:*",
     "@hmcts/crown-firm-list": "workspace:*",
-    "@hmcts/magistrates-public-list": "workspace:*"
+    "@hmcts/magistrates-public-list": "workspace:*",
+    "@hmcts/outbound-http": "workspace:*"
   }
 }

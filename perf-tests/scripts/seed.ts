@@ -12,7 +12,10 @@ export async function seedRun(api: TestSupportClient, runId: string, options: Se
     const created = await api<{ locationId: number }>("POST", "/locations", {
       name: `${runId}Court ${location}`,
       welshName: `${runId}Llys ${location}`,
-      locationReferences: PROVENANCES.map((provenance) => ({ provenance }))
+      locationReferences: PROVENANCES.map((provenance) => ({ provenance })),
+      // Attached so the alphabetical-search filters always match the run's courts, even where no other locations exist
+      regionIds: [options.regionId],
+      subJurisdictionIds: options.subJurisdictionIds
     });
     const locationId = String(created.locationId);
     locationIds.push(locationId);
@@ -46,4 +49,6 @@ async function seedSubscriber(api: TestSupportClient, name: string, locationId: 
 export interface SeedOptions {
   locations: number;
   subscribersPerLocation: number;
+  regionId: number;
+  subJurisdictionIds: number[];
 }

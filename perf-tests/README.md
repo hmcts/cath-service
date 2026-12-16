@@ -5,6 +5,12 @@ Gatling performance tests for CaTH, written with the Gatling JS SDK in TypeScrip
 | Simulation | Target | Equivalent in `hmcts/pip-performance` |
 |---|---|---|
 | `publication-ingestion` | `POST /v1/publication` | `CreatePublication*` |
+| `view-civil-and-family-daily-cause-list` | `GET /civil-and-family-daily-cause-list?artefactId=` | `ViewStyleGuideSimulation` |
+| `public-search` | `GET /search`, `GET /search?locationId=`, `POST /search` | `AlphabeticalSearchSimulation` (search half) |
+| `alphabetical-search` | `GET /alphabetical-search`, unfiltered and filtered | `AlphabeticalSearchSimulation` |
+| `summary-of-publications` | `GET /summary-of-publications?locationId=`, with and without publications | none |
+
+The four page simulations send their load to the web app, not the API. See "Public page simulations".
 
 Planning and decisions: [CaTH AI Performance Test Suite Plan](https://hmcts.atlassian.net/wiki/spaces/CATHAI/pages/393413603/CaTH+AI+Performance+Test+Suite+Plan), #1599, #1809.
 
@@ -72,6 +78,19 @@ open perf-tests/target/gatling/<run folder>/index.html                          
 yarn workspace perf-tests cleanup                                                 # removes everything the run seeded and published
 ```
 
+For the public page simulations, use a fresh `prepare-run` and publish the pages' fixtures before running them. The web
+app runs on `https://localhost:8080` with a self-signed certificate, which Gatling accepts:
+
+```bash
+yarn workspace perf-tests prepare-run --locations 5 --subscribers-per-location 1                     # seeds courts attached to the alphabetical-search filters
+yarn workspace perf-tests prepare-public                                                             # publishes a civil and family list to all but the last 2 courts; needs the az exports
+yarn workspace perf-tests perf:view-civil-and-family-daily-cause-list users=1 rampSeconds=0 durationSeconds=30  # views the published lists
+yarn workspace perf-tests perf:public-search users=1 rampSeconds=0 durationSeconds=30                # search page, preselected court, search POST
+yarn workspace perf-tests perf:alphabetical-search users=1 rampSeconds=0 durationSeconds=30          # unfiltered, jurisdiction, region plus sub-jurisdictions
+yarn workspace perf-tests perf:summary-of-publications users=1 rampSeconds=0 durationSeconds=30      # a court with publications and one without
+yarn workspace perf-tests cleanup                                                                    # removes the courts and the published lists
+```
+
 For another run, repeat `prepare-run`, `perf` and `cleanup`. Stop CaTH with Ctrl+C in terminal 1. Local numbers only
 show that the setup works: CaTH and Gatling share one machine, so they say nothing about real capacity.
 
@@ -136,16 +155,37 @@ yarn workspace perf-tests prepare-run
 yarn workspace perf-tests perf baseUrl=https://cath-api.perftest.platform.hmcts.net profile=nightly
 ```
 
+#### Public page simulations on perftest
+
+The page load goes to the web app. Use `https://cath.perftest.platform.hmcts.net` (it answers `/search` with 200);
+confirm it is the Flux `cath-web` release, not the pipeline release, before recording a baseline. Steps 1 to 4 and 9 are
+as above, and `prepare-public` publishes through `TEST_SUPPORT_API_URL`, so setup stays off the measured pods:
+
+```bash
+yarn workspace perf-tests prepare-run --locations 5 --subscribers-per-location 1   # or no options for the baseline
+yarn workspace perf-tests prepare-public
+export WEB=https://cath.perftest.platform.hmcts.net
+yarn workspace perf-tests perf:view-civil-and-family-daily-cause-list webBaseUrl=$WEB users=1 rampSeconds=0 durationSeconds=30
+yarn workspace perf-tests perf:public-search webBaseUrl=$WEB users=1 rampSeconds=0 durationSeconds=30
+yarn workspace perf-tests perf:alphabetical-search webBaseUrl=$WEB users=1 rampSeconds=0 durationSeconds=30
+yarn workspace perf-tests perf:summary-of-publications webBaseUrl=$WEB users=1 rampSeconds=0 durationSeconds=30
+yarn workspace perf-tests cleanup
+```
+
+For the baseline, replace `users=1 rampSeconds=0 durationSeconds=30` with `profile=nightly`.
+
 In a new terminal, repeat steps 1 and 2. For another run in the same terminal, repeat steps 4 to 9. Set
 `TEST_SUPPORT_API_URL` only in the perftest terminal: wherever it is set, `prepare-run` and `cleanup` go to perftest.
-Finish one cycle before starting another, local or perftest, because they share `resources/generated/run.json`.
+Finish one cycle before starting another, local or perftest, because they share `resources/generated/run.json` and the
+page feeders next to it. Run `publication-ingestion` and the page simulations on separate `prepare-run`s: ingestion
+publishes to the same courts and content date as the page fixtures, so it would supersede them.
 
 The simulation calls `cath-api` directly, not through APIM, so the results measure CaTH and not the gateway. `baseUrl`
 accepts the APIM host (`https://cft-api-mgmt.perftest.platform.hmcts.net/cath`) if gateway numbers are ever needed.
 
 ## Parameters
 
-Pass simulation parameters as `key=value` after `perf`.
+Pass simulation parameters as `key=value` after `perf` (or `perf:<simulation>`).
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -158,7 +198,32 @@ Pass simulation parameters as `key=value` after `perf`.
 | `maxP99Ms` | `60000` | Assertion: p99 response time per request, in ms. Tighten after the baseline |
 | `maxFailedPercent` | `1` | Assertion: failed requests as a percentage of all requests |
 
-`prepare-run` options: `--locations` (default 50) and `--subscribers-per-location` (default 2).
+The page simulations take `profile`, `users`, `rampSeconds`, `durationSeconds` and `maxFailedPercent` as above (`users`
+is new page journeys per second), plus:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `webBaseUrl` | `https://localhost:8080` | Web app the page load is sent to |
+| `maxP90Ms` | `2000` | Assertion: p90 response time per request, in ms |
+| `maxP95Ms` | `2500` | Assertion: p95 response time per request, in ms |
+| `maxP99Ms` | `2500` | Assertion: p99 response time per request, in ms (the pages' default; ingestion's is `60000`) |
+
+These are pip-performance's frontEnd thresholds. Confirm them after the first baseline.
+
+`prepare-run` options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--locations` | `50` | Courts to seed for the run |
+| `--subscribers-per-location` | `2` | Subscribers per court |
+| `--jurisdiction` | `Civil` | Jurisdiction for the alphabetical-search jurisdiction filter |
+| `--region` | `North West` | Region the run's courts are attached to, and the region filter |
+| `--sub-jurisdiction` | `Civil Court,Family Court` | Comma-separated sub-jurisdictions the run's courts are attached to, and the sub-jurisdiction filter |
+
+`prepare-public` options: `--empty-locations` (default 2), the number of the run's courts left without a publication.
+
+`prepare-run` resolves the three filter names on the environment for every run, including ingestion-only runs, so it
+stops with the list of known names if one of them does not exist there.
 
 ### Payload shapes
 
@@ -192,6 +257,24 @@ which multer and `express.json` hold in memory.
   they would for a real court.
 - **Dates** in the simulation are formatted without `Date#toISOString`. Under Gatling's GraalJS, `Date` formatting
   called from concurrent virtual users returned corrupted values, and CaTH rejected them with 400s.
+
+## Public page simulations
+
+- **Fixtures**: `prepare-public` fetches its own token (`scripts/publisher-token.ts`; `src/token.ts` only runs inside
+  Gatling) and publishes one `CIVIL_AND_FAMILY_DAILY_CAUSE_LIST` (the `civil-and-family-2-cases` payload, `PUBLIC`) to each
+  of the run's courts except the last `--empty-locations`. It writes `generated/public-artefacts.json` (artefact id and
+  court) and `generated/empty-locations.json`. Publications are displayed until the end of the run's first content date
+  (UTC), so run the page simulations on the same day as `prepare-public`.
+- **Side effects**: each fixture generates a PDF and emails the court's subscribers, as any publication does. Use a Notify
+  test key (see "GOV.UK Notify") and a low `--subscribers-per-location`.
+- **Alphabetical search filters** are chosen by name and resolved to ids on the environment by `prepare-run`, because ids
+  differ between environments. An unknown name stops the run. The run's courts are attached to the chosen region and
+  sub-jurisdictions, so the filtered pages always list at least the run's courts. No environment seeds locations, so
+  locally they are the only courts listed; on perftest the OG courts in the same filters add to them. The resolved ids are
+  written to `generated/alphabetical-filters.json`.
+- **Checks**: every request expects its status, and the page-specific checks are the list heading on the view page, the
+  preselected court on `/search?locationId=`, the `302` to `/summary-of-publications?locationId=` (not followed, so the
+  POST is measured alone), a publication link or the empty-state message on summary of publications.
 
 ## Courtel stub
 
@@ -239,9 +322,10 @@ default of 50 leaves headroom. Each seeded subscriber has its own `PERF_..@examp
 
 Gatling writes an HTML report to `target/gatling/<simulation>-<timestamp>/index.html` and prints its path at the end.
 
-- **Statistics table**: one row per payload shape (`POST /v1/publication <shape>`), with count, failures and the p50,
-  p90, p95 and p99 response times (set in `resources/gatling.conf`).
-- **Errors**: any failed checks. Every request expects a `201`, so a 4xx or 5xx shows up here with its status.
+- **Statistics table**: one row per request name (for ingestion, one per payload shape: `POST /v1/publication <shape>`),
+  with count, failures and the p50, p90, p95 and p99 response times (set in `resources/gatling.conf`).
+- **Errors**: any failed checks. Every request expects its status (`201` for ingestion), so an unexpected status shows up
+  here.
 - **Assertions** print at the end of the console output. The command exits non-zero if any fails.
 
 ### Checking the api pod
@@ -259,8 +343,13 @@ A rising restart count, or `OOMKilled`, during the run is a failure even if ever
 
 ## Baseline
 
-Record the first perftest run in `baselines/publication-ingestion.md`, then set `maxP99Ms` (and per-shape limits if
-needed) a margin above it.
+Record the first perftest run of each simulation in its baseline file, then set its thresholds a margin above it:
+
+- `baselines/publication-ingestion.md`
+- `baselines/view-civil-and-family-daily-cause-list.md`
+- `baselines/public-search.md`
+- `baselines/alphabetical-search.md`
+- `baselines/summary-of-publications.md`
 
 ## Development
 
@@ -272,4 +361,5 @@ yarn workspace perf-tests lint
 ```
 
 Simulation code (`src/`) runs in GraalJS inside the JVM, not in Node, so it cannot import Node modules. The parts with
-logic (`payload-shapes.ts`, `publication-request.ts`, `load-profile.ts`) have no Gatling imports and are unit tested.
+logic (`payload-shapes.ts`, `publication-request.ts`, `load-profile.ts`, `entra-token.ts`) have no Gatling imports and are unit tested, as
+are the setup scripts' modules in `scripts/`. `src/page-simulation.ts` holds what the four page simulations share.

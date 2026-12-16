@@ -1,5 +1,6 @@
 import { asLongAsDuring, doIf, exec, GlobalStore, getEnvironmentVariable, jmesPath, pause, type ScenarioBuilder, scenario } from "@gatling.io/core";
 import { http } from "@gatling.io/http";
+import { entraTokenUrl, publisherScope } from "./entra-token.js";
 
 const TOKEN_KEY = "publisherToken";
 const REFRESH_AT_KEY = "publisherTokenRefreshAt";
@@ -16,10 +17,10 @@ export function tokenScenario(runSeconds: number): ScenarioBuilder {
   const clientSecret = requiredEnvironmentVariable("CATH_SERVICE_API_CLIENT_SECRET");
 
   const fetchToken = http("Entra token")
-    .post(`https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`)
+    .post(entraTokenUrl(tenantId))
     .formParam("client_id", clientId)
     .formParam("client_secret", clientSecret)
-    .formParam("scope", `${clientId}/.default`)
+    .formParam("scope", publisherScope(clientId))
     .formParam("grant_type", "client_credentials")
     .check(jmesPath("access_token").saveAs("accessToken"), jmesPath("expires_in").ofInt().saveAs("expiresIn"));
 

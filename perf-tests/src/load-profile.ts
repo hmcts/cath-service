@@ -31,6 +31,15 @@ export function resolveThresholds(parameters: ThresholdParameters): Thresholds {
   };
 }
 
+// The page simulations assert three percentiles, as pip-performance's frontEnd simulations did
+export function resolvePageThresholds(parameters: PageThresholdParameters): PageThresholds {
+  return {
+    maxP90Ms: nonNegativeNumber(parameters.maxP90Ms, "maxP90Ms"),
+    maxP95Ms: nonNegativeNumber(parameters.maxP95Ms, "maxP95Ms"),
+    ...resolveThresholds(parameters)
+  };
+}
+
 // Number("") is 0, so a blank value is rejected rather than silently becoming a zero-length run
 function nonNegativeNumber(value: string, name: string): number {
   const parsed = value.trim() === "" ? Number.NaN : Number(value);
@@ -52,9 +61,19 @@ export interface ThresholdParameters {
   maxFailedPercent: string;
 }
 
+export interface PageThresholdParameters extends ThresholdParameters {
+  maxP90Ms: string;
+  maxP95Ms: string;
+}
+
 export interface Thresholds {
   maxP99Ms: number;
   maxFailedPercent: number;
+}
+
+export interface PageThresholds extends Thresholds {
+  maxP90Ms: number;
+  maxP95Ms: number;
 }
 
 export interface LoadProfile {
