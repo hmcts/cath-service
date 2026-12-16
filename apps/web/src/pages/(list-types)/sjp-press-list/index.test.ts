@@ -28,15 +28,9 @@ vi.mock("@hmcts/sjp-press-list", async () => {
     validateSjpPressList: vi.fn()
   };
 });
-vi.mock("@hmcts/publication", () => ({
+vi.mock("@hmcts/publication", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/publication")>()),
   getPublicationJson: vi.fn(),
-  PROVENANCE_LABELS: {
-    MANUAL_UPLOAD: "Manual Upload",
-    SNL: "SNL",
-    COMMON_PLATFORM: "Common Platform",
-    CP_CATH: "CP-CaTH",
-    PDDA: "PDDA"
-  },
   canAccessPublicationData: vi.fn().mockReturnValue(true),
   resolveListType: vi.fn().mockResolvedValue({ id: 1, name: "SJP_PRESS_LIST", provenance: "PI_AAD", isNonStrategic: false }),
   getArtefactById: vi.fn()
@@ -470,6 +464,39 @@ describe("SJP Press List Controller", () => {
       await getHandler(req, res);
 
       expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ locale: "cy" }));
+    });
+
+    it("should show the Welsh data source label for a manual upload when locale is cy", async () => {
+      // Arrange
+      const req = mockRequest({ query: { artefactId: "test-123" } });
+      const res = mockResponse();
+      res.locals.locale = "cy";
+      vi.mocked(getArtefactById).mockResolvedValue({
+        artefactId: "test-123",
+        locationId: "1",
+        listTypeId: 999,
+        contentDate: new Date("2025-01-20"),
+        provenance: "MANUAL_UPLOAD"
+      } as never);
+      vi.mocked(getPublicationJson).mockResolvedValue(mockJsonData);
+      vi.mocked(validateSjpPressList).mockReturnValue({ isValid: true, errors: [], schemaVersion: "1.0" });
+      vi.mocked(determineListType).mockReturnValue("press");
+      vi.mocked(extractPressCases).mockReturnValue(mockCases);
+      vi.mocked(calculatePagination).mockReturnValue({
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: 1,
+        itemsPerPage: 1000,
+        hasNext: false,
+        hasPrevious: false,
+        pageNumbers: [1]
+      });
+
+      // Act
+      await getHandler(req, res);
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ dataSource: "Lanlwytho â Llaw" }));
     });
   });
 

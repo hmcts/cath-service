@@ -10,7 +10,7 @@ import {
   savePdfToStorage
 } from "@hmcts/list-types-common";
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
-import { PROVENANCE_LABELS } from "@hmcts/publication";
+import { getProvenanceLabel } from "@hmcts/publication";
 import type { StandardHearingList } from "../models/types.js";
 import { renderStandardDailyCauseList } from "../rendering/renderer.js";
 
@@ -51,7 +51,7 @@ export async function generateRcjStandardDailyCauseListPdf(options: PdfGeneratio
       () => import("../locales/cy.js")
     );
 
-    const provenanceLabel = options.provenance ? PROVENANCE_LABELS[options.provenance as keyof typeof PROVENANCE_LABELS] || options.provenance : "";
+    const provenanceLabel = getProvenanceLabel(options.provenance, options.locale);
 
     const courtTranslations = translations[options.listTypeName as keyof typeof translations] as Record<string, string>;
 

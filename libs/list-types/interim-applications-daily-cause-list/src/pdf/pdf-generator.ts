@@ -10,7 +10,7 @@ import {
   savePdfToStorage
 } from "@hmcts/list-types-common";
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
-import { PROVENANCE_LABELS } from "@hmcts/publication";
+import { getProvenanceLabel } from "@hmcts/publication";
 import type { InterimApplicationsData } from "../models/types.js";
 import { renderInterimApplicationsDailyCauseList } from "../rendering/renderer.js";
 
@@ -35,7 +35,7 @@ export async function generateInterimApplicationsDailyCauseListPdf(options: PdfG
       () => import("../locales/cy.js")
     );
 
-    const provenanceLabel = options.provenance ? PROVENANCE_LABELS[options.provenance as keyof typeof PROVENANCE_LABELS] || options.provenance : "";
+    const provenanceLabel = getProvenanceLabel(options.provenance, options.locale);
 
     const env = configureNunjucks(__dirname);
     const html = env.render("pdf-template.njk", {

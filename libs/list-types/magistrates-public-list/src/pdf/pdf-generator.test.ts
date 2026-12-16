@@ -16,13 +16,6 @@ vi.mock("../rendering/renderer.js", () => ({
   renderMagistratesPublicListData: vi.fn()
 }));
 
-vi.mock("@hmcts/publication", () => ({
-  PROVENANCE_LABELS: {
-    CRIME_IDAM: "Crime IDAM",
-    COMMON_PLATFORM: "Common Platform"
-  }
-}));
-
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
 import { renderMagistratesPublicListData } from "../rendering/renderer.js";
 import { generateMagistratesPublicListPdf } from "./pdf-generator.js";
@@ -116,7 +109,7 @@ describe("generateMagistratesPublicListPdf", () => {
     expect(result.error).toBe("PDF generation failed");
   });
 
-  it("should resolve provenance label from PROVENANCE_LABELS", async () => {
+  it("should resolve the provenance label", async () => {
     vi.mocked(generatePdfFromHtml).mockResolvedValue({
       success: true,
       pdfBuffer: Buffer.from("PDF"),
@@ -129,10 +122,32 @@ describe("generateMagistratesPublicListPdf", () => {
       locale: "en",
       locationId: "240",
       jsonData: mockJsonData,
-      provenance: "CRIME_IDAM"
+      provenance: "MANUAL_UPLOAD"
     });
 
-    expect(generatePdfFromHtml).toHaveBeenCalled();
+    expect(generatePdfFromHtml).toHaveBeenCalledWith(expect.stringContaining("Manual Upload"));
+  });
+
+  it("should render the Welsh provenance label in a Welsh PDF", async () => {
+    // Arrange
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({
+      success: true,
+      pdfBuffer: Buffer.from("PDF"),
+      sizeBytes: 100
+    });
+
+    // Act
+    await generateMagistratesPublicListPdf({
+      artefactId: "provenance-test",
+      contentDate: new Date("2025-01-01"),
+      locale: "cy",
+      locationId: "240",
+      jsonData: mockJsonData,
+      provenance: "MANUAL_UPLOAD"
+    });
+
+    // Assert
+    expect(generatePdfFromHtml).toHaveBeenCalledWith(expect.stringContaining("Lanlwytho â Llaw"));
   });
 
   it("should use provenance string directly when not in registry", async () => {

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockUploadBlob } = vi.hoisted(() => ({
-  mockUploadBlob: vi.fn()
+const { mockUploadBlob, mockNunjucksRender } = vi.hoisted(() => ({
+  mockUploadBlob: vi.fn(),
+  mockNunjucksRender: vi.fn()
 }));
 
 vi.mock("@hmcts/azure-blob", () => ({
@@ -12,7 +13,7 @@ vi.mock("@hmcts/azure-blob", () => ({
 vi.mock("nunjucks", () => ({
   default: {
     configure: vi.fn().mockReturnValue({
-      render: vi.fn().mockReturnValue("<html>mock</html>"),
+      render: mockNunjucksRender,
       renderString: vi.fn().mockReturnValue("<html>mock</html>")
     })
   }
@@ -25,7 +26,7 @@ describe("createUtDailyHearingListPdfGenerator", () => {
   const mockImportEn = vi.fn().mockResolvedValue({ en: { pageTitle: "English" } });
   const mockImportCy = vi.fn().mockResolvedValue({ cy: { pageTitle: "Welsh" } });
   const mockGeneratePdfFn = vi.fn();
-  const mockProvenanceLabels = { MANUAL_UPLOAD: "Manual Upload" };
+  const mockGetProvenanceLabel = vi.fn();
 
   const mockRenderedData = {
     header: { listTitle: "Test List", hearingDate: "1 Jan 2026", lastUpdatedDate: "1 Jan 2026", lastUpdatedTime: "12pm" },
@@ -46,10 +47,12 @@ describe("createUtDailyHearingListPdfGenerator", () => {
     mockImportEn.mockResolvedValue({ en: { pageTitle: "English" } });
     mockImportCy.mockResolvedValue({ cy: { pageTitle: "Welsh" } });
     mockUploadBlob.mockResolvedValue(undefined);
+    mockNunjucksRender.mockReturnValue("<html>mock</html>");
+    mockGetProvenanceLabel.mockImplementation((provenance: string | undefined) => provenance ?? "");
   });
 
   const makeGenerator = () =>
-    createUtDailyHearingListPdfGenerator(mockRenderFn, mockImportEn, mockImportCy, "/fake/dirname", mockProvenanceLabels, mockGeneratePdfFn);
+    createUtDailyHearingListPdfGenerator(mockRenderFn, mockImportEn, mockImportCy, "/fake/dirname", mockGetProvenanceLabel, mockGeneratePdfFn);
 
   it("should generate and store PDF successfully", async () => {
     // Arrange
@@ -78,41 +81,33 @@ describe("createUtDailyHearingListPdfGenerator", () => {
     expect(mockImportEn).not.toHaveBeenCalled();
   });
 
-  it("should resolve known provenance label", async () => {
+  it.each([
+    ["en", "Manual Upload"],
+    ["cy", "Lanlwytho â Llaw"]
+  ])("should render the label resolved for the %s locale as the data source", async (locale, label) => {
     // Arrange
-    const pdfBuffer = Buffer.from("PDF");
-    mockGeneratePdfFn.mockResolvedValue({ success: true, pdfBuffer, sizeBytes: 100 });
+    mockGeneratePdfFn.mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF"), sizeBytes: 100 });
+    mockGetProvenanceLabel.mockReturnValue(label);
 
     // Act
-    await makeGenerator()({ ...baseOptions, provenance: "MANUAL_UPLOAD" });
+    await makeGenerator()({ ...baseOptions, locale, provenance: "MANUAL_UPLOAD" });
 
-    // Assert — generatePdfFn receives html containing the resolved label
-    expect(mockGeneratePdfFn).toHaveBeenCalledWith(expect.any(String));
+    // Assert
+    expect(mockGetProvenanceLabel).toHaveBeenCalledWith("MANUAL_UPLOAD", locale);
+    expect(mockNunjucksRender).toHaveBeenCalledWith("pdf-template.njk", expect.objectContaining({ dataSource: label }));
   });
 
-  it("should fall back to raw provenance value when not in labels", async () => {
+  it("should pass an undefined provenance to the label resolver", async () => {
     // Arrange
-    const pdfBuffer = Buffer.from("PDF");
-    mockGeneratePdfFn.mockResolvedValue({ success: true, pdfBuffer, sizeBytes: 100 });
+    mockGeneratePdfFn.mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF"), sizeBytes: 100 });
 
-    // Act — no error expected
-    const result = await makeGenerator()({ ...baseOptions, provenance: "UNKNOWN_SOURCE" });
+    // Act
+    const result = await makeGenerator()(baseOptions);
 
     // Assert
     expect(result.success).toBe(true);
-  });
-
-  it("should return empty provenance label when provenance is undefined", async () => {
-    // Arrange
-    const pdfBuffer = Buffer.from("PDF");
-    mockGeneratePdfFn.mockResolvedValue({ success: true, pdfBuffer, sizeBytes: 100 });
-    const { provenance: _omit, ...optionsWithoutProvenance } = baseOptions as typeof baseOptions & { provenance?: string };
-
-    // Act
-    const result = await makeGenerator()(optionsWithoutProvenance);
-
-    // Assert
-    expect(result.success).toBe(true);
+    expect(mockGetProvenanceLabel).toHaveBeenCalledWith(undefined, "en");
+    expect(mockNunjucksRender).toHaveBeenCalledWith("pdf-template.njk", expect.objectContaining({ dataSource: "" }));
   });
 
   it("should return failure when generatePdfFn returns success false", async () => {

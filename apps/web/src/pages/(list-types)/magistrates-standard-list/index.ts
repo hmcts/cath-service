@@ -5,7 +5,8 @@ import {
   renderMagistratesStandardListData,
   validateMagistratesStandardList
 } from "@hmcts/magistrates-standard-list";
-import { createListTypeHandler, resolveDataSource } from "../list-type-handler.js";
+import { getProvenanceLabel } from "@hmcts/publication";
+import { createListTypeHandler } from "../list-type-handler.js";
 
 export const GET = createListTypeHandler<MagistratesStandardList>({
   en,
@@ -20,7 +21,7 @@ export const GET = createListTypeHandler<MagistratesStandardList>({
       locationId: artefact.locationId,
       contentDate: artefact.contentDate
     });
-    const dataSource = resolveDataSource(artefact.provenance);
+    const dataSource = getProvenanceLabel(artefact.provenance, locale);
     res.render("magistrates-standard-list", { en, cy, t, pageTitle: t.title, header, listData, dataSource });
   }
 });

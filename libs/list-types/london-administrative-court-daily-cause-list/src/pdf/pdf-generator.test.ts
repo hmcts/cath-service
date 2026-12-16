@@ -75,6 +75,30 @@ describe("generateLondonAdministrativeCourtDailyCauseListPdf", () => {
     expect(result.pdfPath).toContain("test-artefact-123.pdf");
   });
 
+  it("should render the Welsh provenance label in a Welsh PDF", async () => {
+    // Arrange
+    const pdfBuffer = Buffer.from("PDF content");
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({
+      success: true,
+      pdfBuffer,
+      sizeBytes: 1024
+    });
+
+    // Act
+    await generateLondonAdministrativeCourtDailyCauseListPdf({
+      artefactId: "test-artefact-123",
+      contentDate: new Date("2025-01-01"),
+      locale: "cy",
+      locationId: "240",
+      jsonData: mockHearingList,
+      provenance: "MANUAL_UPLOAD"
+    });
+
+    // Assert
+    const html = vi.mocked(generatePdfFromHtml).mock.calls[0][0];
+    expect(html).toContain("Lanlwytho â Llaw");
+  });
+
   it("should pass correct render options to renderer", async () => {
     vi.mocked(generatePdfFromHtml).mockResolvedValue({
       success: true,

@@ -1,14 +1,19 @@
+import type { Artefact } from "@hmcts/publication";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSimpleListTypeHandler } from "./list-type-handler.js";
+import { createCauseListRender, createMultiListGuardAndRender, createSimpleListTypeHandler } from "./list-type-handler.js";
 
-vi.mock("@hmcts/publication", () => ({
-  getArtefactById: vi.fn(),
-  getPublicationJson: vi.fn(),
-  canAccessPublicationData: vi.fn(),
-  resolveListType: vi.fn(),
-  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload" }
-}));
+vi.mock("@hmcts/publication", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@hmcts/publication")>();
+  return {
+    getArtefactById: vi.fn(),
+    getPublicationJson: vi.fn(),
+    canAccessPublicationData: vi.fn(),
+    resolveListType: vi.fn(),
+    getProvenanceLabel: actual.getProvenanceLabel,
+    PROVENANCE_LABELS: actual.PROVENANCE_LABELS
+  };
+});
 
 import { canAccessPublicationData, getArtefactById, getPublicationJson, resolveListType } from "@hmcts/publication";
 
@@ -174,5 +179,72 @@ describe("createSimpleListTypeHandler — access control", () => {
     // Assert
     expect(res.status).toHaveBeenCalledWith(403);
     expect(res.render).toHaveBeenCalledWith("errors/403", expect.any(Object));
+  });
+});
+
+describe("createCauseListRender — data source", () => {
+  const renderFn = vi.fn().mockResolvedValue({ header: {}, openJustice: {}, listData: {} });
+  const en = { title: "Cause list" };
+  const cy = { title: "Rhestr achosion" };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ["cy", "Lanlwytho â Llaw"],
+    ["en", "Manual Upload"]
+  ])("should render the %s data source label for a MANUAL_UPLOAD publication", async (locale, expected) => {
+    // Arrange
+    const res = { render: vi.fn() } as unknown as Response;
+    const render = createCauseListRender(renderFn, "cause-list", en, cy);
+
+    // Act
+    await render({ artefact: mockArtefact as unknown as Artefact, jsonData: {}, locale, res });
+
+    // Assert
+    expect(res.render).toHaveBeenCalledWith("cause-list", expect.objectContaining({ dataSource: expected }));
+  });
+});
+
+describe("createMultiListGuardAndRender — data source", () => {
+  const renderFn = vi.fn().mockReturnValue({ header: { listTitle: "Test list" }, hearings: [] });
+  const listTypeConfig = { TEST_LIST_TYPE: { en: "Test list", cy: "Rhestr prawf", template: "test-list" } };
+  const { render } = createMultiListGuardAndRender({
+    en: { title: "Test list" },
+    cy: { title: "Rhestr prawf" },
+    listTypeConfig,
+    renderFn,
+    resolveTemplate: (listConfig) => listConfig.template
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ["cy", "Lanlwytho â Llaw"],
+    ["en", "Manual Upload"]
+  ])("should fall back to the %s provenance label when the locale has no provenance labels", (locale, expected) => {
+    // Arrange
+    const res = { render: vi.fn() } as unknown as Response;
+
+    // Act
+    render({ artefact: mockArtefact as unknown as Artefact, jsonData: {}, locale, res });
+
+    // Assert
+    expect(res.render).toHaveBeenCalledWith("test-list", expect.objectContaining({ dataSource: expected }));
+  });
+
+  it("should show the raw provenance code when it has no label", () => {
+    // Arrange
+    const res = { render: vi.fn() } as unknown as Response;
+    const artefact = { ...mockArtefact, provenance: "UNKNOWN_SOURCE" } as unknown as Artefact;
+
+    // Act
+    render({ artefact, jsonData: {}, locale: "en", res });
+
+    // Assert
+    expect(res.render).toHaveBeenCalledWith("test-list", expect.objectContaining({ dataSource: "UNKNOWN_SOURCE" }));
   });
 });

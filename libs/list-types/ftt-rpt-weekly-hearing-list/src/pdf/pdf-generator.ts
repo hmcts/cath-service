@@ -2,7 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { type BasePdfGenerationOptions, generateFttSiacWeeklyHearingListPdf, type PdfGenerationResult } from "@hmcts/list-types-common";
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
-import { PROVENANCE_LABELS } from "@hmcts/publication";
+import { getProvenanceLabel } from "@hmcts/publication";
 import { buildImportantInformationText } from "../locales/important-information-text.js";
 import type { FttRptHearingList } from "../models/types.js";
 import { renderFttRptData } from "../rendering/renderer.js";
@@ -31,7 +31,7 @@ export async function generateFttRptWeeklyHearingListPdf(options: PdfGenerationO
   return generateFttSiacWeeklyHearingListPdf({
     ...options,
     moduleDir: __dirname,
-    provenanceLabel: options.provenance ? PROVENANCE_LABELS[options.provenance as keyof typeof PROVENANCE_LABELS] || options.provenance : "",
+    provenanceLabel: getProvenanceLabel(options.provenance, options.locale),
     importEn: () => import("../locales/en.js"),
     importCy: () => import("../locales/cy.js"),
     generatePdf: generatePdfFromHtml,
