@@ -55,3 +55,14 @@ describe("dateFilter", () => {
     expect(dateFilter("2024-12-25", "compact")).toBe("25 Dec 2024");
   });
 });
+
+describe("London date (#2057)", () => {
+  it("keeps the London day for a publication just after midnight BST", () => {
+    expect(dateFilter("2026-07-01T00:30:00+01:00")).toBe("1 July 2026");
+    expect(dateFilter("2026-07-01T00:30:00+01:00", "compact")).toBe("01 Jul 2026");
+  });
+
+  it("formats a GMT instant by its London date", () => {
+    expect(dateFilter("2026-01-15T23:30:00Z")).toBe("15 January 2026");
+  });
+});

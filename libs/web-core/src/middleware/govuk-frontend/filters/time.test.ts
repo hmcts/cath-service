@@ -67,3 +67,19 @@ describe("time12Filter", () => {
     expect(time12Filter("")).toBe("");
   });
 });
+
+describe("London time zone (#2057)", () => {
+  it("formats a BST instant in London time, not UTC", () => {
+    expect(timeFilter("2026-07-01T09:30:00+01:00")).toBe("09:30");
+    expect(time12Filter("2026-07-01T09:30:00+01:00")).toBe("9:30am");
+  });
+
+  it("formats a GMT instant in London time", () => {
+    expect(timeFilter("2026-01-15T09:30:00Z")).toBe("09:30");
+    expect(time12Filter("2026-01-15T09:30:00Z")).toBe("9:30am");
+  });
+
+  it("keeps the hour without minutes when it is on the hour in London", () => {
+    expect(time12Filter("2026-07-01T08:00:00Z")).toBe("9am");
+  });
+});
