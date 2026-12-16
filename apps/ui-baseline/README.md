@@ -607,8 +607,8 @@ found. Each pull request says, for every finding in it, whether Claude **fixed**
 
 In a finished check's report, each list type's page with differences of its own has a **Draft a
 pull request** section at the bottom, below its English and Welsh tabs: each difference with a tick,
-all ticked to begin with (a **Select all** button, with JavaScript, ticks or clears them), and a
-**Create draft pull request** button. The button starts the workflow for that list type on
+all ticked to begin with (with JavaScript, a tick in the Fix column's heading ticks or clears them
+all), and a **Create draft pull request** button. The button starts the workflow for that list type on
 `master`, for the differences left ticked, as the GitHub App whose id and private key are in the
 `cath-aat` vault (`ui-baseline-fix-github-app-id`, `ui-baseline-fix-github-app-private-key`);
 without them the page says it cannot start it. Once started, the section says so, then links the
