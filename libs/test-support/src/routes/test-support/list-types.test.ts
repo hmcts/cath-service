@@ -196,6 +196,67 @@ describe("list-types routes", () => {
       expect(mockResponse.status).toHaveBeenCalledWith(201);
     });
 
+    it("should keep the existing shortened name when updating without one", async () => {
+      // Arrange
+      mockRequest.body = {
+        listTypes: [{ name: "CST_WEEKLY_HEARING_LIST", friendlyName: "Care Standards Tribunal Weekly Hearing List" }]
+      };
+      vi.mocked((prisma as any).listType.findUnique).mockResolvedValue({
+        id: 1,
+        name: "CST_WEEKLY_HEARING_LIST",
+        shortenedFriendlyName: "CST Weekly Hearing List"
+      });
+      vi.mocked((prisma as any).listType.update).mockResolvedValue({ id: 1 });
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect((prisma as any).listType.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: expect.objectContaining({ shortenedFriendlyName: "CST Weekly Hearing List" })
+      });
+    });
+
+    it("should overwrite the shortened name when one is given", async () => {
+      // Arrange
+      mockRequest.body = {
+        listTypes: [{ name: "CST_WEEKLY_HEARING_LIST", friendlyName: "Care Standards Tribunal Weekly Hearing List", shortenedFriendlyName: "New Short" }]
+      };
+      vi.mocked((prisma as any).listType.findUnique).mockResolvedValue({
+        id: 1,
+        name: "CST_WEEKLY_HEARING_LIST",
+        shortenedFriendlyName: "CST Weekly Hearing List"
+      });
+      vi.mocked((prisma as any).listType.update).mockResolvedValue({ id: 1 });
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect((prisma as any).listType.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: expect.objectContaining({ shortenedFriendlyName: "New Short" })
+      });
+    });
+
+    it("should default the shortened name to friendlyName when creating", async () => {
+      // Arrange
+      mockRequest.body = {
+        listTypes: [{ name: "NEW_LIST", friendlyName: "New List" }]
+      };
+      vi.mocked((prisma as any).listType.findUnique).mockResolvedValue(null);
+      vi.mocked((prisma as any).listType.create).mockResolvedValue({ id: 2 });
+
+      // Act
+      await POST(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect((prisma as any).listType.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ shortenedFriendlyName: "New List" })
+      });
+    });
+
     it("should link all sub-jurisdictions when linkAllSubJurisdictions is true", async () => {
       // Arrange
       mockRequest.body = {
