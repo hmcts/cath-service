@@ -9,7 +9,7 @@ test.describe("Audit Log Viewer", () => {
     await page.waitForURL("/system-admin-dashboard");
   });
 
-  test("system admin can view audit log list and apply filters", async ({ page }) => {
+  test("system admin can view audit log list and apply filters @nightly", async ({ page }) => {
     // Navigate from dashboard to audit log viewer
     await page.click('a:has-text("Audit Log Viewer")');
     await page.waitForURL("**/audit-log-viewer");
