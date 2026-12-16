@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { buildNoMatchLocationId, getLocationIdForNoMatch, isNoMatchLocationId } from "./no-match-location.js";
+import { buildNoMatchLocationId, getLocationIdForNoMatch, isNoMatchLocationId, NO_MATCH_PREFIX } from "./no-match-location.js";
 
 describe("no-match-location", () => {
+  describe("NO_MATCH_PREFIX", () => {
+    it("should be the prefix that buildNoMatchLocationId writes", () => {
+      // Act
+      const result = buildNoMatchLocationId("123");
+
+      // Assert
+      expect(NO_MATCH_PREFIX).toBe("NoMatch");
+      expect(result.startsWith(NO_MATCH_PREFIX)).toBe(true);
+    });
+  });
+
   describe("buildNoMatchLocationId", () => {
     it("should prefix the unmatched location id with NoMatch", () => {
       // Act
