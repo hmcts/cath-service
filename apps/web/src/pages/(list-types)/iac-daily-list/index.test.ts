@@ -11,14 +11,12 @@ vi.mock("@hmcts/list-types-common", async (importOriginal) => {
   };
 });
 
-vi.mock("@hmcts/publication", () => ({
+vi.mock("@hmcts/publication", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/publication")>()),
   getArtefactById: vi.fn(),
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn().mockReturnValue(true),
-  resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
-  PROVENANCE_LABELS: {
-    CFT_IDAM: "Court and tribunal hearings service"
-  }
+  resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false })
 }));
 
 vi.mock("@hmcts/iac-daily-list", async (importOriginal) => {

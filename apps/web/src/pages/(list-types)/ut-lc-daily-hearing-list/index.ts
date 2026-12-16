@@ -1,5 +1,5 @@
 import { createJsonValidator } from "@hmcts/list-types-common";
-import { PROVENANCE_LABELS } from "@hmcts/publication";
+import { getProvenanceLabel } from "@hmcts/publication";
 import {
   upperTribunalLandsChamberDailyHearingListCy as cy,
   upperTribunalLandsChamberDailyHearingListEn as en,
@@ -24,7 +24,7 @@ export const GET = createSimpleListTypeHandler<UtlcHearingList>({
       lastReceivedDate: artefact.lastReceivedDate.toISOString(),
       listTitle: t.pageTitle
     });
-    const dataSource = PROVENANCE_LABELS[artefact.provenance] || artefact.provenance;
+    const dataSource = getProvenanceLabel(artefact.provenance, locale);
     res.render("upper-tribunal-lands-chamber-daily-hearing-list", {
       en,
       cy,

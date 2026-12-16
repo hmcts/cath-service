@@ -103,7 +103,7 @@ describe("generateSscsDailyHearingListPdf", () => {
     expect(result.error).toContain("Unexpected crash");
   });
 
-  it("should use raw provenance value when not in PROVENANCE_LABELS", async () => {
+  it("should use raw provenance value when it has no label", async () => {
     vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF"), sizeBytes: 100 });
 
     const result = await generateSscsDailyHearingListPdf({
@@ -114,6 +114,17 @@ describe("generateSscsDailyHearingListPdf", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("should render the Welsh provenance label in a Welsh PDF", async () => {
+    // Arrange
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF"), sizeBytes: 100 });
+
+    // Act
+    await generateSscsDailyHearingListPdf({ ...BASE_OPTIONS, locale: "cy", provenance: "MANUAL_UPLOAD" });
+
+    // Assert
+    expect(generatePdfFromHtml).toHaveBeenCalledWith(expect.stringContaining("Lanlwytho â Llaw"));
   });
 
   it("should pass correct render options to renderer", async () => {

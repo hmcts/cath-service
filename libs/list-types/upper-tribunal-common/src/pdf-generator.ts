@@ -26,7 +26,7 @@ export function createUtDailyHearingListPdfGenerator<T>(
   importEn: () => Promise<{ en: Record<string, unknown> }>,
   importCy: () => Promise<{ cy: Record<string, unknown> }>,
   dirname: string,
-  provenanceLabels: Record<string, string>,
+  getProvenanceLabel: (provenance: string | undefined, locale: string) => string,
   generatePdfFn: (html: string) => Promise<PdfFromHtmlResult>
 ) {
   return async function generatePdf(options: BasePdfGenerationOptions<T> & { contentDate: Date }): Promise<PdfGenerationResult> {
@@ -40,7 +40,7 @@ export function createUtDailyHearingListPdfGenerator<T>(
         listTitle: translations.pageTitle as string
       });
 
-      const provenanceLabel = options.provenance ? provenanceLabels[options.provenance] || options.provenance : "";
+      const provenanceLabel = getProvenanceLabel(options.provenance, options.locale);
 
       const env = configureNunjucks(dirname);
       const html = env.render("pdf-template.njk", {

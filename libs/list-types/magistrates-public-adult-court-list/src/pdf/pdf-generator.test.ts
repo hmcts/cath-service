@@ -16,12 +16,6 @@ vi.mock("../rendering/renderer.js", () => ({
   renderMagistratesPublicAdultCourtListData: vi.fn()
 }));
 
-vi.mock("@hmcts/publication", () => ({
-  PROVENANCE_LABELS: {
-    CRIME_IDAM: "Crime IDAM"
-  }
-}));
-
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
 import { renderMagistratesPublicAdultCourtListData } from "../rendering/renderer.js";
 import { generateMagistratesPublicAdultCourtListPdf } from "./pdf-generator.js";
@@ -149,7 +143,7 @@ describe("generateMagistratesPublicAdultCourtListPdf", () => {
     expect(result.success).toBe(true);
   });
 
-  it("should use provenance label from PROVENANCE_LABELS when provenance is known", async () => {
+  it("should use the provenance label when provenance is known", async () => {
     const pdfBuffer = Buffer.from("PDF content");
     vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer, sizeBytes: 1024 });
 
@@ -159,14 +153,32 @@ describe("generateMagistratesPublicAdultCourtListPdf", () => {
       locale: "en",
       locationId: "240",
       jsonData: mockJsonData,
-      provenance: "CRIME_IDAM"
+      provenance: "MANUAL_UPLOAD"
     });
 
     expect(result.success).toBe(true);
-    expect(generatePdfFromHtml).toHaveBeenCalledWith(expect.stringContaining("Crime IDAM"));
+    expect(generatePdfFromHtml).toHaveBeenCalledWith(expect.stringContaining("Manual Upload"));
   });
 
-  it("should fall back to provenance string when not in PROVENANCE_LABELS", async () => {
+  it("should render the Welsh provenance label in a Welsh PDF", async () => {
+    // Arrange
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF content"), sizeBytes: 1024 });
+
+    // Act
+    await generateMagistratesPublicAdultCourtListPdf({
+      artefactId: "provenance-welsh",
+      contentDate: new Date("2025-01-01"),
+      locale: "cy",
+      locationId: "240",
+      jsonData: mockJsonData,
+      provenance: "MANUAL_UPLOAD"
+    });
+
+    // Assert
+    expect(generatePdfFromHtml).toHaveBeenCalledWith(expect.stringContaining("Lanlwytho â Llaw"));
+  });
+
+  it("should fall back to provenance string when it has no label", async () => {
     const pdfBuffer = Buffer.from("PDF content");
     vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer, sizeBytes: 1024 });
 

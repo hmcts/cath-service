@@ -73,6 +73,30 @@ describe("generateFttLrtWeeklyHearingListPdf", () => {
     expect(result.sizeBytes).toBe(1024);
   });
 
+  it("should render the Welsh provenance label in a Welsh PDF", async () => {
+    // Arrange
+    const pdfBuffer = Buffer.from("PDF content");
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({
+      success: true,
+      pdfBuffer,
+      sizeBytes: 1024
+    });
+
+    // Act
+    await generateFttLrtWeeklyHearingListPdf({
+      artefactId: "test-artefact-123",
+      contentDate: new Date("2025-01-01"),
+      locale: "cy",
+      locationId: "240",
+      jsonData: mockHearingList,
+      provenance: "MANUAL_UPLOAD"
+    });
+
+    // Assert
+    const html = vi.mocked(generatePdfFromHtml).mock.calls[0][0];
+    expect(html).toContain("Lanlwytho â Llaw");
+  });
+
   it("should return error when PDF generation fails", async () => {
     // Arrange
     vi.mocked(generatePdfFromHtml).mockResolvedValue({

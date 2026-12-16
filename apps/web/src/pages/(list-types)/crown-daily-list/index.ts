@@ -5,7 +5,7 @@ import {
   renderCrownDailyListData,
   validateCrownDailyList
 } from "@hmcts/crown-daily-list";
-import { PROVENANCE_LABELS } from "@hmcts/publication";
+import { getProvenanceLabel } from "@hmcts/publication";
 import { createListTypeHandler } from "../list-type-handler.js";
 
 export const GET = createListTypeHandler<CrownDailyListData>({
@@ -21,7 +21,7 @@ export const GET = createListTypeHandler<CrownDailyListData>({
       contentDate: artefact.contentDate,
       locale
     });
-    const dataSource = PROVENANCE_LABELS[artefact.provenance] || artefact.provenance;
+    const dataSource = getProvenanceLabel(artefact.provenance, locale);
     res.render("crown-daily-cause-list", { en, cy, pageTitle: t.title, header, openJustice, listData, dataSource, t });
   }
 });

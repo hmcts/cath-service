@@ -7,7 +7,8 @@ const { mockSavePdfToStorage, mockCreatePdfErrorResult, mockConfigureNunjucks, m
   mockLoadTranslations: vi.fn()
 }));
 
-vi.mock("@hmcts/list-types-common", () => ({
+vi.mock("@hmcts/list-types-common", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/list-types-common")>()),
   savePdfToStorage: mockSavePdfToStorage,
   createPdfErrorResult: mockCreatePdfErrorResult,
   configureNunjucks: mockConfigureNunjucks,
@@ -21,13 +22,6 @@ vi.mock("@hmcts/pdf-generation", () => ({
 
 vi.mock("../rendering/renderer.js", () => ({
   renderMagistratesStandardListData: vi.fn()
-}));
-
-vi.mock("@hmcts/publication", () => ({
-  PROVENANCE_LABELS: {
-    MANUAL_UPLOAD: "Manual Upload",
-    SNL: "SNL"
-  }
 }));
 
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
@@ -102,6 +96,14 @@ describe("generateMagistratesStandardListPdf", () => {
     await generateMagistratesStandardListPdf(baseOptions);
 
     expect(mockNunjucksEnv.render).toHaveBeenCalledWith("pdf-template.njk", expect.objectContaining({ dataSource: "Manual Upload" }));
+  });
+
+  it("should pass the Welsh provenance label to the template for a Welsh PDF", async () => {
+    // Act
+    await generateMagistratesStandardListPdf({ ...baseOptions, locale: "cy", provenance: "MANUAL_UPLOAD" });
+
+    // Assert
+    expect(mockNunjucksEnv.render).toHaveBeenCalledWith("pdf-template.njk", expect.objectContaining({ dataSource: "Lanlwytho â Llaw" }));
   });
 
   it("should use empty string for unknown provenance", async () => {
