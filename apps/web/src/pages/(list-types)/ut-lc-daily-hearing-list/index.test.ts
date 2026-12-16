@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockValidate = vi.hoisted(() => vi.fn());
 
-vi.mock("@hmcts/list-types-common", () => ({
+vi.mock("@hmcts/list-types-common", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/list-types-common")>()),
   createJsonValidator: () => mockValidate
 }));
 
@@ -15,25 +16,21 @@ vi.mock("@hmcts/postgres-prisma", () => ({
   }
 }));
 
-vi.mock("@hmcts/publication", () => ({
+vi.mock("@hmcts/publication", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/publication")>()),
   getArtefactById: vi.fn(),
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn().mockReturnValue(true),
-  resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
-  PROVENANCE_LABELS: {
-    MANUAL_UPLOAD: "Manual Upload",
-    SNL: "ListAssist"
-  }
+  resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false })
 }));
 
-vi.mock("@hmcts/upper-tribunal-lands-chamber-daily-hearing-list", () => ({
+vi.mock("@hmcts/upper-tribunal-lands-chamber-daily-hearing-list", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/upper-tribunal-lands-chamber-daily-hearing-list")>()),
   upperTribunalLandsChamberDailyHearingListEn: {
-    pageTitle: "Upper Tribunal (Lands Chamber) Daily Hearing list",
-    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload" }
+    pageTitle: "Upper Tribunal (Lands Chamber) Daily Hearing list"
   },
   upperTribunalLandsChamberDailyHearingListCy: {
-    pageTitle: "Upper Tribunal (Lands Chamber) Daily Hearing list",
-    provenanceLabels: { MANUAL_UPLOAD: "Manual Upload" }
+    pageTitle: "Upper Tribunal (Lands Chamber) Daily Hearing list"
   },
   renderUtlcDailyHearingListData: vi.fn()
 }));
@@ -286,7 +283,40 @@ describe("Upper Tribunal Lands Chamber page controller", () => {
       expect(renderUtlcDailyHearingListData).toHaveBeenCalledWith([], expect.objectContaining({ locale: "cy" }));
     });
 
-    it("should use raw provenance when not in PROVENANCE_LABELS", async () => {
+    it("should show the Welsh data source label for a manual upload in Welsh", async () => {
+      // Arrange
+      const mockArtefact = {
+        artefactId: "test-artefact-123",
+        locationId: "9001",
+        listTypeId: 999,
+        contentDate: new Date("2026-01-15"),
+        displayFrom: new Date("2026-01-15"),
+        displayTo: new Date("2026-01-15"),
+        lastReceivedDate: new Date("2026-01-15T12:00:00Z"),
+        provenance: "MANUAL_UPLOAD"
+      };
+
+      const mockRenderedData = {
+        header: { listTitle: "Title", hearingDate: "15 January 2026", lastUpdatedDate: "15 January 2026", lastUpdatedTime: "12pm" },
+        hearings: []
+      };
+
+      req.query = { artefactId: "test-artefact-123" };
+      res.locals = { locale: "cy" };
+      vi.mocked(getArtefactById).mockResolvedValue(mockArtefact as any);
+      vi.mocked(getPublicationJson).mockResolvedValue([]);
+      mockValidate.mockReturnValue({ isValid: true, errors: [] });
+      vi.mocked(renderUtlcDailyHearingListData).mockReturnValue(mockRenderedData);
+
+      // Act
+      await GET(req as Request, res as Response);
+
+      // Assert
+      const renderCall = vi.mocked(res.render).mock.calls[0];
+      expect(renderCall[1]).toMatchObject({ dataSource: "Lanlwytho â Llaw" });
+    });
+
+    it("should use raw provenance when the provenance has no label", async () => {
       // Arrange
       const mockArtefact = {
         artefactId: "test-artefact-123",

@@ -328,6 +328,30 @@ describe("magistrates-standard-list controller", () => {
       );
     });
 
+    it("should show the Welsh data source label for a manual upload in Welsh", async () => {
+      // Arrange
+      req.query = { artefactId: "test-id" };
+      res.locals = { locale: "cy" };
+      const mockArtefact = {
+        artefactId: "test-id",
+        locationId: "1",
+        listTypeId: 999,
+        contentDate: new Date("2025-01-13"),
+        lastReceivedDate: new Date("2025-01-13"),
+        provenance: "MANUAL_UPLOAD"
+      } as any;
+      vi.mocked(getArtefactById).mockResolvedValue(mockArtefact);
+      vi.mocked(getPublicationJson).mockResolvedValue({ document: {}, venue: {}, courtLists: [] });
+      vi.mocked(validateMagistratesStandardList).mockReturnValue({ isValid: true, errors: [], schemaVersion: "1.0" } as any);
+      vi.mocked(renderMagistratesStandardListData).mockReturnValue({ header: {}, listData: [] } as any);
+
+      // Act
+      await GET(req as Request, res as Response);
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("magistrates-standard-list", expect.objectContaining({ dataSource: "Lanlwytho â Llaw" }));
+    });
+
     it("should use raw provenance when label not found", async () => {
       req.query = { artefactId: "test-id" };
       const mockArtefact = {

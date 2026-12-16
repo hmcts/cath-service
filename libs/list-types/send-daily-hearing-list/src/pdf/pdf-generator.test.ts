@@ -10,13 +10,6 @@ vi.mock("@hmcts/list-types-common", async (importOriginal) => {
   };
 });
 
-vi.mock("@hmcts/publication", () => ({
-  PROVENANCE_LABELS: {
-    MANUAL_UPLOAD: "Manual Upload",
-    SNL: "ListAssist"
-  }
-}));
-
 import { generateListPdf } from "@hmcts/list-types-common";
 
 const mockHearingList: SendDailyHearingList = [
@@ -55,6 +48,14 @@ describe("generateSendDailyHearingListPdf", () => {
     await generateSendDailyHearingListPdf({ ...baseOptions, provenance: "MANUAL_UPLOAD" });
 
     expect(generateListPdf).toHaveBeenCalledWith(expect.objectContaining({ provenanceLabel: "Manual Upload" }));
+  });
+
+  it("should resolve MANUAL_UPLOAD to the Welsh label for a Welsh PDF", async () => {
+    // Act
+    await generateSendDailyHearingListPdf({ ...baseOptions, locale: "cy", provenance: "MANUAL_UPLOAD" });
+
+    // Assert
+    expect(generateListPdf).toHaveBeenCalledWith(expect.objectContaining({ provenanceLabel: "Lanlwytho â Llaw" }));
   });
 
   it("should fall back to raw provenance string for unknown provenance", async () => {

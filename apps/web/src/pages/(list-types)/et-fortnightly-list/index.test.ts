@@ -125,6 +125,22 @@ describe("et-fortnightly-list controller", () => {
     expect(res.render).toHaveBeenCalledWith("et-fortnightly-list", expect.any(Object));
   });
 
+  it("should show the Welsh data source label for a manual upload in Welsh", async () => {
+    // Arrange
+    req.query = { artefactId: "test-id" };
+    res.locals = { locale: "cy" };
+    vi.mocked(getArtefactById).mockResolvedValue(mockArtefact);
+    vi.mocked(getPublicationJson).mockResolvedValue(mockJsonData);
+    vi.mocked(validateEtFortnightlyPressList).mockReturnValue({ isValid: true, errors: [] } as any);
+    vi.mocked(renderEtFortnightlyList).mockResolvedValue({ header: {}, openJustice: {}, courts: [] } as any);
+
+    // Act
+    await GET(req as Request, res as Response);
+
+    // Assert
+    expect(res.render).toHaveBeenCalledWith("et-fortnightly-list", expect.objectContaining({ dataSource: "Lanlwytho â Llaw" }));
+  });
+
   it("should return 500 when an unexpected error occurs", async () => {
     req.query = { artefactId: "test-id" };
     vi.mocked(getArtefactById).mockRejectedValue(new Error("db error"));

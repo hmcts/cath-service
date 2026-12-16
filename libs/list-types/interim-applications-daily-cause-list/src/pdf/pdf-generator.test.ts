@@ -80,6 +80,30 @@ describe("generateInterimApplicationsDailyCauseListPdf", () => {
     expect(result.sizeBytes).toBe(1024);
   });
 
+  it("should render the Welsh provenance label in a Welsh PDF", async () => {
+    // Arrange
+    const pdfBuffer = Buffer.from("PDF content");
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({
+      success: true,
+      pdfBuffer,
+      sizeBytes: 1024
+    });
+
+    // Act
+    await generateInterimApplicationsDailyCauseListPdf({
+      artefactId: "test-artefact-123",
+      contentDate: new Date("2025-01-01"),
+      locale: "cy",
+      locationId: "26",
+      jsonData: mockData,
+      provenance: "MANUAL_UPLOAD"
+    });
+
+    // Assert
+    const html = vi.mocked(generatePdfFromHtml).mock.calls[0][0];
+    expect(html).toContain("Lanlwytho â Llaw");
+  });
+
   it("should return error when PDF generation fails", async () => {
     vi.mocked(generatePdfFromHtml).mockResolvedValue({
       success: false,
