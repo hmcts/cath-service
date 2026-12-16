@@ -534,6 +534,26 @@ test.describe("Non-Strategic Upload", () => {
     await uploadLink.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/non-strategic-upload");
+
+    // STEP 12: Blob Explorer shows the publication came from an Excel upload, although it is stored as JSON
+    const cstListType = (await getListTypeByName(CST_LIST_TYPE_NAME)) as { id: number } | null;
+    if (!cstListType) {
+      throw new Error(`List type ${CST_LIST_TYPE_NAME} was not found`);
+    }
+    const artefact = await getLatestArtefactByLocationAndListType(testLocationId, cstListType.id);
+    if (!artefact) {
+      throw new Error(`No artefact was created for list type ${CST_LIST_TYPE_NAME}`);
+    }
+
+    await page.goto(`/blob-view-publication?artefactId=${artefact.artefactId}`);
+    await expect(page.getByRole("heading", { name: /Blob Explorer – JSON file/i })).toBeVisible();
+    const publicationTypeRow = page
+      .locator(".govuk-summary-list__row")
+      .filter({ has: page.locator(".govuk-summary-list__key", { hasText: "Publication Type" }) });
+    await expect(publicationTypeRow.locator(".govuk-summary-list__value")).toHaveText("Excel");
+
+    accessibilityScanResults = await axeCheck(page).disableRules(["region"]).analyze();
+    expect(accessibilityScanResults.violations).toEqual([]);
   });
 
   // Stays inside the skipped describe until the SSO specs are re-enabled; the unit tests are the real check until then

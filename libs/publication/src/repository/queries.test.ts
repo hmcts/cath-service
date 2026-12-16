@@ -1311,6 +1311,7 @@ describe("getArtefactMetadata", () => {
       displayTo: new Date("2025-10-30T16:00:00.000Z"),
       isFlatFile: false,
       provenance: "MANUAL_UPLOAD",
+      sourceArtefactId: "civil-daily-cause-list.json",
       listType: {
         friendlyName: "Civil Daily Cause List"
       }
@@ -1342,6 +1343,7 @@ describe("getArtefactMetadata", () => {
         displayTo: true,
         isFlatFile: true,
         provenance: true,
+        sourceArtefactId: true,
         listType: {
           select: {
             friendlyName: true
@@ -1401,6 +1403,67 @@ describe("getArtefactMetadata", () => {
     const result = await getArtefactMetadata("550e8400-e29b-41d4-a716-446655440000");
 
     expect(result?.publicationType).toBe("Flat File");
+  });
+
+  describe("publication type", () => {
+    const baseArtefact = {
+      artefactId: "550e8400-e29b-41d4-a716-446655440000",
+      locationId: "123",
+      listTypeId: 999,
+      contentDate: new Date("2025-10-25T00:00:00.000Z"),
+      sensitivity: "PUBLIC",
+      language: "ENGLISH",
+      displayFrom: new Date("2025-10-20T10:00:00.000Z"),
+      displayTo: new Date("2025-10-30T16:00:00.000Z"),
+      isFlatFile: false,
+      provenance: "MANUAL_UPLOAD",
+      sourceArtefactId: null,
+      listType: { friendlyName: "CST Weekly Hearing List" }
+    };
+
+    it.each([
+      { description: "a flat file with an .xlsx source", isFlatFile: true, provenance: "MANUAL_UPLOAD", sourceArtefactId: "list.xlsx", expected: "Flat File" },
+      {
+        description: "a manual upload with an .xlsx source",
+        isFlatFile: false,
+        provenance: "MANUAL_UPLOAD",
+        sourceArtefactId: "cstWeeklyHearingList.xlsx",
+        expected: "Excel"
+      },
+      {
+        description: "a manual upload with an upper-case .XLSX source",
+        isFlatFile: false,
+        provenance: "MANUAL_UPLOAD",
+        sourceArtefactId: "LIST.XLSX",
+        expected: "Excel"
+      },
+      { description: "a manual upload with a .json source", isFlatFile: false, provenance: "MANUAL_UPLOAD", sourceArtefactId: "list.json", expected: "JSON" },
+      { description: "a manual upload with no source artefact id", isFlatFile: false, provenance: "MANUAL_UPLOAD", sourceArtefactId: null, expected: "JSON" },
+      {
+        description: "an API publication with an .xlsx source artefact id",
+        isFlatFile: false,
+        provenance: "SNL",
+        sourceArtefactId: "list.xlsx",
+        expected: "JSON"
+      },
+      {
+        description: "an .xlsx name that is not the file extension",
+        isFlatFile: false,
+        provenance: "MANUAL_UPLOAD",
+        sourceArtefactId: "list.xlsx.json",
+        expected: "JSON"
+      }
+    ])("should return $expected for $description", async ({ isFlatFile, provenance, sourceArtefactId, expected }) => {
+      // Arrange
+      vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ ...baseArtefact, isFlatFile, provenance, sourceArtefactId } as any);
+      vi.mocked(getLocationById).mockResolvedValue(undefined);
+
+      // Act
+      const result = await getArtefactMetadata(baseArtefact.artefactId);
+
+      // Assert
+      expect(result?.publicationType).toBe(expected);
+    });
   });
 
   it("should return Unknown for location name when location not found", async () => {

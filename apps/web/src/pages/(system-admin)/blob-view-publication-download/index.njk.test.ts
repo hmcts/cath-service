@@ -14,7 +14,7 @@ const mockMetadata = {
   artefactId: "abc-123",
   locationId: "42",
   locationName: "Test Court",
-  publicationType: "LIST",
+  publicationType: "Flat File",
   listType: "CIVIL_DAILY_CAUSE_LIST",
   provenance: "MANUAL_UPLOAD",
   language: "ENGLISH",
@@ -76,6 +76,14 @@ describe("blob-view-publication-download template", () => {
       expect(summaryListText).toContain(mockMetadata.listType);
       expect(summaryListText).toContain(`formatted:${mockMetadata.contentDate}`);
       expect(summaryListText).toContain(`formatted:${mockMetadata.displayTo}`);
+    });
+
+    it("should render the Publication Type row with the publication type value", () => {
+      const { $ } = render(env, TEMPLATE, { ...en, metadata: mockMetadata, flatFileUrl: "https://example.com/file.pdf", formatDateTime });
+
+      const row = $(".govuk-summary-list__row").filter((_, el) => $(el).find(".govuk-summary-list__key").text().trim() === en.metadataPublicationType);
+      expect(row).toHaveLength(1);
+      expect(row.find(".govuk-summary-list__value").text().trim()).toBe("Flat File");
     });
 
     it("should render the link to the flat file", () => {
