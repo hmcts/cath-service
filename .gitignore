@@ -101,6 +101,8 @@ infrastructure/.terraform/
 # Exception: Utility scripts that are source JS
 !e2e-tests/run-with-credentials.js
 !scripts/install-hooks.js
+# The hosted ui-baseline check's browser scripts are written by hand, not built
+!apps/ui-baseline/src/assets/*.js
 
 # Exception: Hand-written ambient type declarations
 !**/global.d.ts

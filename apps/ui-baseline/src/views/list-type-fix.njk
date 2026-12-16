@@ -1,0 +1,102 @@
+{#
+  "Draft a pull request" on a list type's report page (src/list-type-fix.ts), added at its bottom as the
+  app serves the page: the differences a fix would take on, each with a tick, what has been done about
+  them, and the button that starts it.
+#}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-message/macro.njk" import govukErrorMessage %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+
+{% macro sharedNote(count) %}
+  {% if count %}
+    <p class="govuk-body">{{ "1 more difference on this page is" if count == 1 else count + " more differences on this page are" }} also on other list types or pages, so {{ "it is" if count == 1 else "they are" }} not in this pull request. A shared layout, template or locale file is the likely cause, so those are fixed once, together.</p>
+  {% endif %}
+{% endmacro %}
+
+{% set noneChosen = notice == "none-chosen" %}
+<section class="app-draft-pr govuk-!-margin-top-8" id="draft-pr" aria-labelledby="draft-pr-heading">
+  {% if notice == "started" %}
+    {{ govukNotificationBanner({ type: "success", html: "<p class=\"govuk-notification-banner__heading\">Claude has started on the fix</p><p class=\"govuk-body\">The draft pull request will be linked here when it is open. That usually takes 15 to 30 minutes.</p>" }) }}
+  {% elif notice == "not-set-up" %}
+    {{ govukWarningText({ text: "The fix could not be started: this check has no GitHub App to start it with. The CaTH team needs to add it to the cath-aat key vault (see the ui-baseline README)." }) }}
+  {% elif notice == "not-started" %}
+    {{ govukWarningText({ text: "The fix could not be started: GitHub did not accept the request. Try again in a few minutes." }) }}
+  {% endif %}
+
+  <h2 class="govuk-heading-m" id="draft-pr-heading">Draft a pull request</h2>
+
+  {% if fix.status %}
+    <p class="govuk-body">
+      {{ govukTag({ text: fix.status.text, classes: "govuk-tag--" + fix.status.colour }) }}
+      {% if fix.status.link %}<a class="govuk-link" href="{{ fix.status.link.href }}" rel="noreferrer" target="_blank">{{ fix.status.link.text }} (opens in new tab)</a>{% endif %}
+    </p>
+    <p class="govuk-body">{{ fix.status.note }}</p>
+  {% endif %}
+
+  {% if fix.startable %}
+    <p class="govuk-body">Claude will change CaTH's <code>{{ fix.listType }}</code> list type to remove the differences from pip you tick, then open a draft pull request for the team to review. For each one, the pull request says whether it was fixed, is an intended difference, or needs a person to decide.</p>
+    <form method="post" action="/runs/{{ fix.runId }}/fixes" novalidate>
+      <input type="hidden" name="formToken" value="{{ formToken }}">
+      <input type="hidden" name="publication" value="{{ fix.publicationId }}">
+      <div class="govuk-form-group{% if noneChosen %} govuk-form-group--error{% endif %}">
+        {% if noneChosen %}{{ govukErrorMessage({ text: "Tick at least one difference to fix", id: "findings-error" }) }}{% endif %}
+        <table class="govuk-table"{% if noneChosen %} aria-describedby="findings-error"{% endif %}>
+          <caption class="govuk-table__caption govuk-table__caption--s">Which differences to fix</caption>
+          <thead class="govuk-table__head">
+            <tr class="govuk-table__row">
+              <th scope="col" class="govuk-table__header" data-select-all>Fix</th>
+              <th scope="col" class="govuk-table__header">Difference</th>
+              <th scope="col" class="govuk-table__header">In CaTH</th>
+              <th scope="col" class="govuk-table__header">Language</th>
+            </tr>
+          </thead>
+          <tbody class="govuk-table__body">
+            {% for difference in fix.differences %}
+              <tr class="govuk-table__row">
+                <td class="govuk-table__cell">
+                  <div class="govuk-checkboxes govuk-checkboxes--small" data-module="govuk-checkboxes">
+                    <div class="govuk-checkboxes__item">
+                      <input class="govuk-checkboxes__input" id="finding-{{ difference.id }}" name="findings" type="checkbox" value="{{ difference.id }}"{% if not noneChosen %} checked{% endif %}>
+                      <label class="govuk-label govuk-checkboxes__label" for="finding-{{ difference.id }}"><span class="govuk-visually-hidden">Fix {{ difference.what | lower }}: {{ difference.detail }}, {{ difference.languages }}</span></label>
+                    </div>
+                  </div>
+                </td>
+                <td class="govuk-table__cell">{{ difference.what }}</td>
+                <td class="govuk-table__cell"><code class="parity-break">{{ difference.detail }}</code></td>
+                <td class="govuk-table__cell">{{ difference.languages }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {{ sharedNote(fix.sharedCount) }}
+      {{ govukButton({ text: "Start the fix again" if fix.status else "Create draft pull request", preventDoubleClick: true }) }}
+    </form>
+    <script src="/draft-pr.js" defer></script>
+  {% else %}
+    <table class="govuk-table">
+      <caption class="govuk-table__caption govuk-table__caption--s">What Claude was asked to fix</caption>
+      <thead class="govuk-table__head">
+        <tr class="govuk-table__row">
+          <th scope="col" class="govuk-table__header">Fix</th>
+          <th scope="col" class="govuk-table__header">Difference</th>
+          <th scope="col" class="govuk-table__header">In CaTH</th>
+          <th scope="col" class="govuk-table__header">Language</th>
+        </tr>
+      </thead>
+      <tbody class="govuk-table__body">
+        {% for difference in fix.differences %}
+          <tr class="govuk-table__row">
+            <td class="govuk-table__cell">{{ "Yes" if difference.asked else "Left out" }}</td>
+            <td class="govuk-table__cell">{{ difference.what }}</td>
+            <td class="govuk-table__cell"><code class="parity-break">{{ difference.detail }}</code></td>
+            <td class="govuk-table__cell">{{ difference.languages }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {{ sharedNote(fix.sharedCount) }}
+  {% endif %}
+</section>

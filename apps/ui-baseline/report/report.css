@@ -330,3 +330,17 @@ body {
 .parity-pair > .parity-card {
   min-width: 0;
 }
+/* The ticks of a list type's "Draft a pull request" table (src/views/list-type-fix.njk), the app's
+   own section of the page. A small GOV.UK checkbox draws its box 10px below the top of its item, for
+   its larger touch area; taking that back lines the box and its label up with the text of the other
+   cells, and the row is no taller than the others. */
+.app-draft-pr .govuk-table .govuk-checkboxes__item {
+  margin-top: -10px;
+  margin-bottom: -10px;
+}
+.app-draft-pr th[data-select-all] {
+  white-space: nowrap;
+}
+.app-draft-pr th[data-select-all] .govuk-checkboxes__label {
+  font-weight: 700;
+}
