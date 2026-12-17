@@ -13,7 +13,7 @@ import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { errorName, executeRun, type RunPipeline, startRun } from "../run/run-executor.js";
 import type { AcquireResult, RunMode } from "../run/run-lifecycle.js";
 import type { NewFailure, NewRunUser, RunActor } from "../run/run-queries.js";
-import { FAILURE_REASON, MIGRATED_SEARCH_TYPES, planUser, SKIP_REASON, subscriptionKey, type UserPlan } from "./mapping.js";
+import { FAILURE_REASON, MIGRATED_SEARCH_TYPES, planUser, SKIP_REASON, subscriptionKey, type TargetSubscription, type UserPlan } from "./mapping.js";
 import { parseUserMigrationOptions, toSourceFilter, type UserMigrationOptions } from "./options-validation.js";
 import { loadReferenceData, type ReferenceData } from "./reference-data.js";
 import { reportFailedWrite, reportMappedUser, reportUnmappedUser } from "./run-user-report.js";
@@ -26,6 +26,7 @@ import {
   findListTypePreferences,
   findSubscriptionKeys,
   type ListTypePreferences,
+  NO_LIST_TYPES,
   writeMigratedUser
 } from "./target-queries.js";
 
@@ -137,7 +138,7 @@ async function applyPlan(source: SourceUser, plan: UserPlan, context: PlanContex
   const knownKeys = existingUserId ? (context.subscriptionKeys.get(existingUserId) ?? new Set<string>()) : new Set<string>();
   const newSubscriptions = plan.subscriptions.filter((subscription) => !knownKeys.has(subscriptionKey(subscription)));
   // A mapped subscription not created was already in AI CaTH: its key was known, or createMany skipped it as a duplicate
-  const counted = (aiUserId: string, isUserCreated: boolean, created: number, removed: number) => ({
+  const counted = (aiUserId: string, isUserCreated: boolean, created: number, removed: number, listTypesWritten: ListTypePreferences) => ({
     ...countUser(isUserCreated ? { kind: "migrated" } : { kind: "skipped", reason: SKIP_REASON.ALREADY_IN_AI_CATH }, {
       migrated: created,
       failed: plan.subscriptionFailures,
@@ -151,13 +152,20 @@ async function applyPlan(source: SourceUser, plan: UserPlan, context: PlanContex
       subscriptionsRemoved: removed,
       details: context.existing.detailsByUserId.get(aiUserId),
       preferences: context.preferences.get(aiUserId),
+      listTypesWritten,
       listTypeNameById: context.listTypeNameById
     })
   });
 
   // A dry run maps and plans every record exactly as a migration would, then writes nothing
   if (context.isDryRun) {
-    return counted(existingUserId ?? plan.user.userId, !existingUserId, newSubscriptions.length, countRemovedSubscriptions(knownKeys, plan.ogSubscriptionKeys));
+    return counted(
+      existingUserId ?? plan.user.userId,
+      !existingUserId,
+      newSubscriptions.length,
+      countRemovedSubscriptions(knownKeys, plan.ogSubscriptionKeys),
+      planListTypes(plan, knownKeys, newSubscriptions)
+    );
   }
 
   try {
@@ -170,7 +178,7 @@ async function applyPlan(source: SourceUser, plan: UserPlan, context: PlanContex
       listLanguage: plan.listLanguage
     });
     if (result.kind === "user-id-conflict") return userFailure(FAILURE_REASON.USER_ID_CONFLICT);
-    return counted(result.userId, result.isUserCreated, result.subscriptionsCreated, result.subscriptionsRemoved);
+    return counted(result.userId, result.isUserCreated, result.subscriptionsCreated, result.subscriptionsRemoved, result.listTypes);
   } catch (error) {
     console.error(`Migrate users could not write a user: sourceId=${plan.sourceId} error=${errorName(error)}`);
     return userFailure(FAILURE_REASON.WRITE_FAILED);
@@ -181,6 +189,15 @@ async function applyPlan(source: SourceUser, plan: UserPlan, context: PlanContex
 function countRemovedSubscriptions(aiKeys: Set<string>, ogKeys: string[]): number {
   const kept = new Set(ogKeys);
   return [...aiKeys].filter((key) => MIGRATED_SEARCH_TYPES.includes(key.split("|")[0]) && !kept.has(key)).length;
+}
+
+// The list types a migration would store, as writeMigratedUser decides: none unless the user keeps or gains a court
+function planListTypes(plan: Extract<UserPlan, { kind: "map" }>, aiKeys: Set<string>, newSubscriptions: TargetSubscription[]): ListTypePreferences {
+  const kept = new Set(plan.ogSubscriptionKeys);
+  const hasCourt =
+    newSubscriptions.some((subscription) => subscription.searchType === "LOCATION_ID") ||
+    [...aiKeys].some((key) => key.startsWith("LOCATION_ID|") && kept.has(key));
+  return hasCourt ? { listTypeIds: plan.listTypeIds, listLanguage: plan.listLanguage } : NO_LIST_TYPES;
 }
 
 function invert(idByName: Map<string, number>): Map<number, string> {

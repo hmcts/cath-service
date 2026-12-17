@@ -268,11 +268,12 @@ describe("Subscription List Type Service", () => {
         listLanguage: ["ENGLISH"],
         dateAdded: new Date()
       });
-      vi.mocked(queries.getListTypeIdsForLocation).mockResolvedValueOnce([5, 6]);
+      vi.mocked(queries.getListTypeIdsForLocation).mockResolvedValue([5, 6]);
 
       await pruneStaleListTypesForUser("user-123", [100], []);
 
-      expect(queries.deleteAllSubscriptionListTypesByUserId).toHaveBeenCalledWith("user-123");
+      expect(queries.deleteOrphanedSubscriptionListTypes).toHaveBeenCalledWith(["user-123"]);
+      expect(queries.deleteAllSubscriptionListTypesByUserId).not.toHaveBeenCalled();
       expect(queries.upsertSubscriptionListType).not.toHaveBeenCalled();
     });
 
@@ -289,6 +290,47 @@ describe("Subscription List Type Service", () => {
       await pruneStaleListTypesForUser("user-123", [100], [200]);
 
       expect(queries.upsertSubscriptionListType).toHaveBeenCalledWith("user-123", [1, 3], ["WELSH"]);
+    });
+
+    it("should delete the record when courts remain but none of them cover any of the user's list types", async () => {
+      // Arrange
+      vi.mocked(queries.findSubscriptionListTypeByUserId).mockResolvedValue({
+        subscriptionListTypeId: "slt-1",
+        userId: "user-123",
+        listTypeIds: [5, 6],
+        listLanguage: ["ENGLISH"],
+        dateAdded: new Date()
+      });
+      vi.mocked(queries.getListTypeIdsForLocation).mockResolvedValueOnce([5, 6]).mockResolvedValueOnce([1]);
+
+      // Act
+      await pruneStaleListTypesForUser("user-123", [100], [200]);
+
+      // Assert
+      expect(queries.deleteAllSubscriptionListTypesByUserId).toHaveBeenCalledWith("user-123");
+      expect(queries.upsertSubscriptionListType).not.toHaveBeenCalled();
+    });
+
+    it("should delete the record in the database only if the user still has no court when no locations remain, including hidden list types", async () => {
+      // Arrange
+      const hiddenListTypeId = 77;
+      vi.mocked(queries.findSubscriptionListTypeByUserId).mockResolvedValue({
+        subscriptionListTypeId: "slt-1",
+        userId: "user-123",
+        listTypeIds: [5, hiddenListTypeId],
+        listLanguage: ["ENGLISH"],
+        dateAdded: new Date()
+      });
+      vi.mocked(queries.getListTypeIdsForLocation).mockResolvedValue([5]);
+
+      // Act
+      await pruneStaleListTypesForUser("user-123", [100], []);
+
+      // Assert
+      expect(queries.deleteOrphanedSubscriptionListTypes).toHaveBeenCalledWith(["user-123"]);
+      expect(queries.deleteAllSubscriptionListTypesByUserId).not.toHaveBeenCalled();
+      expect(queries.upsertSubscriptionListType).not.toHaveBeenCalled();
+      expect(queries.getListTypeIdsForLocation).not.toHaveBeenCalled();
     });
   });
 });

@@ -2,6 +2,7 @@ import { prisma } from "@hmcts/postgres-prisma";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deleteAllSubscriptionListTypesByUserId,
+  deleteOrphanedSubscriptionListTypes,
   findHiddenListTypeIds,
   findSubscribableListTypesBySubJurisdictionIds,
   findSubscriptionListTypeByUserId,
@@ -211,6 +212,49 @@ describe("Subscription List Type Queries", () => {
       const result = await deleteAllSubscriptionListTypesByUserId("user-123");
 
       expect(result).toBe(0);
+    });
+  });
+
+  describe("deleteOrphanedSubscriptionListTypes", () => {
+    it("should delete the rows of the given users who have no court subscription and return the count", async () => {
+      // Arrange
+      vi.mocked(prisma.subscriptionListType.deleteMany).mockResolvedValue({ count: 1 });
+
+      // Act
+      const result = await deleteOrphanedSubscriptionListTypes(["user-1", "user-2"]);
+
+      // Assert
+      expect(result).toBe(1);
+      expect(prisma.subscriptionListType.deleteMany).toHaveBeenCalledWith({
+        where: {
+          userId: { in: ["user-1", "user-2"] },
+          user: { subscriptions: { none: { searchType: "LOCATION_ID" } } }
+        }
+      });
+    });
+
+    it("should delete through the given transaction client", async () => {
+      // Arrange
+      const tx = { subscriptionListType: { deleteMany: vi.fn().mockResolvedValue({ count: 2 }) } };
+
+      // Act
+      const result = await deleteOrphanedSubscriptionListTypes(["user-1"], tx as any);
+
+      // Assert
+      expect(result).toBe(2);
+      expect(tx.subscriptionListType.deleteMany).toHaveBeenCalledWith({
+        where: { userId: { in: ["user-1"] }, user: { subscriptions: { none: { searchType: "LOCATION_ID" } } } }
+      });
+      expect(prisma.subscriptionListType.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("should return 0 without querying when no user ids are given", async () => {
+      // Act
+      const result = await deleteOrphanedSubscriptionListTypes([]);
+
+      // Assert
+      expect(result).toBe(0);
+      expect(prisma.subscriptionListType.deleteMany).not.toHaveBeenCalled();
     });
   });
 });

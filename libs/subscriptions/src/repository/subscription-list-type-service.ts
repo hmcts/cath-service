@@ -1,6 +1,7 @@
 import { prisma } from "@hmcts/postgres-prisma";
 import {
   deleteAllSubscriptionListTypesByUserId,
+  deleteOrphanedSubscriptionListTypes,
   findHiddenListTypeIds,
   findSubscriptionListTypeByUserId,
   getListTypeIdsForLocation,
@@ -68,6 +69,12 @@ export async function removeSubscriptionListType(userId: string) {
 export async function pruneStaleListTypesForUser(userId: string, removedLocationIds: number[], remainingLocationIds: number[]) {
   const existing = await findSubscriptionListTypeByUserId(userId);
   if (!existing) return;
+
+  // Deleted in the database only if the user still has no court, so a court confirmed in the meantime keeps the row
+  if (remainingLocationIds.length === 0) {
+    await deleteOrphanedSubscriptionListTypes([userId]);
+    return;
+  }
 
   const [removedListTypeIdArrays, remainingListTypeIdArrays] = await Promise.all([
     Promise.all(removedLocationIds.map(getListTypeIdsForLocation)),

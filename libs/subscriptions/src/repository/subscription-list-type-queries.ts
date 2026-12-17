@@ -1,4 +1,4 @@
-import { prisma } from "@hmcts/postgres-prisma";
+import { type Prisma, prisma } from "@hmcts/postgres-prisma";
 
 export async function getListTypeIdsForLocation(locationId: number): Promise<number[]> {
   const records = await prisma.listTypeSubJurisdiction.findMany({
@@ -61,6 +61,18 @@ export async function upsertSubscriptionListType(userId: string, listTypeIds: nu
 export async function deleteAllSubscriptionListTypesByUserId(userId: string) {
   const result = await prisma.subscriptionListType.deleteMany({
     where: { userId }
+  });
+  return result.count;
+}
+
+export async function deleteOrphanedSubscriptionListTypes(userIds: string[], client: Prisma.TransactionClient = prisma) {
+  if (userIds.length === 0) return 0;
+
+  const result = await client.subscriptionListType.deleteMany({
+    where: {
+      userId: { in: userIds },
+      user: { subscriptions: { none: { searchType: "LOCATION_ID" } } }
+    }
   });
   return result.count;
 }

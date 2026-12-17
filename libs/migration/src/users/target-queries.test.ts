@@ -4,7 +4,7 @@ import { findExistingUsers, findListTypePreferences, findSubscriptionKeys, write
 
 const tx = {
   user: { create: vi.fn(), update: vi.fn() },
-  subscription: { createMany: vi.fn(), findMany: vi.fn(), deleteMany: vi.fn() },
+  subscription: { createMany: vi.fn(), findMany: vi.fn(), deleteMany: vi.fn(), count: vi.fn() },
   subscriptionListType: { upsert: vi.fn(), deleteMany: vi.fn() }
 };
 
@@ -43,6 +43,7 @@ describe("target-queries", () => {
     tx.subscription.createMany.mockResolvedValue({ count: 1 });
     tx.subscription.findMany.mockResolvedValue([]);
     tx.subscription.deleteMany.mockImplementation(async ({ where }) => ({ count: where.subscriptionId.in.length }));
+    tx.subscription.count.mockResolvedValue(1);
   });
 
   describe("findExistingUsers", () => {
@@ -129,7 +130,14 @@ describe("target-queries", () => {
       const outcome = await writeMigratedUser(plan());
 
       // Assert
-      expect(outcome).toEqual({ kind: "written", userId: USER.userId, isUserCreated: true, subscriptionsCreated: 1, subscriptionsRemoved: 0 });
+      expect(outcome).toEqual({
+        kind: "written",
+        userId: USER.userId,
+        isUserCreated: true,
+        subscriptionsCreated: 1,
+        subscriptionsRemoved: 0,
+        listTypes: { listTypeIds: [11], listLanguage: ["ENGLISH"] }
+      });
       expect(tx.user.create).toHaveBeenCalledWith({ data: USER, select: { userId: true } });
       expect(tx.user.update).not.toHaveBeenCalled();
       expect(tx.subscription.findMany).not.toHaveBeenCalled();
@@ -147,7 +155,14 @@ describe("target-queries", () => {
       const outcome = await writeMigratedUser(plan({ existingUserId: "ai-1" }));
 
       // Assert
-      expect(outcome).toEqual({ kind: "written", userId: "ai-1", isUserCreated: false, subscriptionsCreated: 1, subscriptionsRemoved: 0 });
+      expect(outcome).toEqual({
+        kind: "written",
+        userId: "ai-1",
+        isUserCreated: false,
+        subscriptionsCreated: 1,
+        subscriptionsRemoved: 0,
+        listTypes: { listTypeIds: [11], listLanguage: ["ENGLISH"] }
+      });
       expect(tx.user.create).not.toHaveBeenCalled();
       expect(tx.user.update).toHaveBeenCalledWith({
         where: { userId: "ai-1" },
@@ -216,6 +231,56 @@ describe("target-queries", () => {
       expect(tx.subscriptionListType.deleteMany).not.toHaveBeenCalled();
     });
 
+    it("should count the user's court subscriptions after the subscription writes before upserting a new user's list types", async () => {
+      // Act
+      await writeMigratedUser(plan());
+
+      // Assert
+      expect(tx.subscription.count).toHaveBeenCalledWith({ where: { userId: USER.userId, searchType: "LOCATION_ID" } });
+      expect(tx.subscription.createMany.mock.invocationCallOrder[0]).toBeLessThan(tx.subscription.count.mock.invocationCallOrder[0]);
+      expect(tx.subscriptionListType.upsert).toHaveBeenCalled();
+    });
+
+    it("should not write list types for a new user who has only case subscriptions", async () => {
+      // Arrange
+      tx.subscription.count.mockResolvedValue(0);
+      const caseSubscription = { searchType: "CASE_NUMBER", searchValue: "T1", caseName: null, caseNumber: "T1" };
+
+      // Act
+      const outcome = await writeMigratedUser(plan({ subscriptions: [caseSubscription], ogSubscriptionKeys: ["CASE_NUMBER|T1"] }));
+
+      // Assert
+      expect(outcome).toEqual(expect.objectContaining({ kind: "written", isUserCreated: true, listTypes: { listTypeIds: [], listLanguage: [] } }));
+      expect(tx.subscriptionListType.upsert).not.toHaveBeenCalled();
+      expect(tx.subscriptionListType.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("should delete an existing user's list types when the re-run removed their last court", async () => {
+      // Arrange
+      tx.subscription.findMany.mockResolvedValue([{ subscriptionId: "gone-location", searchType: "LOCATION_ID", searchValue: "2" }]);
+      tx.subscription.count.mockResolvedValue(0);
+
+      // Act
+      const outcome = await writeMigratedUser(plan({ existingUserId: "ai-1", subscriptions: [], ogSubscriptionKeys: [] }));
+
+      // Assert
+      expect(tx.subscription.count).toHaveBeenCalledWith({ where: { userId: "ai-1", searchType: "LOCATION_ID" } });
+      expect(tx.subscriptionListType.upsert).not.toHaveBeenCalled();
+      expect(tx.subscriptionListType.deleteMany).toHaveBeenCalledWith({ where: { userId: "ai-1" } });
+      expect(outcome).toEqual(expect.objectContaining({ subscriptionsRemoved: 1, listTypes: { listTypeIds: [], listLanguage: [] } }));
+    });
+
+    it("should not count court subscriptions when OG CaTH has no list type preferences", async () => {
+      // Act
+      const outcome = await writeMigratedUser(plan({ existingUserId: "ai-1", listTypeIds: [], listLanguage: [] }));
+
+      // Assert
+      expect(outcome).toEqual(expect.objectContaining({ listTypes: { listTypeIds: [], listLanguage: [] } }));
+      expect(tx.subscription.count).not.toHaveBeenCalled();
+      expect(tx.subscriptionListType.upsert).not.toHaveBeenCalled();
+      expect(tx.subscriptionListType.deleteMany).toHaveBeenCalledWith({ where: { userId: "ai-1" } });
+    });
+
     it("should retry once as an existing user when the user signed in during the run (P2002)", async () => {
       // Arrange
       tx.user.create.mockRejectedValueOnce(Object.assign(new Error("unique"), { code: "P2002" }));
@@ -226,7 +291,14 @@ describe("target-queries", () => {
 
       // Assert
       expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { userProvenanceId: "b2c-1" }, select: { userId: true } });
-      expect(outcome).toEqual({ kind: "written", userId: "ai-9", isUserCreated: false, subscriptionsCreated: 1, subscriptionsRemoved: 0 });
+      expect(outcome).toEqual({
+        kind: "written",
+        userId: "ai-9",
+        isUserCreated: false,
+        subscriptionsCreated: 1,
+        subscriptionsRemoved: 0,
+        listTypes: { listTypeIds: [11], listLanguage: ["ENGLISH"] }
+      });
       expect(tx.subscription.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ userId: "ai-9" }) }));
     });
 

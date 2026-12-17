@@ -1,4 +1,5 @@
 import { getLocationsByIds } from "@hmcts/location";
+import { prisma } from "@hmcts/postgres-prisma";
 import { validateLocationId, validateLocationIds } from "../validation/validation.js";
 import {
   countSubscriptionsByUserId,
@@ -22,6 +23,7 @@ import {
 
 export { searchByCaseName, searchByCaseNumber };
 
+import { deleteOrphanedSubscriptionListTypes } from "./subscription-list-type-queries.js";
 import { pruneStaleListTypesForUser } from "./subscription-list-type-service.js";
 
 const MAX_SUBSCRIPTIONS = 50;
@@ -87,12 +89,17 @@ export async function getSubscriptionById(subscriptionId: string, userId: string
 }
 
 export async function deleteSubscriptionsByLocationId(locationId: number): Promise<number> {
-  const subscriptions = await findSubscriptionsByLocationId(locationId);
-  if (subscriptions.length === 0) {
-    return 0;
-  }
+  // One transaction, so a failed prune leaves the court's subscriptions in place rather than orphaning their list types
+  return prisma.$transaction(async (tx) => {
+    const subscriptions = await findSubscriptionsByLocationId(locationId, tx);
+    if (subscriptions.length === 0) {
+      return 0;
+    }
 
-  return deleteSubscriptionsByLocationIdRecord(locationId);
+    const count = await deleteSubscriptionsByLocationIdRecord(locationId, tx);
+    await deleteOrphanedSubscriptionListTypes([...new Set(subscriptions.map((s) => s.userId))], tx);
+    return count;
+  });
 }
 
 export interface LocationSubscriber {

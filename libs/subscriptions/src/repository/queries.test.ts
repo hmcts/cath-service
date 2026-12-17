@@ -140,6 +140,18 @@ describe("Subscription Queries", () => {
 
       expect(result).toEqual([]);
     });
+
+    it("should query through the given transaction client", async () => {
+      // Arrange
+      const tx = { subscription: { findMany: vi.fn().mockResolvedValue([]) } };
+
+      // Act
+      await findSubscriptionsByLocationId(456, tx as any);
+
+      // Assert
+      expect(tx.subscription.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { searchType: "LOCATION_ID", searchValue: "456" } }));
+      expect(prisma.subscription.findMany).not.toHaveBeenCalled();
+    });
   });
 
   describe("findSubscriptionByUserAndLocation", () => {
@@ -611,6 +623,19 @@ describe("Subscription Queries", () => {
         where: { searchType: "LOCATION_ID", searchValue: "123" }
       });
       expect(result).toBe(3);
+    });
+
+    it("should delete through the given transaction client", async () => {
+      // Arrange
+      const tx = { subscription: { deleteMany: vi.fn().mockResolvedValue({ count: 2 }) } };
+
+      // Act
+      const result = await deleteSubscriptionsByLocationIdRecord(123, tx as any);
+
+      // Assert
+      expect(tx.subscription.deleteMany).toHaveBeenCalledWith({ where: { searchType: "LOCATION_ID", searchValue: "123" } });
+      expect(prisma.subscription.deleteMany).not.toHaveBeenCalled();
+      expect(result).toBe(2);
     });
   });
 

@@ -1,4 +1,4 @@
-import { prisma } from "@hmcts/postgres-prisma";
+import { type Prisma, prisma } from "@hmcts/postgres-prisma";
 
 export interface CaseSearchResult {
   caseNumber: string | null;
@@ -85,8 +85,8 @@ export async function findSubscriptionsByUserId(userId: string) {
   });
 }
 
-export async function findSubscriptionsByLocationId(locationId: number) {
-  return prisma.subscription.findMany({
+export async function findSubscriptionsByLocationId(locationId: number, client: Prisma.TransactionClient = prisma) {
+  return client.subscription.findMany({
     where: {
       searchType: "LOCATION_ID",
       searchValue: locationId.toString()
@@ -203,8 +203,8 @@ export async function findSubscribersByLocationIdRecord(locationId: number) {
   });
 }
 
-export async function deleteSubscriptionsByLocationIdRecord(locationId: number) {
-  const result = await prisma.subscription.deleteMany({
+export async function deleteSubscriptionsByLocationIdRecord(locationId: number, client: Prisma.TransactionClient = prisma) {
+  const result = await client.subscription.deleteMany({
     where: {
       searchType: "LOCATION_ID",
       searchValue: locationId.toString()

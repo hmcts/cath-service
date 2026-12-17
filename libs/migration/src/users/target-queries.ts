@@ -2,6 +2,8 @@ import { type Prisma, prisma } from "@hmcts/postgres-prisma";
 import { isUniqueViolation } from "../run/unique-violation.js";
 import { MIGRATED_SEARCH_TYPES, subscriptionKey, type TargetSubscription, type TargetUser } from "./mapping.js";
 
+export const NO_LIST_TYPES: ListTypePreferences = { listTypeIds: [], listLanguage: [] };
+
 export async function findExistingUsers(provenanceIds: string[], userIds: string[]): Promise<ExistingUsers> {
   if (provenanceIds.length === 0 && userIds.length === 0) {
     return { userIdByProvenanceId: new Map(), takenUserIds: new Set(), detailsByUserId: new Map() };
@@ -75,14 +77,18 @@ async function writeInTransaction(plan: WritePlan): Promise<WriteOutcome> {
         ? 0
         : (await tx.subscription.createMany({ data: plan.subscriptions.map((subscription) => ({ ...subscription, userId })), skipDuplicates: true })).count;
 
-    if (plan.listTypeIds.length > 0 || plan.listLanguage.length > 0) {
-      const preferences = { listTypeIds: plan.listTypeIds, listLanguage: plan.listLanguage };
-      await tx.subscriptionListType.upsert({ where: { userId }, create: { userId, ...preferences }, update: preferences });
+    const hasPreferences = plan.listTypeIds.length > 0 || plan.listLanguage.length > 0;
+    // List type preferences only filter court subscriptions (as in OG CaTH), so a user with no court has nothing to apply them to
+    const shouldWriteListTypes = hasPreferences && (await tx.subscription.count({ where: { userId, searchType: "LOCATION_ID" } })) > 0;
+    const listTypes = shouldWriteListTypes ? { listTypeIds: plan.listTypeIds, listLanguage: plan.listLanguage } : NO_LIST_TYPES;
+
+    if (shouldWriteListTypes) {
+      await tx.subscriptionListType.upsert({ where: { userId }, create: { userId, ...listTypes }, update: listTypes });
     } else if (!isUserCreated) {
       await tx.subscriptionListType.deleteMany({ where: { userId } });
     }
 
-    return { kind: "written", userId, isUserCreated, subscriptionsCreated, subscriptionsRemoved };
+    return { kind: "written", userId, isUserCreated, subscriptionsCreated, subscriptionsRemoved, listTypes };
   });
 }
 
@@ -125,5 +131,6 @@ export interface WritePlan {
 }
 
 export type WriteOutcome =
-  | { kind: "written"; userId: string; isUserCreated: boolean; subscriptionsCreated: number; subscriptionsRemoved: number }
+  // listTypes is what the user's list type row holds after the write: empty when it was skipped or deleted
+  | { kind: "written"; userId: string; isUserCreated: boolean; subscriptionsCreated: number; subscriptionsRemoved: number; listTypes: ListTypePreferences }
   | { kind: "user-id-conflict" };
