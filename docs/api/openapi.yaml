@@ -214,7 +214,8 @@ paths:
         must not be earlier than `x-display-from`.
 
         A publication supersedes an existing one when `x-court-id`, `x-content-date`,
-        `x-language`, `x-list-type` and `x-provenance` all match.
+        `x-language`, `x-list-type` and `x-provenance` all match. `BI_LINGUAL` and `BILINGUAL`
+        count as the same `x-language`.
 
         When `x-court-id` cannot be resolved against reference data the request is still
         accepted with `201`; the artefact is retained but PDF generation and subscriber
@@ -673,11 +674,12 @@ components:
       in: header
       required: true
       description: |
-        Publication language. Note the asymmetry with the response: `BILINGUAL` is accepted
-        inbound but reported as `BI_LINGUAL` on the `Artefact` body.
+        Publication language. Send `BI_LINGUAL` for a bilingual publication: it matches the
+        value reported on the `Artefact` body. `BILINGUAL` is also accepted and treated the
+        same way.
       schema:
         type: string
-        enum: [ENGLISH, WELSH, BILINGUAL]
+        enum: [ENGLISH, WELSH, BI_LINGUAL, BILINGUAL]
       example: ENGLISH
     ArtefactTypeHeader:
       name: x-type
@@ -1006,8 +1008,8 @@ components:
           type: string
           enum: [ENGLISH, WELSH, BI_LINGUAL]
           description: |
-            Note the spelling: an inbound `x-language` of `BILINGUAL` is reported here as
-            `BI_LINGUAL`.
+            A bilingual publication is always reported as `BI_LINGUAL`, whether it was sent
+            with an `x-language` of `BI_LINGUAL` or `BILINGUAL`.
         listType:
           type: string
           nullable: true

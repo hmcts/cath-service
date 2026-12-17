@@ -267,13 +267,28 @@ describe("parsePublicationHeaders", () => {
     ]);
   });
 
-  it("should accept BILINGUAL as an inbound language", () => {
+  it.each([["BI_LINGUAL"], ["BILINGUAL"], [" BI_LINGUAL "]])("should accept an x-language of '%s' and store it as BILINGUAL", (value) => {
     // Act
-    const result = parsePublicationHeaders(validHeaders({ "x-language": "BILINGUAL" }));
+    const result = parsePublicationHeaders(validHeaders({ "x-language": value }));
 
     // Assert
     expect(result.errors).toEqual([]);
     expect(result.metadata?.language).toBe("BILINGUAL");
+  });
+
+  it.each([["bi_lingual"], ["BI-LINGUAL"], ["toString"]])("should reject a near-miss x-language of '%s'", (value) => {
+    // Act
+    const result = parsePublicationHeaders(validHeaders({ "x-language": value }));
+
+    // Assert
+    expect(result.metadata).toBeUndefined();
+    expect(result.errors).toEqual([
+      {
+        field: "x-language",
+        message:
+          "Unable to parse x-language. Please check that the value is of the correct format for the field (See Swagger documentation for correct formats)"
+      }
+    ]);
   });
 
   it("should reject an unrecognised x-sensitivity", () => {

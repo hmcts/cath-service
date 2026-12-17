@@ -152,6 +152,18 @@ describe("POST /publication", () => {
       expect(processBlobIngestion).toHaveBeenCalledWith(expect.objectContaining({ listType }), expect.anything(), 42);
     });
 
+    it("should accept an x-language of BI_LINGUAL from a legacy publisher and ingest it as BILINGUAL", async () => {
+      // Arrange
+      const req = jsonRequest({ "x-language": "BI_LINGUAL" });
+
+      // Act
+      await handler()(req as Request, mockResponse as Response);
+
+      // Assert
+      expect(statusMock).toHaveBeenCalledWith(201);
+      expect(processBlobIngestion).toHaveBeenCalledWith(expect.objectContaining({ language: "BILINGUAL" }), expect.anything(), 42);
+    });
+
     it("should pass the raw body through as the payload with no hearing_list wrapper", async () => {
       // Arrange
       const payload = [{ courtLists: [] }];
