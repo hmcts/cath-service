@@ -1,6 +1,6 @@
 // The /test-support routes have no auth; they exist only where ENABLE_TEST_SUPPORT is on, as it is on perftest.
 export function testSupportClient(apiUrl: string) {
-  return async function call<T>(method: "POST" | "DELETE", endpoint: string, body?: unknown): Promise<T> {
+  return async function call<T>(method: "GET" | "POST" | "DELETE", endpoint: string, body?: unknown): Promise<T> {
     const response = await fetch(`${apiUrl}/test-support${endpoint}`, {
       method,
       headers: { "Content-Type": "application/json" },

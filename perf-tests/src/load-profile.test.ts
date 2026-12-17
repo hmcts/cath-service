@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveLoadProfile, resolveThresholds } from "./load-profile.js";
+import { resolveLoadProfile, resolvePageThresholds, resolveThresholds } from "./load-profile.js";
 
 const CUSTOM = { profile: "custom", users: "5", rampSeconds: "60", durationSeconds: "600" };
 
@@ -63,5 +63,27 @@ describe("resolveThresholds", () => {
   ])("should reject a %s of '%s' rather than assert against NaN", (name, value) => {
     // Act & Assert
     expect(() => resolveThresholds({ maxP99Ms: "60000", maxFailedPercent: "1", [name]: value })).toThrow(`Parameter ${name} must be a non-negative number`);
+  });
+});
+
+describe("resolvePageThresholds", () => {
+  const PAGE = { maxP90Ms: "2000", maxP95Ms: "2500", maxP99Ms: "2500", maxFailedPercent: "1" };
+
+  it("should parse the p90, p95 and p99 thresholds and the failed percentage", () => {
+    // Act
+    const thresholds = resolvePageThresholds(PAGE);
+
+    // Assert
+    expect(thresholds).toEqual({ maxP90Ms: 2000, maxP95Ms: 2500, maxP99Ms: 2500, maxFailedPercent: 1 });
+  });
+
+  it.each([
+    ["maxP90Ms", "2s"],
+    ["maxP95Ms", "-1"],
+    ["maxP99Ms", ""],
+    ["maxFailedPercent", "x"]
+  ])("should reject a %s of '%s'", (name, value) => {
+    // Act & Assert
+    expect(() => resolvePageThresholds({ ...PAGE, [name]: value })).toThrow(`Parameter ${name} must be a non-negative number`);
   });
 });

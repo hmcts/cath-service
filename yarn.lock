@@ -9831,6 +9831,7 @@ __metadata:
     "@hmcts/civil-and-family-daily-cause-list": "workspace:*"
     "@hmcts/crown-firm-list": "workspace:*"
     "@hmcts/magistrates-public-list": "workspace:*"
+    "@hmcts/outbound-http": "workspace:*"
   languageName: unknown
   linkType: soft
 
