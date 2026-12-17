@@ -126,8 +126,7 @@ import {
   findActiveSubscriptionsByCaseNumber,
   findActiveSubscriptionsByLocation,
   findCaseSubscriptionsByUserIds,
-  findListTypeSubscribersByListTypeAndLanguage,
-  type ListTypeSubscriberWithUser,
+  findListTypeSubscriptionsByLocation,
   type SubscriptionWithUser
 } from "./subscription-queries.js";
 import { type PublicationEvent, validatePublicationEvent } from "./validation.js";
@@ -681,32 +680,49 @@ export interface ListTypePublicationEvent {
 }
 
 export async function sendListTypePublicationNotifications(event: ListTypePublicationEvent, excludeUserIds?: string[]): Promise<NotificationResult> {
+  const locationIdNum = Number.parseInt(event.locationId, 10);
+  if (Number.isNaN(locationIdNum)) {
+    return { totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0, errors: [], notifiedUserIds: [] };
+  }
+
   const listTypeName = (await prisma.listType.findUnique({ where: { id: event.listTypeId }, select: { name: true } }).catch(() => null))?.name;
 
-  const allSubscribers = await findListTypeSubscribersByListTypeAndLanguage(event.listTypeId, event.language);
+  const allSubscriptions = await findListTypeSubscriptionsByLocation(locationIdNum, event.listTypeId, event.language);
   const excludeSet = new Set(excludeUserIds ?? []);
-  const subscribers = excludeSet.size > 0 ? allSubscribers.filter((s) => !excludeSet.has(s.userId)) : allSubscribers;
+  const subscriptions = excludeSet.size > 0 ? allSubscriptions.filter((s) => !excludeSet.has(s.userId)) : allSubscriptions;
 
-  if (subscribers.length === 0) {
+  if (subscriptions.length === 0) {
     return { totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0, errors: [], notifiedUserIds: [] };
   }
 
   const canSend = await canSendOnChannel(OUTBOUND_CHANNEL.SUBSCRIPTION_EMAILS, {
     operation: "list-type-publish",
     artefactId: event.publicationId,
-    recipientCount: subscribers.length
+    recipientCount: subscriptions.length
   });
   if (!canSend) {
-    return buildSuppressedResult(subscribers.length);
+    return buildSuppressedResult(subscriptions.length);
   }
 
-  const caseValueByUserId = await buildCaseValueMapFromSubscriptions(subscribers.map((s) => s.userId));
+  const caseValueByUserId = await buildCaseValueMapFromSubscriptions(subscriptions.map((s) => s.userId));
+  const publicationEvent: PublicationEvent = {
+    publicationId: event.publicationId,
+    locationId: event.locationId,
+    locationName: event.locationName,
+    hearingListName: event.hearingListName,
+    publicationDate: event.publicationDate,
+    listTypeId: event.listTypeId,
+    jsonData: event.jsonData,
+    payloadSizeBytes: event.payloadSizeBytes,
+    pdfFilePath: event.pdfFilePath,
+    flatFile: event.flatFile
+  };
 
   const results = await Promise.allSettled(
-    subscribers.map((subscriber) => processListTypeUserNotification(subscriber, event, listTypeName, caseValueByUserId.get(subscriber.userId)))
+    subscriptions.map((subscription) => processUserNotification(subscription, publicationEvent, caseValueByUserId.get(subscription.userId), listTypeName))
   );
 
-  return aggregateResults(results, subscribers.length);
+  return aggregateResults(results, subscriptions.length);
 }
 
 function buildSuppressedResult(recipientCount: number): NotificationResult {
@@ -722,52 +738,6 @@ async function buildCaseValueMapFromSubscriptions(userIds: string[]): Promise<Ma
     }
   }
   return map;
-}
-
-async function processListTypeUserNotification(
-  subscriber: ListTypeSubscriberWithUser,
-  event: ListTypePublicationEvent,
-  listTypeName?: string,
-  caseValue?: string
-): Promise<UserNotificationResult> {
-  if (!subscriber.user.email) {
-    return { status: "skipped", error: `User ${subscriber.userId}: No email address` };
-  }
-
-  try {
-    const userName = buildUserName(subscriber.user.firstName, subscriber.user.surname);
-    const publicationEvent: PublicationEvent = {
-      publicationId: event.publicationId,
-      locationId: event.locationId,
-      locationName: event.locationName,
-      hearingListName: event.hearingListName,
-      publicationDate: event.publicationDate,
-      listTypeId: event.listTypeId,
-      jsonData: event.jsonData,
-      payloadSizeBytes: event.payloadSizeBytes,
-      pdfFilePath: event.pdfFilePath,
-      flatFile: event.flatFile
-    };
-    const emailData = await buildEmailTemplateData(publicationEvent, userName, listTypeName, caseValue);
-
-    const emailResult = await sendEmail({
-      emailAddress: subscriber.user.email,
-      templateParameters: emailData.templateParameters,
-      templateId: emailData.templateId,
-      pdfBuffer: emailData.pdfBuffer,
-      excelBuffer: emailData.excelBuffer,
-      flatFile: emailData.flatFile
-    });
-
-    if (emailResult.success) {
-      return { status: "sent" };
-    }
-
-    return { status: "failed", error: `User ${subscriber.userId}: ${emailResult.error}` };
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return { status: "failed", error: `User ${subscriber.userId}: ${errorMessage}` };
-  }
 }
 
 interface CombinedSubscriberEntry {

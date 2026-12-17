@@ -15,6 +15,7 @@ import {
 } from "../run/run-queries.js";
 import { createFixtureUserSource } from "./fixture-source.js";
 import { loadReferenceData } from "./reference-data.js";
+import { isExistingUserChanged } from "./run-user-report.js";
 import type { SourceUser } from "./source.js";
 import { createUserSource } from "./source-factory.js";
 import { findExistingUsers, findListTypePreferences, findSubscriptionKeys, writeMigratedUser } from "./target-queries.js";
@@ -42,6 +43,7 @@ vi.mock("./target-queries.js", () => ({
   findExistingUsers: vi.fn(),
   findListTypePreferences: vi.fn(async () => new Map()),
   findSubscriptionKeys: vi.fn(),
+  NO_LIST_TYPES: { listTypeIds: [], listLanguage: [] },
   writeMigratedUser: vi.fn()
 }));
 
@@ -148,7 +150,8 @@ describe("runUserMigration", () => {
       kind: "written",
       userId: plan.user.userId,
       isUserCreated: !plan.existingUserId,
-      subscriptionsCreated: plan.subscriptions.length
+      subscriptionsCreated: plan.subscriptions.length,
+      listTypes: { listTypeIds: plan.listTypeIds, listLanguage: plan.listLanguage }
     }));
   });
 
@@ -256,7 +259,13 @@ describe("runUserMigration", () => {
     it("should record a migrated user as existing when the write found them already in AI CaTH", async () => {
       // Arrange
       givenRun("MIGRATE", { scope: "INDIVIDUAL", query: VERIFIED_MEDIA });
-      vi.mocked(writeMigratedUser).mockResolvedValue({ kind: "written", userId: "ai-user", isUserCreated: false, subscriptionsCreated: 1 });
+      vi.mocked(writeMigratedUser).mockResolvedValue({
+        kind: "written",
+        userId: "ai-user",
+        isUserCreated: false,
+        subscriptionsCreated: 1,
+        listTypes: { listTypeIds: [], listLanguage: [] }
+      });
 
       // Act
       await runUserMigration(RUN_ID);
@@ -287,6 +296,134 @@ describe("runUserMigration", () => {
 
       // Assert
       expect(recordedUsers()).toEqual([expect.objectContaining({ outcome: "FAILED", reason: "USER_ID_CONFLICT" })]);
+    });
+
+    describe("a user with only case subscriptions", () => {
+      // Fixture user 0002: their only email court maps to a missing location, so OG CaTH's list types have no court to filter
+      const CASE_ONLY = "e2e00000-0000-4000-8000-000000000002";
+      const CASE_ONLY_PROVENANCE_ID = "E2E_MIGRATION_cft-professional";
+      const LIST_FIELDS = ["listTypesAdded", "listLanguagesAdded", "listTypesRemoved", "listLanguagesRemoved"] as const;
+
+      function givenExistingCaseOnlyUser(aiKeys: string[], preferences?: { listTypeIds: number[]; listLanguage: string[] }) {
+        vi.mocked(findExistingUsers).mockResolvedValue({
+          userIdByProvenanceId: new Map([[CASE_ONLY_PROVENANCE_ID, "ai-user"]]),
+          takenUserIds: new Set(["ai-user"]),
+          detailsByUserId: new Map([["ai-user", { email: "e2e-migration-cft@test.hmcts.net", firstName: "Casey", surname: "Professional", role: "VERIFIED" }]])
+        });
+        vi.mocked(findSubscriptionKeys).mockResolvedValue(new Map([["ai-user", new Set(aiKeys)]]));
+        vi.mocked(findListTypePreferences).mockResolvedValue(new Map(preferences ? [["ai-user", preferences]] : []));
+      }
+
+      function recordedListFields() {
+        const [user] = recordedUsers();
+        return Object.fromEntries(LIST_FIELDS.map((field) => [field, user[field]]));
+      }
+
+      it("should not report a new case-only user as gaining list types in a dry run", async () => {
+        // Arrange
+        givenRun("DRY_RUN", { scope: "INDIVIDUAL", query: CASE_ONLY });
+
+        // Act
+        await runUserMigration(RUN_ID);
+
+        // Assert
+        expect(recordedUsers()).toEqual([
+          expect.objectContaining({ outcome: "NEW", listTypesAdded: [], listLanguagesAdded: [], listTypesRemoved: [], listLanguagesRemoved: [] })
+        ]);
+      });
+
+      it("should report the list types the write stored, not OG CaTH's, in a migration", async () => {
+        // Arrange
+        givenRun("MIGRATE", { scope: "INDIVIDUAL", query: CASE_ONLY });
+        vi.mocked(writeMigratedUser).mockImplementation(async (plan) => ({
+          kind: "written",
+          userId: plan.user.userId,
+          isUserCreated: true,
+          subscriptionsCreated: plan.subscriptions.length,
+          subscriptionsRemoved: 0,
+          listTypes: { listTypeIds: [], listLanguage: [] }
+        }));
+
+        // Act
+        await runUserMigration(RUN_ID);
+
+        // Assert
+        expect(vi.mocked(writeMigratedUser).mock.calls[0][0]).toEqual(expect.objectContaining({ listTypeIds: [11], listLanguage: ["ENGLISH", "WELSH"] }));
+        expect(recordedUsers()).toEqual([expect.objectContaining({ outcome: "NEW", listTypesAdded: [], listLanguagesAdded: [] })]);
+      });
+
+      it("should report the same list type outcome in a dry run as in the migration that follows it", async () => {
+        // Arrange
+        givenExistingCaseOnlyUser(["LOCATION_ID|9002"], { listTypeIds: [11], listLanguage: ["ENGLISH"] });
+        vi.mocked(writeMigratedUser).mockImplementation(async (plan) => ({
+          kind: "written",
+          userId: plan.existingUserId as string,
+          isUserCreated: false,
+          subscriptionsCreated: plan.subscriptions.length,
+          subscriptionsRemoved: 1,
+          listTypes: { listTypeIds: [], listLanguage: [] }
+        }));
+        givenRun("DRY_RUN", { scope: "INDIVIDUAL", query: CASE_ONLY });
+        await runUserMigration(RUN_ID);
+        const dryRun = recordedListFields();
+        vi.mocked(recordRunUsers).mockClear();
+        givenRun("MIGRATE", { scope: "INDIVIDUAL", query: CASE_ONLY });
+
+        // Act
+        await runUserMigration(RUN_ID);
+
+        // Assert
+        expect(dryRun).toEqual({ listTypesAdded: [], listLanguagesAdded: [], listTypesRemoved: ["CIVIL_DAILY_CAUSE_LIST"], listLanguagesRemoved: ["ENGLISH"] });
+        expect(recordedListFields()).toEqual(dryRun);
+      });
+
+      it("should report an existing case-only user as unchanged on a re-run", async () => {
+        // Arrange
+        givenRun("DRY_RUN", { scope: "INDIVIDUAL", query: CASE_ONLY });
+        givenExistingCaseOnlyUser(["CASE_NAME|E2E Smith v Jones"]);
+
+        // Act
+        await runUserMigration(RUN_ID);
+
+        // Assert
+        const [user] = recordedUsers();
+        expect(user).toEqual(expect.objectContaining({ outcome: "EXISTING", subscriptionsAdded: 0, subscriptionsRemoved: 0 }));
+        expect(isExistingUserChanged(user)).toBe(false);
+      });
+
+      it("should report the removal of an existing user's list types when the run removes their last court", async () => {
+        // Arrange
+        givenRun("DRY_RUN", { scope: "INDIVIDUAL", query: CASE_ONLY });
+        givenExistingCaseOnlyUser(["LOCATION_ID|9002", "CASE_NAME|E2E Smith v Jones"], { listTypeIds: [11], listLanguage: ["ENGLISH"] });
+
+        // Act
+        await runUserMigration(RUN_ID);
+
+        // Assert
+        expect(recordedUsers()).toEqual([
+          expect.objectContaining({
+            subscriptionsRemoved: 1,
+            listTypesAdded: [],
+            listLanguagesAdded: [],
+            listTypesRemoved: ["CIVIL_DAILY_CAUSE_LIST"],
+            listLanguagesRemoved: ["ENGLISH"]
+          })
+        ]);
+      });
+
+      it("should keep reporting OG CaTH's list types in a dry run when the user keeps a court already in AI CaTH", async () => {
+        // Arrange
+        givenRun("DRY_RUN", { scope: "INDIVIDUAL", query: CASE_ONLY });
+        givenExistingCaseOnlyUser(["LOCATION_ID|999999999"]);
+
+        // Act
+        await runUserMigration(RUN_ID);
+
+        // Assert
+        expect(recordedUsers()).toEqual([
+          expect.objectContaining({ subscriptionsRemoved: 0, listTypesAdded: ["CIVIL_DAILY_CAUSE_LIST"], listLanguagesAdded: ["ENGLISH", "WELSH"] })
+        ]);
+      });
     });
   });
 
@@ -435,7 +572,8 @@ describe("runUserMigration", () => {
       kind: "written",
       userId: "e2e00000-0000-4000-8000-000000000001",
       isUserCreated: true,
-      subscriptionsCreated: 1
+      subscriptionsCreated: 1,
+      listTypes: { listTypeIds: [], listLanguage: [] }
     });
 
     // Act
@@ -450,7 +588,13 @@ describe("runUserMigration", () => {
   it("should skip as ALREADY_IN_AI_CATH a user who signed in to AI CaTH during the run", async () => {
     // Arrange
     givenRun("MIGRATE", { scope: "INDIVIDUAL", query: "e2e00000-0000-4000-8000-000000000001" });
-    vi.mocked(writeMigratedUser).mockResolvedValue({ kind: "written", userId: "ai-user", isUserCreated: false, subscriptionsCreated: 2 });
+    vi.mocked(writeMigratedUser).mockResolvedValue({
+      kind: "written",
+      userId: "ai-user",
+      isUserCreated: false,
+      subscriptionsCreated: 2,
+      listTypes: { listTypeIds: [], listLanguage: [] }
+    });
 
     // Act
     await runUserMigration(RUN_ID);
@@ -586,7 +730,13 @@ describe("runUserMigration", () => {
     let stopping: Promise<void> | undefined;
     vi.mocked(writeMigratedUser).mockImplementationOnce(async (plan) => {
       stopping = stopActiveMigrationRuns();
-      return { kind: "written", userId: plan.user.userId, isUserCreated: true, subscriptionsCreated: plan.subscriptions.length };
+      return {
+        kind: "written",
+        userId: plan.user.userId,
+        isUserCreated: true,
+        subscriptionsCreated: plan.subscriptions.length,
+        listTypes: { listTypeIds: plan.listTypeIds, listLanguage: plan.listLanguage }
+      };
     });
 
     // Act
@@ -606,7 +756,13 @@ describe("runUserMigration", () => {
     let stopping: Promise<void> | undefined;
     vi.mocked(writeMigratedUser).mockImplementationOnce(async (plan) => {
       stopping = stopActiveMigrationRuns();
-      return { kind: "written", userId: plan.user.userId, isUserCreated: true, subscriptionsCreated: plan.subscriptions.length };
+      return {
+        kind: "written",
+        userId: plan.user.userId,
+        isUserCreated: true,
+        subscriptionsCreated: plan.subscriptions.length,
+        listTypes: { listTypeIds: plan.listTypeIds, listLanguage: plan.listLanguage }
+      };
     });
 
     // Act
@@ -696,7 +852,8 @@ describe("runUserMigration skip reasons", () => {
       kind: "written",
       userId: plan.user.userId,
       isUserCreated: !plan.existingUserId,
-      subscriptionsCreated: plan.subscriptions.length
+      subscriptionsCreated: plan.subscriptions.length,
+      listTypes: { listTypeIds: plan.listTypeIds, listLanguage: plan.listLanguage }
     }));
   });
 
@@ -710,7 +867,8 @@ describe("runUserMigration skip reasons", () => {
           kind: "written",
           userId: plan.user.userId,
           isUserCreated: !plan.existingUserId,
-          subscriptionsCreated: Math.max(0, plan.subscriptions.length - 1)
+          subscriptionsCreated: Math.max(0, plan.subscriptions.length - 1),
+          listTypes: { listTypeIds: plan.listTypeIds, listLanguage: plan.listLanguage }
         }));
       }
     },

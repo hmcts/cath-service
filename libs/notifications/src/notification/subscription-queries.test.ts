@@ -4,15 +4,12 @@ import {
   findActiveSubscriptionsByCaseNumber,
   findActiveSubscriptionsByLocation,
   findCaseSubscriptionsByUserIds,
-  findListTypeSubscribersByListTypeAndLanguage
+  findListTypeSubscriptionsByLocation
 } from "./subscription-queries.js";
 
 vi.mock("@hmcts/postgres-prisma", () => ({
   prisma: {
     subscription: {
-      findMany: vi.fn()
-    },
-    subscriptionListType: {
       findMany: vi.fn()
     }
   }
@@ -200,71 +197,97 @@ describe("subscription-queries", () => {
     });
   });
 
-  describe("findListTypeSubscribersByListTypeAndLanguage", () => {
-    it("should return subscribers where listTypeIds contains the given id and listLanguage contains the given language", async () => {
-      const mockSubscribers = [
+  describe("findListTypeSubscriptionsByLocation", () => {
+    const expectedSelect = {
+      subscriptionId: true,
+      userId: true,
+      searchType: true,
+      searchValue: true,
+      user: {
+        select: {
+          email: true,
+          firstName: true,
+          surname: true
+        }
+      }
+    };
+
+    it("should return location subscriptions at the court whose user has a matching list type and language", async () => {
+      // Arrange
+      const mockSubscriptions = [
         {
+          subscriptionId: "sub-1",
           userId: "user-1",
+          searchType: "LOCATION_ID",
+          searchValue: "2",
           user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
         }
       ];
-
       const { prisma } = await import("@hmcts/postgres-prisma");
-      vi.mocked(prisma.subscriptionListType.findMany).mockResolvedValue(mockSubscribers as never);
+      vi.mocked(prisma.subscription.findMany).mockResolvedValue(mockSubscriptions as never);
 
-      const result = await findListTypeSubscribersByListTypeAndLanguage(5, "ENGLISH");
+      // Act
+      const result = await findListTypeSubscriptionsByLocation(2, 5, "ENGLISH");
 
-      expect(result).toHaveLength(1);
-      expect(result[0].user.email).toBe("user1@example.com");
-      expect(prisma.subscriptionListType.findMany).toHaveBeenCalledWith({
+      // Assert
+      expect(result).toEqual(mockSubscriptions);
+      expect(prisma.subscription.findMany).toHaveBeenCalledWith({
         where: {
-          listTypeIds: { has: 5 },
-          listLanguage: { has: "ENGLISH" }
+          searchType: "LOCATION_ID",
+          searchValue: "2",
+          user: { subscriptionListTypes: { some: { listTypeIds: { has: 5 }, listLanguage: { has: "ENGLISH" } } } }
         },
-        select: {
-          userId: true,
-          user: {
-            select: {
-              email: true,
-              firstName: true,
-              surname: true
-            }
-          }
-        }
+        select: expectedSelect
       });
     });
 
-    it("should match WELSH subscribers when publication language is WELSH", async () => {
-      const mockSubscribers = [
+    it("should filter on WELSH when the publication language is WELSH", async () => {
+      // Arrange
+      const mockSubscriptions = [
         {
+          subscriptionId: "sub-2",
           userId: "user-2",
+          searchType: "LOCATION_ID",
+          searchValue: "3",
           user: { email: "user2@example.com", firstName: "Jane", surname: "Smith" }
         }
       ];
-
       const { prisma } = await import("@hmcts/postgres-prisma");
-      vi.mocked(prisma.subscriptionListType.findMany).mockResolvedValue(mockSubscribers as never);
+      vi.mocked(prisma.subscription.findMany).mockResolvedValue(mockSubscriptions as never);
 
-      const result = await findListTypeSubscribersByListTypeAndLanguage(5, "WELSH");
+      // Act
+      const result = await findListTypeSubscriptionsByLocation(3, 5, "WELSH");
 
-      expect(prisma.subscriptionListType.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            listTypeIds: { has: 5 },
-            listLanguage: { has: "WELSH" }
-          }
-        })
-      );
+      // Assert
+      expect(prisma.subscription.findMany).toHaveBeenCalledWith({
+        where: {
+          searchType: "LOCATION_ID",
+          searchValue: "3",
+          user: { subscriptionListTypes: { some: { listTypeIds: { has: 5 }, listLanguage: { has: "WELSH" } } } }
+        },
+        select: expectedSelect
+      });
       expect(result).toHaveLength(1);
     });
 
-    it("should return empty array when no subscribers match", async () => {
+    it("should return an empty array when no subscriptions match", async () => {
+      // Arrange
       const { prisma } = await import("@hmcts/postgres-prisma");
-      vi.mocked(prisma.subscriptionListType.findMany).mockResolvedValue([]);
+      vi.mocked(prisma.subscription.findMany).mockResolvedValue([]);
 
-      const result = await findListTypeSubscribersByListTypeAndLanguage(99, "ENGLISH");
+      // Act
+      const result = await findListTypeSubscriptionsByLocation(4, 99, "ENGLISH");
 
+      // Assert
       expect(result).toHaveLength(0);
+      expect(prisma.subscription.findMany).toHaveBeenCalledWith({
+        where: {
+          searchType: "LOCATION_ID",
+          searchValue: "4",
+          user: { subscriptionListTypes: { some: { listTypeIds: { has: 99 }, listLanguage: { has: "ENGLISH" } } } }
+        },
+        select: expectedSelect
+      });
     });
   });
 });

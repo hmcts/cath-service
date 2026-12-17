@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UserPlan } from "./mapping.js";
-import { reportFailedWrite, reportMappedUser, reportUnmappedUser } from "./run-user-report.js";
+import { isExistingUserChanged, reportFailedWrite, reportMappedUser, reportUnmappedUser } from "./run-user-report.js";
 import type { SourceUser } from "./source.js";
 
 const SOURCE: SourceUser = {
@@ -10,6 +10,9 @@ const SOURCE: SourceUser = {
   email: "one@example.com",
   roles: "VERIFIED"
 };
+
+const NO_LIST_TYPES = { listTypeIds: [], listLanguage: [] };
+const PLANNED_LIST_TYPES = { listTypeIds: [12, 11], listLanguage: ["WELSH", "ENGLISH"] };
 
 const LIST_TYPE_NAME_BY_ID = new Map([
   [11, "CIVIL_DAILY_CAUSE_LIST"],
@@ -126,6 +129,7 @@ describe("run-user-report", () => {
         isUserCreated: true,
         subscriptionsAdded: 2,
         subscriptionsRemoved: 0,
+        listTypesWritten: PLANNED_LIST_TYPES,
         listTypeNameById: LIST_TYPE_NAME_BY_ID
       });
 
@@ -160,6 +164,7 @@ describe("run-user-report", () => {
         subscriptionsRemoved: 0,
         details: { email: "one@example.com", firstName: "Ellis", surname: "Example", role: "VERIFIED" },
         preferences: { listTypeIds: [11], listLanguage: ["ENGLISH"] },
+        listTypesWritten: PLANNED_LIST_TYPES,
         listTypeNameById: LIST_TYPE_NAME_BY_ID
       });
 
@@ -184,6 +189,7 @@ describe("run-user-report", () => {
         subscriptionsAdded: 0,
         subscriptionsRemoved: 3,
         preferences: { listTypeIds: [11, 12], listLanguage: ["ENGLISH", "WELSH"] },
+        listTypesWritten: { listTypeIds: [11], listLanguage: ["ENGLISH"] },
         listTypeNameById: LIST_TYPE_NAME_BY_ID
       });
 
@@ -207,6 +213,7 @@ describe("run-user-report", () => {
         subscriptionsAdded: 0,
         subscriptionsRemoved: 0,
         details: { email: "changed@example.com", firstName: "Other", surname: "Name", role: "SYSTEM_ADMIN" },
+        listTypesWritten: PLANNED_LIST_TYPES,
         listTypeNameById: LIST_TYPE_NAME_BY_ID
       });
 
@@ -224,6 +231,7 @@ describe("run-user-report", () => {
         subscriptionsAdded: 0,
         subscriptionsRemoved: 0,
         details: { email: " ONE@example.com ", firstName: "", surname: "Example", role: "VERIFIED" },
+        listTypesWritten: PLANNED_LIST_TYPES,
         listTypeNameById: LIST_TYPE_NAME_BY_ID
       });
 
@@ -238,11 +246,69 @@ describe("run-user-report", () => {
         isUserCreated: true,
         subscriptionsAdded: 0,
         subscriptionsRemoved: 0,
+        listTypesWritten: { listTypeIds: [99], listLanguage: [] },
         listTypeNameById: LIST_TYPE_NAME_BY_ID
       });
 
       // Assert
       expect(report.listTypesAdded).toEqual(["99"]);
+    });
+
+    it("should report no list types added for a new user with only case subscriptions, whose list types were not written", () => {
+      // Act
+      const report = reportMappedUser(SOURCE, buildMappedPlan(), {
+        aiUserId: "ai-1",
+        isUserCreated: true,
+        subscriptionsAdded: 1,
+        subscriptionsRemoved: 0,
+        listTypesWritten: NO_LIST_TYPES,
+        listTypeNameById: LIST_TYPE_NAME_BY_ID
+      });
+
+      // Assert
+      expect(report).toEqual(expect.objectContaining({ listTypesAdded: [], listLanguagesAdded: [], listTypesRemoved: [], listLanguagesRemoved: [] }));
+    });
+
+    it("should report an existing case-only user as unchanged on a re-run, though OG CaTH has list type preferences", () => {
+      // Act
+      const report = reportMappedUser(SOURCE, buildMappedPlan(), {
+        aiUserId: "ai-1",
+        isUserCreated: false,
+        subscriptionsAdded: 0,
+        subscriptionsRemoved: 0,
+        details: { email: "one@example.com", firstName: "Ellis", surname: "Example", role: "VERIFIED" },
+        listTypesWritten: NO_LIST_TYPES,
+        listTypeNameById: LIST_TYPE_NAME_BY_ID
+      });
+
+      // Assert
+      expect(report.listTypesAdded).toEqual([]);
+      expect(report.listLanguagesAdded).toEqual([]);
+      expect(isExistingUserChanged(report)).toBe(false);
+    });
+
+    it("should report every list type and language removed when the write deleted an existing user's list type row", () => {
+      // Act
+      const report = reportMappedUser(SOURCE, buildMappedPlan(), {
+        aiUserId: "ai-1",
+        isUserCreated: false,
+        subscriptionsAdded: 0,
+        subscriptionsRemoved: 1,
+        preferences: { listTypeIds: [11, 12], listLanguage: ["ENGLISH", "WELSH"] },
+        listTypesWritten: NO_LIST_TYPES,
+        listTypeNameById: LIST_TYPE_NAME_BY_ID
+      });
+
+      // Assert
+      expect(report).toEqual(
+        expect.objectContaining({
+          listTypesAdded: [],
+          listLanguagesAdded: [],
+          listTypesRemoved: ["CIVIL_DAILY_CAUSE_LIST", "FAMILY_DAILY_CAUSE_LIST"],
+          listLanguagesRemoved: ["ENGLISH", "WELSH"]
+        })
+      );
+      expect(isExistingUserChanged(report)).toBe(true);
     });
   });
 });

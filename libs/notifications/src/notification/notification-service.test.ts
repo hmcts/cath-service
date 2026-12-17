@@ -75,7 +75,7 @@ vi.mock("../notify-templates/template-config.js", async (importOriginal) => ({
 
 vi.mock("./subscription-queries.js", () => ({
   findActiveSubscriptionsByLocation: vi.fn(),
-  findListTypeSubscribersByListTypeAndLanguage: vi.fn(),
+  findListTypeSubscriptionsByLocation: vi.fn(),
   findActiveSubscriptionsByCaseNumber: vi.fn(),
   findActiveSubscriptionsByCaseName: vi.fn(),
   findCaseSubscriptionsByUserIds: vi.fn()
@@ -128,11 +128,141 @@ describe("sendListTypePublicationNotifications", () => {
 
     const { findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
+
+    const { createNotificationAuditLog } = await import("./notification-queries.js");
+    vi.mocked(createNotificationAuditLog).mockResolvedValue({ notificationId: "audit-lt-1" } as never);
+  });
+
+  it("should not notify a Court A list-type subscriber for a Court B publication", async () => {
+    // Arrange
+    const courtAId = 1;
+    const courtBId = 2;
+    const courtASubscription = {
+      subscriptionId: "sub-court-a",
+      userId: "user-court-a",
+      searchType: "LOCATION_ID",
+      searchValue: courtAId.toString(),
+      user: { email: "court-a@example.com", firstName: "Ann", surname: "Court" }
+    };
+    const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    const { createNotificationAuditLog } = await import("./notification-queries.js");
+    vi.mocked(findListTypeSubscriptionsByLocation).mockImplementation(async (locationId) => (locationId === courtAId ? [courtASubscription] : []));
+
+    // Act
+    const courtBResult = await sendListTypePublicationNotifications({ ...baseEvent, locationId: courtBId.toString() });
+
+    // Assert
+    expect(findListTypeSubscriptionsByLocation).toHaveBeenCalledWith(courtBId, 5, "ENGLISH");
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(createNotificationAuditLog).not.toHaveBeenCalled();
+    expect(courtBResult.sent).toBe(0);
+
+    // Act
+    const courtAResult = await sendListTypePublicationNotifications({ ...baseEvent, locationId: courtAId.toString() });
+
+    // Assert
+    expect(findListTypeSubscriptionsByLocation).toHaveBeenLastCalledWith(courtAId, 5, "ENGLISH");
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ emailAddress: "court-a@example.com" }));
+    expect(courtAResult.sent).toBe(1);
+  });
+
+  it("should return an empty result without querying when locationId is not numeric", async () => {
+    // Arrange
+    const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    const { createNotificationAuditLog } = await import("./notification-queries.js");
+
+    // Act
+    const result = await sendListTypePublicationNotifications({ ...baseEvent, locationId: "not-a-number" });
+
+    // Assert
+    expect(result).toEqual({ totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0, errors: [], notifiedUserIds: [] });
+    expect(findListTypeSubscriptionsByLocation).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(createNotificationAuditLog).not.toHaveBeenCalled();
+  });
+
+  describe("audit trail", () => {
+    const subscription = {
+      subscriptionId: "sub-audit-1",
+      userId: "user-audit-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "audit1@example.com", firstName: "John", surname: "Doe" }
+    };
+
+    it("should record a Pending audit row against the location subscription and mark it Sent with the Notify id", async () => {
+      // Arrange
+      const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+      const { createNotificationAuditLog, updateNotificationStatus } = await import("./notification-queries.js");
+      vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([subscription]);
+
+      // Act
+      const result = await sendListTypePublicationNotifications(baseEvent);
+
+      // Assert
+      expect(result.sent).toBe(1);
+      expect(createNotificationAuditLog).toHaveBeenCalledWith({
+        subscriptionId: "sub-audit-1",
+        userId: "user-audit-1",
+        publicationId: "pub-1",
+        status: "Pending"
+      });
+      expect(updateNotificationStatus).toHaveBeenCalledWith("audit-lt-1", "Sent", expect.any(Date), undefined, "notif-lt-1");
+    });
+
+    it("should mark the audit row Failed with the error when the email fails", async () => {
+      // Arrange
+      const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+      const { createNotificationAuditLog, updateNotificationStatus } = await import("./notification-queries.js");
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+      vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([subscription]);
+      vi.mocked(sendEmail).mockResolvedValue({ success: false, error: "Notify down" });
+
+      // Act
+      const result = await sendListTypePublicationNotifications(baseEvent);
+
+      // Assert
+      expect(result.failed).toBe(1);
+      expect(result.errors).toContain("User user-audit-1: Notify down");
+      expect(createNotificationAuditLog).toHaveBeenCalledWith(expect.objectContaining({ subscriptionId: "sub-audit-1", status: "Pending" }));
+      expect(updateNotificationStatus).toHaveBeenCalledWith("audit-lt-1", "Failed", undefined, "Notify down");
+    });
+
+    it("should count an audit-log creation failure as failed and still send to the other subscribers", async () => {
+      // Arrange
+      const otherSubscription = {
+        ...subscription,
+        subscriptionId: "sub-audit-2",
+        userId: "user-audit-2",
+        user: { email: "audit2@example.com", firstName: "Jane", surname: "Smith" }
+      };
+      const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+      const { createNotificationAuditLog } = await import("./notification-queries.js");
+      const { sendEmail } = await import("../notify-templates/send-email.js");
+      vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([subscription, otherSubscription]);
+      vi.mocked(createNotificationAuditLog).mockImplementation(async (data) => {
+        if (data.subscriptionId === "sub-audit-1") throw new Error("Database unavailable");
+        return { notificationId: "audit-lt-2" } as never;
+      });
+
+      // Act
+      const result = await sendListTypePublicationNotifications(baseEvent);
+
+      // Assert
+      expect(result.failed).toBe(1);
+      expect(result.sent).toBe(1);
+      expect(result.errors).toContain("User user-audit-1: Database unavailable");
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+      expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ emailAddress: "audit2@example.com" }));
+    });
   });
 
   it("should return empty result when no list type subscribers exist", async () => {
-    const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([]);
+    const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([]);
 
     const result = await sendListTypePublicationNotifications(baseEvent);
 
@@ -144,14 +274,26 @@ describe("sendListTypePublicationNotifications", () => {
 
   it("should not send to users already notified via location or case subscription", async () => {
     const mockSubscribers = [
-      { userId: "user-already-notified", user: { email: "already@example.com", firstName: "John", surname: "Doe" } },
-      { userId: "user-new", user: { email: "new@example.com", firstName: "Jane", surname: "Smith" } }
+      {
+        subscriptionId: "sub-user-already-notified",
+        userId: "user-already-notified",
+        searchType: "LOCATION_ID",
+        searchValue: "1",
+        user: { email: "already@example.com", firstName: "John", surname: "Doe" }
+      },
+      {
+        subscriptionId: "sub-user-new",
+        userId: "user-new",
+        searchType: "LOCATION_ID",
+        searchValue: "1",
+        user: { email: "new@example.com", firstName: "Jane", surname: "Smith" }
+      }
     ];
 
-    const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
     const { sendEmail } = await import("../notify-templates/send-email.js");
 
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue(mockSubscribers as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue(mockSubscribers as never);
 
     const result = await sendListTypePublicationNotifications(baseEvent, ["user-already-notified"]);
 
@@ -164,14 +306,26 @@ describe("sendListTypePublicationNotifications", () => {
 
   it("should send emails to all matched list type subscribers", async () => {
     const mockSubscribers = [
-      { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } },
-      { userId: "user-2", user: { email: "user2@example.com", firstName: "Jane", surname: "Smith" } }
+      {
+        subscriptionId: "sub-user-1",
+        userId: "user-1",
+        searchType: "LOCATION_ID",
+        searchValue: "1",
+        user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+      },
+      {
+        subscriptionId: "sub-user-2",
+        userId: "user-2",
+        searchType: "LOCATION_ID",
+        searchValue: "1",
+        user: { email: "user2@example.com", firstName: "Jane", surname: "Smith" }
+      }
     ];
 
-    const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
     const { sendEmail } = await import("../notify-templates/send-email.js");
 
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue(mockSubscribers as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue(mockSubscribers as never);
 
     const result = await sendListTypePublicationNotifications(baseEvent);
 
@@ -184,25 +338,46 @@ describe("sendListTypePublicationNotifications", () => {
   });
 
   it("should skip subscribers with no email address", async () => {
-    const mockSubscribers = [{ userId: "user-1", user: { email: "", firstName: "John", surname: "Doe" } }];
+    const mockSubscribers = [
+      { subscriptionId: "sub-user-1", userId: "user-1", searchType: "LOCATION_ID", searchValue: "1", user: { email: "", firstName: "John", surname: "Doe" } }
+    ];
 
-    const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue(mockSubscribers as never);
+    const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue(mockSubscribers as never);
+
+    const { createNotificationAuditLog, updateNotificationStatus } = await import("./notification-queries.js");
+    const { sendEmail } = await import("../notify-templates/send-email.js");
 
     const result = await sendListTypePublicationNotifications(baseEvent);
 
     expect(result.totalSubscriptions).toBe(1);
     expect(result.skipped).toBe(1);
     expect(result.sent).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(createNotificationAuditLog).toHaveBeenCalledWith({
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      publicationId: "pub-1",
+      status: "Skipped"
+    });
+    expect(updateNotificationStatus).toHaveBeenCalledWith("audit-lt-1", "Skipped", undefined, "No email address");
   });
 
   it("should record failures when email sending fails", async () => {
-    const mockSubscribers = [{ userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } }];
+    const mockSubscribers = [
+      {
+        subscriptionId: "sub-user-1",
+        userId: "user-1",
+        searchType: "LOCATION_ID",
+        searchValue: "1",
+        user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+      }
+    ];
 
-    const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
     const { sendEmail } = await import("../notify-templates/send-email.js");
 
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue(mockSubscribers as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue(mockSubscribers as never);
     vi.mocked(sendEmail).mockResolvedValue({ success: false, error: "API Error" });
 
     const result = await sendListTypePublicationNotifications(baseEvent);
@@ -214,21 +389,27 @@ describe("sendListTypePublicationNotifications", () => {
   });
 
   it("should query using ENGLISH_AND_WELSH combined with the publication language", async () => {
-    const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([]);
+    const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([]);
 
     await sendListTypePublicationNotifications({ ...baseEvent, language: "WELSH" });
 
-    expect(findListTypeSubscribersByListTypeAndLanguage).toHaveBeenCalledWith(5, "WELSH");
+    expect(findListTypeSubscriptionsByLocation).toHaveBeenCalledWith(1, 5, "WELSH");
   });
 
   it("should include matched case value in email for a list type subscriber who also has a case subscription", async () => {
-    const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+    const mockSubscriber = {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    };
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     const { buildTemplateParameters } = await import("../notify-templates/template-config.js");
 
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([{ userId: "user-1", searchValue: "AB-123" }]);
 
     await sendListTypePublicationNotifications(baseEvent);
@@ -237,14 +418,20 @@ describe("sendListTypePublicationNotifications", () => {
   });
 
   it("should include matched case value in enhanced email when list type supports enhanced template", async () => {
-    const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+    const mockSubscriber = {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    };
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     const { buildEnhancedTemplateParameters } = await import("../notify-templates/template-config.js");
     const { prisma } = await import("@hmcts/postgres-prisma");
 
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([{ userId: "user-1", searchValue: "AB-123" }]);
 
     await sendListTypePublicationNotifications({ ...baseEvent, jsonData: { someData: true } });
@@ -253,14 +440,20 @@ describe("sendListTypePublicationNotifications", () => {
   });
 
   it("should preserve case value when enhanced template extraction falls back to standard template", async () => {
-    const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+    const mockSubscriber = {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    };
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     const { buildEnhancedTemplateParameters, buildTemplateParameters } = await import("../notify-templates/template-config.js");
     const { prisma } = await import("@hmcts/postgres-prisma");
 
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([{ userId: "user-1", searchValue: "AB-123" }]);
     vi.mocked(buildEnhancedTemplateParameters).mockImplementation(() => {
       throw new Error("Extraction failed");
@@ -273,8 +466,14 @@ describe("sendListTypePublicationNotifications", () => {
 
   it("should download PDF from publications container and attach to email when pdfFilePath is set and PDF is under 2MB", async () => {
     // Arrange
-    const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    const mockSubscriber = {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    };
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     const { prisma } = await import("@hmcts/postgres-prisma");
     const { downloadBlob } = await import("@hmcts/azure-blob");
     const { sendEmail } = await import("../notify-templates/send-email.js");
@@ -290,7 +489,7 @@ describe("sendListTypePublicationNotifications", () => {
       summary_of_cases: "Case 123 - Smith v Jones"
     });
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
     vi.mocked(downloadBlob).mockResolvedValue(Buffer.from("pdf content"));
 
@@ -303,14 +502,20 @@ describe("sendListTypePublicationNotifications", () => {
   });
 
   it("should use the enhanced summary when the source payload is within the summary limit", async () => {
-    const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+    const mockSubscriber = {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    };
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     const { buildEnhancedTemplateParameters } = await import("../notify-templates/template-config.js");
     const { prisma } = await import("@hmcts/postgres-prisma");
 
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
 
     await sendListTypePublicationNotifications({ ...baseEvent, jsonData: { courtLists: [] } });
@@ -320,14 +525,20 @@ describe("sendListTypePublicationNotifications", () => {
 
   it("should fall back to the no-summary template when the source payload exceeds the summary limit", async () => {
     const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+    const mockSubscriber = {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    };
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     const { buildEnhancedTemplateParameters, buildTemplateParameters } = await import("../notify-templates/template-config.js");
     const { prisma } = await import("@hmcts/postgres-prisma");
 
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
 
     // ~300KB source: over the 256KB summary gate
@@ -346,14 +557,20 @@ describe("sendListTypePublicationNotifications", () => {
 
   it("should fall back to the no-summary template when the received payload size exceeds the summary limit even if the minified jsonData is small", async () => {
     const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+    const mockSubscriber = {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    };
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     const { buildEnhancedTemplateParameters, buildTemplateParameters } = await import("../notify-templates/template-config.js");
     const { prisma } = await import("@hmcts/postgres-prisma");
 
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
 
     await sendListTypePublicationNotifications({ ...baseEvent, jsonData: { courtLists: [] }, payloadSizeBytes: 300 * 1024 });
@@ -365,13 +582,19 @@ describe("sendListTypePublicationNotifications", () => {
 
   it("should send email without PDF buffer when PDF blob is not found", async () => {
     // Arrange
-    const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    const mockSubscriber = {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    };
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     const { prisma } = await import("@hmcts/postgres-prisma");
     const { downloadBlob } = await import("@hmcts/azure-blob");
 
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
     vi.mocked(downloadBlob).mockResolvedValue(null);
 
@@ -404,15 +627,21 @@ describe("sendListTypePublicationNotifications", () => {
       { scenario: "PDF exactly 2MB (not less than 2MB) and Excel under 2MB", pdf: EXACTLY_TWO_MB, excel: UNDER, hasPdf: false, hasExcel: true }
     ])("should select the template and attachments correctly when $scenario", async ({ pdf, excel, hasPdf, hasExcel }) => {
       // Arrange
-      const mockSubscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
-      const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+      const mockSubscriber = {
+        subscriptionId: "sub-user-1",
+        userId: "user-1",
+        searchType: "LOCATION_ID",
+        searchValue: "1",
+        user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+      };
+      const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
       const { prisma } = await import("@hmcts/postgres-prisma");
       const { downloadBlob } = await import("@hmcts/azure-blob");
       const { sendEmail } = await import("../notify-templates/send-email.js");
       const { getSubscriptionTemplateId } = await import("../notify-templates/template-config.js");
 
       vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" } as any);
-      vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([mockSubscriber] as never);
+      vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([mockSubscriber] as never);
       vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
       vi.mocked(downloadBlob).mockImplementation(async (key: string) => (key === "artefact-1.pdf" ? pdf : excel));
 
@@ -439,7 +668,13 @@ describe("Notify attachment size limit", () => {
     language: "ENGLISH",
     pdfFilePath: "pub-size.pdf"
   };
-  const subscriber = { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } };
+  const subscriber = {
+    subscriptionId: "sub-user-1",
+    userId: "user-1",
+    searchType: "LOCATION_ID",
+    searchValue: "1",
+    user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -451,9 +686,12 @@ describe("Notify attachment size limit", () => {
     const { sendEmail } = await import("../notify-templates/send-email.js");
     vi.mocked(sendEmail).mockResolvedValue({ success: true, notificationId: "notif-size" });
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([subscriber] as never);
+    const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([subscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
+
+    const { createNotificationAuditLog } = await import("./notification-queries.js");
+    vi.mocked(createNotificationAuditLog).mockResolvedValue({ notificationId: "audit-size" } as never);
   });
 
   async function sendWithStoredFiles(listTypeName: string, files: { pdf: Buffer | null; excel: Buffer | null }) {
@@ -933,10 +1171,10 @@ describe("media protocol personalisation flags", () => {
     const { prisma } = await import("@hmcts/postgres-prisma");
     vi.mocked(prisma.artefactSearch.findMany).mockResolvedValue([]);
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findActiveSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import(
+    const { findListTypeSubscriptionsByLocation, findActiveSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import(
       "./subscription-queries.js"
     );
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([subscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([locationSubscriber] as never);
     vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue([locationSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
 
@@ -1074,10 +1312,10 @@ describe("flat-file publications", () => {
     vi.mocked(prisma.listType.findUnique).mockResolvedValue({ name: "CIVIL_DAILY_CAUSE_LIST" } as any);
     vi.mocked(prisma.artefactSearch.findMany).mockResolvedValue([]);
 
-    const { findListTypeSubscribersByListTypeAndLanguage, findActiveSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import(
+    const { findListTypeSubscriptionsByLocation, findActiveSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import(
       "./subscription-queries.js"
     );
-    vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([subscriber] as never);
+    vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([locationSubscriber] as never);
     vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue([locationSubscriber] as never);
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
 
@@ -1221,8 +1459,20 @@ describe("subscription emails outbound channel gate", () => {
     listTypeId: 999
   };
   const listTypeSubscribers = [
-    { userId: "user-1", user: { email: "user1@example.com", firstName: "John", surname: "Doe" } },
-    { userId: "user-2", user: { email: "user2@example.com", firstName: "Jane", surname: "Smith" } }
+    {
+      subscriptionId: "sub-user-1",
+      userId: "user-1",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user1@example.com", firstName: "John", surname: "Doe" }
+    },
+    {
+      subscriptionId: "sub-user-2",
+      userId: "user-2",
+      searchType: "LOCATION_ID",
+      searchValue: "1",
+      user: { email: "user2@example.com", firstName: "Jane", surname: "Smith" }
+    }
   ];
   const locationSubscribers = [
     {
@@ -1248,6 +1498,9 @@ describe("subscription emails outbound channel gate", () => {
 
     const { findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
     vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
+
+    const { createNotificationAuditLog } = await import("./notification-queries.js");
+    vi.mocked(createNotificationAuditLog).mockResolvedValue({ notificationId: "audit-gate" } as never);
   });
 
   afterEach(() => {
@@ -1307,8 +1560,8 @@ describe("subscription emails outbound channel gate", () => {
   describe("sendListTypePublicationNotifications", () => {
     it("should send emails when the flag is on", async () => {
       // Arrange
-      const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
-      vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue(listTypeSubscribers as never);
+      const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+      vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue(listTypeSubscribers as never);
       const { sendEmail } = await import("../notify-templates/send-email.js");
 
       // Act
@@ -1326,8 +1579,8 @@ describe("subscription emails outbound channel gate", () => {
 
     it("should not send emails and report them as skipped when the flag is off", async () => {
       // Arrange
-      const { findListTypeSubscribersByListTypeAndLanguage, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
-      vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue(listTypeSubscribers as never);
+      const { findListTypeSubscriptionsByLocation, findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+      vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue(listTypeSubscribers as never);
       vi.mocked(canSendOnChannel).mockResolvedValue(false);
       const { sendEmail } = await import("../notify-templates/send-email.js");
 
@@ -1342,8 +1595,8 @@ describe("subscription emails outbound channel gate", () => {
 
     it("should not ask the flag when there are no recipients", async () => {
       // Arrange
-      const { findListTypeSubscribersByListTypeAndLanguage } = await import("./subscription-queries.js");
-      vi.mocked(findListTypeSubscribersByListTypeAndLanguage).mockResolvedValue([]);
+      const { findListTypeSubscriptionsByLocation } = await import("./subscription-queries.js");
+      vi.mocked(findListTypeSubscriptionsByLocation).mockResolvedValue([]);
 
       // Act
       await sendListTypePublicationNotifications(listTypeEvent);

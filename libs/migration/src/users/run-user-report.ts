@@ -2,7 +2,7 @@ import { RECORD_TYPE, sumSkipCounts } from "../run/batch-tally.js";
 import type { NewRunUser, RunUserRecord } from "../run/run-queries.js";
 import type { UserPlan } from "./mapping.js";
 import type { SourceUser } from "./source.js";
-import type { ExistingUserDetails, ListTypePreferences } from "./target-queries.js";
+import { type ExistingUserDetails, type ListTypePreferences, NO_LIST_TYPES } from "./target-queries.js";
 
 const MAX_CODE_LENGTH = 50;
 
@@ -57,9 +57,12 @@ export function reportFailedWrite(source: SourceUser, plan: Extract<UserPlan, { 
 }
 
 export function reportMappedUser(source: SourceUser, plan: Extract<UserPlan, { kind: "map" }>, written: WrittenUser): NewRunUser {
-  const preferences = written.preferences ?? { listTypeIds: [], listLanguage: [] };
-  const addedListTypeIds = plan.listTypeIds.filter((id) => !preferences.listTypeIds.includes(id));
-  const removedListTypeIds = preferences.listTypeIds.filter((id) => !plan.listTypeIds.includes(id));
+  // Diff what was in AI CaTH before the run against what the write left, not against OG CaTH, as a user with no court gets
+  // no list types
+  const before = written.preferences ?? NO_LIST_TYPES;
+  const after = written.listTypesWritten;
+  const addedListTypeIds = after.listTypeIds.filter((id) => !before.listTypeIds.includes(id));
+  const removedListTypeIds = before.listTypeIds.filter((id) => !after.listTypeIds.includes(id));
   const toNames = (ids: number[]) => ids.map((id) => written.listTypeNameById.get(id) ?? String(id)).sort((a, b) => a.localeCompare(b));
 
   return {
@@ -73,9 +76,9 @@ export function reportMappedUser(source: SourceUser, plan: Extract<UserPlan, { k
     subscriptionsFailed: plan.subscriptionFailures,
     subscriptionsRemoved: written.subscriptionsRemoved,
     listTypesAdded: toNames(addedListTypeIds),
-    listLanguagesAdded: plan.listLanguage.filter((language) => !preferences.listLanguage.includes(language)).sort((a, b) => a.localeCompare(b)),
+    listLanguagesAdded: after.listLanguage.filter((language) => !before.listLanguage.includes(language)).sort((a, b) => a.localeCompare(b)),
     listTypesRemoved: toNames(removedListTypeIds),
-    listLanguagesRemoved: preferences.listLanguage.filter((language) => !plan.listLanguage.includes(language)).sort((a, b) => a.localeCompare(b)),
+    listLanguagesRemoved: before.listLanguage.filter((language) => !after.listLanguage.includes(language)).sort((a, b) => a.localeCompare(b)),
     listTypesFailed: plan.failures.filter((failure) => failure.recordType === RECORD_TYPE.LIST_TYPE).length
   };
 }
@@ -127,6 +130,8 @@ export interface WrittenUser {
   subscriptionsAdded: number;
   subscriptionsRemoved: number;
   details?: ExistingUserDetails;
+  // The user's list types in AI CaTH before the run, and what the write left (or, in a dry run, would leave)
   preferences?: ListTypePreferences;
+  listTypesWritten: ListTypePreferences;
   listTypeNameById: Map<number, string>;
 }

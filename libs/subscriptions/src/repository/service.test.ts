@@ -1,3 +1,4 @@
+import { prisma } from "@hmcts/postgres-prisma";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as validation from "../validation/validation.js";
 import * as queries from "./queries.js";
@@ -15,11 +16,16 @@ import {
   removeSubscription,
   replaceUserSubscriptions
 } from "./service.js";
+import * as listTypeQueries from "./subscription-list-type-queries.js";
 import * as listTypeService from "./subscription-list-type-service.js";
 
 vi.mock("./queries.js");
 vi.mock("../validation/validation.js");
+vi.mock("./subscription-list-type-queries.js");
 vi.mock("./subscription-list-type-service.js");
+vi.mock("@hmcts/postgres-prisma", () => ({
+  prisma: { $transaction: vi.fn() }
+}));
 vi.mock("@hmcts/location", () => ({
   getLocationById: vi.fn(),
   getLocationsByIds: vi.fn()
@@ -736,22 +742,75 @@ describe("Subscription Service", () => {
   });
 
   describe("deleteSubscriptionsByLocationId", () => {
+    const tx = { transaction: "client" };
+
+    beforeEach(() => {
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback: any) => callback(tx));
+    });
+
     it("should delete all subscriptions for a location regardless of owner", async () => {
-      vi.mocked(queries.findSubscriptionsByLocationId).mockResolvedValue([{ subscriptionId: "sub-1" }, { subscriptionId: "sub-2" }] as any);
+      // Arrange
+      vi.mocked(queries.findSubscriptionsByLocationId).mockResolvedValue([
+        { subscriptionId: "sub-1", userId: "user-1" },
+        { subscriptionId: "sub-2", userId: "user-2" }
+      ] as any);
       vi.mocked(queries.deleteSubscriptionsByLocationIdRecord).mockResolvedValue(2);
 
+      // Act
       const result = await deleteSubscriptionsByLocationId(123);
 
-      expect(queries.deleteSubscriptionsByLocationIdRecord).toHaveBeenCalledWith(123);
+      // Assert
+      expect(queries.deleteSubscriptionsByLocationIdRecord).toHaveBeenCalledWith(123, tx);
       expect(result).toBe(2);
     });
 
-    it("should be a no-op when the location has no subscriptions", async () => {
-      vi.mocked(queries.findSubscriptionsByLocationId).mockResolvedValue([] as any);
+    it("should find, delete and prune orphaned list types for the unique users in one transaction", async () => {
+      // Arrange
+      vi.mocked(queries.findSubscriptionsByLocationId).mockResolvedValue([
+        { subscriptionId: "sub-1", userId: "user-1" },
+        { subscriptionId: "sub-2", userId: "user-2" },
+        { subscriptionId: "sub-3", userId: "user-1" }
+      ] as any);
+      vi.mocked(queries.deleteSubscriptionsByLocationIdRecord).mockResolvedValue(3);
+      vi.mocked(listTypeQueries.deleteOrphanedSubscriptionListTypes).mockResolvedValue(1);
 
+      // Act
       const result = await deleteSubscriptionsByLocationId(123);
 
+      // Assert
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(queries.findSubscriptionsByLocationId).toHaveBeenCalledWith(123, tx);
+      expect(queries.deleteSubscriptionsByLocationIdRecord).toHaveBeenCalledWith(123, tx);
+      expect(listTypeQueries.deleteOrphanedSubscriptionListTypes).toHaveBeenCalledWith(["user-1", "user-2"], tx);
+      expect(vi.mocked(queries.deleteSubscriptionsByLocationIdRecord).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(listTypeQueries.deleteOrphanedSubscriptionListTypes).mock.invocationCallOrder[0]
+      );
+      expect(result).toBe(3);
+    });
+
+    it("should reject, so the transaction rolls back the deletes, when the orphan prune fails", async () => {
+      // Arrange
+      vi.mocked(queries.findSubscriptionsByLocationId).mockResolvedValue([{ subscriptionId: "sub-1", userId: "user-1" }] as any);
+      vi.mocked(queries.deleteSubscriptionsByLocationIdRecord).mockResolvedValue(1);
+      vi.mocked(listTypeQueries.deleteOrphanedSubscriptionListTypes).mockRejectedValue(new Error("prune failed"));
+
+      // Act
+      const result = deleteSubscriptionsByLocationId(123);
+
+      // Assert
+      await expect(result).rejects.toThrow("prune failed");
+    });
+
+    it("should be a no-op when the location has no subscriptions", async () => {
+      // Arrange
+      vi.mocked(queries.findSubscriptionsByLocationId).mockResolvedValue([] as any);
+
+      // Act
+      const result = await deleteSubscriptionsByLocationId(123);
+
+      // Assert
       expect(queries.deleteSubscriptionsByLocationIdRecord).not.toHaveBeenCalled();
+      expect(listTypeQueries.deleteOrphanedSubscriptionListTypes).not.toHaveBeenCalled();
       expect(result).toBe(0);
     });
   });

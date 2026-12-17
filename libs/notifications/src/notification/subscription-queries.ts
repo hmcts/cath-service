@@ -12,15 +12,6 @@ export interface SubscriptionWithUser {
   };
 }
 
-export interface ListTypeSubscriberWithUser {
-  userId: string;
-  user: {
-    email: string;
-    firstName: string | null;
-    surname: string | null;
-  };
-}
-
 export async function findActiveSubscriptionsByLocation(locationId: number): Promise<SubscriptionWithUser[]> {
   return prisma.subscription.findMany({
     where: {
@@ -102,14 +93,18 @@ export async function findCaseSubscriptionsByUserIds(userIds: string[]): Promise
   });
 }
 
-export async function findListTypeSubscribersByListTypeAndLanguage(listTypeId: number, language: string): Promise<ListTypeSubscriberWithUser[]> {
-  return prisma.subscriptionListType.findMany({
+export async function findListTypeSubscriptionsByLocation(locationId: number, listTypeId: number, language: string): Promise<SubscriptionWithUser[]> {
+  return prisma.subscription.findMany({
     where: {
-      listTypeIds: { has: listTypeId },
-      listLanguage: { has: language }
+      searchType: "LOCATION_ID",
+      searchValue: locationId.toString(),
+      user: { subscriptionListTypes: { some: { listTypeIds: { has: listTypeId }, listLanguage: { has: language } } } }
     },
     select: {
+      subscriptionId: true,
       userId: true,
+      searchType: true,
+      searchValue: true,
       user: {
         select: {
           email: true,
