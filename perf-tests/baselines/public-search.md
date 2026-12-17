@@ -29,6 +29,21 @@ thresholds (`maxP90Ms`, `maxP95Ms`, `maxP99Ms`; defaults 2000 / 2500 / 2500 ms) 
 
 ## Runs
 
+### 2026-12-17: first perftest baseline
+
+- CaTH commit: `a7a835601` (reported by the perftest API release; web commit not checked)
+- Web host: `https://cath.perftest.platform.hmcts.net`
+- Profile: `profile=nightly`
+- Seed: 50 locations, 2 subscribers per location, 2 empty locations
+- web pod restarts during run: not recorded (kubectl login failed)
+- All assertions passed
+
+| Request | Count | Failed % | p50 ms | p90 ms | p95 ms | p99 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| GET /search | 2700 | 0 | 109 | 280 | 398 | 667 |
+| GET /search?locationId | 2700 | 0 | 57 | 117 | 151 | 261 |
+| POST /search | 2700 | 0 | 31 | 64 | 97 | 180 |
+
 ### 2026-12-16: local smoke run (not a baseline)
 
 Checks the simulation works end to end. CaTH and Gatling shared one laptop, so these numbers say nothing about capacity.
