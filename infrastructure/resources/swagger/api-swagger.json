@@ -108,7 +108,7 @@
           "Publication"
         ],
         "summary": "Publish a hearing list",
-        "description": "Ingests a hearing list into CaTH. All publication metadata travels in `x-*` request\nheaders; the body carries only the payload. One path serves three modes, selected by\n`Content-Type` and then by `x-type`:\n\n| `Content-Type` | `x-type` | Behaviour |\n|---|---|---|\n| `application/json` | `LIST` | Body **is** the publication payload, validated against the JSON Schema registered for `x-list-type`. Stored in blob storage, artefact persisted. |\n| `multipart/form-data` | `LIST` | A single part named `file`. Stored in blob storage, artefact persisted with `isFlatFile: true`. |\n| `multipart/form-data` | `LCSU` | An `.htm`/`.html` file. Uploaded to the AWS S3 bucket. **No artefact is persisted**, so the `201` body carries a blank `artefactId` (with `isFlatFile: true`). `x-list-type` is not required. |\n| `application/json` | `LCSU` | Rejected with `400` — LCSU is file-only. |\n| either | anything else | Rejected with `400`. `x-type` is never defaulted. |\n\n`x-type` is matched case-sensitively. For every mode the full `x-*` header set is\nvalidated *before* any file or database work, so an LCSU request with a missing\nheader is rejected before anything reaches S3.\n\nThere is no `hearing_list` wrapper, and no metadata is ever read from multipart form\nfields — a `type` form field is ignored.\n\n`x-sensitivity` defaults to `PUBLIC`. `x-display-from` and `x-display-to` are\noptional and persist as `null` when omitted; when both are supplied `x-display-to`\nmust not be earlier than `x-display-from`.\n\nA publication supersedes an existing one when `x-court-id`, `x-content-date`,\n`x-language`, `x-list-type` and `x-provenance` all match.\n\nWhen `x-court-id` cannot be resolved against reference data the request is still\naccepted with `201`; the artefact is retained but PDF generation and subscriber\nnotifications are skipped.\n\nMaximum payload is 100 MB. LCSU uploads are capped separately by\n`PDDA_HTML_MAX_FILE_SIZE` (default 10 MB).\n",
+        "description": "Ingests a hearing list into CaTH. All publication metadata travels in `x-*` request\nheaders; the body carries only the payload. One path serves three modes, selected by\n`Content-Type` and then by `x-type`:\n\n| `Content-Type` | `x-type` | Behaviour |\n|---|---|---|\n| `application/json` | `LIST` | Body **is** the publication payload, validated against the JSON Schema registered for `x-list-type`. Stored in blob storage, artefact persisted. |\n| `multipart/form-data` | `LIST` | A single part named `file`. Stored in blob storage, artefact persisted with `isFlatFile: true`. |\n| `multipart/form-data` | `LCSU` | An `.htm`/`.html` file. Uploaded to the AWS S3 bucket. **No artefact is persisted**, so the `201` body carries a blank `artefactId` (with `isFlatFile: true`). `x-list-type` is not required. |\n| `application/json` | `LCSU` | Rejected with `400` — LCSU is file-only. |\n| either | anything else | Rejected with `400`. `x-type` is never defaulted. |\n\n`x-type` is matched case-sensitively. For every mode the full `x-*` header set is\nvalidated *before* any file or database work, so an LCSU request with a missing\nheader is rejected before anything reaches S3.\n\nThere is no `hearing_list` wrapper, and no metadata is ever read from multipart form\nfields — a `type` form field is ignored.\n\n`x-sensitivity` defaults to `PUBLIC`. `x-display-from` and `x-display-to` are\noptional and persist as `null` when omitted; when both are supplied `x-display-to`\nmust not be earlier than `x-display-from`.\n\nA publication supersedes an existing one when `x-court-id`, `x-content-date`,\n`x-language`, `x-list-type` and `x-provenance` all match. `BI_LINGUAL` and `BILINGUAL`\ncount as the same `x-language`.\n\nWhen `x-court-id` cannot be resolved against reference data the request is still\naccepted with `201`; the artefact is retained but PDF generation and subscriber\nnotifications are skipped.\n\nMaximum payload is 100 MB. LCSU uploads are capped separately by\n`PDDA_HTML_MAX_FILE_SIZE` (default 10 MB).\n",
         "operationId": "createPublication",
         "parameters": [
           {
@@ -272,12 +272,13 @@
         "name": "x-language",
         "in": "header",
         "required": true,
-        "description": "Publication language. Note the asymmetry with the response: `BILINGUAL` is accepted\ninbound but reported as `BI_LINGUAL` on the `Artefact` body.\n",
+        "description": "Publication language. Send `BI_LINGUAL` for a bilingual publication: it matches the\nvalue reported on the `Artefact` body. `BILINGUAL` is also accepted and treated the\nsame way.\n",
         "schema": {
           "type": "string",
           "enum": [
             "ENGLISH",
             "WELSH",
+            "BI_LINGUAL",
             "BILINGUAL"
           ]
         },
@@ -627,7 +628,7 @@
               "WELSH",
               "BI_LINGUAL"
             ],
-            "description": "Note the spelling: an inbound `x-language` of `BILINGUAL` is reported here as\n`BI_LINGUAL`.\n"
+            "description": "A bilingual publication is always reported as `BI_LINGUAL`, whether it was sent\nwith an `x-language` of `BI_LINGUAL` or `BILINGUAL`.\n"
           },
           "listType": {
             "type": "string",

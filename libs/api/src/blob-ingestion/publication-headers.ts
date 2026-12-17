@@ -16,6 +16,9 @@ const HEADER = {
   sourceArtefactId: "x-source-artefact-id"
 } as const;
 
+// Old CaTH's Language enum spells bilingual BI_LINGUAL, so publishers migrating from it send that.
+const LANGUAGE_ALIASES = new Map<string, Language>([["BI_LINGUAL", Language.BILINGUAL]]);
+
 /**
  * Converts the inbound `x-*` headers into validated publication metadata. This is the only
  * module that knows the wire header names — nothing downstream reads the request.
@@ -38,7 +41,8 @@ export function parsePublicationHeaders(headers: IncomingHttpHeaders): ParsedPub
   const courtId = readHeader(headers, HEADER.courtId) ?? readHeader(headers, HEADER.locationId);
   const contentDate = readHeader(headers, HEADER.contentDate);
   const listType = readHeader(headers, HEADER.listType);
-  const language = readHeader(headers, HEADER.language);
+  const rawLanguage = readHeader(headers, HEADER.language);
+  const language = rawLanguage ? (LANGUAGE_ALIASES.get(rawLanguage) ?? rawLanguage) : undefined;
   const rawType = readHeader(headers, HEADER.type);
   const sensitivity = readHeader(headers, HEADER.sensitivity);
   const displayFrom = readHeader(headers, HEADER.displayFrom);
