@@ -1,6 +1,7 @@
 import { archiveAndDeleteUser, type B2cUserDeleter } from "@hmcts/account/user-archive";
 import { deleteB2cUser, getGraphApiAccessToken } from "@hmcts/auth/graph-api";
 import { EMAIL_RATE_LIMITED } from "@hmcts/email-rate-limit";
+import { canSendOnChannel, OUTBOUND_CHANNEL } from "@hmcts/feature-flags";
 import { extractNotifyError, isInvalidEmailAddressError } from "@hmcts/govuk-notify";
 import { verificationEmailDate } from "./date-boundaries.js";
 import { getNotificationSettings, sendIdamSignInNotificationEmail, sendMediaAccountDeletionEmail, sendMediaVerificationEmail } from "./notifications.js";
@@ -22,11 +23,15 @@ export async function processInactiveAccounts(): Promise<InactiveAccountsSummary
   const runDate = new Date();
   const deleteFromB2c = createLazyB2cDeleter();
   const archiveAndDelete = (user: UserId) => archiveAndDeleteUser(user.userId, deleteFromB2c);
+  const canSendEmails = createLazyEmailCheck();
 
   const mediaVerificationEmails = await runStep(
     "media-verification-email",
     (after) => findMediaUsersForVerification(settings, runDate, after),
     async (user) => {
+      if (!(await canSendEmails())) {
+        return false;
+      }
       await sendMediaVerificationEmail(notificationSettings, user);
       return true;
     }
@@ -36,6 +41,9 @@ export async function processInactiveAccounts(): Promise<InactiveAccountsSummary
     "idam-sign-in-email",
     (after) => findIdamUsersForSignInNotification(settings, runDate, after),
     async (user) => {
+      if (!(await canSendEmails())) {
+        return false;
+      }
       await sendIdamSignInNotificationEmail(notificationSettings, user);
       return true;
     }
@@ -46,7 +54,11 @@ export async function processInactiveAccounts(): Promise<InactiveAccountsSummary
     (after) => findMediaUsersForDeletion(settings, runDate, after),
     // The email goes first because the address is gone once the account is deleted, so a failed send keeps the account for the next run.
     // The exception is an address Notify rejects as invalid: no retry can succeed, so keeping the account would hold its data past retention.
+    // A suppressed deletion email keeps the account, for the same reason: deleting without the warning cannot be undone.
     async (user) => {
+      if (!(await canSendEmails())) {
+        return false;
+      }
       const reVerificationEmailDate = verificationEmailDate(user.lastVerifiedDate, settings.mediaVerificationEmailDays, settings.startDate);
       try {
         await sendMediaAccountDeletionEmail(notificationSettings, user, reVerificationEmailDate);
@@ -76,6 +88,16 @@ function createLazyB2cDeleter(): B2cUserDeleter {
   return async (b2cUserId) => {
     accessToken ??= getGraphApiAccessToken();
     await deleteB2cUser(await accessToken, b2cUserId);
+  };
+}
+
+// One LaunchDarkly check per run, made only when a step has a user to email.
+// During the parallel run OG CaTH sends these emails to the same migrated users.
+function createLazyEmailCheck(): () => Promise<boolean> {
+  let canSend: Promise<boolean> | undefined;
+  return () => {
+    canSend ??= canSendOnChannel(OUTBOUND_CHANNEL.INACTIVE_ACCOUNT_EMAILS, { operation: "inactive-accounts" });
+    return canSend;
   };
 }
 

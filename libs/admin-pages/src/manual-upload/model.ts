@@ -44,13 +44,11 @@ declare module "express-session" {
     manualUploadPendingFile?: PendingFileReference;
     uploadConfirmed?: boolean;
     successPageViewed?: boolean;
-    viewedLanguage?: "en" | "cy";
     nonStrategicUploadForm?: UploadFormData;
     nonStrategicUploadErrors?: ValidationError[];
     nonStrategicUploadSubmitted?: boolean;
     nonStrategicUploadPendingFile?: PendingFileReference;
     nonStrategicUploadConfirmed?: boolean;
     nonStrategicSuccessPageViewed?: boolean;
-    nonStrategicViewedLanguage?: "en" | "cy";
   }
 }

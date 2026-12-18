@@ -17,19 +17,24 @@ test.describe("System Admin Dashboard", () => {
     await expect(heading).toBeVisible();
     await expect(heading).toHaveText("System Admin Dashboard");
 
+    // Admin pages are English only: there is no language toggle and ?lng=cy is ignored
+    await expect(page.getByRole("link", { name: "Cymraeg" })).toHaveCount(0);
+    await page.goto("/system-admin-dashboard?lng=cy");
+    await expect(heading).toHaveText("System Admin Dashboard");
+
     // Tiles in the order declared by the page content, so this also verifies display order
     const tileData = [
       { title: "Reference Data", href: "/reference-data" },
-      { title: "Delete Court", href: "/delete-court" },
+      { title: "Delete Court", href: "/delete-court-reference-data" },
       { title: "Manage Third Party Users", href: "/manage-third-party-users" },
-      { title: "Manage Third-Party Subscribers", href: "/third-party-subscribers" },
-      { title: "User Management", href: "/find-users" },
-      { title: "Blob Explorer", href: "/blob-explorer-locations" },
+      { title: "Manage Third-Party Subscribers", href: "/manage-third-party-subscribers" },
+      { title: "User Management", href: "/user-management" },
+      { title: "Blob Explorer", href: "/blob-view-locations" },
       { title: "Bulk Create Media Accounts", href: "/bulk-media-accounts" },
-      { title: "Audit Log Viewer", href: "/audit-log-list" },
+      { title: "Audit Log Viewer", href: "/audit-log-viewer" },
       { title: "Manage List Types", href: "/manage-list-types" },
       { title: "Manage Jurisdiction Data", href: "/jurisdiction-data" },
-      { title: "Download MI Report", href: "/mi-report" },
+      { title: "Download MI Report", href: "/download-mi-report" },
       { title: "Migration", href: "/migration" }
     ];
 

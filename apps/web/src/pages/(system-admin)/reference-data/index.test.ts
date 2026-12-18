@@ -29,24 +29,25 @@ describe("reference-data landing page", () => {
       expect(res.render).toHaveBeenCalledWith(
         "reference-data/index-tiles",
         expect.objectContaining({
-          t: expect.objectContaining({ title: "What do you want to do?" }),
+          title: "What do you want to do?",
           radioItems: expect.arrayContaining([expect.objectContaining({ value: "upload-reference-data" })])
         })
       );
     });
 
-    it("should render in Welsh when locale is cy", async () => {
-      res.locals = { locale: "cy" };
+    it("should offer six options including adding and updating a court", async () => {
+      const { en } = await import("./en.js");
 
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.render).toHaveBeenCalledWith(
-        "reference-data/index-tiles",
-        expect.objectContaining({
-          t: expect.objectContaining({ title: "Beth yr ydych eisiau ei wneud?" })
-        })
-      );
+      expect(en.options).toHaveLength(6);
+      expect(en.options.map((option) => option.href)).toEqual([
+        "/reference-data-upload",
+        "/region-data",
+        "/location-jurisdiction-search",
+        "/location-metadata-search",
+        "/add-court-details?new=true",
+        "/update-court-search"
+      ]);
+      expect(en.options.slice(4).map((option) => option.label)).toEqual(["Add a court or tribunal", "Update a court or tribunal"]);
     });
   });
 
@@ -85,6 +86,24 @@ describe("reference-data landing page", () => {
       await handler(req as Request, res as Response, vi.fn());
 
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search");
+    });
+
+    it("should redirect to the add court journey when add-court selected", async () => {
+      req.body = { action: "add-court" };
+
+      const handler = POST[POST.length - 1];
+      await handler(req as Request, res as Response, vi.fn());
+
+      expect(res.redirect).toHaveBeenCalledWith("/add-court-details?new=true");
+    });
+
+    it("should redirect to the court search when update-court selected", async () => {
+      req.body = { action: "update-court" };
+
+      const handler = POST[POST.length - 1];
+      await handler(req as Request, res as Response, vi.fn());
+
+      expect(res.redirect).toHaveBeenCalledWith("/update-court-search");
     });
 
     it("should re-render with error when no selection made", async () => {

@@ -24,10 +24,11 @@ export { sanitiseHtmlFilter } from "./middleware/govuk-frontend/filters/sanitise
 export type { SecurityOptions } from "./middleware/helmet/helmet-middleware.js";
 export { configureHelmet, configureNonce } from "./middleware/helmet/helmet-middleware.js";
 export type { LocaleMiddlewareOptions } from "./middleware/i18n/locale-middleware.js";
-export { localeMiddleware, translationMiddleware } from "./middleware/i18n/locale-middleware.js";
+export { listPagePaths, localeMiddleware, translationMiddleware } from "./middleware/i18n/locale-middleware.js";
 export type { Translations } from "./middleware/i18n/translation-loader.js";
 export { getTranslation, loadTranslations } from "./middleware/i18n/translation-loader.js";
 export { NO_STORE_CACHE_CONTROL, noStore } from "./middleware/no-store/no-store-middleware.js";
+export { permanentRedirect, temporaryRedirect } from "./middleware/redirect/permanent-redirect.js";
 // Session stores - these have optional peer dependencies
 export type { ExpressSessionRedisOptions } from "./middleware/session-stores/redis-store.js";
 export { expressSessionRedis } from "./middleware/session-stores/redis-store.js";

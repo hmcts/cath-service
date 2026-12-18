@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 import type { NextFunction, Request, Response } from "express";
 import type { Translations } from "./translation-loader.js";
 import "passport";
@@ -21,12 +22,21 @@ export interface LocaleMiddlewareOptions {
   defaultLocale?: string;
   queryParam?: string;
   cookieName?: string;
+  englishOnlyPaths?: string[];
 }
 
 export function localeMiddleware(options: LocaleMiddlewareOptions = {}) {
-  const { supportedLocales = ["en", "cy"], defaultLocale = "en", queryParam = "lng", cookieName = "locale" } = options;
+  const { supportedLocales = ["en", "cy"], defaultLocale = "en", queryParam = "lng", cookieName = "locale", englishOnlyPaths = [] } = options;
 
   return (req: Request, res: Response, next: NextFunction) => {
+    // Admin and System Admin pages are internal staff tools and are English only.
+    // The stored preference is left alone so public pages keep the user's chosen language.
+    if (isEnglishOnlyPath(req.path, englishOnlyPaths)) {
+      res.locals.locale = "en";
+      res.locals.otherLocale = "cy";
+      return next();
+    }
+
     let locale = defaultLocale;
 
     if (req.query[queryParam] && typeof req.query[queryParam] === "string") {
@@ -60,6 +70,14 @@ export function localeMiddleware(options: LocaleMiddlewareOptions = {}) {
 
     next();
   };
+}
+
+export function listPagePaths(pagesDirs: string[]): string[] {
+  return pagesDirs
+    .filter((dir) => existsSync(dir))
+    .flatMap((dir) => readdirSync(dir, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `/${entry.name}`);
 }
 
 export function translationMiddleware(translations: Translations) {
@@ -133,4 +151,8 @@ export function renderInterceptorMiddleware() {
 
     next();
   };
+}
+
+function isEnglishOnlyPath(requestPath: string, englishOnlyPaths: string[]): boolean {
+  return englishOnlyPaths.some((pagePath) => requestPath === pagePath || requestPath.startsWith(`${pagePath}/`));
 }

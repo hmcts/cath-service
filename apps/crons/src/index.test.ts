@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mockGetPropertiesVolumeSecrets = vi.fn().mockResolvedValue({});
 const mockExampleScript = vi.fn();
 const mockFlush = vi.fn().mockResolvedValue(undefined);
+const mockCloseFeatureFlags = vi.fn().mockResolvedValue(undefined);
 const mockMonitoringService = vi.fn(function MonitoringService() {
   return { flush: mockFlush };
 });
@@ -16,6 +17,10 @@ let appInsightsConfig: Record<string, unknown> = {
 vi.mock("@hmcts-cft/cloud-native-platform", () => ({
   getPropertiesVolumeSecrets: mockGetPropertiesVolumeSecrets,
   MonitoringService: mockMonitoringService
+}));
+
+vi.mock("@hmcts/feature-flags", () => ({
+  closeFeatureFlags: mockCloseFeatureFlags
 }));
 
 vi.mock("config", () => ({
@@ -174,6 +179,51 @@ describe("index - cron job runner", () => {
       await main();
 
       expect(mockMonitoringService).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("feature flags", () => {
+    it("should close the feature flag client after a successful run", async () => {
+      // Arrange
+      process.env.SCRIPT_NAME = "example";
+      const { main } = await import("./index.js");
+
+      // Act
+      await main();
+
+      // Assert
+      expect(mockCloseFeatureFlags).toHaveBeenCalledTimes(1);
+    });
+
+    it("should close the feature flag client when the script throws", async () => {
+      // Arrange
+      process.env.SCRIPT_NAME = "example";
+      mockExampleScript.mockRejectedValueOnce(new Error("Script execution failed"));
+      const { main } = await import("./index.js");
+
+      // Act
+      const result = main();
+
+      // Assert
+      await expect(result).rejects.toThrow("Script execution failed");
+      expect(mockCloseFeatureFlags).toHaveBeenCalledTimes(1);
+    });
+
+    it("should log and still flush telemetry when closing the feature flag client fails", async () => {
+      // Arrange
+      process.env.SCRIPT_NAME = "example";
+      const closeError = new Error("close failed");
+      mockCloseFeatureFlags.mockRejectedValueOnce(closeError);
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { main } = await import("./index.js");
+
+      // Act
+      await main();
+
+      // Assert
+      expect(errorSpy).toHaveBeenCalledWith("Failed to close feature flags:", closeError);
+      expect(mockFlush).toHaveBeenCalled();
+      errorSpy.mockRestore();
     });
   });
 });

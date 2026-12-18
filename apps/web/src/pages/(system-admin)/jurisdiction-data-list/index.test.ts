@@ -131,19 +131,6 @@ describe("jurisdiction-data-list page", () => {
       expect(renderArgs.tableRows[0][2].html).toContain("Modify");
     });
 
-    it("should use localised type labels in table rows", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      const renderArgs = vi.mocked(res.render!).mock.calls[0][1] as any;
-      expect(renderArgs.tableRows[0][1].text).toBe("Awdurdodaeth");
-    });
-
     it("should render empty state when no results match filter", async () => {
       // Arrange
       req.query = { type: "Sub-Jurisdiction" };

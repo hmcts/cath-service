@@ -24,10 +24,7 @@ describe("region-data-delete-success page", () => {
       await handler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(res.render).toHaveBeenCalledWith(
-        "region-data-delete-success/index",
-        expect.objectContaining({ t: expect.objectContaining({ panelTitle: "Region Data Deleted" }) })
-      );
+      expect(res.render).toHaveBeenCalledWith("region-data-delete-success/index", expect.objectContaining({ panelTitle: "Region Data Deleted" }));
       expect((req.session as any).jurisdictionData).toBeUndefined();
     });
 

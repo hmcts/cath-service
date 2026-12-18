@@ -1,16 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
 import { createUniqueTestLocation, generateTestId } from "../../utils/dynamic-test-data.js";
-import { switchLanguage } from "../../utils/language-helpers.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
 import { prefixName } from "../../utils/test-prefix.js";
 import { createOrGetListType, createTestArtefact } from "../../utils/test-support-api.js";
-
-// Mirror apps/web/src/pages/(system-admin)/manage-list-type/cy.ts and list-type-visibility/cy.ts.
-// Update these when the Welsh Language Unit supplies the translations.
-const WELSH_HIDE_BUTTON = "[WELSH TRANSLATION REQUIRED: 'Hide list type']";
-const WELSH_HIDE_TITLE = "[WELSH TRANSLATION REQUIRED: 'Are you sure you want to hide this list type?']";
-const WELSH_HIDE_ERROR = "[WELSH TRANSLATION REQUIRED: 'Select yes if you want to hide this list type']";
 
 // Real list types are read-only: the edit and delete journeys act on a prefixed list type each test creates,
 // which global-teardown deletes (TEST_* names would be neither cleaned up nor reconciled by the deploy seed)
@@ -70,13 +63,7 @@ test.describe("Manage List Types", () => {
     const addFormErrorResults = await axeCheck(page).analyze();
     expect(addFormErrorResults.violations).toEqual([]);
 
-    // Test Welsh translation
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-
-    // Switch back to English and fill the form
-    await switchLanguage(page, "en");
-
+    // Fill the form
     const uniqueName = prefixName(`LIST_${generateTestId()}`);
     await page.getByLabel("Name", { exact: true }).fill(uniqueName);
     await page.getByLabel("Friendly name", { exact: true }).fill("Test List Type");
@@ -159,11 +146,6 @@ test.describe("Manage List Types", () => {
     const editFormResults = await axeCheck(page).analyze();
     expect(editFormResults.violations).toEqual([]);
 
-    // Test Welsh translation on edit form
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await switchLanguage(page, "en");
-
     // Change the friendly name
     const friendlyNameInput = page.getByLabel("Friendly name", { exact: true });
     await friendlyNameInput.clear();
@@ -210,11 +192,6 @@ test.describe("Manage List Types", () => {
     // Accessibility check on delete confirmation page
     const deletePageResults = await axeCheck(page).analyze();
     expect(deletePageResults.violations).toEqual([]);
-
-    // Test Welsh translation
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ydych chi'n siŵr eich bod am ddileu'r math hwn o restr?");
-    await switchLanguage(page, "en");
 
     // Test validation - no selection
     await page.getByRole("button", { name: "Confirm" }).click();
@@ -272,18 +249,6 @@ test.describe("Manage List Types", () => {
     const confirmPageResults = await axeCheck(page).analyze();
     expect(confirmPageResults.violations).toEqual([]);
 
-    // Welsh: switch on the list type page, then follow the Hide link without ?lng so the saved locale is used.
-    // Exact matches on the cy strings so the check fails if English is served instead.
-    await page.goto(`/manage-list-type?id=${listType.id}`);
-    await switchLanguage(page, "cy");
-    await page.getByRole("button", { name: WELSH_HIDE_BUTTON, exact: true }).click();
-    await page.waitForURL(`**/list-type-visibility?id=${listType.id}`);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(WELSH_HIDE_TITLE);
-    await expect(page.getByRole("button", { name: "Cadarnhau" })).toBeVisible();
-    await page.getByRole("button", { name: "Cadarnhau" }).click();
-    await expect(page.getByRole("alert")).toContainText(WELSH_HIDE_ERROR);
-    await switchLanguage(page, "en");
-
     // Validation: no selection
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.getByRole("alert")).toContainText("Select yes if you want to hide this list type");
@@ -316,11 +281,11 @@ test.describe("Manage List Types", () => {
     // The publication is gone from the public site, including by direct URL
     await page.goto(summaryUrl);
     await expect(publicationLink()).toHaveCount(0);
-    const hiddenResponse = await page.goto(`/publication/${artefactId}`);
+    const hiddenResponse = await page.goto(`/file-publication?artefactId=${artefactId}`);
     expect(hiddenResponse?.status()).toBe(404);
 
     // The hide is audited
-    await page.goto("/audit-log-list?actions=HIDE_LIST_TYPE");
+    await page.goto("/audit-log-viewer?actions=HIDE_LIST_TYPE");
     await expect(page.getByRole("cell", { name: "Hide List Type", exact: true }).first()).toBeVisible();
 
     // Show it again
@@ -339,7 +304,7 @@ test.describe("Manage List Types", () => {
     await page.goto(summaryUrl);
     await expect(publicationLink()).toHaveCount(1);
     expect((await publicationLink().textContent())?.trim()).toBe(originalLinkText);
-    const restoredResponse = await page.goto(`/publication/${artefactId}`);
+    const restoredResponse = await page.goto(`/file-publication?artefactId=${artefactId}`);
     expect(restoredResponse?.status()).not.toBe(404);
   });
 });

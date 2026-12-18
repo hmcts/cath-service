@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -224,21 +223,6 @@ describe("reference-data-upload-summary template", () => {
       expect(errorItem.find("b")).toHaveLength(0);
       expect(errorItem.text()).toContain('Region "<b>North</b>"');
       expect(errorItem.find('a[href="/region-data-create"]')).toHaveLength(1);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should have the same keys in the Welsh and English content", () => {
-      expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
-    });
-
-    it("should render the Welsh page heading", () => {
-      const data = buildData(cy, { locale: "cy" });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      expect($("table caption").text().trim()).toBe(cy.previewTitle);
     });
   });
 });

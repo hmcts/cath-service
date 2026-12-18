@@ -58,6 +58,12 @@ export async function buildLocationCsv(
   return { content: lines.join("\n"), rows };
 }
 
+// The add court E2E journey enters its own location ID, so it takes one from the same range as the CSV uploads
+export async function findUnusedCsvLocationId(): Promise<number> {
+  const [locationId] = await findUnusedLocationIds(1);
+  return locationId;
+}
+
 async function findUnusedLocationIds(count: number): Promise<number[]> {
   const existing = (await getTestLocations()) as { locationId: number }[];
   const taken = new Set(existing.map((location) => location.locationId));

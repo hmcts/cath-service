@@ -177,7 +177,7 @@ describe("createRunner", () => {
     const { runner } = await runnerWith();
 
     // Act and assert
-    expect(() => runner.start({ kind: "check", scope: "all", skip: ["lists", "pages", "journeys", "files", "downloads"] })).toThrow(
+    expect(() => runner.start({ kind: "check", scope: "all", skip: ["lists", "pages", "journeys", "files", "downloads", "urls"] })).toThrow(
       "Select at least one thing to check"
     );
     expect(() => runner.start({ kind: "check", scope: "all", skip: ["--target=https://example.com" as "lists"] })).toThrow(

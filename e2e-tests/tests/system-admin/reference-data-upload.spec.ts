@@ -19,9 +19,8 @@ async function authenticateSystemAdmin(page: Page) {
 }
 
 // Helper function to navigate to add jurisdiction page
-async function navigateToAddJurisdiction(page: Page, language: "en" | "cy" = "en") {
-  const url = language === "cy" ? "/add-jurisdiction?lng=cy" : "/add-jurisdiction";
-  await page.goto(url);
+async function navigateToAddJurisdiction(page: Page) {
+  await page.goto("/add-jurisdiction");
 }
 
 // Helper function to fill the add jurisdiction form
@@ -41,9 +40,8 @@ async function completeAddJurisdictionFlow(page: Page, name: string, welshName: 
 }
 
 // Helper function to navigate to add sub-jurisdiction page
-async function navigateToAddSubJurisdiction(page: Page, language: "en" | "cy" = "en") {
-  const url = language === "cy" ? "/add-sub-jurisdiction?lng=cy" : "/add-sub-jurisdiction";
-  await page.goto(url);
+async function navigateToAddSubJurisdiction(page: Page) {
+  await page.goto("/add-sub-jurisdiction");
 }
 
 // Helper function to fill the add sub-jurisdiction form
@@ -64,9 +62,8 @@ async function completeAddSubJurisdictionFlow(page: Page, jurisdictionId: string
 }
 
 // Helper function to navigate to add region page
-async function navigateToAddRegion(page: Page, language: "en" | "cy" = "en") {
-  const url = language === "cy" ? "/add-region?lng=cy" : "/add-region";
-  await page.goto(url);
+async function navigateToAddRegion(page: Page) {
+  await page.goto("/add-region");
 }
 
 // Helper function to fill the add region form
@@ -138,7 +135,7 @@ test.describe("Add Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Complete End-to-End Journey", () => {
-    test("should complete full jurisdiction creation flow from form to success", async ({ page }) => {
+    test("should complete full jurisdiction creation flow from form to success @nightly", async ({ page }) => {
       // Step 1: Load add jurisdiction form
       await page.goto("/add-jurisdiction");
       await expect(page.locator("h1")).toHaveText("Add Jurisdiction");
@@ -220,7 +217,7 @@ test.describe("Add Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Add Jurisdiction Form Page", () => {
-    test("should load the page with all form fields", async ({ page }) => {
+    test("should load the page with all form fields @nightly", async ({ page }) => {
       await page.goto("/add-jurisdiction");
 
       const heading = page.locator("h1");
@@ -382,7 +379,7 @@ test.describe("Add Jurisdiction End-to-End Flow", () => {
       await expect(errorLink).toBeVisible();
     });
 
-    test("should meet WCAG 2.2 AA standards", async ({ page }) => {
+    test("should meet WCAG 2.2 AA standards @nightly", async ({ page }) => {
       await page.goto("/add-jurisdiction");
 
       const accessibilityScanResults = await axeCheck(page).analyze();
@@ -402,90 +399,8 @@ test.describe("Add Jurisdiction End-to-End Flow", () => {
     });
   });
 
-  test.describe("Welsh Language Support", () => {
-    test("should display Welsh translations on form page @nightly", async ({ page }) => {
-      await page.goto("/add-jurisdiction?lng=cy");
-
-      const heading = page.locator("h1");
-      await expect(heading).toHaveText("Ychwanegu Awdurdodaeth");
-
-      const nameLabel = page.locator('label[for="name"]');
-      await expect(nameLabel).toContainText("Enw awdurdodaeth (Saesneg)");
-
-      const welshNameLabel = page.locator('label[for="welshName"]');
-      await expect(welshNameLabel).toContainText("Enw awdurdodaeth (Cymraeg)");
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await expect(saveButton).toBeVisible();
-    });
-
-    test("should display Welsh error messages @nightly", async ({ page }) => {
-      await page.goto("/add-jurisdiction?lng=cy");
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await saveButton.click();
-
-      const errorSummary = page.locator(".govuk-error-summary");
-      await expect(errorSummary).toBeVisible();
-
-      const errorSummaryHeading = errorSummary.getByRole("heading", { name: /mae yna broblem/i });
-      await expect(errorSummaryHeading).toBeVisible();
-    });
-
-    test("should complete full flow in Welsh @nightly", async ({ page }) => {
-      await page.goto("/add-jurisdiction?lng=cy");
-
-      const timestamp = Date.now();
-      const random = Math.floor(Math.random() * 1000000);
-      const workerId = process.env.TEST_WORKER_INDEX || "0";
-      await fillJurisdictionForm(
-        page,
-        prefixName(`Welsh Flow Jurisdiction ${timestamp}-${random}-${workerId}`),
-        prefixName(`Llif Cymraeg ${timestamp}-${random}-${workerId}`)
-      );
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await saveButton.click();
-
-      await page.waitForURL(/\/add-jurisdiction-success/, { timeout: 15000 });
-
-      const successPanel = page.locator(".govuk-panel");
-      await expect(successPanel).toBeVisible();
-      const title = page.locator(".govuk-panel__title");
-      await expect(title).toHaveText("Ychwanegwyd yn Llwyddiannus");
-
-      const nextStepsHeading = page.getByRole("heading", { name: /beth hoffech chi ei wneud nesaf\?/i });
-      await expect(nextStepsHeading).toBeVisible();
-    });
-
-    test("should maintain language preference through navigation @nightly", async ({ page }) => {
-      const timestamp = Date.now();
-      const random = Math.floor(Math.random() * 1000000);
-      const workerId = process.env.TEST_WORKER_INDEX || "0";
-
-      // Complete the flow in Welsh
-      await navigateToAddJurisdiction(page, "cy");
-      await fillJurisdictionForm(
-        page,
-        prefixName(`Navigation Test ${timestamp}-${random}-${workerId}`),
-        prefixName(`Prawf Llywio ${timestamp}-${random}-${workerId}`)
-      );
-      await page.getByRole("button", { name: /cadw/i }).click();
-      await page.waitForURL(/\/add-jurisdiction-success/, { timeout: 15000 });
-
-      const addAnotherLink = page.getByRole("link", { name: /ychwanegu awdurdodaeth arall/i });
-      await expect(addAnotherLink).toHaveAttribute("href", "/add-jurisdiction?lng=cy");
-
-      await addAnotherLink.click();
-      await expect(page).toHaveURL("/add-jurisdiction?lng=cy");
-
-      const heading = page.locator("h1");
-      await expect(heading).toHaveText("Ychwanegu Awdurdodaeth");
-    });
-  });
-
   test.describe("Add Jurisdiction Success Page", () => {
-    test("should display success page with all navigation links", async ({ page }) => {
+    test("should display success page with all navigation links @nightly", async ({ page }) => {
       const timestamp = Date.now();
       const random = Math.floor(Math.random() * 1000000);
       const workerId = process.env.TEST_WORKER_INDEX || "0";
@@ -561,7 +476,7 @@ test.describe("Add Sub Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Complete End-to-End Journey", () => {
-    test("should complete full sub-jurisdiction creation flow from form to success", async ({ page }) => {
+    test("should complete full sub-jurisdiction creation flow from form to success @nightly", async ({ page }) => {
       // Step 1: Load add sub-jurisdiction form
       await page.goto("/add-sub-jurisdiction");
       await expect(page.locator("h1")).toHaveText("Add Sub-Jurisdiction");
@@ -657,7 +572,7 @@ test.describe("Add Sub Jurisdiction End-to-End Flow", () => {
   });
 
   test.describe("Add Sub Jurisdiction Form Page", () => {
-    test("should load the page with all form fields", async ({ page }) => {
+    test("should load the page with all form fields @nightly", async ({ page }) => {
       await page.goto("/add-sub-jurisdiction");
 
       const heading = page.locator("h1");
@@ -870,7 +785,7 @@ test.describe("Add Sub Jurisdiction End-to-End Flow", () => {
       await expect(errorLink).toBeVisible();
     });
 
-    test("should meet WCAG 2.2 AA standards", async ({ page }) => {
+    test("should meet WCAG 2.2 AA standards @nightly", async ({ page }) => {
       await page.goto("/add-sub-jurisdiction");
 
       const accessibilityScanResults = await axeCheck(page).analyze();
@@ -890,103 +805,8 @@ test.describe("Add Sub Jurisdiction End-to-End Flow", () => {
     });
   });
 
-  test.describe("Welsh Language Support", () => {
-    test("should display Welsh translations on form page @nightly", async ({ page }) => {
-      await page.goto("/add-sub-jurisdiction?lng=cy");
-
-      const heading = page.locator("h1");
-      await expect(heading).toHaveText("Ychwanegu Is-awdurdodaeth");
-
-      const jurisdictionLabel = page.locator('label[for="jurisdictionId"]');
-      await expect(jurisdictionLabel).toContainText("Dewiswch Awdurdodaeth");
-
-      const nameLabel = page.locator('label[for="name"]');
-      await expect(nameLabel).toContainText("Rhowch Enw Is-awdurdodaeth (Saesneg)");
-
-      const welshNameLabel = page.locator('label[for="welshName"]');
-      await expect(welshNameLabel).toContainText("Rhowch Enw Is-awdurdodaeth (Cymraeg)");
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await expect(saveButton).toBeVisible();
-    });
-
-    test("should display Welsh error messages @nightly", async ({ page }) => {
-      await page.goto("/add-sub-jurisdiction?lng=cy");
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await saveButton.click();
-
-      const errorSummary = page.locator(".govuk-error-summary");
-      await expect(errorSummary).toBeVisible();
-
-      const errorSummaryHeading = errorSummary.getByRole("heading", { name: /mae yna broblem/i });
-      await expect(errorSummaryHeading).toBeVisible();
-    });
-
-    test("should complete full flow in Welsh @nightly", async ({ page }) => {
-      await page.goto("/add-sub-jurisdiction?lng=cy");
-
-      const timestamp = Date.now();
-      const random = Math.floor(Math.random() * 1000000);
-      const workerId = process.env.TEST_WORKER_INDEX || "0";
-
-      const jurisdictionSelect = page.locator('select[name="jurisdictionId"]');
-      const jurisdictionValue = await jurisdictionSelect.locator("option").nth(1).getAttribute("value");
-
-      await fillSubJurisdictionForm(
-        page,
-        jurisdictionValue!,
-        prefixName(`Welsh Flow Sub-Jurisdiction ${timestamp}-${random}-${workerId}`),
-        prefixName(`Llif Cymraeg ${timestamp}-${random}-${workerId}`)
-      );
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await saveButton.click();
-
-      await page.waitForURL(/\/add-sub-jurisdiction-success/, { timeout: 15000 });
-
-      const successPanel = page.locator(".govuk-panel");
-      await expect(successPanel).toBeVisible();
-      const title = page.locator(".govuk-panel__title");
-      await expect(title).toHaveText("Ychwanegwyd yn Llwyddiannus");
-
-      const nextStepsHeading = page.getByRole("heading", { name: /beth hoffech chi ei wneud nesaf\?/i });
-      await expect(nextStepsHeading).toBeVisible();
-    });
-
-    test("should maintain language preference through navigation @nightly", async ({ page }) => {
-      const timestamp = Date.now();
-      const random = Math.floor(Math.random() * 1000000);
-      const workerId = process.env.TEST_WORKER_INDEX || "0";
-
-      // Complete the flow in Welsh
-      await navigateToAddSubJurisdiction(page, "cy");
-
-      const jurisdictionSelect = page.locator('select[name="jurisdictionId"]');
-      const jurisdictionValue = await jurisdictionSelect.locator("option").nth(1).getAttribute("value");
-
-      await fillSubJurisdictionForm(
-        page,
-        jurisdictionValue!,
-        prefixName(`Navigation Test ${timestamp}-${random}-${workerId}`),
-        prefixName(`Prawf Llywio ${timestamp}-${random}-${workerId}`)
-      );
-      await page.getByRole("button", { name: /cadw/i }).click();
-      await page.waitForURL(/\/add-sub-jurisdiction-success/, { timeout: 15000 });
-
-      const addAnotherLink = page.getByRole("link", { name: /ychwanegu is-awdurdodaeth arall/i });
-      await expect(addAnotherLink).toHaveAttribute("href", "/add-sub-jurisdiction?lng=cy");
-
-      await addAnotherLink.click();
-      await expect(page).toHaveURL("/add-sub-jurisdiction?lng=cy");
-
-      const heading = page.locator("h1");
-      await expect(heading).toHaveText("Ychwanegu Is-awdurdodaeth");
-    });
-  });
-
   test.describe("Add Sub Jurisdiction Success Page", () => {
-    test("should display success page with all navigation links", async ({ page }) => {
+    test("should display success page with all navigation links @nightly", async ({ page }) => {
       const timestamp = Date.now();
       const random = Math.floor(Math.random() * 1000000);
       const workerId = process.env.TEST_WORKER_INDEX || "0";
@@ -1080,7 +900,7 @@ test.describe("Add Region End-to-End Flow", () => {
   });
 
   test.describe("Complete End-to-End Journey", () => {
-    test("should complete full region creation flow from form to success", async ({ page }) => {
+    test("should complete full region creation flow from form to success @nightly", async ({ page }) => {
       // Step 1: Load add region form
       await page.goto("/add-region");
       await expect(page.locator("h1")).toHaveText("Add Region");
@@ -1162,7 +982,7 @@ test.describe("Add Region End-to-End Flow", () => {
   });
 
   test.describe("Add Region Form Page", () => {
-    test("should load the page with all form fields", async ({ page }) => {
+    test("should load the page with all form fields @nightly", async ({ page }) => {
       await page.goto("/add-region");
 
       const heading = page.locator("h1");
@@ -1355,7 +1175,7 @@ test.describe("Add Region End-to-End Flow", () => {
       await expect(page.locator('input[name="welshName"]')).toHaveValue(testWelshName);
     });
 
-    test("should meet WCAG 2.2 AA standards", async ({ page }) => {
+    test("should meet WCAG 2.2 AA standards @nightly", async ({ page }) => {
       await page.goto("/add-region");
 
       const accessibilityScanResults = await axeCheck(page).analyze();
@@ -1375,91 +1195,8 @@ test.describe("Add Region End-to-End Flow", () => {
     });
   });
 
-  test.describe("Welsh Language Support", () => {
-    test("should display Welsh translations on form page @nightly", async ({ page }) => {
-      await page.goto("/add-region?lng=cy");
-
-      const heading = page.locator("h1");
-      await expect(heading).toHaveText("Ychwanegu Rhanbarth");
-
-      const nameLabel = page.locator('label[for="name"]');
-      await expect(nameLabel).toContainText("Enw rhanbarth (Saesneg)");
-
-      const welshNameLabel = page.locator('label[for="welshName"]');
-      await expect(welshNameLabel).toContainText("Enw rhanbarth (Cymraeg)");
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await expect(saveButton).toBeVisible();
-    });
-
-    test("should display Welsh error messages @nightly", async ({ page }) => {
-      await page.goto("/add-region?lng=cy");
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await saveButton.click();
-
-      const errorSummary = page.locator(".govuk-error-summary");
-      await expect(errorSummary).toBeVisible();
-
-      const errorSummaryHeading = errorSummary.getByRole("heading", { name: /mae yna broblem/i });
-      await expect(errorSummaryHeading).toBeVisible();
-    });
-
-    test("should complete full flow in Welsh @nightly", async ({ page }) => {
-      await page.goto("/add-region?lng=cy");
-
-      const timestamp = Date.now();
-      const random = Math.floor(Math.random() * 1000000);
-      const workerId = process.env.TEST_WORKER_INDEX || "0";
-      await fillRegionForm(
-        page,
-        prefixName(`Welsh Flow Region ${timestamp}-${random}-${workerId}`),
-        prefixName(`Llif Cymraeg ${timestamp}-${random}-${workerId}`)
-      );
-
-      const saveButton = page.getByRole("button", { name: /cadw/i });
-      await saveButton.click();
-
-      // Wait for success page (may or may not have lng=cy in URL)
-      await page.waitForURL(/\/add-region-success/, { timeout: 15000 });
-
-      const successPanel = page.locator(".govuk-panel");
-      await expect(successPanel).toBeVisible();
-      const title = page.locator(".govuk-panel__title");
-      await expect(title).toHaveText("Ychwanegwyd yn Llwyddiannus");
-
-      const nextStepsHeading = page.getByRole("heading", { name: /beth hoffech chi ei wneud nesaf\?/i });
-      await expect(nextStepsHeading).toBeVisible();
-    });
-
-    test("should maintain language preference through navigation @nightly", async ({ page }) => {
-      const timestamp = Date.now();
-      const random = Math.floor(Math.random() * 1000000);
-
-      // Complete the flow in Welsh
-      await navigateToAddRegion(page, "cy");
-      const workerId = process.env.TEST_WORKER_INDEX || "0";
-      await fillRegionForm(
-        page,
-        prefixName(`Navigation Test ${timestamp}-${random}-${workerId}`),
-        prefixName(`Prawf Llywio ${timestamp}-${random}-${workerId}`)
-      );
-      await page.getByRole("button", { name: /cadw/i }).click();
-      await page.waitForURL(/\/add-region-success/, { timeout: 10000 });
-
-      const addAnotherLink = page.getByRole("link", { name: /ychwanegu rhanbarth arall/i });
-      await expect(addAnotherLink).toHaveAttribute("href", "/add-region?lng=cy");
-
-      await addAnotherLink.click();
-      await expect(page).toHaveURL("/add-region?lng=cy");
-
-      const heading = page.locator("h1");
-      await expect(heading).toHaveText("Ychwanegu Rhanbarth");
-    });
-  });
-
   test.describe("Add Region Success Page", () => {
-    test("should display success page with all navigation links", async ({ page }) => {
+    test("should display success page with all navigation links @nightly", async ({ page }) => {
       const timestamp = Date.now();
       const random = Math.floor(Math.random() * 1000000);
       const workerId = process.env.TEST_WORKER_INDEX || "0";
@@ -1607,7 +1344,7 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
   });
 
   test.describe("Complete End-to-End Journey", () => {
-    test("should complete full upload flow from upload to confirmation", async ({ page }) => {
+    test("should complete full upload flow from upload to confirmation @nightly", async ({ page }) => {
       test.setTimeout(120000); // Increase timeout for SSO authentication
       const existingCourt = await createUniqueTestLocation({ namePrefix: "Overwritten Upload Court" });
       const { content: mixedCsvContent } = await buildLocationCsv(3, [
@@ -1782,7 +1519,7 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
       await expect(errorSummary).toContainText("Unsupported file type. Please upload a .csv file");
     });
 
-    test("should accept valid CSV file", async ({ page }) => {
+    test("should accept valid CSV file @nightly", async ({ page }) => {
       const validCsvContent = await validCsv();
       await page.goto("/reference-data-upload");
 
@@ -2145,7 +1882,7 @@ test.describe("Reference Data Upload End-to-End Flow", () => {
     });
   });
 
-  test.describe("Accessibility & Welsh Language", () => {
+  test.describe("Accessibility", () => {
     test("should meet WCAG 2.2 AA standards on upload page @nightly", async ({ page }) => {
       await page.goto("/reference-data-upload");
 

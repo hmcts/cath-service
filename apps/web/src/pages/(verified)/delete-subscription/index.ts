@@ -19,7 +19,7 @@ const getHandler = async (req: Request, res: Response) => {
     return res.redirect("/sign-in");
   }
 
-  const rawSubscriptionId = req.query.subscriptionId as string;
+  const rawSubscriptionId = req.query.subscription as string;
   const subscriptionId = rawSubscriptionId?.trim();
 
   if (!subscriptionId) {
@@ -93,7 +93,7 @@ const postHandler = async (req: Request, res: Response) => {
   // confirmation form posts `subscription`. Only the latter is validated.
   const isConfirmationSubmission = Boolean(subscription);
   if (!isConfirmationSubmission) {
-    return res.redirect(`/delete-subscription?subscriptionId=${subscriptionId}`);
+    return res.redirect(`/delete-subscription?subscription=${subscriptionId}`);
   }
 
   if (unsubscribeConfirm === "no") {

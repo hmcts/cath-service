@@ -2,7 +2,6 @@ import { stat } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { createUniqueTestLocation } from "../../utils/dynamic-test-data.js";
-import { switchLanguage } from "../../utils/language-helpers.js";
 import { loadListTypeFixture } from "../../utils/publication-payloads.js";
 import { uploadTestPublication } from "../../utils/publication-upload.js";
 import { loginWithSSO } from "../../utils/sso-helpers.js";
@@ -48,18 +47,12 @@ test.describe("Blob Explorer", () => {
     await blobExplorerTile.click();
 
     // STEP 2: Verify Blob Explorer Locations page
-    await expect(page).toHaveURL("/blob-explorer-locations");
+    await expect(page).toHaveURL("/blob-view-locations");
     await expect(page.getByRole("heading", { name: /Blob Explorer Locations/i, level: 1 })).toBeVisible();
 
     // Check accessibility on locations page
     let accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
-
-    // Test Welsh translation on locations page
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Switch back to English
-    await switchLanguage(page, "en");
 
     // STEP 3: Verify table structure
     const locationTable = page.locator("table.govuk-table");
@@ -76,17 +69,12 @@ test.describe("Blob Explorer", () => {
     await page.getByRole("link", { name: court.name, exact: true }).click();
 
     // STEP 5: Verify Publications page
-    await expect(page).toHaveURL(new RegExp(`blob-explorer-publications.*locationId=${court.locationId}`));
+    await expect(page).toHaveURL(new RegExp(`blob-view-publications.*locationId=${court.locationId}`));
     await expect(page.getByRole("heading", { name: /Blob Explorer Publications/i })).toBeVisible();
 
     // Check accessibility on publications page
     accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
-
-    // Test Welsh on publications page
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await switchLanguage(page, "en");
 
     // STEP 6: Verify publications table
     const publicationsTable = page.locator("table.govuk-table");
@@ -115,7 +103,7 @@ test.describe("Blob Explorer", () => {
     // STEP 7: Open this test's own artefact to view the JSON file page
     await page.getByRole("link", { name: artefactId, exact: true }).click();
 
-    await expect(page).toHaveURL(new RegExp(`blob-explorer-json-file.*artefactId=${artefactId}`));
+    await expect(page).toHaveURL(new RegExp(`blob-view-publication.*artefactId=${artefactId}`));
     await expect(page.getByRole("heading", { name: /Blob Explorer – JSON file/i })).toBeVisible();
 
     // Verify metadata summary list is visible
@@ -136,36 +124,20 @@ test.describe("Blob Explorer", () => {
     accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
 
-    // Test Welsh on JSON file page: the download links and resend buttons keep the language
-    await switchLanguage(page, "cy");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Llwytho’r PDF \(.+\) i lawr$/ })).toHaveAttribute("href", /lng=cy/);
-    await expect(page.getByRole("link", { name: /^Llwytho’r daenlen Excel \(.+\) i lawr$/ })).toHaveAttribute("href", /lng=cy/);
-    accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(["region"]).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-    await expect(resendButtons).toHaveCount(4);
-    await expect(page.getByRole("button", { name: "[WELSH TRANSLATION REQUIRED: 'Send to Courtel']" })).toBeVisible();
-    await page.getByRole("button", { name: "[WELSH TRANSLATION REQUIRED: 'Send to Courtel']" }).click();
-    await expect(page).toHaveURL(/blob-explorer-confirm-resubmission.*action=courtel.*lng=cy/);
-    await expect(page.getByRole("heading", { level: 1, name: "[WELSH TRANSLATION REQUIRED: 'Confirm send to Courtel']" })).toBeVisible();
-    accessibilityScanResults = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(["region"]).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
-    await page.goto(`/blob-explorer-json-file?artefactId=${artefactId}&lng=en`);
-
     // STEP 10: Send to Courtel, then Cancel back to the publication page without sending
     await page.getByRole("button", { name: "Send to Courtel" }).click();
-    await expect(page).toHaveURL(new RegExp(`blob-explorer-confirm-resubmission.*artefactId=${artefactId}.*action=courtel`));
+    await expect(page).toHaveURL(new RegExp(`blob-view-subscription-resubmit-confirmation.*artefactId=${artefactId}.*action=courtel`));
     await expect(page.getByRole("heading", { level: 1, name: "Confirm send to Courtel" })).toBeVisible();
     await expect(page.getByRole("table")).toContainText(court.name);
     await page.getByRole("link", { name: "Cancel" }).click();
-    await expect(page).toHaveURL(new RegExp(`blob-explorer-json-file.*artefactId=${artefactId}`));
+    await expect(page).toHaveURL(new RegExp(`blob-view-publication.*artefactId=${artefactId}`));
     await expect(page.getByRole("heading", { name: /Blob Explorer – JSON file/i })).toBeVisible();
 
     // STEP 11: Send subscription email on this test's own court; nobody subscribes, so nothing is sent
     await page.getByRole("button", { name: "Send subscription email" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Confirm send subscription email" })).toBeVisible();
     await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page).toHaveURL(/blob-explorer-confirm-resubmission.*action=email/);
+    await expect(page).toHaveURL(/blob-view-subscription-resubmit-confirmation.*action=email/);
     const errorSummary = page.locator(".govuk-error-summary");
     await expect(errorSummary).toContainText("No one is subscribed to this publication, so no emails were sent.");
     await expect(page).toHaveTitle(/^Error:/);
@@ -177,11 +149,11 @@ test.describe("Blob Explorer", () => {
     expect(accessibilityScanResults.violations).toEqual([]);
 
     await page.getByRole("link", { name: "Cancel" }).click();
-    await expect(page).toHaveURL(new RegExp(`blob-explorer-json-file.*artefactId=${artefactId}`));
+    await expect(page).toHaveURL(new RegExp(`blob-view-publication.*artefactId=${artefactId}`));
 
     // Navigate back to locations
-    await page.goto("/blob-explorer-locations");
-    await expect(page).toHaveURL("/blob-explorer-locations");
+    await page.goto("/blob-view-locations");
+    await expect(page).toHaveURL("/blob-view-locations");
   });
 
   async function expectDownloadMatchesStoredFile(page: Page, linkName: RegExp, extension: string) {

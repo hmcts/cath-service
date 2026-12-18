@@ -18,7 +18,8 @@
   { value: "pages", checked: (not chosenParts) or "pages" in chosenParts, text: "Other pages" },
   { value: "journeys", checked: (not chosenParts) or "journeys" in chosenParts, text: "Journeys", hint: { text: "Not run here: journeys change CaTH's data, so a check of everything runs them only against a local CaTH" } if environment != "local" else none },
   { value: "files", checked: (not chosenParts) or "files" in chosenParts, text: "PDF and Excel files", hint: { text: "The files each list makes when it is published" } },
-  { value: "downloads", checked: (not chosenParts) or "downloads" in chosenParts, text: "Downloads", hint: { text: "Files CaTH answers with rather than a page, such as reference data and list downloads" } }
+  { value: "downloads", checked: (not chosenParts) or "downloads" in chosenParts, text: "Downloads", hint: { text: "Files CaTH answers with rather than a page, such as reference data and list downloads" } },
+  { value: "urls", checked: (not chosenParts) or "urls" in chosenParts, text: "pip's URLs", hint: { text: "Whether each address pip served still works in CaTH, at the same address or by a permanent redirect" } }
 ] %}
 
 {% block page_content %}

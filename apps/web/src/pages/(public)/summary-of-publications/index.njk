@@ -41,7 +41,7 @@
                 {{ publication.displayName }} - {{ publication.languageLabel }}
               </a>
             {% else %}
-              <a href="/publication/{{ publication.id }}" class="govuk-link">
+              <a href="/file-publication?artefactId={{ publication.id }}" class="govuk-link">
                 {{ publication.displayName }} - {{ publication.languageLabel }}
               </a>
             {% endif %}
