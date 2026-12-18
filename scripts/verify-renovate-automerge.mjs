@@ -344,7 +344,32 @@ if (!(ageMs(securityAge) >= toMs(MIN_SECURITY_RELEASE_AGE) && ageMs(securityAge)
   );
 }
 
-const total = CASES.length + GROUP_CASES.length + releaseAgeCases.length + 1;
+// Only Docker Hub tags carry a release timestamp, so docker must be timestamp-optional
+// or images and OCI charts from other registries never update. Every other datasource
+// in use has timestamps and must keep the default, so the wait can't be skipped there.
+const BEHAVIOUR_CASES = [
+  [
+    "docker image on mcr.microsoft.com",
+    "timestamp-optional",
+    { manager: "docker-compose", datasource: "docker", depName: "mcr.microsoft.com/azure-storage/azurite" }
+  ],
+  ["OCI helm chart on hmctspublic", "timestamp-optional", { manager: "helmv3", datasource: "docker", depName: "hmctspublic.azurecr.io/helm/nodejs" }],
+  ["npm", "timestamp-required", { manager: "npm", datasource: "npm", depName: "express" }],
+  ["github-actions", "timestamp-required", { manager: "github-actions", datasource: "github-tags", depName: "actions/checkout" }],
+  ["helm repository chart", "timestamp-required", { manager: "helmv3", datasource: "helm", depName: "redis" }]
+];
+
+for (const [description, expected, upgrade] of BEHAVIOUR_CASES) {
+  const resolved = await applyPackageRules({ ...base, minimumReleaseAgeBehaviour: config.minimumReleaseAgeBehaviour ?? "timestamp-required", ...upgrade });
+  if (resolved.minimumReleaseAgeBehaviour !== expected) {
+    failures.push(`${description}: expected minimumReleaseAgeBehaviour ${expected}, got ${resolved.minimumReleaseAgeBehaviour}`);
+  }
+  if (!(ageMs(resolved.minimumReleaseAge) >= toMs(MIN_RELEASE_AGE))) {
+    failures.push(`${description}: expected minimumReleaseAge of at least ${MIN_RELEASE_AGE}, got ${resolved.minimumReleaseAge ?? "none"}`);
+  }
+}
+
+const total = CASES.length + GROUP_CASES.length + releaseAgeCases.length + 1 + BEHAVIOUR_CASES.length * 2;
 
 if (failures.length > 0) {
   console.error(`${failures.length} of ${total} Renovate config assertions failed:\n`);

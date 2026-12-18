@@ -79,6 +79,11 @@
       "matchPackageNames": ["node"],
       "allowedVersions": "<25",
       "automerge": false
+    },
+    {
+      "description": "Docker tags only have a release timestamp on Docker Hub. Under the default minimumReleaseAgeBehaviour, timestamp-required, an image or OCI Helm chart from any other registry (mcr.microsoft.com, ghcr.io, hmctspublic.azurecr.io) would stay pending for good, logged only at debug level. timestamp-optional keeps the 3-day wait where there is a timestamp and lets the rest through.",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
     }
   ],
   "constraints": {
