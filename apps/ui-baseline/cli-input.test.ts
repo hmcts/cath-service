@@ -2,7 +2,21 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { confinedPath, httpUrl, JOURNEY, LIST_TYPE, LOCALE, matching, REPO, ROUTE, TICKET } from "./cli-input.js";
+import {
+  confinedPath,
+  FINDING_ID,
+  FIX_TARGET,
+  httpUrl,
+  JOURNEY,
+  LIST_TYPE,
+  LOCALE,
+  matching,
+  REPO,
+  ROUTE,
+  STORAGE_ACCOUNT,
+  TICKET,
+  UUID
+} from "./cli-input.js";
 
 const OUTPUT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "output");
 
@@ -16,7 +30,13 @@ describe("matching", () => {
     [ROUTE, "/robots.txt"],
     [JOURNEY, "manual-upload-and-remove-list"],
     [LOCALE, "cy"],
-    [REPO, "hmcts/cath-service"]
+    [REPO, "hmcts/cath-service"],
+    [UUID, "7d3f4c1e-2b6a-4f0e-9c8d-1a2b3c4d5e6f"],
+    [FIX_TARGET, "shared"],
+    [FIX_TARGET, "CROWN_DAILY_LIST"],
+    [FIX_TARGET, "/media-applications/[id]/approve"],
+    [FINDING_ID, "f-0123456789"],
+    [STORAGE_ACCOUNT, "dtsseagenthubaat"]
   ])("should accept %s for %s", (pattern, value) => {
     expect(matching(value, pattern, "--option")).toBe(value);
   });
@@ -29,7 +49,12 @@ describe("matching", () => {
     [ROUTE, "summary", "--route"],
     [JOURNEY, "../index", "--journey"],
     [LOCALE, "fr", "--locale"],
-    [REPO, "hmcts/cath-service --paginate", "--repo"]
+    [REPO, "hmcts/cath-service --paginate", "--repo"],
+    [UUID, "7D3F4C1E-2B6A-4F0E-9C8D-1A2B3C4D5E6F", "--run"],
+    [FIX_TARGET, "/a/../b", "--target"],
+    [FIX_TARGET, "crown; ls", "--target"],
+    [FINDING_ID, "f-1", "--findings"],
+    [STORAGE_ACCOUNT, "dtsse-agent-hub", "--account"]
   ])("should refuse a value that is not the expected shape (%s, %s)", (pattern, value, option) => {
     expect(() => matching(value, pattern, option)).toThrow(`${option} "${value}" is not valid`);
   });

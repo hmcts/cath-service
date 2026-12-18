@@ -598,6 +598,85 @@ its report, and of what happens when the pod is redeployed mid-run.
 - **Checks sign in** to CaTH and pip as the IDAM test account
   ([The IDAM test account](#the-idam-test-account)), read from `cath-aat` when a check starts.
 
+### Fixing what a run found
+
+The "UI baseline - fix a check's differences" workflow (`.github/workflows/ui-baseline-fix.yml`)
+takes one list type, page or set of shared findings of a finished check on the agent hub's visual
+regression tool ([dtsse-agent-hub](https://github.com/hmcts/dtsse-agent-hub), `docs/visual-regression.md`)
+and opens a draft pull request that fixes the differences from pip it found. The pull request says,
+for every finding in it, whether Claude **fixed** it, judged it an **intended** difference (and what
+shows that), or left it for a **person**.
+
+A check's run page on the hub starts it: each list type, page and the shared findings has its
+differences with a tick each and a **Create draft pull request** button, and then shows the pull
+request, that there was nothing to fix, or that the fix failed. It can also be started from the
+Actions tab or with `gh`, with the ids from the run page's address
+(`/assistant/visual-regression/<verification id>/runs/<run id>`):
+
+```bash
+gh workflow run ui-baseline-fix.yml --repo hmcts/cath-service \
+  -f verification-id=0b1c2d3e-4f50-4617-8829-3a4b5c6d7e8f \
+  -f run-id=7d3f4c1e-2b6a-4f0e-9c8d-1a2b3c4d5e6f \
+  -f target=CROWN_DAILY_LIST \
+  -f base-branch=master
+```
+
+| Input | What it does |
+|---|---|
+| `verification-id` | The hub's verification |
+| `run-id` | The hub's check run |
+| `target` | The list type (CaTH's name), page (CaTH's route) or `shared`, the findings on more than one of them |
+| `findings` | Only these findings, by id (`f-` and ten hex digits), comma-separated: the run page's ticks. Empty for all of them |
+| `base-branch` | Where the pull request goes: `master`, or a ticket's branch |
+
+The hub's runner sorts a check's findings into targets when the check ends, and writes a bundle for
+each to the hub's storage (`verifications/<id>/runs/<id>/fix/<target>.tar.gz`): the findings, and pip's
+and CaTH's captures of the pages they are on. Differences seen on more than one list type or page are
+one cause (a shared template, layout or locale file), so they are their own target, `shared`; a
+target's pull request says when an open shared fix should be merged first.
+
+The workflow (`fix.ts`):
+
+- **fetch** signs in to Azure as the repository's OIDC identity and downloads the target's bundle,
+  refusing one with anything but its findings and captures in it, or another run's or target's.
+- **plan** keeps the ticked findings and renders a pip | CaTH image of each page that differs. A
+  target an open fix already covers is left out, whichever run opened it, so two pull requests never
+  fix the same one; the workflow then ends with no pull request. Open fixes are found by the
+  `claude:ui-baseline-fix` label and a marker in their body naming what they cover.
+- **fix**: Claude reads the findings and both apps' captures, changes CaTH and its tests, and
+  commits. It is given the watchdog's deny list: it cannot push or run `gh`, `az`, `curl` and the
+  like. The steps after it fail the fix if Claude left uncommitted changes, did not give one verdict
+  with a reason for every finding, committed without marking anything fixed (or the other way round),
+  or the tests of the packages it changed fail. Only then is its branch
+  (`ui-baseline-fix/<target>/run-<run id>`) pushed.
+- **publish** opens the pull request as a draft from the GitHub App, with the pip | CaTH images and a
+  link to the run on the hub, and, for a ticket's branch, lists it in a comment on that branch's pull
+  request. Nothing to fix, when every finding is intended or for a person, opens none.
+
+The hub reads what happened from GitHub: the workflow run, and the pull request on the branch.
+
+Before it works:
+
+- The hub's Terraform grants the e2e OIDC identity (`e2e_oidc_object_id`, the `AZURE_CLIENT_ID`
+  secret) Storage Blob Data Reader on the hub's `visual-regression` container.
+- Repository variables, both optional: `UI_BASELINE_FIX_STORAGE_ACCOUNT`, the hub's storage account
+  (`dtsseagenthubaat` by default), and `UI_BASELINE_FIX_HUB_URL`, the hub's address for the run link
+  (`https://agent-hub.aat.platform.hmcts.net` by default).
+- It uses the GitHub App (`CLAUDE_CODE_APP_ID`, `CLAUDE_CODE_PRIVATE_KEY`) and the AWS role the
+  watchdog already has.
+
+Limits:
+
+- **Bedrock:** each pull request is one Claude session of up to 80 turns, on the watchdog's AWS role
+  (`HMCTSClaudeGitHubActionsRole`).
+- **Evidence images** are pushed to the `ui-baseline-fix-evidence` branch, as GitHub only takes
+  attachments through its web editor. It holds nothing else, and can be deleted at any time; older
+  pull requests then lose their images.
+- **Not re-checked:** the workflow does not run the check again on what it changed. Compare the
+  pages with pip before merging, not just the diff.
+- **Hub runs only:** a check run locally, or by the hosted check in `cathsaaat`, cannot be fixed this
+  way.
+
 ### Before it works in aat
 
 - Create the permanent AAT IDAM test account and store its email and password in `cath-aat`
@@ -647,7 +726,8 @@ Planned next, roughly in this order:
 | `ARCHITECTURE.md` | How the parts fit together, with diagrams |
 | `core/` | The generic tool: capture, journeys, compare (pages, PDFs, Excel), review (`npx tsx core/cli.ts` for usage) |
 | `src/`, `helm/` | The hosted check for testers, and its chart |
-| `check.ts`, `pr-comment.ts` | `yarn ui-baseline:check` and its PR comment |
+| `check.ts`, `pr-comment.ts`, `side-by-side.ts` | `yarn ui-baseline:check`, its PR comment and its pip \| CaTH images |
+| `fix.ts`, `fix-bundle.ts`, `fix-targets.ts`, `fix-pr.ts` | `yarn ui-baseline:fix`: the fix workflow's fixed steps, the hub's bundle, what a fix covers, and its pull request's body |
 | `compare-files.ts`, `artefact-files.ts` | `yarn ui-baseline:compare-files`: one publication's files in pip and CaTH |
 | `baseline.ts`, `baseline-store.ts` | `yarn ui-baseline:baseline push\|pull`: the stored baseline |
 | `environments.json`, `environments.ts` | Where CaTH and pip run in each environment a check targets, and how to sign in |

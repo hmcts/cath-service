@@ -21,7 +21,6 @@ import {
   investigateFindings,
   type JourneyCompareSummary,
   type JourneySuite,
-  launchChromium,
   NOT_DECIDING,
   openBlobContainer,
   type PublicationFileKind,
@@ -36,6 +35,7 @@ import { loadManifest, type PublicationFixture, type SeedResult } from "./fixtur
 import { buildComment, postComment } from "./pr-comment.js";
 import { createProgress } from "./progress.js";
 import { isConfident, mentionsIn, mentionsPublication, mentionsRoute, pageId, type RecordingScope, type RouteEntry, ticketText } from "./scope.js";
+import { renderSideBySide, STATE_LABEL, sideBySidePair } from "./side-by-side.js";
 import { systemCommand } from "./system-command.js";
 import { checkUrls, type UrlCheckSummary, type UrlResult, urlTargets } from "./urls.js";
 import { NOT_FOUND_ID, NOT_FOUND_PATH, parseVariant, withMobile } from "./variants.js";
@@ -54,7 +54,6 @@ const DEFAULT_BASELINE = process.env.PARITY_BASELINE ?? path.join(PARITY_DIR, "o
 const PIP_SOURCE_DIR = process.env.UI_BASELINE_PIP_DIR ?? path.join(homedir(), ".cache/ui-baseline/pip");
 const LOCALES = ["en", "cy"];
 const REPORT_PORT = 9500;
-const SIDE_BY_SIDE_WIDTH = 1600;
 const FILE_LABEL = { pdf: "PDF", "pdf-welsh": "Welsh PDF", excel: "Excel", csv: "CSV", binary: "file" } as const;
 const FILE_VERDICT = { match: "matches", differs: "differs", missing: "CaTH did not make it", extra: "only CaTH made one" } as const;
 // Every stage a check can have, in the order it runs them, for the progress the hosted check shows
@@ -74,9 +73,6 @@ const STAGES = [
   { id: "evidence", label: "Writing the evidence" }
 ] as const;
 const CAPTURE_STAGE = { lists: "capture-lists", pages: "capture-pages" } as const;
-// How each capture state is described after a page's language: as first seen, with its collapsed
-// content opened, and on a phone
-const STATE_LABEL: Record<string, string> = { default: "", expanded: " with everything expanded", mobile: " on mobile" };
 
 const { values: given } = parseArgs({
   options: {
@@ -1121,32 +1117,9 @@ async function bundleReport(): Promise<string> {
 // One pip | CaTH image per page and language that differs, small enough to attach to a comment
 async function sideBySide(dir: string): Promise<string[]> {
   const pairs = Object.entries(comparisons).flatMap(([area, summary]) =>
-    summary.results
-      .filter((r) => r.verdict === "differs")
-      .map((r) => ({
-        name: `${r.id}-${r.locale}${r.state === "default" ? "" : `-${r.state}`}.png`,
-        label: `${r.id} (${r.locale === "cy" ? "Welsh" : "English"}${STATE_LABEL[r.state] ?? ` (${r.state})`})`,
-        pip: path.join(baseline, area, r.id, r.locale, r.sourceState ?? r.state, "page.png"),
-        cath: path.join(captured[area], r.id, r.locale, r.targetState ?? r.state, "page.png")
-      }))
+    summary.results.filter((r) => r.verdict === "differs").map((r) => sideBySidePair(r, path.join(baseline, area), captured[area]))
   );
-  if (!pairs.length) return [];
-  const browser = await launchChromium();
-  const page = await browser.newPage({ viewport: { width: SIDE_BY_SIDE_WIDTH, height: 800 } });
-  for (const pair of pairs) {
-    const side = (app: string, file: string) =>
-      `<figure><figcaption>${app}</figcaption>${existsSync(file) ? `<img src="${pathToFileURL(file).href}">` : `<p>No ${app} screenshot in the baseline</p>`}</figure>`;
-    const html = path.join(dir, ".side-by-side.html");
-    await writeFile(
-      html,
-      `<!doctype html><style>body{margin:0;font:16px arial,sans-serif}h1{font-size:18px;margin:12px}main{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px 12px}figure{margin:0}figcaption{font-weight:700;margin-bottom:6px}img{width:100%;border:1px solid #b1b4b6}</style><h1>${pair.label}</h1><main>${side("pip", pair.pip)}${side("CaTH", pair.cath)}</main>`
-    );
-    await page.goto(pathToFileURL(html).href, { waitUntil: "load" });
-    await page.screenshot({ path: path.join(dir, pair.name), fullPage: true });
-    await rm(html);
-  }
-  await browser.close();
-  return pairs.map((pair) => pair.name);
+  return renderSideBySide(dir, pairs);
 }
 
 // The commit the check ran against, so reviewers can tell when the evidence is out of date
