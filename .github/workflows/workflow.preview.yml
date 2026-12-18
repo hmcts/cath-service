@@ -21,6 +21,16 @@ jobs:
       paths: "^(yarn\\.lock|apps/|libs/|helm/|e2e-tests/|Dockerfile|\\.dockerignore)"
       cache-key: code-pr-${{ github.event.pull_request.number }}
 
+  # A PR that only changes workflows runs Build (lint, test, osv-scan, images), so the
+  # jobs it edits run before merge, but not Deploy, Smoke or E2E. No cache-key: every
+  # push compares against the base branch, so a later push can't skip a workflow change
+  # an earlier push already built.
+  detect-workflow-changes:
+    name: Detect Workflow Changes
+    uses: ./.github/workflows/job.detect-changes.yml
+    with:
+      paths: "^\\.github/(workflows/|actions/|osv-scanner\\.toml$)"
+
   detect-infra-changes:
     name: Detect Infrastructure Changes
     uses: ./.github/workflows/job.detect-changes.yml
@@ -30,8 +40,8 @@ jobs:
 
   build-stage:
     name: Build
-    needs: [detect-code-changes]
-    if: needs.detect-code-changes.outputs.has-changes == 'true'
+    needs: [detect-code-changes, detect-workflow-changes]
+    if: needs.detect-code-changes.outputs.has-changes == 'true' || needs.detect-workflow-changes.outputs.has-changes == 'true'
     uses: ./.github/workflows/stage.build.yml
     with:
       change-id: ${{ github.event.pull_request.number }}
@@ -56,8 +66,8 @@ jobs:
 
   deploy-stage:
     name: Deploy
-    needs: [build-stage, infrastructure-stage]
-    if: always() && needs.build-stage.result == 'success' && needs.infrastructure-stage.result != 'failure'
+    needs: [detect-code-changes, build-stage, infrastructure-stage]
+    if: always() && needs.detect-code-changes.outputs.has-changes == 'true' && needs.build-stage.result == 'success' && needs.infrastructure-stage.result != 'failure'
     uses: ./.github/workflows/stage.deploy.yml
     with:
       change-id: ${{ github.event.pull_request.number }}

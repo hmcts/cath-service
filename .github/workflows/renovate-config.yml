@@ -3,11 +3,10 @@ name: Renovate Config
 # Validates .github/renovate.json whenever it changes.
 #
 # This deliberately does NOT live in job.lint.yml. That job is only reachable via
-# stage.build.yml <- workflow.preview.yml, whose detect-code-changes gate is
-# paths: "^(yarn\.lock|apps/|libs/|helm/)" — so a PR touching only .github/ never
-# runs it. Widening that gate to include .github/ would drag the whole
-# build/deploy/e2e pipeline into every workflow edit, so the check is scoped here
-# to its own trigger instead.
+# stage.build.yml <- workflow.preview.yml, whose gates match code paths and
+# .github/workflows/ but not .github/renovate.json, so a PR that only edits the
+# Renovate config never runs it. Widening the gate for this one file would build
+# images on every Renovate config edit, so the check has its own trigger instead.
 #
 # --no-global is required: without it the validator treats the file as a
 # self-hosted *global* config and validates it against the wrong schema, so

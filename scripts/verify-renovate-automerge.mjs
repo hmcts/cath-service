@@ -30,9 +30,14 @@ const RULES_SUBPATH = "dist/util/package-rules/index.js";
 const renovateRoot = process.env.RENOVATE_MODULE;
 const rulesModule = renovateRoot ? path.join(renovateRoot, RULES_SUBPATH) : `renovate/${RULES_SUBPATH}`;
 
+const TIME_SUBPATH = "dist/util/pretty-time.js";
+const timeModule = renovateRoot ? path.join(renovateRoot, TIME_SUBPATH) : `renovate/${TIME_SUBPATH}`;
+
 let applyPackageRules;
+let toMs;
 try {
   ({ applyPackageRules } = await import(renovateRoot ? `file://${rulesModule}` : rulesModule));
+  ({ toMs } = await import(renovateRoot ? `file://${timeModule}` : timeModule));
 } catch (error) {
   console.error(`Could not load Renovate from "${rulesModule}": ${error.code ?? error.message}`);
   console.error("Set RENOVATE_MODULE to the root of an installed renovate package.");
@@ -40,7 +45,13 @@ try {
 }
 
 const config = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-const base = { automerge: config.automerge, packageRules: config.packageRules };
+const base = { automerge: config.automerge, minimumReleaseAge: config.minimumReleaseAge, packageRules: config.packageRules };
+
+// Renovate proposing a release within hours of publication is how #950 hit Yarn's
+// quarantine. Three days also gives the registry time to pull a bad release.
+const MIN_RELEASE_AGE = "3 days";
+// Yarn refuses npm releases younger than a day, so a security PR sooner than this fails.
+const MIN_SECURITY_RELEASE_AGE = "1 day";
 
 // `versioning` is required: Renovate's matchCurrentVersion matcher calls get(versioning)
 // and cannot compare a range without it.
@@ -313,10 +324,30 @@ for (const [description, expected, members] of GROUP_CASES) {
   }
 }
 
-const total = CASES.length + GROUP_CASES.length;
+// Every upgrade, automerged or not, waits at least MIN_RELEASE_AGE. A packageRule that
+// lowers or clears minimumReleaseAge for one manager fails here.
+const ageMs = (value) => (value == null ? null : toMs(value));
+const releaseAgeCases = CASES.filter(([, , upgrade]) => !upgrade.isLockFileMaintenance);
+
+for (const [description, , upgrade] of releaseAgeCases) {
+  const resolved = await applyPackageRules({ ...base, ...upgrade });
+  if (!(ageMs(resolved.minimumReleaseAge) >= toMs(MIN_RELEASE_AGE))) {
+    failures.push(`${description}: expected minimumReleaseAge of at least ${MIN_RELEASE_AGE}, got ${resolved.minimumReleaseAge ?? "none"}`);
+  }
+}
+
+// Security fixes wait for Yarn's gate, but not as long as ordinary updates.
+const securityAge = config.vulnerabilityAlerts?.minimumReleaseAge;
+if (!(ageMs(securityAge) >= toMs(MIN_SECURITY_RELEASE_AGE) && ageMs(securityAge) < toMs(MIN_RELEASE_AGE))) {
+  failures.push(
+    `vulnerabilityAlerts: expected minimumReleaseAge from ${MIN_SECURITY_RELEASE_AGE} up to but not including ${MIN_RELEASE_AGE}, got ${securityAge ?? "none"}`
+  );
+}
+
+const total = CASES.length + GROUP_CASES.length + releaseAgeCases.length + 1;
 
 if (failures.length > 0) {
-  console.error(`${failures.length} of ${total} renovate automerge assertions failed:\n`);
+  console.error(`${failures.length} of ${total} Renovate config assertions failed:\n`);
   for (const failure of failures) {
     console.error(`  - ${failure}`);
   }
@@ -324,4 +355,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`All ${total} renovate automerge assertions passed.`);
+console.log(`All ${total} Renovate config assertions passed.`);
