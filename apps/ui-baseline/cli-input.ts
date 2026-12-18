@@ -19,6 +19,14 @@ export const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 export const ARTEFACT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // What a file comparison is named, which names the files it writes
 export const NAME = /^[a-z0-9][a-z0-9-]{0,59}$/;
+// A visual regression verification or run on the agent hub
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// What a fix is asked for: a list type, a page's route, or the findings shared by several
+export const FIX_TARGET = /^(shared|[A-Z][A-Z0-9_]{2,}|(?!.*\.\.)\/[A-Za-z0-9[\]._/-]*)$/;
+// A finding of a fix: a hash of what it is
+export const FINDING_ID = /^f-[0-9a-f]{10}$/;
+// An Azure storage account's name
+export const STORAGE_ACCOUNT = /^[a-z0-9]{3,24}$/;
 // The parts of a check that --skip can leave out: list pages, other pages, journeys, the PDF and
 // Excel files lists make, the files CaTH answers with rather than a page, and pip's URLs in CaTH
 export const CHECK_PARTS = ["lists", "pages", "journeys", "files", "downloads", "urls"] as const;

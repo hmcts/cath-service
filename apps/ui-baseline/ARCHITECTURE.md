@@ -303,12 +303,51 @@ to the next otherwise:
 Merges that only change libraries ui-baseline does not name, or CaTH's apps, leave it running. A
 change to a library it names still rebuilds and replaces it, as above.
 
+## Fixing a run's differences
+
+`.github/workflows/ui-baseline-fix.yml`, started from a check's run page on the agent hub or by a
+person with `gh` ([README](README.md#fixing-what-a-run-found)), for one target of one run. Claude only
+reads, edits, tests and commits; every decision about what becomes a pull request is made by
+`fix.ts` before and after it.
+
+```mermaid
+flowchart TD
+  hub(["Create draft pull request<br/>on the hub's run page"]) -- "the hub dispatches it as its GitHub App" --> plan
+  person([Someone with write access]) -- "gh workflow run" --> plan
+  subgraph plan["plan"]
+    fetch["fix.ts fetch<br/>the target's bundle, from the hub's storage"] --> open["open fix PRs<br/>(label claude:ui-baseline-fix, body marker)"]
+    open --> sort["fix.ts plan<br/>the ticked findings and their images,<br/>or left out when a fix is open"]
+  end
+  sort --> fix
+  subgraph fix["fix"]
+    claude["Claude on Bedrock<br/>edits, tests, commits, writes verdicts.json"] --> verify["git status, verdicts, tests<br/>of the packages it changed"]
+    verify -- "all pass" --> push["push ui-baseline-fix/&lt;target&gt;/run-&lt;id&gt;"]
+  end
+  push --> publish
+  subgraph publish["publish"]
+    evidence["push images to ui-baseline-fix-evidence"] --> pr["fix.ts pr, gh pr create --draft"]
+    pr --> comment["comment on the base branch's PR"]
+  end
+  pr -. "read back by" .-> hubpage["the hub's run page"]
+```
+
+- **Finding ids** are a hash of what the finding is (its area, kind, change and page-independent
+  detail), so the same finding has the same id in every run. A verdict names its finding by id.
+- **What a pull request covers** is in its body (`<!-- ui-baseline-fix: run=… targets=… -->`), so a
+  dispatch can tell a target already has a fix open without any state of its own.
+- **The hub keeps no outcome the workflow writes**: it reads the workflow run and the pull request on
+  the target's branch from GitHub.
+- **The base branch may predate the tool**, so the fix job checks Claude's verdicts with `jq`; the
+  publish job runs the workflow's own `fix.ts`, which checks them again before a pull request shows
+  them.
+
 ## Where things are kept
 
 | What | Where |
 |---|---|
 | Recorded baselines | `cathsaaat`, container `ui-baseline`, `baselines/`, read by aat and every preview alike; locally `output/baseline` and Azurite |
 | Hosted runs and their reports | `cathsaaat`, container `ui-baseline`, `runs/`; in preview, the pull request's own storage account, container `ui-baseline`; the pod's disk while it runs |
+| The fix pull requests' pip \| CaTH images | The `ui-baseline-fix-evidence` branch, under `<run id>/<target>/` |
 | CaTH's generated PDF and Excel files | CaTH's `publications` container |
 | pip's generated files (hosted file comparisons) | Downloaded from pip-frontend as the test account |
 | The IDAM test account, publication API client | `cath-aat` key vault |
