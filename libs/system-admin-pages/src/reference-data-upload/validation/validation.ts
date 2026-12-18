@@ -1,5 +1,6 @@
 import { LOCATION_REFERENCE_PROVENANCES, LOCATION_REFERENCE_TYPES } from "@hmcts/location";
 import { prisma } from "@hmcts/postgres-prisma";
+import { escapeHtml } from "../../services/formatting.js";
 import type { ParsedLocationData, ValidationError } from "../model.js";
 
 const HTML_TAG_REGEX = /<[^<>]*>/;
@@ -130,18 +131,20 @@ export async function validateLocationData(data: ParsedLocationData[]): Promise<
 
     for (const ref of row.locationReferences) {
       if (ref.provenance && ref.provenanceLocationId) {
-        const provenanceKey = `${ref.provenance}::${ref.provenanceLocationId}`;
-        if (provenanceKeys.has(provenanceKey)) {
+        const key = provenanceKey(ref.provenance, ref.provenanceLocationId);
+        if (provenanceKeys.has(key)) {
           errors.push({
-            text: `Duplicate (PROVENANCE, PROVENANCE_LOCATION_ID) combination "${ref.provenance}, ${ref.provenanceLocationId}" in the file (rows ${provenanceKeys.get(provenanceKey)} and ${rowNumber})`,
+            text: `Duplicate (PROVENANCE, PROVENANCE_LOCATION_ID) combination "${ref.provenance}, ${ref.provenanceLocationId}" in the file (rows ${provenanceKeys.get(key)} and ${rowNumber})`,
             href: "#file"
           });
         } else {
-          provenanceKeys.set(provenanceKey, rowNumber);
+          provenanceKeys.set(key, rowNumber);
         }
       }
     }
   }
+
+  errors.push(...(await findProvenanceHeldByOtherLocation(data)));
 
   const inFileDuplicateLocationNames = new Set<string>();
   for (const [lowerName, ids] of locationNameToIds) {
@@ -242,7 +245,7 @@ export async function validateLocationData(data: ParsedLocationData[]): Promise<
 
       errors.push({
         text: `Sub-jurisdiction "${missing}" not found in reference data (rows: ${rowsWithMissing.join(", ")})`,
-        html: `Sub-jurisdiction "${missing}" not found in reference data (rows: ${rowsWithMissing.join(", ")}). <a href="/jurisdiction-data" class="govuk-link">Manage jurisdiction data</a>`,
+        html: `Sub-jurisdiction "${escapeHtml(missing)}" not found in reference data (rows: ${rowsWithMissing.join(", ")}). <a href="/jurisdiction-data" class="govuk-link">Manage jurisdiction data</a>`,
         href: "#file"
       });
     }
@@ -273,11 +276,63 @@ export async function validateLocationData(data: ParsedLocationData[]): Promise<
 
       errors.push({
         text: `Region "${missing}" not found in reference data (rows: ${rowsWithMissing.join(", ")})`,
-        html: `Region "${missing}" not found in reference data (rows: ${rowsWithMissing.join(", ")}). <a href="/region-data-create" class="govuk-link">Click here to add the region</a>`,
+        html: `Region "${escapeHtml(missing)}" not found in reference data (rows: ${rowsWithMissing.join(", ")}). <a href="/region-data-create" class="govuk-link">Click here to add the region</a>`,
         href: "#file"
       });
     }
   }
 
   return errors;
+}
+
+async function findProvenanceHeldByOtherLocation(data: ParsedLocationData[]): Promise<ValidationError[]> {
+  const firstUseByKey = new Map<string, ProvenanceUse>();
+
+  data.forEach((row, index) => {
+    for (const ref of row.locationReferences) {
+      if (!ref.provenance || !ref.provenanceLocationId) continue;
+      const key = provenanceKey(ref.provenance, ref.provenanceLocationId);
+      if (!firstUseByKey.has(key)) {
+        firstUseByKey.set(key, {
+          provenance: ref.provenance,
+          provenanceLocationId: ref.provenanceLocationId,
+          locationId: row.locationId,
+          rowNumber: index + 1
+        });
+      }
+    }
+  });
+
+  if (firstUseByKey.size === 0) {
+    return [];
+  }
+
+  const existingReferences = await prisma.locationReference.findMany({
+    where: {
+      OR: [...firstUseByKey.values()].map(({ provenance, provenanceLocationId }) => ({ provenance, provenanceLocationId }))
+    },
+    select: { provenance: true, provenanceLocationId: true, locationId: true }
+  });
+
+  return existingReferences
+    .flatMap((existing) => {
+      const use = firstUseByKey.get(provenanceKey(existing.provenance, existing.provenanceLocationId));
+      return use && use.locationId !== existing.locationId ? [{ use, heldBy: existing.locationId }] : [];
+    })
+    .sort((a, b) => a.use.rowNumber - b.use.rowNumber)
+    .map(({ use, heldBy }) => ({
+      text: `Row ${use.rowNumber}: PROVENANCE, PROVENANCE_LOCATION_ID "${use.provenance}, ${use.provenanceLocationId}" is already used by location ID ${heldBy}`,
+      href: "#file"
+    }));
+}
+
+function provenanceKey(provenance: string, provenanceLocationId: string): string {
+  return `${provenance}::${provenanceLocationId}`;
+}
+
+interface ProvenanceUse {
+  provenance: string;
+  provenanceLocationId: string;
+  locationId: number;
+  rowNumber: number;
 }

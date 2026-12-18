@@ -8,6 +8,9 @@ vi.mock("@hmcts/postgres-prisma", () => ({
     location: {
       findFirst: vi.fn()
     },
+    locationReference: {
+      findMany: vi.fn()
+    },
     subJurisdiction: {
       findMany: vi.fn()
     },
@@ -32,7 +35,9 @@ describe("validateLocationData", () => {
   ];
 
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.mocked(prisma.location.findFirst).mockResolvedValue(null);
+    vi.mocked(prisma.locationReference.findMany).mockResolvedValue([]);
     vi.mocked(prisma.subJurisdiction.findMany).mockResolvedValue([{ name: "Civil Court" } as any]);
     vi.mocked(prisma.region.findMany).mockResolvedValue([{ name: "London" } as any]);
   });
@@ -295,5 +300,174 @@ describe("validateLocationData", () => {
 
       expect(errors.every((e) => !e.text.includes("PROVENANCE_LOCATION_TYPE") || !e.text.includes("invalid"))).toBe(true);
     }
+  });
+
+  describe("markup in lookup names", () => {
+    it("should escape markup in a missing region name in the error html", async () => {
+      // Arrange
+      vi.mocked(prisma.region.findMany).mockResolvedValue([]);
+      const data: ParsedLocationData[] = [{ ...mockData[0], regionNames: ["<script>alert(1)</script>"] }];
+
+      // Act
+      const errors = await validateLocationData(data);
+
+      // Assert
+      const regionError = errors.find((e) => e.text.startsWith("Region"));
+      expect(regionError?.html).toContain('Region "&lt;script&gt;alert(1)&lt;/script&gt;"');
+      expect(regionError?.html).not.toContain("<script>");
+      expect(regionError?.html).toContain('<a href="/region-data-create" class="govuk-link">');
+    });
+
+    it("should escape markup in a missing sub-jurisdiction name in the error html", async () => {
+      // Arrange
+      vi.mocked(prisma.subJurisdiction.findMany).mockResolvedValue([]);
+      const data: ParsedLocationData[] = [{ ...mockData[0], subJurisdictionNames: ["<b>Civil</b>"] }];
+
+      // Act
+      const errors = await validateLocationData(data);
+
+      // Assert
+      const subJurisdictionError = errors.find((e) => e.text.startsWith("Sub-jurisdiction"));
+      expect(subJurisdictionError?.html).toContain('Sub-jurisdiction "&lt;b&gt;Civil&lt;/b&gt;"');
+      expect(subJurisdictionError?.html).not.toContain("<b>");
+      expect(subJurisdictionError?.html).toContain('<a href="/jurisdiction-data" class="govuk-link">');
+    });
+
+    it("should escape an ampersand in a missing region name in the error html", async () => {
+      // Arrange
+      vi.mocked(prisma.region.findMany).mockResolvedValue([]);
+      const data: ParsedLocationData[] = [{ ...mockData[0], regionNames: ["Tyne & Wear"] }];
+
+      // Act
+      const errors = await validateLocationData(data);
+
+      // Assert
+      const regionError = errors.find((e) => e.text.startsWith("Region"));
+      expect(regionError?.html).toContain('Region "Tyne &amp; Wear"');
+      expect(regionError?.text).toContain('Region "Tyne & Wear"');
+    });
+  });
+
+  describe("provenance reference held in the database", () => {
+    it("should return a row-numbered error when the pair belongs to a different location", async () => {
+      // Arrange
+      vi.mocked(prisma.locationReference.findMany).mockResolvedValue([{ provenance: "SNL", provenanceLocationId: "ext-123", locationId: 50 } as any]);
+
+      // Act
+      const errors = await validateLocationData(mockData);
+
+      // Assert
+      expect(errors).toEqual([
+        {
+          text: 'Row 1: PROVENANCE, PROVENANCE_LOCATION_ID "SNL, ext-123" is already used by location ID 50',
+          href: "#file"
+        }
+      ]);
+    });
+
+    it("should list errors in row order when the database returns them out of order", async () => {
+      // Arrange
+      const data: ParsedLocationData[] = [
+        mockData[0],
+        {
+          ...mockData[0],
+          locationId: 2,
+          locationName: "Another Court",
+          welshLocationName: "Llys Arall",
+          locationReferences: [{ provenance: "SNL", provenanceLocationId: "ext-456", provenanceLocationType: "VENUE" }]
+        }
+      ];
+      vi.mocked(prisma.locationReference.findMany).mockResolvedValue([
+        { provenance: "SNL", provenanceLocationId: "ext-456", locationId: 60 },
+        { provenance: "SNL", provenanceLocationId: "ext-123", locationId: 50 }
+      ] as any);
+
+      // Act
+      const errors = await validateLocationData(data);
+
+      // Assert
+      expect(errors.map((e) => e.text.split(":")[0])).toEqual(["Row 1", "Row 2"]);
+    });
+
+    it("should return no error when the pair belongs to the same location", async () => {
+      // Arrange
+      vi.mocked(prisma.locationReference.findMany).mockResolvedValue([{ provenance: "SNL", provenanceLocationId: "ext-123", locationId: 1 } as any]);
+
+      // Act
+      const errors = await validateLocationData(mockData);
+
+      // Assert
+      expect(errors).toHaveLength(0);
+    });
+
+    it("should return the in-file duplicate error and one database error when a duplicated pair belongs to another location", async () => {
+      // Arrange
+      const data: ParsedLocationData[] = [mockData[0], { ...mockData[0], locationId: 2, locationName: "Another Court", welshLocationName: "Llys Arall" }];
+      vi.mocked(prisma.locationReference.findMany).mockResolvedValue([{ provenance: "SNL", provenanceLocationId: "ext-123", locationId: 50 } as any]);
+
+      // Act
+      const errors = await validateLocationData(data);
+
+      // Assert
+      expect(errors.filter((e) => e.text.includes("Duplicate (PROVENANCE, PROVENANCE_LOCATION_ID)"))).toHaveLength(1);
+      const databaseErrors = errors.filter((e) => e.text.includes("is already used by location ID"));
+      expect(databaseErrors).toHaveLength(1);
+      expect(databaseErrors[0].text).toContain("Row 1:");
+    });
+
+    it("should only look up references that have both a provenance and a provenance location ID", async () => {
+      // Arrange
+      const data: ParsedLocationData[] = [
+        {
+          ...mockData[0],
+          locationReferences: [
+            { provenance: "SNL", provenanceLocationId: "ext-123", provenanceLocationType: "VENUE" },
+            { provenance: "", provenanceLocationId: "ext-456", provenanceLocationType: "VENUE" },
+            { provenance: "PDDA", provenanceLocationId: "", provenanceLocationType: "VENUE" }
+          ]
+        }
+      ];
+
+      // Act
+      await validateLocationData(data);
+
+      // Assert
+      expect(prisma.locationReference.findMany).toHaveBeenCalledWith({
+        where: { OR: [{ provenance: "SNL", provenanceLocationId: "ext-123" }] },
+        select: { provenance: true, provenanceLocationId: true, locationId: true }
+      });
+    });
+
+    it("should not query the database when no reference is complete", async () => {
+      // Arrange
+      const data: ParsedLocationData[] = [
+        { ...mockData[0], locationReferences: [{ provenance: "", provenanceLocationId: "", provenanceLocationType: "VENUE" }] }
+      ];
+
+      // Act
+      await validateLocationData(data);
+
+      // Assert
+      expect(prisma.locationReference.findMany).not.toHaveBeenCalled();
+    });
+
+    it("should look up all pairs in a single query for many rows", async () => {
+      // Arrange
+      const data: ParsedLocationData[] = Array.from({ length: 5 }, (_, i) => ({
+        ...mockData[0],
+        locationId: i + 1,
+        locationName: `Court ${i + 1}`,
+        welshLocationName: `Llys ${i + 1}`,
+        locationReferences: [{ provenance: "SNL", provenanceLocationId: `ext-${i + 1}`, provenanceLocationType: "VENUE" }]
+      }));
+
+      // Act
+      await validateLocationData(data);
+
+      // Assert
+      expect(prisma.locationReference.findMany).toHaveBeenCalledTimes(1);
+      const [query] = vi.mocked(prisma.locationReference.findMany).mock.calls[0];
+      expect((query as { where: { OR: unknown[] } }).where.OR).toHaveLength(5);
+    });
   });
 });

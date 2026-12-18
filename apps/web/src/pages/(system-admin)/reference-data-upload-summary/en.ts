@@ -17,5 +17,12 @@ export const en = {
   provenanceLocationIdHeader: "Provenance Location ID",
   provenanceLocationTypeHeader: "Provenance Location Type",
   errorSummaryTitle: "There is a problem",
-  errorTitle: "Unable to upload reference data file"
+  errorTitle: "Unable to upload reference data file",
+  outcomeHeader: "What will happen",
+  newCourtTag: "New court",
+  overwritesTagPrefix: "Overwrites",
+  newCourtSingular: "1 new court",
+  newCourtsPlural: "{count} new courts",
+  overwriteCourtSingular: "1 existing court will be overwritten",
+  overwriteCourtsPlural: "{count} existing courts will be overwritten"
 };

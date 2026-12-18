@@ -4,6 +4,7 @@
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 {% from "govuk/components/table/macro.njk" import govukTable %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
 
 {% block content %}
 <div class="govuk-grid-row">
@@ -31,6 +32,13 @@
           </div>
         </div>
       </div>
+    {% endif %}
+
+    {% if newCount > 0 %}
+      <p class="govuk-body govuk-!-font-weight-bold" id="new-count">{{ (newCourtSingular if newCount == 1 else newCourtsPlural) | replace("{count}", newCount) }}</p>
+    {% endif %}
+    {% if overwriteCount > 0 %}
+      <p class="govuk-body govuk-!-font-weight-bold" id="overwrite-count">{{ (overwriteCourtSingular if overwriteCount == 1 else overwriteCourtsPlural) | replace("{count}", overwriteCount) }}</p>
     {% endif %}
 
     {{ govukSummaryList({
@@ -62,6 +70,7 @@
           <tr class="govuk-table__row">
             <th scope="col" class="govuk-table__header">{{ locationIdHeader }}</th>
             <th scope="col" class="govuk-table__header">{{ locationNameHeader }}</th>
+            <th scope="col" class="govuk-table__header">{{ outcomeHeader }}</th>
             <th scope="col" class="govuk-table__header">{{ welshLocationNameHeader }}</th>
             <th scope="col" class="govuk-table__header">{{ emailHeader }}</th>
             <th scope="col" class="govuk-table__header">{{ contactNoHeader }}</th>
@@ -78,6 +87,13 @@
             <tr class="govuk-table__row">
               <td class="govuk-table__cell">{{ row.locationId }}</td>
               <td class="govuk-table__cell">{{ row.locationName }}</td>
+              <td class="govuk-table__cell">
+                {% if row.isOverwrite %}
+                  {{ govukTag({ text: overwritesTagPrefix + " " + row.existingName, classes: "govuk-tag--yellow" }) }}
+                {% else %}
+                  {{ govukTag({ text: newCourtTag, classes: "govuk-tag--green" }) }}
+                {% endif %}
+              </td>
               <td class="govuk-table__cell">{{ row.welshLocationName }}</td>
               <td class="govuk-table__cell">{{ row.email }}</td>
               <td class="govuk-table__cell">{{ row.contactNo }}</td>
