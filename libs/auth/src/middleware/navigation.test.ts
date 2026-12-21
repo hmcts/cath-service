@@ -294,4 +294,21 @@ describe("authNavigationMiddleware", () => {
     expect(res.locals.navigation.verifiedItems[0].text).toBe("Dashboard");
     expect(res.locals.navigation.verifiedItems[1].text).toBe("Email subscriptions");
   });
+
+  it("should not mutate a navigation object shared across requests", () => {
+    const middleware = authNavigationMiddleware();
+    const sharedNavigation = { signIn: "Sign in" };
+
+    const systemAdminRes = { locals: { navigation: sharedNavigation } } as unknown as Response;
+    const localAdminRes = { locals: { navigation: sharedNavigation } } as unknown as Response;
+
+    middleware({ isAuthenticated: () => true, user: { role: USER_ROLES.INTERNAL_ADMIN_LOCAL }, path: "/admin-dashboard" } as Request, localAdminRes, vi.fn());
+    middleware({ isAuthenticated: () => true, user: { role: USER_ROLES.SYSTEM_ADMIN }, path: "/system-admin-dashboard" } as Request, systemAdminRes, vi.fn());
+
+    expect(sharedNavigation).toEqual({ signIn: "Sign in" });
+    expect(localAdminRes.locals.navigation.signIn).toBe("Sign in");
+    expect(localAdminRes.locals.navigation.verifiedItems).toHaveLength(1);
+    expect(localAdminRes.locals.navigation.verifiedItems[0].attributes).toEqual({ "data-test": "dashboard-link" });
+    expect(systemAdminRes.locals.navigation.verifiedItems).toHaveLength(2);
+  });
 });
