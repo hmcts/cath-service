@@ -14,7 +14,7 @@ function timeoutDialog(page: Page) {
   return page.getByRole("dialog");
 }
 
-// target-size and link-name: known site-wide footer issues (see courts-tribunals-list.spec.ts).
+// target-size and link-name: known site-wide footer issues (see alphabetical-search.spec.ts).
 // region: the dialog sits in the top layer outside the page landmarks, as a modal dialog should.
 async function expectAccessible(page: Page) {
   const results = await axeCheck(page).disableRules(["target-size", "link-name", "region"]).analyze();

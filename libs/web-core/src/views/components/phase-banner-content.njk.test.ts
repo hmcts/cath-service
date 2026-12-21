@@ -20,7 +20,7 @@ function renderBanner(locale: typeof en | typeof cy, overrides: Record<string, u
   return render(env, TEMPLATE, {
     ...locale,
     otherLocale,
-    pageUrl: "courts-tribunals-list",
+    pageUrl: "alphabetical-search",
     languageToggle: { link: `?lng=${otherLocale}`, text: locale.language.switch },
     ...overrides
   });
@@ -72,7 +72,7 @@ describe("phase-banner-content template", () => {
 
       expect(link.attr("target")).toBe("_blank");
       expect(link.attr("rel")).toContain("noopener");
-      expect(link.attr("href")).toBe(`${en.feedback.link}courts-tribunals-list`);
+      expect(link.attr("href")).toBe(`${en.feedback.link}alphabetical-search`);
     });
 
     it("should render the Welsh feedback text and new tab warning", () => {
