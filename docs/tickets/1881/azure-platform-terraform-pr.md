@@ -17,7 +17,7 @@ custom rules change. Treat anything else in the plan as unrelated drift.
 ## Note
 
 These rules use `Contains`, and `"/"` is one of the values, so today they match every URL and the path list has
-no effect. This PR only keeps the list accurate; fixing the matching is tracked separately.
+no effect. This PR only keeps the list accurate; fixing the matching is tracked in hmcts/cath-service#2152.
 
 Refs: hmcts/cath-service#1881, hmcts/cath-service#1808
 
