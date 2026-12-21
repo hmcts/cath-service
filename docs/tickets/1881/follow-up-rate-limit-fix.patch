@@ -1,0 +1,243 @@
+From d1b7184d2fee4628c4b70c156a22f84195a99aac Mon Sep 17 00:00:00 2001
+From: HarveyMoj <harvey.prewer@justice.gov.uk>
+Date: Mon, 21 Dec 2026 13:10:29 +0000
+Subject: [PATCH] cath: fix WAF rate-limit page matching and renamed path
+ (hmcts/cath-service#1881)
+
+- Replace /courts-tribunals-list with /alphabetical-search (renamed in hmcts/cath-service#1808)
+- Switch both RateLimit rules from Contains to an anchored RegEx. With Contains, the
+  "/" value matched every URI, so RateLimitGeneralPages applied site-wide and
+  RateLimitAllOtherPages never applied
+- Use one identical page list in both rules (/create-media-account was only in one)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ environments/demo/demo.tfvars | 31 ++++++++++++-------------------
+ environments/prod/prod.tfvars | 31 ++++++++++++-------------------
+ environments/stg/stg.tfvars   | 31 ++++++++++++-------------------
+ environments/test/test.tfvars | 31 ++++++++++++-------------------
+ 4 files changed, 48 insertions(+), 76 deletions(-)
+
+diff --git a/environments/demo/demo.tfvars b/environments/demo/demo.tfvars
+index d7b6c20..2f82a07 100644
+--- a/environments/demo/demo.tfvars
++++ b/environments/demo/demo.tfvars
+@@ -6205,19 +6205,15 @@ frontends = [
+         match_conditions = [
+           {
+             match_variable     = "RequestUri"
+-            operator           = "Contains"
++            operator           = "RegEx"
+             negation_condition = false
++            # Anchored so "/" and "/search" do not match every path. RequestUri is the full
++            # URL (https://host:443/path?query), hence the optional host prefix.
++            # Keep identical to the other RateLimit rule so the two never overlap.
+             match_values = [
+-              "/",
+-              "/view-option",
+-              "/search",
+-              "/courts-tribunals-list",
+-              "/summary-of-publications",
+-              "/sign-in",
+-              "/create-media-account",
+-              "/cookie-policy",
+-              "/accessibility-statement"
++              "^(https?://[^/]+)?/(view-option|search|alphabetical-search|summary-of-publications|sign-in|create-media-account|cookie-policy|accessibility-statement)?/?(\\?.*)?$"
+             ]
++            transforms = ["Lowercase"]
+           }
+         ]
+       },
+@@ -6233,18 +6229,15 @@ frontends = [
+         match_conditions = [
+           {
+             match_variable     = "RequestUri"
+-            operator           = "Contains"
++            operator           = "RegEx"
+             negation_condition = true
++            # Anchored so "/" and "/search" do not match every path. RequestUri is the full
++            # URL (https://host:443/path?query), hence the optional host prefix.
++            # Keep identical to the other RateLimit rule so the two never overlap.
+             match_values = [
+-              "/",
+-              "/view-option",
+-              "/search",
+-              "/courts-tribunals-list",
+-              "/summary-of-publications",
+-              "/sign-in",
+-              "/cookie-policy",
+-              "/accessibility-statement"
++              "^(https?://[^/]+)?/(view-option|search|alphabetical-search|summary-of-publications|sign-in|create-media-account|cookie-policy|accessibility-statement)?/?(\\?.*)?$"
+             ]
++            transforms = ["Lowercase"]
+           }
+         ]
+       }
+diff --git a/environments/prod/prod.tfvars b/environments/prod/prod.tfvars
+index 7851b3b..9e73bbb 100644
+--- a/environments/prod/prod.tfvars
++++ b/environments/prod/prod.tfvars
+@@ -7330,19 +7330,15 @@ frontends = [
+         match_conditions = [
+           {
+             match_variable     = "RequestUri"
+-            operator           = "Contains"
++            operator           = "RegEx"
+             negation_condition = false
++            # Anchored so "/" and "/search" do not match every path. RequestUri is the full
++            # URL (https://host:443/path?query), hence the optional host prefix.
++            # Keep identical to the other RateLimit rule so the two never overlap.
+             match_values = [
+-              "/",
+-              "/view-option",
+-              "/search",
+-              "/courts-tribunals-list",
+-              "/summary-of-publications",
+-              "/sign-in",
+-              "/create-media-account",
+-              "/cookie-policy",
+-              "/accessibility-statement"
++              "^(https?://[^/]+)?/(view-option|search|alphabetical-search|summary-of-publications|sign-in|create-media-account|cookie-policy|accessibility-statement)?/?(\\?.*)?$"
+             ]
++            transforms = ["Lowercase"]
+           }
+         ]
+       },
+@@ -7358,18 +7354,15 @@ frontends = [
+         match_conditions = [
+           {
+             match_variable     = "RequestUri"
+-            operator           = "Contains"
++            operator           = "RegEx"
+             negation_condition = true
++            # Anchored so "/" and "/search" do not match every path. RequestUri is the full
++            # URL (https://host:443/path?query), hence the optional host prefix.
++            # Keep identical to the other RateLimit rule so the two never overlap.
+             match_values = [
+-              "/",
+-              "/view-option",
+-              "/search",
+-              "/courts-tribunals-list",
+-              "/summary-of-publications",
+-              "/sign-in",
+-              "/cookie-policy",
+-              "/accessibility-statement"
++              "^(https?://[^/]+)?/(view-option|search|alphabetical-search|summary-of-publications|sign-in|create-media-account|cookie-policy|accessibility-statement)?/?(\\?.*)?$"
+             ]
++            transforms = ["Lowercase"]
+           }
+         ]
+       }
+diff --git a/environments/stg/stg.tfvars b/environments/stg/stg.tfvars
+index 27420cb..5e113ba 100644
+--- a/environments/stg/stg.tfvars
++++ b/environments/stg/stg.tfvars
+@@ -6741,19 +6741,15 @@ frontends = [
+         match_conditions = [
+           {
+             match_variable     = "RequestUri"
+-            operator           = "Contains"
++            operator           = "RegEx"
+             negation_condition = false
++            # Anchored so "/" and "/search" do not match every path. RequestUri is the full
++            # URL (https://host:443/path?query), hence the optional host prefix.
++            # Keep identical to the other RateLimit rule so the two never overlap.
+             match_values = [
+-              "/",
+-              "/view-option",
+-              "/search",
+-              "/courts-tribunals-list",
+-              "/summary-of-publications",
+-              "/sign-in",
+-              "/create-media-account",
+-              "/cookie-policy",
+-              "/accessibility-statement"
++              "^(https?://[^/]+)?/(view-option|search|alphabetical-search|summary-of-publications|sign-in|create-media-account|cookie-policy|accessibility-statement)?/?(\\?.*)?$"
+             ]
++            transforms = ["Lowercase"]
+           }
+         ]
+       },
+@@ -6769,18 +6765,15 @@ frontends = [
+         match_conditions = [
+           {
+             match_variable     = "RequestUri"
+-            operator           = "Contains"
++            operator           = "RegEx"
+             negation_condition = true
++            # Anchored so "/" and "/search" do not match every path. RequestUri is the full
++            # URL (https://host:443/path?query), hence the optional host prefix.
++            # Keep identical to the other RateLimit rule so the two never overlap.
+             match_values = [
+-              "/",
+-              "/view-option",
+-              "/search",
+-              "/courts-tribunals-list",
+-              "/summary-of-publications",
+-              "/sign-in",
+-              "/cookie-policy",
+-              "/accessibility-statement"
++              "^(https?://[^/]+)?/(view-option|search|alphabetical-search|summary-of-publications|sign-in|create-media-account|cookie-policy|accessibility-statement)?/?(\\?.*)?$"
+             ]
++            transforms = ["Lowercase"]
+           }
+         ]
+       }
+diff --git a/environments/test/test.tfvars b/environments/test/test.tfvars
+index 51326d6..0077245 100644
+--- a/environments/test/test.tfvars
++++ b/environments/test/test.tfvars
+@@ -4222,19 +4222,15 @@ frontends = [
+         match_conditions = [
+           {
+             match_variable     = "RequestUri"
+-            operator           = "Contains"
++            operator           = "RegEx"
+             negation_condition = false
++            # Anchored so "/" and "/search" do not match every path. RequestUri is the full
++            # URL (https://host:443/path?query), hence the optional host prefix.
++            # Keep identical to the other RateLimit rule so the two never overlap.
+             match_values = [
+-              "/",
+-              "/view-option",
+-              "/search",
+-              "/courts-tribunals-list",
+-              "/summary-of-publications",
+-              "/sign-in",
+-              "/create-media-account",
+-              "/cookie-policy",
+-              "/accessibility-statement"
++              "^(https?://[^/]+)?/(view-option|search|alphabetical-search|summary-of-publications|sign-in|create-media-account|cookie-policy|accessibility-statement)?/?(\\?.*)?$"
+             ]
++            transforms = ["Lowercase"]
+           }
+         ]
+       },
+@@ -4250,18 +4246,15 @@ frontends = [
+         match_conditions = [
+           {
+             match_variable     = "RequestUri"
+-            operator           = "Contains"
++            operator           = "RegEx"
+             negation_condition = true
++            # Anchored so "/" and "/search" do not match every path. RequestUri is the full
++            # URL (https://host:443/path?query), hence the optional host prefix.
++            # Keep identical to the other RateLimit rule so the two never overlap.
+             match_values = [
+-              "/",
+-              "/view-option",
+-              "/search",
+-              "/courts-tribunals-list",
+-              "/summary-of-publications",
+-              "/sign-in",
+-              "/cookie-policy",
+-              "/accessibility-statement"
++              "^(https?://[^/]+)?/(view-option|search|alphabetical-search|summary-of-publications|sign-in|create-media-account|cookie-policy|accessibility-statement)?/?(\\?.*)?$"
+             ]
++            transforms = ["Lowercase"]
+           }
+         ]
+       }
+-- 
+2.51.1
+

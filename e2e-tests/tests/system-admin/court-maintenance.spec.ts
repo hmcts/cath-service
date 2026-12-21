@@ -59,7 +59,7 @@ async function findLocationsNamed(name: string) {
 // The list shows the action in display form ("Add Court"); the newest entries come first, but another run may have
 // saved a court since, so each entry is opened until the one for this court is found
 async function expectAuditEntry(page: Page, action: string, actionLabel: string, locationId: number) {
-  const listUrl = `/audit-log-list?actions=${action}`;
+  const listUrl = `/audit-log-viewer?actions=${action}`;
   await page.goto(listUrl);
   const rows = page.getByRole("row").filter({ has: page.getByRole("cell", { name: actionLabel, exact: true }) });
   await expect(rows.first()).toBeVisible();
@@ -68,7 +68,7 @@ async function expectAuditEntry(page: Page, action: string, actionLabel: string,
   for (let index = 0; index < rowCount; index++) {
     await rows.nth(index).getByRole("link", { name: "View" }).click();
     // isVisible() does not wait, so wait for the detail page or it checks the list page that is still showing
-    await page.waitForURL(/\/audit-log-detail/);
+    await page.waitForURL(/\/audit-log-details/);
     if (await page.getByText(`Location ID: ${locationId}`).isVisible()) {
       return;
     }
@@ -205,11 +205,11 @@ test.describe("Court maintenance", () => {
     expect(await findLocationsNamed(renamedCourtName)).toHaveLength(1);
 
     // The court is public in English and Welsh
-    await page.goto("/courts-tribunals-list?lng=en");
+    await page.goto("/alphabetical-search?lng=en");
     await expect(page.getByRole("link", { name: renamedCourtName })).toBeVisible();
-    await page.goto("/courts-tribunals-list?lng=cy");
+    await page.goto("/alphabetical-search?lng=cy");
     await expect(page.getByRole("link", { name: welshCourtName })).toBeVisible();
-    await page.goto("/courts-tribunals-list?lng=en");
+    await page.goto("/alphabetical-search?lng=en");
 
     await expectAuditEntry(page, "ADD_COURT", "Add Court", locationId);
 
