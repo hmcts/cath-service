@@ -9,27 +9,20 @@ import { buildNavigationItems, buildVerifiedUserNavigation } from "./navigation-
 export function authNavigationMiddleware() {
   return (req: Request, res: Response, next: NextFunction) => {
     res.locals.isAuthenticated = req.isAuthenticated();
-
-    // Initialize navigation object if it doesn't exist
-    if (!res.locals.navigation) {
-      res.locals.navigation = {};
-    }
-
-    // Add role-based navigation items for authenticated users
-    if (req.isAuthenticated() && req.user?.role) {
-      // For VERIFIED users (media users), show Dashboard and Email subscriptions
-      if (req.user.role === "VERIFIED") {
-        const locale = res.locals.locale || "en";
-        res.locals.navigation.verifiedItems = buildVerifiedUserNavigation(req.path, locale);
-      } else {
-        // For SSO admin roles, show admin navigation
-        res.locals.navigation.verifiedItems = buildNavigationItems(req.user.role, req.path);
-      }
-    } else {
-      // Clear navigation items when user is not authenticated or has no role
-      res.locals.navigation.verifiedItems = undefined;
-    }
+    // res.locals.navigation is the shared translations object (copied by reference in translationMiddleware),
+    // so mutating it leaks one request's items into concurrent requests. Always assign a per-request copy.
+    res.locals.navigation = { ...res.locals.navigation, verifiedItems: getVerifiedItems(req, res) };
 
     next();
   };
+}
+
+function getVerifiedItems(req: Request, res: Response) {
+  if (!req.isAuthenticated() || !req.user?.role) {
+    return undefined;
+  }
+  if (req.user.role === "VERIFIED") {
+    return buildVerifiedUserNavigation(req.path, res.locals.locale || "en");
+  }
+  return buildNavigationItems(req.user.role, req.path);
 }
