@@ -23,8 +23,10 @@ jobs:
           terraform version
 
       - name: Azure Login (Demo)
+        env:
+          AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS_SDS_DEMO }}
         run: |
-          echo '${{ secrets.AZURE_CREDENTIALS_SDS_DEMO }}' | python3 -c "
+          printf '%s' "$AZURE_CREDENTIALS" | python3 -c "
           import sys, json, subprocess
           creds = json.load(sys.stdin)
           subprocess.run([
@@ -71,8 +73,10 @@ jobs:
           terraform version
 
       - name: Azure Login (Test)
+        env:
+          AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS_SDS_TEST }}
         run: |
-          echo '${{ secrets.AZURE_CREDENTIALS_SDS_TEST }}' | python3 -c "
+          printf '%s' "$AZURE_CREDENTIALS" | python3 -c "
           import sys, json, subprocess
           creds = json.load(sys.stdin)
           subprocess.run([
@@ -119,8 +123,10 @@ jobs:
           terraform version
 
       - name: Azure Login (ITHC)
+        env:
+          AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS_SDS_ITHC }}
         run: |
-          echo '${{ secrets.AZURE_CREDENTIALS_SDS_ITHC }}' | python3 -c "
+          printf '%s' "$AZURE_CREDENTIALS" | python3 -c "
           import sys, json, subprocess
           creds = json.load(sys.stdin)
           subprocess.run([

@@ -62,9 +62,8 @@ async function loadCredentialsFromAzure() {
       try {
         const secret = await client.getSecret(secretName);
         credentials[envVarName] = secret.value;
-        console.log(`  ✓ Loaded secret: ${secretName} → ${envVarName}`);
       } catch (error) {
-        console.error(`  ❌ Failed to fetch secret: ${secretName} (${error.message})`);
+        console.error(`  ❌ Failed to load ${envVarName} (${error.code ?? error.name})`);
         throw error;
       }
     }
@@ -75,20 +74,12 @@ async function loadCredentialsFromAzure() {
     );
 
     if (missingCreds.length > 0) {
-      throw new Error(`Missing credentials: ${missingCreds.join(', ')}`);
+      const message = `Missing credentials: ${missingCreds.join(', ')}`;
+      console.error(`  ❌ ${message}`);
+      throw new Error(message);
     }
 
-    console.log('✅ Test credentials loaded successfully from Key Vault');
-    console.log('');
-    console.log('SSO Credentials:');
-    console.log(`  - System Admin: ${credentials.SSO_TEST_SYSTEM_ADMIN_EMAIL}`);
-    console.log(`  - Local Admin: ${credentials.SSO_TEST_LOCAL_ADMIN_EMAIL}`);
-    console.log(`  - CTSC Admin: ${credentials.SSO_TEST_CTSC_ADMIN_EMAIL}`);
-    console.log(`  - No Roles User: ${credentials.SSO_TEST_NO_ROLES_EMAIL}`);
-    console.log('');
-    console.log('CFT IDAM Credentials:');
-    console.log(`  - Valid Account: ${credentials.CFT_VALID_TEST_ACCOUNT}`);
-    console.log(`  - Invalid Account: ${credentials.CFT_INVALID_TEST_ACCOUNT}`);
+    console.log(`✅ Loaded ${Object.keys(SECRET_MAPPINGS).length} credentials from Key Vault`);
     console.log('');
 
     return credentials;
@@ -133,7 +124,7 @@ async function runPlaywright() {
         process.env[key] = value;
       }
     } catch (error) {
-      console.error('Failed to load credentials from Key Vault:', error.message);
+      console.error('Failed to load credentials from Key Vault:', error.code ?? error.name);
       process.exit(1);
     }
   }

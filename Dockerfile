@@ -6,6 +6,9 @@
 #   docker build --target postgres -t cath-postgres .
 #   docker build --target ui-baseline -t cath-ui-baseline .
 
+# Tag, not digest: HMCTS rebuilds this tag with base-image patches, and Renovate can only
+# track the tag (the mirror needs auth to read). Alpine keeps one version per package, so
+# apk packages are deliberately unpinned. See #2072.
 ARG NODE_IMAGE=hmctspublic.azurecr.io/base/node:24-alpine
 ARG COREPACK_VERSION=0.36.0
 
