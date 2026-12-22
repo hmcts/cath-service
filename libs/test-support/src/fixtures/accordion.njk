@@ -1,0 +1,9 @@
+{% for accordion in accordions %}
+  <div class="govuk-accordion"{% if accordion.id %} id="{{ accordion.id }}"{% endif %}>
+    {% for contentId in accordion.contentIds %}
+      <div class="govuk-accordion__section">
+        <div class="govuk-accordion__section-content"{% if contentId %} id="{{ contentId }}"{% endif %}></div>
+      </div>
+    {% endfor %}
+  </div>
+{% endfor %}

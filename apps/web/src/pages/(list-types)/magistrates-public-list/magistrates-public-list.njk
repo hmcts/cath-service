@@ -45,6 +45,7 @@
 
     <div class="govuk-form-group govuk-!-margin-top-6">
       <h2 class="govuk-heading-m">{{ t.searchCases }}</h2>
+      <label class="govuk-label govuk-visually-hidden" for="case-search-input">{{ t.searchCases }}</label>
       <input class="govuk-input govuk-!-width-one-half" id="case-search-input" name="search" type="text">
     </div>
 
@@ -52,9 +53,12 @@
       {% for courtList in listData.courtLists %}
         {% set courtHouse = courtList.courtHouse %}
         <h2 class="govuk-heading-l">{{ t.sittingAt }} {{ header.locationName }}</h2>
-        <div class="govuk-accordion" data-module="govuk-accordion">
+        {% set accordionId = "magistrates-public-list-accordion-" + loop.index %}
+        {% set sectionIndex = 0 %}
+        <div class="govuk-accordion" data-module="govuk-accordion" id="{{ accordionId }}">
           {% for courtRoom in courtHouse.courtRoom %}
             {% for session in courtRoom.session %}
+              {% set sectionIndex = sectionIndex + 1 %}
               <div class="govuk-accordion__section govuk-accordion__section--expanded">
                 <div class="govuk-accordion__section-header">
                   <h2 class="govuk-accordion__section-heading">
@@ -67,7 +71,7 @@
                     </span>
                   </h2>
                 </div>
-                <div class="govuk-accordion__section-content">
+                <div class="govuk-accordion__section-content" id="{{ accordionId }}-content-{{ sectionIndex }}">
                   <div class="govuk-!-margin-bottom-4 overflow-table">
                     <table class="govuk-table overflow-table" data-module="moj-sortable-table">
                       <thead class="govuk-table__head">

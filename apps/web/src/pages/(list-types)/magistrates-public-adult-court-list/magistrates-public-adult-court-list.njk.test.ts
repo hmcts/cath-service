@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { magistratesPublicAdultCourtListCy as cy, magistratesPublicAdultCourtListEn as en } from "@hmcts/magistrates-public-adult-court-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -184,7 +184,7 @@ describe("magistrates-public-adult-court-list template", () => {
     it("should render an accordion with no sections when there are no sessions", () => {
       const { $ } = renderList([]);
 
-      expect($("#accordion-default")).toHaveLength(1);
+      expect($("#magistrates-public-adult-court-list-accordion")).toHaveLength(1);
       expect($(".govuk-accordion__section")).toHaveLength(0);
       expect($("table")).toHaveLength(0);
     });
@@ -299,6 +299,22 @@ describe("magistrates-public-adult-court-list template", () => {
         .map((_, el) => $(el).text().trim())
         .get();
       expect(headers).toEqual([cy.listingTime, cy.defendantName, cy.caseNumber]);
+    });
+  });
+
+  describe("Accessibility", () => {
+    it("should link each accordion section to its content when there are several sessions", () => {
+      const { $ } = renderList([buildSession({ courtName: "Court 1" }), buildSession({ courtName: "Court 2" }), buildSession({ courtName: "Court 3" })]);
+
+      expect($(".govuk-accordion")).toHaveLength(1);
+      expect($(".govuk-accordion__section-content")).toHaveLength(3);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should not make section content focusable when it does not scroll", () => {
+      const { $ } = renderList([buildSession()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBeUndefined();
     });
   });
 });

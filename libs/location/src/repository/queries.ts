@@ -118,6 +118,15 @@ export async function getLocationById(id: number): Promise<Location | undefined>
   return mapToLocation(location);
 }
 
+export async function getLocationByName(name: string): Promise<Location | undefined> {
+  const location = await prisma.location.findUnique({
+    where: { name },
+    select: LOCATION_SELECT
+  });
+
+  return location ? mapToLocation(location) : undefined;
+}
+
 export async function getLocationsByIds(ids: number[]): Promise<Location[]> {
   const locations = await prisma.location.findMany({
     where: {

@@ -41,3 +41,37 @@ describe("api pod sizing and autoscaling", () => {
     expect(nodejs.replicas).toBe(nodejs.autoscaling.minReplicas);
   });
 });
+
+describe("Xhibit S3 bucket per environment", () => {
+  // LCSU uploads go to the bucket legacy pip-publication-services used: the live bucket in prod and the
+  // shared staging bucket everywhere else. Mirrors Sprig: get returns the entry or "", and default
+  // replaces "" with the fallback.
+  const value: string = nodejs.environment.AWS_S3_XHIBIT_BUCKET_NAME;
+  const template = value.match(/^\{\{ get \(dict ((?:`[^`]*` ?)+)\) \.Values\.global\.environment \| default `([^`]+)` \}\}$/);
+  const pairs = [...(template?.[1] ?? "").matchAll(/`([^`]*)`/g)].map(([, token]) => token);
+  const buckets = new Map(Array.from({ length: pairs.length / 2 }, (_, i) => [pairs[2 * i], pairs[2 * i + 1]]));
+  const resolve = (environment: string) => buckets.get(environment) || template?.[2];
+
+  it("should be a get/dict lookup on global.environment with a default", () => {
+    expect(template).not.toBeNull();
+  });
+
+  it.each([
+    ["prod", "xhibit.justice.gov.uk"],
+    ["aat", "staging.xhibit.justice.gov.uk"],
+    ["preview", "staging.xhibit.justice.gov.uk"],
+    ["demo", "staging.xhibit.justice.gov.uk"],
+    ["perftest", "staging.xhibit.justice.gov.uk"],
+    ["ithc", "staging.xhibit.justice.gov.uk"]
+  ])("should resolve %s to %s", (environment, expected) => {
+    expect(resolve(environment)).toBe(expected);
+  });
+
+  it("should not map any environment to an empty bucket, which default would turn into staging", () => {
+    expect([...buckets.values()].filter((bucket) => bucket === "")).toEqual([]);
+  });
+
+  it("should use eu-west-1, the region of both Xhibit buckets", () => {
+    expect(nodejs.environment.AWS_S3_XHIBIT_REGION).toBe("eu-west-1");
+  });
+});

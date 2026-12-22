@@ -2,26 +2,30 @@ import { expect, test } from "@playwright/test";
 import { axeCheck } from "../../utils/axe-helper.js";
 
 test.describe("Crime IDAM", () => {
-  // Skipped until https://github.com/hmcts/cath-service/issues/1395 (item 4) is fixed; re-enable then.
-  test.fixme("valid user can sign in via Crime IDAM @nightly", {
-    annotation: { type: "issue", description: "https://github.com/hmcts/cath-service/issues/1395" }
-  }, async ({ page }) => {
+  test("valid user can sign in via Crime IDAM @nightly", async ({ page }) => {
     await page.goto("/sign-in");
 
     // Select Common Platform option
     await page.getByRole("radio", { name: /with a common platform account/i }).check();
     await page.getByRole("button", { name: /continue/i }).click();
 
-    // Should redirect to Crime IDAM login
-    await expect(page).toHaveURL(/login\.sit\.cjscp\.org\.uk/);
+    // Should redirect to Crime IDAM login: SIT when running locally or in the nightly, PRP on an aat-based preview
+    await expect(page).toHaveURL(/login\.(sit|prp)\.cjscp\.org\.uk/);
+
+    // Each CJSCP environment has its own users. crime-valid-test-account is a PRP account, so SIT
+    // needs crime-sit-test-account, which skips the test until CJSCP supply it.
+    const isSit = new URL(page.url()).hostname === "login.sit.cjscp.org.uk";
+    const username = isSit ? process.env.CRIME_IDAM_SIT_TEST_ACCOUNT : process.env.CRIME_IDAM_VALID_TEST_ACCOUNT;
+    const password = isSit ? process.env.CRIME_IDAM_SIT_TEST_ACCOUNT_PASSWORD : process.env.CRIME_IDAM_VALID_TEST_ACCOUNT_PASSWORD;
+    test.skip(!username || !password, "No CJSCP SIT test account: add crime-sit-test-account and its password to cath-bootstrap-aat");
 
     // Perform Crime IDAM login
     const emailInput = page.locator('input[name="IDToken1"], input[type="text"]').first();
     await emailInput.waitFor({ state: "visible", timeout: 10000 });
-    await emailInput.fill(process.env.CRIME_IDAM_VALID_TEST_ACCOUNT!);
+    await emailInput.fill(username as string);
 
     const passwordInput = page.locator('input[name="IDToken2"], input[type="password"]').first();
-    await passwordInput.fill(process.env.CRIME_IDAM_VALID_TEST_ACCOUNT_PASSWORD!);
+    await passwordInput.fill(password as string);
 
     await page.locator('input[type="submit"], button[type="submit"]').first().click();
 

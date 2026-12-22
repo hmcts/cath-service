@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { crownFirmListCy as cy, crownFirmListEn as en } from "@hmcts/crown-firm-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -236,8 +236,8 @@ describe("crown-firm-list template", () => {
         buildDayGroup({ day: "Tuesday 15 July 2026", name: "Second Court House" })
       ]);
 
-      expect($("#accordion-day-1")).toHaveLength(1);
-      expect($("#accordion-day-2")).toHaveLength(1);
+      expect($("#crown-firm-list-accordion-1")).toHaveLength(1);
+      expect($("#crown-firm-list-accordion-2")).toHaveLength(1);
       expect(
         $(".site-header h2.govuk-heading-l")
           .map((_, el) => $(el).text().trim())
@@ -506,6 +506,40 @@ describe("crown-firm-list template", () => {
       expect($(".site-header").text()).toContain("Empty Court House");
       expect($(".govuk-accordion__section")).toHaveLength(0);
       expect($("table")).toHaveLength(0);
+    });
+  });
+
+  describe("Accessibility", () => {
+    it("should link each accordion section to its content when there are several day groups with several sittings", () => {
+      const { $ } = renderList([
+        buildDayGroup({ sittings: [buildSitting(), buildSitting({ courtRoomName: "Court 2" })] }),
+        buildDayGroup({ day: "Tuesday 15 July 2026", sittings: [buildSitting(), buildSitting({ courtRoomName: "Court 2" })] })
+      ]);
+
+      expect($(".govuk-accordion")).toHaveLength(2);
+      expect($(".govuk-accordion__section-content")).toHaveLength(4);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should make the horizontally scrollable section content keyboard focusable", () => {
+      const { $ } = renderList([buildDayGroup()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBe("0");
+    });
+
+    it("should give the case search input a visually hidden label", () => {
+      const { $ } = renderList([buildDayGroup()]);
+
+      const label = $('label[for="case-search-input"]');
+      expect(label).toHaveLength(1);
+      expect(label.hasClass("govuk-visually-hidden")).toBe(true);
+      expect(label.text().trim()).toBe(en.searchCases);
+    });
+
+    it("should label the case search input in Welsh when the cy locale is used", () => {
+      const { $ } = renderList([buildDayGroup()], {}, cy);
+
+      expect($('label[for="case-search-input"]').text().trim()).toBe(cy.searchCases);
     });
   });
 });

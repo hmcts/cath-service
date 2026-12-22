@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { magistratesStandardListCy as cy, magistratesStandardListEn as en } from "@hmcts/magistrates-standard-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -503,6 +503,40 @@ describe("magistrates-standard-list template", () => {
       expect(fieldText($, cy.name)).toContain("John Smith");
       expect(offenceRowValue($, cy.legislation)).toBe("Deddf");
       expect($("a[href='#main-content']").text()).toContain(cy.linkToTop);
+    });
+  });
+
+  describe("Accessibility", () => {
+    it("should link each accordion section to its content when rooms have several sittings and there are several rooms", () => {
+      const { $ } = renderList([
+        buildRoom({ courtRoomName: "Court 1", sittings: [buildSitting({ sittingHeading: "10:00am" }), buildSitting({ sittingHeading: "2:00pm" })] }),
+        buildRoom({ courtRoomName: "Court 2" })
+      ]);
+
+      expect($(".govuk-accordion")).toHaveLength(2);
+      expect($(".govuk-accordion__section-content")).toHaveLength(3);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should not make section content focusable when it does not scroll", () => {
+      const { $ } = renderList([buildRoom()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBeUndefined();
+    });
+
+    it("should give the case search input a visually hidden label", () => {
+      const { $ } = renderList([buildRoom()]);
+
+      const label = $('label[for="case-search-input"]');
+      expect(label).toHaveLength(1);
+      expect(label.hasClass("govuk-visually-hidden")).toBe(true);
+      expect(label.text().trim()).toBe(en.searchCases);
+    });
+
+    it("should label the case search input in Welsh when the cy locale is used", () => {
+      const { $ } = renderList([buildRoom()], {}, cy);
+
+      expect($('label[for="case-search-input"]').text().trim()).toBe(cy.searchCases);
     });
   });
 });

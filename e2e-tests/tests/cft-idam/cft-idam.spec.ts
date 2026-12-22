@@ -51,10 +51,7 @@ test.describe("CFT IDAM Login Flow", () => {
     await expect(page.getByText(/you have successfully signed into your myhmcts account/i)).toBeVisible();
   });
 
-  // Skipped until https://github.com/hmcts/cath-service/issues/1395 (item 5) is fixed; re-enable then.
-  test.fixme("Language and query parameters are preserved through CFT IDAM flow @nightly", {
-    annotation: { type: "issue", description: "https://github.com/hmcts/cath-service/issues/1395" }
-  }, async ({ page }) => {
+  test("Language and query parameters are preserved through CFT IDAM flow @nightly", async ({ page }) => {
     // Test 1: Language parameter is preserved through CFT IDAM redirect
     await page.goto("/sign-in?lng=cy");
 
@@ -66,17 +63,17 @@ test.describe("CFT IDAM Login Flow", () => {
     const hmctsRadio = page.getByRole("radio", { name: /gyda chyfrif myhmcts/i });
     await hmctsRadio.check();
     const continueButton = page.getByRole("button", { name: /parhau/i });
+
+    // CFT IDAM reads ui_locales from the authorize request and then keeps the locale in its own
+    // cookie, so the page it finally lands on has no locale in the URL. Check the request CaTH sends.
+    const signInAuthorize = page.waitForRequest((request) => request.url().includes("/o/authorize"));
     await continueButton.click();
+    expect(new URL((await signInAuthorize).url()).searchParams.get("ui_locales")).toBe("cy");
 
-    // Check that language parameter is included in CFT IDAM redirect
-    let currentUrl = page.url();
-    expect(currentUrl).toMatch(/lng=cy|ui_locales=cy/);
-
-    // Test 2: CFT login preserves language parameter in redirect
+    // Test 2: CFT login passes the language straight to CFT IDAM
+    const cftLoginAuthorize = page.waitForRequest((request) => request.url().includes("/o/authorize"));
     await page.goto("/cft-login?lng=cy");
-    await page.waitForLoadState("networkidle");
-    currentUrl = page.url();
-    expect(currentUrl).toMatch(/ui_locales=cy/);
+    expect(new URL((await cftLoginAuthorize).url()).searchParams.get("ui_locales")).toBe("cy");
 
     // Test 3: CFT rejected page displays Welsh content correctly
     await page.goto("/cft-rejected-login?lng=cy");

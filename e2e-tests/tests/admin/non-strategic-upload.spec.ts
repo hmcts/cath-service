@@ -53,6 +53,27 @@ const BUSINESS_AND_PROPERTY_LIST_TYPE_NAME = "BUSINESS_AND_PROPERTY_DIVISION_ROL
 const INTERIM_APPLICATIONS_LIST_TYPE_NAME = "INTERIM_APPLICATIONS_CHD_DAILY_CAUSE_LIST";
 const ROLLS_BUILDING_UPLOADED_HEADER = ["Judge", "Time", "Venue", "Type", "Case Number", "Case Name", "Additional Information"];
 const BUSINESS_AND_PROPERTY_EN_HEADINGS = ["Judge", "Time", "Venue", "Type", "Case Number", "Case Name", "Additional Information"];
+// The 16 section tabs the Business and Property upload must contain, in order. Copied from SECTIONS in
+// libs/list-types/business-and-property-division-rolls-building-daily-cause-list/src/sections.ts, whose
+// package index pulls in PDF generation and the database client, so it isn't imported here.
+const ROLLS_BUILDING_SECTION_SHEETS = [
+  "Appeal List",
+  "Business List",
+  "Commercial Court",
+  "Financial List",
+  "Insolvency & Companies Court",
+  "IP & Enterprise Court",
+  "Intellectual Property List",
+  "London Circuit Commercial Court",
+  "Patents Court",
+  "Property, Trusts & Probate List",
+  "Technology & Construction Court",
+  "Admiralty Court",
+  "Companies Winding Up",
+  "Competition List",
+  "Pensions List",
+  "Revenue List"
+];
 const INTERIM_APPLICATIONS_CY_HEADINGS = ["Barnwr", "Amser", "Lleoliad", "Math", "Rhif yr achos", "Enw’r achos", "Gwybodaeth ychwanegol"];
 const GRC_LIST_TYPE_NAME = "GRC_WEEKLY_HEARING_LIST";
 const GRC_SHEET_NAME = "GRC hearings";
@@ -171,7 +192,10 @@ async function createSscsExcelFile(): Promise<Buffer> {
 
 async function createBusinessAndPropertyExcelFile(): Promise<Buffer> {
   const workbook = new Workbook();
+  // Every section tab is required; the sections without hearings carry only the header row
+  const sectionSheets = Object.fromEntries(ROLLS_BUILDING_SECTION_SHEETS.map((name) => [name, [ROLLS_BUILDING_UPLOADED_HEADER]]));
   const sheets: Record<string, unknown[][]> = {
+    ...sectionSheets,
     "Appeal List": [
       [...ROLLS_BUILDING_UPLOADED_HEADER, "Internal notes"],
       ["Mr Justice Smith", "10.30am", "Court 1", "Appeal", "BL-2026-000001", "Smith v Jones", "Remote", "Vulnerable party"]
@@ -536,11 +560,11 @@ test.describe("Non-Strategic Upload", () => {
     await expect(page).toHaveURL("/non-strategic-upload");
   });
 
-  // Stays inside the skipped describe until the SSO specs are re-enabled; the unit tests are the real check until then
-  // Skipped until https://github.com/hmcts/cath-service/issues/1395 (item 7) is fixed; re-enable then.
-  test.fixme("RCJ, SSCS, Rolls Building, Tribunal, First-tier Tribunal and Administrative Court Excel uploads send reformatted Excel and PDF links in email @nightly", {
-    annotation: { type: "issue", description: "https://github.com/hmcts/cath-service/issues/1395" }
-  }, async ({ page }) => {
+  test("RCJ, SSCS, Rolls Building, Tribunal, First-tier Tribunal and Administrative Court Excel uploads send reformatted Excel and PDF links in email @nightly", async ({
+    page
+  }) => {
+    // Nine uploads, each waiting for its PDF and its notification email
+    test.setTimeout(300_000);
     test.skip(!process.env.GOVUK_NOTIFY_API_KEY, "Skipping: GOVUK_NOTIFY_API_KEY not set");
 
     // The subscriber uses the CFT test account's email so GOV.UK Notify delivers; it is still this test's own user,
@@ -612,7 +636,7 @@ test.describe("Non-Strategic Upload", () => {
     expect(rowValues(welshSscsWorksheet, 1)).toEqual(SSCS_CY_HEADINGS);
     expect(rowValues(welshSscsWorksheet, 2)).toEqual(SSCS_ROW);
 
-    // STEP 6: A Business and Property upload keeps only its section tabs, drops the extra tab and column, and normalises the time
+    // STEP 6: A Business and Property upload keeps its 16 section tabs, drops the extra tab and column, and normalises the time
     const businessAndPropertyArtefactId = await uploadExcelAndConfirm(page, {
       listTypeId: businessAndPropertyListType.id,
       language: "ENGLISH",
@@ -621,7 +645,7 @@ test.describe("Non-Strategic Upload", () => {
     });
 
     const businessAndPropertyWorkbook = await downloadReformattedWorkbook(page, businessAndPropertyArtefactId);
-    expect(businessAndPropertyWorkbook.worksheets.map((worksheet) => worksheet.name)).toEqual(["Appeal List", "Insolvency & Companies Court"]);
+    expect(businessAndPropertyWorkbook.worksheets.map((worksheet) => worksheet.name)).toEqual(ROLLS_BUILDING_SECTION_SHEETS);
     const appealWorksheet = businessAndPropertyWorkbook.getWorksheet("Appeal List") as ExcelJSPkg.Worksheet;
     expect(rowValues(appealWorksheet, 1)).toEqual(BUSINESS_AND_PROPERTY_EN_HEADINGS);
     expect(appealWorksheet.getCell("A1").font?.bold).toBe(true);

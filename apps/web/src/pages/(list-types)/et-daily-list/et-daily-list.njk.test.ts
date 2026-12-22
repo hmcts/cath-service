@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { etDailyListCy as cy, etDailyListEn as en } from "@hmcts/et-daily-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -217,6 +217,25 @@ describe("et-daily-list template", () => {
       });
       expect(blocks.eq(0).find("p.govuk-body").text()).toContain("1 First Street");
       expect(blocks.eq(1).find("p.govuk-body").text()).toContain("2 Second Street");
+    });
+  });
+
+  describe("Accessibility", () => {
+    it("should link each accordion section to its content when there are several court rooms and court houses", () => {
+      const { $ } = renderList([
+        buildCourtHouse({ courtRoom: [buildCourtRoom({ courtRoomName: "Court 1" }), buildCourtRoom({ courtRoomName: "Court 2" })] }),
+        buildCourtHouse({ courtHouseName: "Second Tribunal" })
+      ]);
+
+      expect($(".govuk-accordion")).toHaveLength(2);
+      expect($(".govuk-accordion__section-content")).toHaveLength(3);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should not make section content focusable when it does not scroll", () => {
+      const { $ } = renderList([buildCourtHouse()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBeUndefined();
     });
   });
 });

@@ -200,6 +200,29 @@ jobs:
           export_secret CRIME_IDAM_VALID_TEST_ACCOUNT_PASSWORD crime-valid-test-account-password
           export_secret GOVUK_NOTIFY_API_KEY gov-uk-notify-test-api-key
 
+          # The nightly signs in to CJSCP SIT, and crime-valid-test-account is a PRP account, so the
+          # Crime IDAM sign-in test needs a SIT one. Until CJSCP supply it the secrets are absent and
+          # the test skips itself, so a missing secret must not fail this step.
+          export_optional_secret() {
+            local value
+            if value=$(az keyvault secret show --vault-name "$KV" --name "$2" --query value -o tsv 2>/dev/null); then
+              echo "::add-mask::$value"
+              echo "$1=$value" >> "$GITHUB_ENV"
+            else
+              echo "$2 is not in $KV yet; the tests that need it skip themselves"
+            fi
+          }
+          export_optional_secret CRIME_IDAM_SIT_TEST_ACCOUNT crime-sit-test-account
+          export_optional_secret CRIME_IDAM_SIT_TEST_ACCOUNT_PASSWORD crime-sit-test-account-password
+
+          # Xhibit S3 keys and target for pdda-html-s3-upload.spec.ts, which uploads to the shared non-prod
+          # bucket and deletes its files afterwards, as legacy pip-publication-services' functional tests did.
+          # The spec logs only S3 error names and codes, because failed runs upload its output as public artifacts.
+          export_secret AWS_ACCESS_KEY_ID xhibit-s3-access-key
+          export_secret AWS_SECRET_ACCESS_KEY xhibit-s3-access-key-secret
+          echo "AWS_S3_XHIBIT_REGION=eu-west-1" >> "$GITHUB_ENV"
+          echo "AWS_S3_XHIBIT_BUCKET_NAME=staging.xhibit.justice.gov.uk" >> "$GITHUB_ENV"
+
       - name: Generate session secret
         # The web app has no default session secret, and this run's sessions need not outlive it
         run: |

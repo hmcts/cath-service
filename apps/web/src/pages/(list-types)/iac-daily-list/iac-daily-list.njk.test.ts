@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { iacDailyListCy, iacDailyListEn } from "@hmcts/iac-daily-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -315,6 +315,25 @@ describe("iac-daily-list template", () => {
         commonCy.hearingChannel,
         commonCy.hearingType
       ]);
+    });
+  });
+
+  describe("Accessibility", () => {
+    it("should link each accordion section to its content when there are several sessions and court lists", () => {
+      const { $ } = renderList([
+        buildCourtList({ session: [buildSession({ courtRoomName: "Court 1" }), buildSession({ courtRoomName: "Court 2" })] }),
+        buildCourtList({ courtListName: "Bail List" })
+      ]);
+
+      expect($(".govuk-accordion")).toHaveLength(2);
+      expect($(".govuk-accordion__section-content")).toHaveLength(3);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should make the horizontally scrollable section content keyboard focusable", () => {
+      const { $ } = renderList([buildCourtList()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBe("0");
     });
   });
 });

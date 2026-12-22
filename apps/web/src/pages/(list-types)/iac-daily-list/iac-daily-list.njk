@@ -52,8 +52,11 @@
     {% for courtList in hearings.courtLists %}
       <h2 class="govuk-heading-l">{{ courtList.courtListName }}</h2>
 
-      <div class="govuk-accordion" data-module="govuk-accordion" id="accordion-{{ loop.index }}">
+      {% set accordionId = "iac-daily-list-accordion-" + loop.index %}
+      {% set sectionIndex = 0 %}
+      <div class="govuk-accordion" data-module="govuk-accordion" id="{{ accordionId }}">
         {% for session in courtList.session %}
+          {% set sectionIndex = sectionIndex + 1 %}
           <div class="govuk-accordion__section govuk-accordion__section--expanded">
             <div class="govuk-accordion__section-header">
               <h2 class="govuk-accordion__section-heading">
@@ -66,7 +69,7 @@
                 </span>
               </h2>
             </div>
-            <div class="govuk-accordion__section-content">
+            <div class="govuk-accordion__section-content" id="{{ accordionId }}-content-{{ sectionIndex }}" tabindex="0">
               {% for sitting in session.sittings %}
                 <table class="govuk-table overflow-table" data-module="moj-sortable-table">
                   <thead class="govuk-table__head">

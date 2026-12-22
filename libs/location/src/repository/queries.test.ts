@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAllJurisdictions, getAllLocations, getAllRegions, getAllSubJurisdictions, getLocationById, getSubJurisdictionsByJurisdiction } from "./queries.js";
+import {
+  getAllJurisdictions,
+  getAllLocations,
+  getAllRegions,
+  getAllSubJurisdictions,
+  getLocationById,
+  getLocationByName,
+  getSubJurisdictionsByJurisdiction
+} from "./queries.js";
 
 // Mock Prisma
 vi.mock("@hmcts/postgres-prisma", () => ({
@@ -212,6 +220,26 @@ describe("getAllLocations", () => {
     await getAllLocations("en");
 
     expect(mockLocations).toEqual(mockSnapshot);
+  });
+});
+
+describe("getLocationByName", () => {
+  beforeEach(() => {
+    vi.mocked(prisma.location.findUnique).mockImplementation((args: any) => {
+      const location = mockLocations.find((loc) => loc.name === args?.where?.name);
+      return Promise.resolve((location ?? null) as any);
+    });
+  });
+
+  it("should return the location whose name matches exactly", async () => {
+    const location = await getLocationByName("Bristol Crown Court");
+
+    expect(location?.locationId).toBe(2);
+    expect(prisma.location.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { name: "Bristol Crown Court" } }));
+  });
+
+  it("should return undefined when no location has that name", async () => {
+    expect(await getLocationByName("Bristol")).toBeUndefined();
   });
 });
 

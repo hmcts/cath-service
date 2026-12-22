@@ -6,7 +6,11 @@ export function createS3Client(): S3Client {
   const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
 
   if (!region || !accessKeyId || !secretAccessKey) {
-    throw new Error("Missing required AWS S3 configuration");
+    // Names only, never values: this message reaches the API logs.
+    const missing = Object.entries({ AWS_S3_XHIBIT_REGION: region, AWS_ACCESS_KEY_ID: accessKeyId, AWS_SECRET_ACCESS_KEY: secretAccessKey })
+      .filter(([, value]) => !value)
+      .map(([name]) => name);
+    throw new Error(`Missing required AWS S3 configuration: ${missing.join(", ")}`);
   }
 
   return new S3Client({

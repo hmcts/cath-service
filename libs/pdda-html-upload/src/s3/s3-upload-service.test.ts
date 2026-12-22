@@ -63,13 +63,22 @@ describe("uploadHtmlToS3", () => {
     expect(result.s3Key).toBe("test-prefix/test.htm");
   });
 
-  it("should use default prefix when AWS_S3_XHIBIT_PREFIX is not set", async () => {
+  it("should upload to the bucket root when AWS_S3_XHIBIT_PREFIX is not set", async () => {
     delete process.env.AWS_S3_XHIBIT_PREFIX;
 
     const fileBuffer = Buffer.from("<html></html>");
     const result = await uploadHtmlToS3(fileBuffer, "test.html");
 
-    expect(result.s3Key).toMatch(/^pdda-html\//);
+    expect(result.s3Key).toBe("test.html");
+  });
+
+  it("should upload to the bucket root when AWS_S3_XHIBIT_PREFIX is empty", async () => {
+    process.env.AWS_S3_XHIBIT_PREFIX = "";
+
+    const fileBuffer = Buffer.from("<html></html>");
+    const result = await uploadHtmlToS3(fileBuffer, "test.html");
+
+    expect(result.s3Key).toBe("test.html");
   });
 
   it("should throw error when bucket name is not configured", async () => {
@@ -77,7 +86,7 @@ describe("uploadHtmlToS3", () => {
 
     const fileBuffer = Buffer.from("<html></html>");
 
-    await expect(uploadHtmlToS3(fileBuffer, "test.html")).rejects.toThrow("AWS S3 bucket name not configured");
+    await expect(uploadHtmlToS3(fileBuffer, "test.html")).rejects.toThrow("AWS S3 bucket name not configured: AWS_S3_XHIBIT_BUCKET_NAME");
   });
 
   it("should throw descriptive error when S3 upload fails", async () => {

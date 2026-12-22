@@ -32,8 +32,11 @@
       </div>
     </div>
 
-    <div class="govuk-accordion" data-module="govuk-accordion" id="accordion-default">
+    {% set accordionId = "magistrates-public-adult-court-list-accordion" %}
+    {% set sectionIndex = 0 %}
+    <div class="govuk-accordion" data-module="govuk-accordion" id="{{ accordionId }}">
       {% for session in listData %}
+        {% set sectionIndex = sectionIndex + 1 %}
         <div class="govuk-accordion__section govuk-accordion__section--expanded">
           <div class="govuk-accordion__section-header">
             <h2 class="govuk-accordion__section-heading">
@@ -43,7 +46,7 @@
             <p class="govuk-body govuk-!-margin-bottom-1">{{ t.lja }} {{ session.lja }}</p>
             <p class="govuk-body">{{ t.sessionStart }} {{ session.sessionStartTime }}</p>
           </div>
-          <div class="govuk-accordion__section-content">
+          <div class="govuk-accordion__section-content" id="{{ accordionId }}-content-{{ sectionIndex }}">
             <div class="parent-box overflow-table">
               <table class="govuk-table overflow-table" data-module="moj-sortable-table">
                 <thead class="govuk-table__head">
