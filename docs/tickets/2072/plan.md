@@ -295,3 +295,7 @@ Rules:
 2. **Who has FoD audit rights** on release 208563 to set Risk Accepted and to confirm the re-scan? This step is outside the PR and has to happen before the issue closes.
 3. **Dockerfile comment**: add the one-line rationale comment above `ARG NODE_IMAGE` (recommended), or leave the Dockerfile untouched and record the justification only in FoD?
 4. ~~Optional scope~~ Resolved: all workflows are converted in this ticket (section 6).
+
+## Addendum: one-shot workflows removed
+
+All 10 `one-shot.*.yml` workflows were deleted instead of converted. Each was written to be run once and then deleted, and each had already run (the last on 26 Oct 2026). `one-shot.fix-rg-state.yml` also had a `push` trigger on its own path, so merging the converted version would have re-run it on master. The `AZURE_CREDENTIALS_SDS_*` secrets are still used by `job.helm-cleanup.yml`, so they stay.
