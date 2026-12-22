@@ -1,108 +1,98 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { prisma } from "@hmcts/postgres-prisma";
-import { createKeyVaultSecretName, findThirdPartyUserById, getSecret } from "@hmcts/third-party-user";
+import { createKeyVaultSecretName, findThirdPartyUserById, getSecret, hasOauthClientSecret } from "@hmcts/third-party-user";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-interface ThirdPartyOauthConfigSession {
-  thirdPartyOauthConfig?: {
-    userId: string;
-    destinationUrl: string;
-    tokenUrl: string;
-    scope: string;
-    clientId: string;
-    clientSecret: string;
-    isExisting: boolean;
-  };
-}
+const TEMPLATE = "third-party-subscribers/[id]/oauth-config/index";
 
 export const getHandler = async (req: Request, res: Response) => {
   const id = req.params.id as string;
 
-  const user = (await findThirdPartyUserById(id)) ?? (await prisma.legacyThirdPartyUser.findUnique({ where: { id }, select: { id: true, name: true } }));
+  const user = await findSubscriber(id);
   if (!user) {
     return res.redirect("/third-party-subscribers");
   }
 
-  const sessionConfig = (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig;
-  if (sessionConfig && sessionConfig.userId === id) {
-    return res.render("third-party-subscribers/[id]/oauth-config/index", {
+  const isChange = req.query.change === "true";
+  if (!isChange) {
+    delete (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig;
+  }
+
+  const sessionConfig = isChange ? findSessionConfig(req, id) : undefined;
+  if (sessionConfig) {
+    const { isExisting, hasClientSecret } = await resolveExistingState(user.name, id, sessionConfig);
+    return res.render(TEMPLATE, {
       ...en,
+      clientSecretHint: selectClientSecretHint(sessionConfig),
       userId: user.id,
-      isExisting: sessionConfig.isExisting,
-      buttonText: sessionConfig.isExisting ? en.updateButton : en.createButton,
+      buttonText: isExisting ? en.updateButton : en.createButton,
+      hasClientSecret,
       data: {
         destinationUrl: sessionConfig.destinationUrl,
         tokenUrl: sessionConfig.tokenUrl,
         scope: sessionConfig.scope,
-        clientId: sessionConfig.clientId,
-        clientSecret: sessionConfig.clientSecret
+        clientId: sessionConfig.clientId
       }
     });
   }
 
-  const [destinationUrl, tokenUrl, scope, clientId, clientSecret] = await Promise.all([
-    getSecret(createKeyVaultSecretName(user.name, id, "destination-url")),
-    getSecret(createKeyVaultSecretName(user.name, id, "token-url")),
-    getSecret(createKeyVaultSecretName(user.name, id, "scope")),
-    getSecret(createKeyVaultSecretName(user.name, id, "client-id")),
-    getSecret(createKeyVaultSecretName(user.name, id, "client-secret"))
-  ]);
+  const storedConfig = await readStoredConfig(user.name, id);
 
-  const isExisting = !!(destinationUrl || tokenUrl || scope || clientId || clientSecret);
-
-  res.render("third-party-subscribers/[id]/oauth-config/index", {
+  res.render(TEMPLATE, {
     ...en,
     userId: user.id,
-    isExisting,
-    buttonText: isExisting ? en.updateButton : en.createButton,
-    data: {
-      destinationUrl: destinationUrl ?? "",
-      tokenUrl: tokenUrl ?? "",
-      scope: scope ?? "",
-      clientId: clientId ?? "",
-      clientSecret: clientSecret ?? ""
-    }
+    buttonText: storedConfig.isExisting ? en.updateButton : en.createButton,
+    hasClientSecret: storedConfig.hasClientSecret,
+    data: storedConfig.data
   });
 };
 
 export const postHandler = async (req: Request, res: Response) => {
   const id = req.params.id as string;
 
-  const { destinationUrl, tokenUrl, scope, clientId, clientSecret } = req.body as {
-    destinationUrl: string;
-    tokenUrl: string;
-    scope: string;
-    clientId: string;
-    clientSecret: string;
+  const user = await findSubscriber(id);
+  if (!user) {
+    return res.redirect("/third-party-subscribers");
+  }
+
+  const body = req.body as OauthConfigForm;
+  const data = {
+    destinationUrl: body.destinationUrl?.trim() ?? "",
+    tokenUrl: body.tokenUrl?.trim() ?? "",
+    scope: body.scope?.trim() ?? "",
+    clientId: body.clientId?.trim() ?? ""
   };
-  const isExisting = req.body.isExisting === "true";
+  const newClientSecret = body.clientSecret?.trim();
+
+  const sessionConfig = findSessionConfig(req, id);
+  const { isExisting, hasClientSecret } = await resolveExistingState(user.name, id, sessionConfig);
 
   const errors: Array<{ text: string; href: string }> = [];
-  if (!destinationUrl?.trim()) errors.push({ text: en.destinationUrlRequired, href: "#destinationUrl" });
-  if (!tokenUrl?.trim()) errors.push({ text: en.tokenUrlRequired, href: "#tokenUrl" });
-  if (!scope?.trim()) errors.push({ text: en.scopeRequired, href: "#scope" });
-  if (!clientId?.trim()) errors.push({ text: en.clientIdRequired, href: "#clientId" });
-  if (!clientSecret?.trim()) errors.push({ text: en.clientSecretRequired, href: "#clientSecret" });
+  if (!data.destinationUrl) errors.push({ text: en.destinationUrlRequired, href: "#destinationUrl" });
+  if (!data.tokenUrl) errors.push({ text: en.tokenUrlRequired, href: "#tokenUrl" });
+  if (!data.scope) errors.push({ text: en.scopeRequired, href: "#scope" });
+  if (!data.clientId) errors.push({ text: en.clientIdRequired, href: "#clientId" });
+  if (!newClientSecret && !hasClientSecret) errors.push({ text: en.clientSecretRequired, href: "#clientSecret" });
 
   if (errors.length > 0) {
-    return res.render("third-party-subscribers/[id]/oauth-config/index", {
+    return res.render(TEMPLATE, {
       ...en,
+      clientSecretHint: selectClientSecretHint(sessionConfig),
       userId: id,
-      isExisting,
       buttonText: isExisting ? en.updateButton : en.createButton,
+      hasClientSecret,
       errors,
-      data: { destinationUrl, tokenUrl, scope, clientId, clientSecret }
+      data
     });
   }
 
+  const retainedClientSecret = newClientSecret || sessionConfig?.clientSecret;
+
   (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig = {
     userId: id,
-    destinationUrl: destinationUrl.trim(),
-    tokenUrl: tokenUrl.trim(),
-    scope: scope.trim(),
-    clientId: clientId.trim(),
-    clientSecret: clientSecret.trim(),
+    ...data,
+    ...(retainedClientSecret ? { clientSecret: retainedClientSecret } : {}),
     isExisting
   };
 
@@ -111,3 +101,69 @@ export const postHandler = async (req: Request, res: Response) => {
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
+
+async function findSubscriber(id: string) {
+  return (await findThirdPartyUserById(id)) ?? (await prisma.legacyThirdPartyUser.findUnique({ where: { id }, select: { id: true, name: true } }));
+}
+
+function findSessionConfig(req: Request, id: string) {
+  const sessionConfig = (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig;
+  return sessionConfig?.userId === id ? sessionConfig : undefined;
+}
+
+function selectClientSecretHint(sessionConfig: OauthConfigSessionData | undefined) {
+  return sessionConfig?.clientSecret ? en.clientSecretEnteredHint : en.clientSecretHint;
+}
+
+async function resolveExistingState(name: string, id: string, sessionConfig: OauthConfigSessionData | undefined) {
+  if (!sessionConfig) {
+    const { isExisting, hasClientSecret } = await readStoredConfig(name, id);
+    return { isExisting, hasClientSecret };
+  }
+
+  const hasClientSecret = Boolean(sessionConfig.clientSecret) || (await hasOauthClientSecret(name, id));
+  return { isExisting: sessionConfig.isExisting, hasClientSecret };
+}
+
+async function readStoredConfig(name: string, id: string) {
+  const [destinationUrl, tokenUrl, scope, clientId, hasClientSecret] = await Promise.all([
+    getSecret(createKeyVaultSecretName(name, id, "destination-url")),
+    getSecret(createKeyVaultSecretName(name, id, "token-url")),
+    getSecret(createKeyVaultSecretName(name, id, "scope")),
+    getSecret(createKeyVaultSecretName(name, id, "client-id")),
+    hasOauthClientSecret(name, id)
+  ]);
+
+  return {
+    isExisting: Boolean(destinationUrl || tokenUrl || scope || clientId || hasClientSecret),
+    hasClientSecret,
+    data: {
+      destinationUrl: destinationUrl ?? "",
+      tokenUrl: tokenUrl ?? "",
+      scope: scope ?? "",
+      clientId: clientId ?? ""
+    }
+  };
+}
+
+interface OauthConfigForm {
+  destinationUrl?: string;
+  tokenUrl?: string;
+  scope?: string;
+  clientId?: string;
+  clientSecret?: string;
+}
+
+interface OauthConfigSessionData {
+  userId: string;
+  destinationUrl: string;
+  tokenUrl: string;
+  scope: string;
+  clientId: string;
+  clientSecret?: string;
+  isExisting: boolean;
+}
+
+interface ThirdPartyOauthConfigSession {
+  thirdPartyOauthConfig?: OauthConfigSessionData;
+}

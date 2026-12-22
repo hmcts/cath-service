@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getOauthConfig } from "./oauth-config.js";
+import { getOauthConfig, hasOauthClientSecret } from "./oauth-config.js";
 
 vi.mock("./key-vault-service.js", () => ({
   createKeyVaultSecretName: (name: string, userId: string, type: string) => `${name}-${userId}-${type}`,
@@ -62,6 +62,47 @@ describe("getOauthConfig", () => {
     vi.mocked(getSecret).mockRejectedValue(new Error("db down"));
 
     await expect(getOauthConfig(USER_NAME, USER_ID)).rejects.toThrow("db down");
+  });
+});
+
+describe("hasOauthClientSecret", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should return true when a client secret is stored", async () => {
+    // Arrange
+    mockSecrets();
+
+    // Act
+    const result = await hasOauthClientSecret(USER_NAME, USER_ID);
+
+    // Assert
+    expect(result).toBe(true);
+    expect(getSecret).toHaveBeenCalledTimes(1);
+    expect(getSecret).toHaveBeenCalledWith(`${USER_NAME}-${USER_ID}-client-secret`);
+  });
+
+  it("should return false when no client secret is stored", async () => {
+    // Arrange
+    mockSecrets({ "client-secret": undefined });
+
+    // Act
+    const result = await hasOauthClientSecret(USER_NAME, USER_ID);
+
+    // Assert
+    expect(result).toBe(false);
+  });
+
+  it("should return false when the stored client secret is whitespace", async () => {
+    // Arrange
+    mockSecrets({ "client-secret": "   " });
+
+    // Act
+    const result = await hasOauthClientSecret(USER_NAME, USER_ID);
+
+    // Assert
+    expect(result).toBe(false);
   });
 });
 

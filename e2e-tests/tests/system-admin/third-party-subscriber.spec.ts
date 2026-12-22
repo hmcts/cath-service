@@ -156,10 +156,18 @@ test.describe("Third party subscriber", () => {
     }
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
 
+    // A typed secret is never echoed back on a validation re-render
     await page.getByLabel("Destination URL").fill(OAUTH_CONFIG.destinationUrl);
     await page.getByLabel("Token URL").fill(OAUTH_CONFIG.tokenUrl);
-    await page.getByLabel("Scope").fill(OAUTH_CONFIG.scope);
     await page.getByLabel("Client ID").fill(OAUTH_CONFIG.clientId);
+    await page.locator("#clientSecret").fill(OAUTH_CONFIG.clientSecret);
+    await page.getByRole("button", { name: "Create" }).click();
+    await expect(page.locator(".govuk-error-summary")).toContainText("Enter a scope");
+    await expect(page.locator(".govuk-error-summary")).not.toContainText("Enter a client secret");
+    await expect(page.locator("#clientSecret")).toHaveValue("");
+    expect(await page.content()).not.toContain(OAUTH_CONFIG.clientSecret);
+
+    await page.getByLabel("Scope").fill(OAUTH_CONFIG.scope);
     await page.locator("#clientSecret").fill(OAUTH_CONFIG.clientSecret);
     await page.getByRole("button", { name: "Create" }).click();
 
@@ -173,8 +181,12 @@ test.describe("Third party subscriber", () => {
     expect((await axeCheck(page).analyze()).violations).toEqual([]);
 
     await page.getByRole("link", { name: "Change Scope" }).click();
-    await page.waitForURL(`**${oauthUrl}`);
+    await page.waitForURL(`**${oauthUrl}?change=true`);
     await expect(page.getByLabel("Scope")).toHaveValue(OAUTH_CONFIG.scope);
+    await expect(page.locator("#clientSecret")).toHaveValue("");
+    await expect(page.getByText("You have entered a client secret. Leave this blank to keep it, or enter a new one to replace it.")).toBeVisible();
+    expect(await page.content()).not.toContain(OAUTH_CONFIG.clientSecret);
+    expect((await axeCheck(page).analyze()).violations).toEqual([]);
     await page.getByRole("button", { name: "Create" }).click();
     await page.waitForURL(`**${oauthUrl}/summary`);
     await expect(page.getByRole("button", { name: "Confirm" })).toBeVisible();
