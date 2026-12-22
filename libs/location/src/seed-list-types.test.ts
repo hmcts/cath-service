@@ -9,7 +9,8 @@ const mockPrisma = {
     updateMany: vi.fn()
   },
   listTypeSubJurisdiction: {
-    upsert: vi.fn()
+    upsert: vi.fn(),
+    deleteMany: vi.fn()
   }
 };
 
@@ -45,6 +46,16 @@ vi.mock("@hmcts/list-types-common/list-type-data", () => ({
   listTypeData: mockListTypeData
 }));
 
+vi.mock("./location-data.js", () => ({
+  locationData: {
+    subJurisdictions: [
+      { subJurisdictionId: 1, name: "Civil Court" },
+      { subJurisdictionId: 2, name: "Family Court" },
+      { subJurisdictionId: 3, name: "Crown Court" }
+    ]
+  }
+}));
+
 describe("seedListTypes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -57,7 +68,10 @@ describe("seedListTypes", () => {
       { subJurisdictionId: 1, name: "Civil Court" },
       { subJurisdictionId: 2, name: "Family Court" }
     ]);
-    mockPrisma.listType.upsert.mockResolvedValue({ id: 1 });
+    mockPrisma.listType.upsert.mockImplementation(async ({ where }: { where: { name: string } }) => ({
+      id: where.name === "LIST_TYPE_1" ? 101 : 102
+    }));
+    mockPrisma.listTypeSubJurisdiction.deleteMany.mockResolvedValue({ count: 0 });
     mockPrisma.listType.updateMany.mockResolvedValue({ count: 0 });
   });
 
@@ -140,6 +154,23 @@ describe("seedListTypes", () => {
     }
   });
 
+  it("should remove stale seeded sub-jurisdiction mappings once per seeded list type", async () => {
+    // Arrange
+    const { seedListTypes } = await import("./seed-list-types.js");
+
+    // Act
+    await seedListTypes();
+
+    // Assert
+    expect(mockPrisma.listTypeSubJurisdiction.deleteMany).toHaveBeenCalledTimes(mockListTypeData.length);
+    expect(mockPrisma.listTypeSubJurisdiction.deleteMany).toHaveBeenNthCalledWith(1, {
+      where: { listTypeId: 101, subJurisdictionId: { notIn: [1], in: [1, 2, 3] } }
+    });
+    expect(mockPrisma.listTypeSubJurisdiction.deleteMany).toHaveBeenNthCalledWith(2, {
+      where: { listTypeId: 102, subJurisdictionId: { notIn: [2], in: [1, 2, 3] } }
+    });
+  });
+
   it("should skip seeding when ENVIRONMENT is prod", async () => {
     // Arrange
     process.env.ENVIRONMENT = "prod";
@@ -151,6 +182,7 @@ describe("seedListTypes", () => {
     // Assert
     expect(mockPrisma.listType.upsert).not.toHaveBeenCalled();
     expect(mockPrisma.listType.updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.listTypeSubJurisdiction.deleteMany).not.toHaveBeenCalled();
   });
 
   it("should throw when no sub-jurisdictions exist", async () => {

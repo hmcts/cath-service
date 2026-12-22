@@ -53,6 +53,27 @@ describe("configure-list-type-select-sub-jurisdictions template", () => {
       expect($("button.govuk-button").text()).toContain(en.common.continue);
     });
 
+    it("should render the code-managed warning for a seeded list type", () => {
+      const data = { t: en, items: buildItems(), isCodeManaged: true };
+
+      const { $ } = render(env, TEMPLATE, data);
+
+      const warning = $("#code-managed-warning");
+      expect(warning).toHaveLength(1);
+      expect(warning.hasClass("govuk-warning-text")).toBe(true);
+      expect(warning.find(".govuk-warning-text__text").text()).toContain(en.configureListType.selectSubJurisdictions.codeManagedWarning);
+      expect(warning.find(".govuk-visually-hidden").text()).toContain(en.configureListType.selectSubJurisdictions.warningIconText);
+    });
+
+    it("should not render the code-managed warning for a list type created in System Admin", () => {
+      const data = { t: en, items: buildItems(), isCodeManaged: false };
+
+      const { $ } = render(env, TEMPLATE, data);
+
+      expect($("#code-managed-warning")).toHaveLength(0);
+      expect($(".govuk-warning-text")).toHaveLength(0);
+    });
+
     it("should not render an error summary when there are no errors", () => {
       const data = { t: en, items: buildItems() };
 
