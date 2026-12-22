@@ -28,12 +28,13 @@ vi.mock("@hmcts/system-admin-pages", async (importOriginal) => {
   return {
     ...actual,
     findAllSubJurisdictions: vi.fn(),
+    findListTypeById: vi.fn(),
     validateSubJurisdictions: vi.fn()
   };
 });
 
 const { GET, POST } = await import("./index.js");
-const { findAllSubJurisdictions, validateSubJurisdictions } = await import("@hmcts/system-admin-pages");
+const { findAllSubJurisdictions, findListTypeById, validateSubJurisdictions } = await import("@hmcts/system-admin-pages");
 
 describe("select-sub-jurisdictions page", () => {
   const mockSubJurisdictions = [
@@ -69,6 +70,59 @@ describe("select-sub-jurisdictions page", () => {
           ])
         })
       );
+    });
+
+    it("should flag a list type seeded from code as code-managed", async () => {
+      const session = { configureListType: { name: "CIVIL_DAILY_CAUSE_LIST", subJurisdictionIds: [1] } };
+      const req = { session, query: {} } as unknown as Request;
+      const res = { render: vi.fn() } as unknown as Response;
+
+      await callHandler(GET, req, res);
+
+      expect(res.render).toHaveBeenCalledWith("configure-list-type-select-sub-jurisdictions/index", expect.objectContaining({ isCodeManaged: true }));
+    });
+
+    it("should not flag a list type created in System Admin as code-managed", async () => {
+      const session = { configureListType: { name: "TEST", subJurisdictionIds: [1] } };
+      const req = { session, query: {} } as unknown as Request;
+      const res = { render: vi.fn() } as unknown as Response;
+
+      await callHandler(GET, req, res);
+
+      expect(res.render).toHaveBeenCalledWith("configure-list-type-select-sub-jurisdictions/index", expect.objectContaining({ isCodeManaged: false }));
+    });
+
+    it("should not look up a stored list type when adding a new one", async () => {
+      const session = { configureListType: { name: "TEST", subJurisdictionIds: [1] } };
+      const req = { session, query: {} } as unknown as Request;
+      const res = { render: vi.fn() } as unknown as Response;
+
+      await callHandler(GET, req, res);
+
+      expect(findListTypeById).not.toHaveBeenCalled();
+    });
+
+    it("should flag a seeded list type as code-managed when it is renamed while editing", async () => {
+      vi.mocked(findListTypeById).mockResolvedValue({ name: "CIVIL_DAILY_CAUSE_LIST" } as Awaited<ReturnType<typeof findListTypeById>>);
+      const session = { configureListType: { name: "RENAMED_LIST", subJurisdictionIds: [1], editId: 42 } };
+      const req = { session, query: {} } as unknown as Request;
+      const res = { render: vi.fn() } as unknown as Response;
+
+      await callHandler(GET, req, res);
+
+      expect(findListTypeById).toHaveBeenCalledWith(42);
+      expect(res.render).toHaveBeenCalledWith("configure-list-type-select-sub-jurisdictions/index", expect.objectContaining({ isCodeManaged: true }));
+    });
+
+    it("should not flag an admin-created list type as code-managed while editing", async () => {
+      vi.mocked(findListTypeById).mockResolvedValue({ name: "TEST" } as Awaited<ReturnType<typeof findListTypeById>>);
+      const session = { configureListType: { name: "TEST_RENAMED", subJurisdictionIds: [1], editId: 43 } };
+      const req = { session, query: {} } as unknown as Request;
+      const res = { render: vi.fn() } as unknown as Response;
+
+      await callHandler(GET, req, res);
+
+      expect(res.render).toHaveBeenCalledWith("configure-list-type-select-sub-jurisdictions/index", expect.objectContaining({ isCodeManaged: false }));
     });
 
     it("should redirect to enter-details if no session data", async () => {
@@ -156,6 +210,17 @@ describe("select-sub-jurisdictions page", () => {
         })
       );
       expect(res.redirect).not.toHaveBeenCalled();
+    });
+
+    it("should keep the code-managed flag when showing errors for a seeded list type", async () => {
+      vi.mocked(validateSubJurisdictions).mockReturnValue([{ field: "subJurisdictions", message: "Error", href: "#subJurisdictions" }]);
+      const session = { configureListType: { name: "CIVIL_DAILY_CAUSE_LIST" } };
+      const req = { session, query: {}, body: {} } as unknown as Request;
+      const res = { render: vi.fn(), redirect: vi.fn() } as unknown as Response;
+
+      await callHandler(POST, req, res);
+
+      expect(res.render).toHaveBeenCalledWith("configure-list-type-select-sub-jurisdictions/index", expect.objectContaining({ isCodeManaged: true }));
     });
 
     it("should preserve user selections when showing errors", async () => {

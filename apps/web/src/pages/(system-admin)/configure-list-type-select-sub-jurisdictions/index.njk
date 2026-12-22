@@ -2,6 +2,7 @@
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 {% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 
 {% block content %}
 <div class="govuk-grid-row">
@@ -16,6 +17,14 @@
 
     <h1 class="govuk-heading-l">{{ t.configureListType.selectSubJurisdictions.title }}</h1>
     <p class="govuk-body">{{ t.configureListType.selectSubJurisdictions.description }}</p>
+
+    {% if isCodeManaged %}
+      {{ govukWarningText({
+        text: t.configureListType.selectSubJurisdictions.codeManagedWarning,
+        iconFallbackText: t.configureListType.selectSubJurisdictions.warningIconText,
+        attributes: { id: "code-managed-warning" }
+      }) }}
+    {% endif %}
 
     <form method="post" novalidate>
 

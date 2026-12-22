@@ -4,6 +4,9 @@
 import { listTypeData } from "@hmcts/list-types-common/list-type-data";
 import { assertValidProvenances } from "@hmcts/list-types-common/list-type-provenance";
 import { prisma } from "@hmcts/postgres-prisma";
+import { locationData } from "./location-data.js";
+
+const SEEDED_SUB_JURISDICTION_IDS = locationData.subJurisdictions.map((sj) => sj.subJurisdictionId);
 
 export async function seedListTypes() {
   console.log("Checking if list type data seeding is needed...");
@@ -77,6 +80,15 @@ export async function seedListTypes() {
           update: {}
         });
       }
+
+      // Same rule as the deploy seed: code owns mappings between seeded list types and seeded
+      // sub-jurisdictions, so drop any no longer in listTypeData. Admin-created sub-jurisdictions are left alone.
+      await prisma.listTypeSubJurisdiction.deleteMany({
+        where: {
+          listTypeId: upserted.id,
+          subJurisdictionId: { notIn: listType.subJurisdictionIds, in: SEEDED_SUB_JURISDICTION_IDS }
+        }
+      });
     } catch (error) {
       console.error(`Failed to seed list type "${listType.name}":`, error);
       throw error;

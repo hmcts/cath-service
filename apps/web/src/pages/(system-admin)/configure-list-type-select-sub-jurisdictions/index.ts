@@ -1,6 +1,7 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import type { ListTypeSession } from "@hmcts/system-admin-pages";
-import { findAllSubJurisdictions, validateSubJurisdictions } from "@hmcts/system-admin-pages";
+import { listTypeData } from "@hmcts/list-types-common/list-type-data";
+import type { ListTypeFormData, ListTypeSession } from "@hmcts/system-admin-pages";
+import { findAllSubJurisdictions, findListTypeById, validateSubJurisdictions } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
 import * as en from "./en.js";
 
@@ -22,7 +23,8 @@ const getHandler = async (req: Request, res: Response) => {
 
   res.render("configure-list-type-select-sub-jurisdictions/index", {
     t: en,
-    items
+    items,
+    isCodeManaged: await isCodeManagedListType(session.configureListType)
   });
 };
 
@@ -54,6 +56,7 @@ const postHandler = async (req: Request, res: Response) => {
     return res.render("configure-list-type-select-sub-jurisdictions/index", {
       t: en,
       items,
+      isCodeManaged: await isCodeManagedListType(session.configureListType),
       errors: {
         subJurisdictions: { text: errors[0].message }
       },
@@ -68,6 +71,14 @@ const postHandler = async (req: Request, res: Response) => {
 
   res.redirect("/configure-list-type-preview");
 };
+
+// The deploy seed resets a seeded list type's mappings to seeded sub-jurisdictions on every deploy,
+// so admins need to know their changes to those will not stick. When editing, the stored name is
+// checked as well as the one in the form, so renaming a seeded list type does not hide the warning.
+async function isCodeManagedListType(listType: Partial<ListTypeFormData>): Promise<boolean> {
+  const storedName = listType.editId === undefined ? undefined : (await findListTypeById(listType.editId))?.name;
+  return listTypeData.some((seeded) => seeded.name === listType.name || seeded.name === storedName);
+}
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];

@@ -69,6 +69,9 @@ const LIST_TYPES: ListTypeData[] = [
   }
 ];
 
+const MAPPING_INSERT = "INSERT INTO list_types_sub_jurisdictions (list_type_id, sub_jurisdiction_id)\nSELECT id,";
+const RECONCILIATION_DELETE = "DELETE FROM list_types_sub_jurisdictions ltsj\nUSING list_types lt";
+
 function generate(): string {
   return generateSeedSql(LOCATION_DATA, LIST_TYPES);
 }
@@ -175,13 +178,7 @@ describe("generateSeedSql", () => {
 
   it("should order inserts so foreign keys resolve (parents before children)", () => {
     const sql = generate();
-    const order = [
-      "INSERT INTO region",
-      "INSERT INTO jurisdiction",
-      "INSERT INTO sub_jurisdiction",
-      "INSERT INTO list_types",
-      "INSERT INTO list_types_sub_jurisdictions"
-    ];
+    const order = ["INSERT INTO region (", "INSERT INTO jurisdiction (", "INSERT INTO sub_jurisdiction (", "INSERT INTO list_types (", MAPPING_INSERT];
     const positions = order.map((marker) => sql.indexOf(marker));
 
     expect(positions.every((p) => p >= 0)).toBe(true);
@@ -189,13 +186,180 @@ describe("generateSeedSql", () => {
     expect(positions).toEqual(sorted);
   });
 
-  it("should not seed locations, their references, regions, sub-jurisdictions or metadata, because they come from OG CaTH", () => {
+  it("should not seed location data, and only write court links to move them off rows this run parked", () => {
     const sql = generate();
 
-    for (const table of ["location", "location_reference", "location_region", "location_sub_jurisdiction", "location_metadata"]) {
+    for (const table of ["location", "location_reference", "location_metadata"]) {
       expect(sql).not.toMatch(new RegExp(`(INSERT INTO|UPDATE|DELETE FROM) ${table}\\b`));
+    }
+    // The only allowed court-link writes move links off rows this transaction parked.
+    for (const [table, realign] of [
+      ["location_region", "region_realign"],
+      ["location_sub_jurisdiction", "sub_jurisdiction_realign"]
+    ]) {
+      const writes = statements(sql).filter((s) => new RegExp(`^(INSERT INTO|UPDATE|DELETE FROM) ${table}\\b`).test(s));
+      expect(writes).toHaveLength(2);
+      for (const write of writes) {
+        expect(write).toMatch(new RegExp(`(JOIN|USING) ${realign} realign`));
+        expect(write).toContain("realign.parked_id");
+      }
     }
     expect(sql).not.toContain("Birmingham Magistrates");
     expect(sql).not.toContain("Empty Court");
   });
+
+  describe("advisory lock", () => {
+    it("should take a transaction-scoped advisory lock straight after BEGIN", () => {
+      const sql = generate();
+
+      expect(statements(sql)[1]).toMatch(/^SELECT pg_advisory_xact_lock\(\d+\);$/);
+    });
+
+    it("should not reuse Prisma Migrate's advisory lock key", () => {
+      const sql = generate();
+
+      expect(statements(sql)[1]).not.toContain("72707369");
+    });
+  });
+
+  describe("parked row relinking", () => {
+    it("should capture each parkable table into an ON COMMIT DROP temp table before parking it", () => {
+      const sql = generate();
+
+      for (const table of ["region", "jurisdiction", "sub_jurisdiction"]) {
+        expect(sql).toContain(`CREATE TEMP TABLE ${table}_realign (\n  parked_id INT PRIMARY KEY,\n  canonical_id INT NOT NULL\n) ON COMMIT DROP;`);
+        expect(sql.indexOf(`INSERT INTO ${table}_realign`)).toBeLessThan(sql.indexOf(`UPDATE ${table} SET\n  name = '__realign_'`));
+      }
+      expect(sql.indexOf("CREATE TEMP TABLE region_realign")).toBeLessThan(sql.indexOf("CREATE TEMP TABLE jurisdiction_realign"));
+      expect(sql.indexOf("CREATE TEMP TABLE jurisdiction_realign")).toBeLessThan(sql.indexOf("CREATE TEMP TABLE sub_jurisdiction_realign"));
+    });
+
+    it("should capture only rows outside the seeded ids, matching on name first and then Welsh name", () => {
+      const sql = generate();
+
+      expect(statementStartingWith(sql, "INSERT INTO region_realign")).toContain("WHERE existing.region_id NOT IN (1, 2)");
+      expect(statementStartingWith(sql, "INSERT INTO jurisdiction_realign")).toContain("WHERE existing.jurisdiction_id NOT IN (1)");
+      const capture = statementStartingWith(sql, "INSERT INTO sub_jurisdiction_realign");
+      expect(capture).toContain("SELECT DISTINCT ON (existing.sub_jurisdiction_id) existing.sub_jurisdiction_id, seed.id");
+      expect(capture).toContain("(3, 'Employment', 'Cyflogaeth')");
+      expect(capture).toContain("(4, 'Magistrates'' Court', 'Llys Ynadon')");
+      expect(capture).toContain("ON existing.name = seed.name OR existing.welsh_name = seed.welsh_name");
+      expect(capture).toContain("WHERE existing.sub_jurisdiction_id NOT IN (3, 4)");
+      expect(capture).toContain("ORDER BY existing.sub_jurisdiction_id, (existing.name = seed.name) DESC, seed.id;");
+    });
+
+    it("should move join-table links to the canonical id, then delete the parked links", () => {
+      const sql = generate();
+
+      for (const [table, owner, column, realign] of [
+        ["location_region", "location_id", "region_id", "region_realign"],
+        ["location_sub_jurisdiction", "location_id", "sub_jurisdiction_id", "sub_jurisdiction_realign"],
+        ["list_types_sub_jurisdictions", "list_type_id", "sub_jurisdiction_id", "sub_jurisdiction_realign"]
+      ]) {
+        const insert = statementStartingWith(sql, `INSERT INTO ${table} (${owner}, ${column})\nSELECT ref.`);
+        expect(insert).toContain(`JOIN ${realign} realign ON realign.parked_id = ref.${column}`);
+        expect(insert).toContain(`ON CONFLICT (${owner}, ${column}) DO NOTHING;`);
+        const remove = statementStartingWith(sql, `DELETE FROM ${table} ref`);
+        expect(remove).toBe(`DELETE FROM ${table} ref\nUSING ${realign} realign\nWHERE ref.${column} = realign.parked_id;`);
+        expect(sql.indexOf(insert)).toBeLessThan(sql.indexOf(remove));
+      }
+    });
+
+    it("should repoint sub-jurisdictions from a parked jurisdiction with a single UPDATE", () => {
+      const sql = generate();
+
+      expect(sql).toContain(
+        "UPDATE sub_jurisdiction ref SET jurisdiction_id = realign.canonical_id\nFROM jurisdiction_realign realign\nWHERE ref.jurisdiction_id = realign.parked_id;"
+      );
+    });
+
+    it("should delete unreferenced parked rows with starts_with, child tables first", () => {
+      const sql = generate();
+
+      const subJurisdictionCleanup = statementStartingWith(sql, "DELETE FROM sub_jurisdiction parked");
+      const jurisdictionCleanup = statementStartingWith(sql, "DELETE FROM jurisdiction parked");
+      const regionCleanup = statementStartingWith(sql, "DELETE FROM region parked");
+      expect(subJurisdictionCleanup).toContain("WHERE starts_with(parked.name, '__realign_')");
+      expect(subJurisdictionCleanup).toContain(
+        "NOT EXISTS (SELECT 1 FROM location_sub_jurisdiction ref WHERE ref.sub_jurisdiction_id = parked.sub_jurisdiction_id)"
+      );
+      expect(subJurisdictionCleanup).toContain(
+        "NOT EXISTS (SELECT 1 FROM list_types_sub_jurisdictions ref WHERE ref.sub_jurisdiction_id = parked.sub_jurisdiction_id)"
+      );
+      expect(jurisdictionCleanup).toContain("NOT EXISTS (SELECT 1 FROM sub_jurisdiction ref WHERE ref.jurisdiction_id = parked.jurisdiction_id)");
+      expect(regionCleanup).toContain("NOT EXISTS (SELECT 1 FROM location_region ref WHERE ref.region_id = parked.region_id)");
+      for (const cleanup of [subJurisdictionCleanup, jurisdictionCleanup, regionCleanup]) {
+        expect(cleanup).not.toContain("LIKE");
+      }
+      expect(sql.indexOf(subJurisdictionCleanup)).toBeLessThan(sql.indexOf(jurisdictionCleanup));
+      expect(sql.indexOf(jurisdictionCleanup)).toBeLessThan(sql.indexOf(regionCleanup));
+    });
+
+    it("should order capture, park, upsert, relink and cleanup", () => {
+      const sql = generate();
+      const order = [
+        "INSERT INTO sub_jurisdiction_realign",
+        "UPDATE region SET\n  name = '__realign_'",
+        "UPDATE sub_jurisdiction SET\n  name = '__realign_'",
+        "INSERT INTO region (",
+        "INSERT INTO sub_jurisdiction (",
+        "INSERT INTO location_region (location_id, region_id)",
+        "UPDATE sub_jurisdiction ref",
+        "INSERT INTO location_sub_jurisdiction (location_id, sub_jurisdiction_id)",
+        "DELETE FROM list_types_sub_jurisdictions ref",
+        "DELETE FROM sub_jurisdiction parked",
+        "DELETE FROM region parked",
+        "INSERT INTO list_types ("
+      ];
+      const positions = order.map((marker) => sql.indexOf(marker));
+
+      expect(positions.every((p) => p >= 0)).toBe(true);
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    });
+  });
+
+  describe("list type sub-jurisdiction reconciliation", () => {
+    it("should delete mappings not in the seed data after the mapping inserts and before the soft-delete", () => {
+      const sql = generate();
+      const reconciliation = statementStartingWith(sql, RECONCILIATION_DELETE);
+
+      expect(sql.lastIndexOf(MAPPING_INSERT)).toBeLessThan(sql.indexOf(reconciliation));
+      expect(sql.indexOf(reconciliation)).toBeLessThan(sql.indexOf("UPDATE list_types SET deleted_at"));
+    });
+
+    it("should list every seed pair in its VALUES", () => {
+      const reconciliation = statementStartingWith(generate(), RECONCILIATION_DELETE);
+
+      expect(reconciliation).toContain(
+        "(VALUES\n    ('ET_DAILY_LIST', 3),\n    ('ET_FORTNIGHTLY_PRESS_LIST', 3),\n    ('ET_FORTNIGHTLY_PRESS_LIST', 4),\n    ('FLAT_FILE_ONLY_LIST', 4)\n    ) AS seed(name, sub_jurisdiction_id)"
+      );
+      expect(reconciliation).toContain("WHERE seed.name = lt.name AND seed.sub_jurisdiction_id = ltsj.sub_jurisdiction_id");
+    });
+
+    it("should only touch seeded list types and seeded sub-jurisdictions", () => {
+      const reconciliation = statementStartingWith(generate(), RECONCILIATION_DELETE);
+
+      expect(reconciliation).toContain("AND lt.name IN ('ET_DAILY_LIST', 'ET_FORTNIGHTLY_PRESS_LIST', 'FLAT_FILE_ONLY_LIST')");
+      expect(reconciliation).toContain("AND ltsj.sub_jurisdiction_id IN (3, 4)");
+      expect(reconciliation).toContain("AND NOT EXISTS (");
+    });
+
+    it("should never name TEST_ or E2E_ list types or use LIKE", () => {
+      const reconciliation = statementStartingWith(generate(), RECONCILIATION_DELETE);
+
+      expect(reconciliation).not.toContain("TEST_");
+      expect(reconciliation).not.toContain("E2E_");
+      expect(reconciliation).not.toContain("LIKE");
+    });
+  });
 });
+
+function statements(sql: string): string[] {
+  return sql.split("\n\n").map((s) => s.trim());
+}
+
+function statementStartingWith(sql: string, prefix: string): string {
+  const start = sql.indexOf(prefix);
+  expect(start).toBeGreaterThanOrEqual(0);
+  return sql.slice(start, sql.indexOf(";", start) + 1);
+}
