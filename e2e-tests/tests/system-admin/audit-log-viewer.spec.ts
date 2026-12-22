@@ -9,10 +9,10 @@ test.describe("Audit Log Viewer", () => {
     await page.waitForURL("/system-admin-dashboard");
   });
 
-  test("system admin can view audit log list and apply filters", async ({ page }) => {
+  test("system admin can view audit log list and apply filters @nightly", async ({ page }) => {
     // Navigate from dashboard to audit log viewer
     await page.click('a:has-text("Audit Log Viewer")');
-    await page.waitForURL("**/audit-log-list");
+    await page.waitForURL("**/audit-log-viewer");
 
     // Verify page loaded with correct heading
     const heading = page.locator("h1");
@@ -35,7 +35,7 @@ test.describe("Audit Log Viewer", () => {
     await expect(dateErrorLink).toHaveAttribute("href", "#date-day");
     await dateErrorLink.click();
     await expect(page.locator("#date-day")).toBeFocused();
-    await page.goto("/audit-log-list");
+    await page.goto("/audit-log-viewer");
 
     // Verify filter panel
     const filterHeading = page.getByRole("heading", { level: 2, name: "Filter", exact: true });
@@ -67,7 +67,7 @@ test.describe("Audit Log Viewer", () => {
     const clearLink = page.locator('a:has-text("Clear filters")');
     if ((await clearLink.count()) > 0) {
       await clearLink.click();
-      await page.waitForURL(/audit-log-list/);
+      await page.waitForURL(/audit-log-viewer/);
     }
 
     // Accessibility check
