@@ -371,5 +371,42 @@ describe("magistrates-standard-list controller", () => {
         })
       );
     });
+
+    it.each(["en", "cy"])("should show Libra as the data source for CP_CATH when locale is %s", async (locale) => {
+      // Arrange
+      req.query = { artefactId: "test-id" };
+      res.locals = { locale };
+      const mockArtefact = {
+        artefactId: "test-id",
+        locationId: "1",
+        listTypeId: 999,
+        contentDate: new Date("2025-01-13"),
+        sensitivity: "PUBLIC",
+        language: "ENGLISH",
+        displayFrom: new Date("2025-01-13"),
+        displayTo: new Date("2025-01-20"),
+        lastReceivedDate: new Date("2025-01-13"),
+        isFlatFile: false,
+        provenance: "CP_CATH",
+        supersededCount: 0
+      } as any;
+      vi.mocked(getArtefactById).mockResolvedValue(mockArtefact);
+      vi.mocked(getPublicationJson).mockResolvedValue({
+        document: { publicationDate: "2025-01-13T09:30:00.000Z" },
+        venue: {},
+        courtLists: []
+      });
+      vi.mocked(validateMagistratesStandardList).mockReturnValue({ isValid: true, errors: [], schemaVersion: "1.0" } as any);
+      vi.mocked(renderMagistratesStandardListData).mockReturnValue({
+        header: { contentDate: "13 January 2025", publishedDate: "13 January 2025", publishedTime: "09:30", venueAddress: "" },
+        listData: []
+      } as any);
+
+      // Act
+      await GET(req as Request, res as Response);
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("magistrates-standard-list", expect.objectContaining({ dataSource: "Libra" }));
+    });
   });
 });
