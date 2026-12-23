@@ -1,17 +1,7 @@
-import type { NextFunction, Request, Response } from "express";
+import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "./index.js";
 
-vi.mock("@hmcts/postgres-prisma", () => ({
-  prisma: {
-    artefact: {
-      findUnique: vi.fn()
-    },
-    listType: {
-      findUnique: vi.fn()
-    }
-  }
-}));
 vi.mock("@hmcts/list-types-common", async () => {
   const actual = await vi.importActual("@hmcts/list-types-common");
   return {
@@ -51,13 +41,13 @@ vi.mock("@hmcts/azure-blob", async (importOriginal) => {
 
 import { CONTAINER, getBlobProperties } from "@hmcts/azure-blob";
 import { calculatePagination, determineListType, extractPressCases } from "@hmcts/list-types-common";
-import { prisma } from "@hmcts/postgres-prisma";
 import { canAccessPublicationData, getArtefactById, getPublicationJson } from "@hmcts/publication";
 import { sjpPressListEn, validateSjpPressList } from "@hmcts/sjp-press-list";
 
 describe("SJP Press List Controller", () => {
-  const getHandler = GET[1];
-  const postHandler = POST[1];
+  const ARTEFACT_UUID = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+  const getHandler = GET;
+  const postHandler = POST;
 
   const mockRequest = (overrides?: Partial<Request>) =>
     ({
@@ -163,9 +153,86 @@ describe("SJP Press List Controller", () => {
       expect(res.render).toHaveBeenCalledWith("errors/400", expect.objectContaining({ locale: "en" }));
     });
 
+    it("should render 400 error when artefactId is not a valid UUID", async () => {
+      // Arrange
+      const req = mockRequest({ query: { artefactId: "not-a-uuid" } });
+      const res = mockResponse();
+
+      // Act
+      await getHandler(req, res);
+
+      // Assert
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.render).toHaveBeenCalledWith("errors/400", expect.objectContaining({ locale: "en" }));
+      expect(getArtefactById).not.toHaveBeenCalled();
+    });
+
+    describe("access by sensitivity", () => {
+      const artefact = {
+        artefactId: ARTEFACT_UUID,
+        locationId: "1",
+        contentDate: new Date("2025-01-20"),
+        provenance: "MANUAL_UPLOAD",
+        sensitivity: "PUBLIC"
+      };
+
+      beforeEach(() => {
+        vi.mocked(getArtefactById).mockResolvedValue(artefact as never);
+        vi.mocked(getPublicationJson).mockResolvedValue(mockJsonData);
+        vi.mocked(validateSjpPressList).mockReturnValue({ isValid: true, errors: [], schemaVersion: "1.0" });
+        vi.mocked(determineListType).mockReturnValue("press");
+        vi.mocked(extractPressCases).mockReturnValue(mockCases);
+      });
+
+      it("should render the list for an unauthenticated user when the publication is accessible", async () => {
+        // Arrange
+        vi.mocked(getBlobProperties).mockResolvedValue({ size: 1024 });
+        const req = mockRequest({ query: { artefactId: ARTEFACT_UUID } });
+        const res = mockResponse();
+
+        // Act
+        await getHandler(req, res);
+
+        // Assert
+        expect(canAccessPublicationData).toHaveBeenCalledWith(undefined, artefact, expect.objectContaining({ name: "SJP_PRESS_LIST" }));
+        expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ downloadDisclaimerUrl: null }));
+        expect(res.status).not.toHaveBeenCalled();
+      });
+
+      it("should render the list for a CFT_IDAM verified user when the publication is accessible", async () => {
+        // Arrange
+        const user = { role: "VERIFIED", provenance: "CFT_IDAM" };
+        const req = mockRequest({ query: { artefactId: ARTEFACT_UUID }, user: user as never });
+        const res = mockResponse();
+
+        // Act
+        await getHandler(req, res);
+
+        // Assert
+        expect(canAccessPublicationData).toHaveBeenCalledWith(user, artefact, expect.objectContaining({ name: "SJP_PRESS_LIST" }));
+        expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ list: expect.objectContaining({ artefactId: ARTEFACT_UUID }) }));
+        expect(res.status).not.toHaveBeenCalled();
+      });
+
+      it("should render 403 for an unauthenticated user when the publication is not accessible", async () => {
+        // Arrange
+        vi.mocked(canAccessPublicationData).mockReturnValue(false);
+        const req = mockRequest({ query: { artefactId: ARTEFACT_UUID } });
+        const res = mockResponse();
+
+        // Act
+        await getHandler(req, res);
+
+        // Assert
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(res.render).toHaveBeenCalledWith("errors/403", expect.any(Object));
+        expect(res.redirect).not.toHaveBeenCalled();
+      });
+    });
+
     it("should render 404 error when the artefact's list type is hidden", async () => {
       // Arrange
-      const req = mockRequest({ query: { artefactId: "hidden-artefact" } });
+      const req = mockRequest({ query: { artefactId: ARTEFACT_UUID } });
       const res = mockResponse();
       vi.mocked(getArtefactById).mockResolvedValue(null);
 
@@ -173,13 +240,13 @@ describe("SJP Press List Controller", () => {
       await getHandler(req, res);
 
       // Assert
-      expect(getArtefactById).toHaveBeenCalledWith("hidden-artefact");
+      expect(getArtefactById).toHaveBeenCalledWith(ARTEFACT_UUID);
       expect(res.status).toHaveBeenCalledWith(404);
       expect(getPublicationJson).not.toHaveBeenCalled();
     });
 
     it("should render 404 error when list is not found", async () => {
-      const req = mockRequest({ query: { artefactId: "nonexistent" } });
+      const req = mockRequest({ query: { artefactId: ARTEFACT_UUID } });
       const res = mockResponse();
 
       vi.mocked(getArtefactById).mockResolvedValue(null);
@@ -191,11 +258,11 @@ describe("SJP Press List Controller", () => {
     });
 
     it("should render 403 error when user cannot access publication", async () => {
-      const req = mockRequest({ query: { artefactId: "test-123" } });
+      const req = mockRequest({ query: { artefactId: ARTEFACT_UUID } });
       const res = mockResponse();
 
       vi.mocked(getArtefactById).mockResolvedValue({
-        artefactId: "test-123",
+        artefactId: ARTEFACT_UUID,
         locationId: "1",
         contentDate: new Date("2025-01-20"),
         provenance: "MANUAL"
@@ -213,11 +280,11 @@ describe("SJP Press List Controller", () => {
     });
 
     it("should render 404 error when list type is not press", async () => {
-      const req = mockRequest({ query: { artefactId: "test-123" } });
+      const req = mockRequest({ query: { artefactId: ARTEFACT_UUID } });
       const res = mockResponse();
 
       vi.mocked(getArtefactById).mockResolvedValue({
-        artefactId: "test-123",
+        artefactId: ARTEFACT_UUID,
         locationId: "1",
         contentDate: new Date("2025-01-20"),
         provenance: "MANUAL"
@@ -234,12 +301,12 @@ describe("SJP Press List Controller", () => {
 
     it("should render press list with cases and pagination", async () => {
       const req = mockRequest({
-        query: { artefactId: "test-123", page: "2" }
+        query: { artefactId: ARTEFACT_UUID, page: "2" }
       });
       const res = mockResponse();
 
       vi.mocked(getArtefactById).mockResolvedValue({
-        artefactId: "test-123",
+        artefactId: ARTEFACT_UUID,
         locationId: "1",
         contentDate: new Date("2025-01-20"),
         provenance: "MANUAL_UPLOAD"
@@ -274,10 +341,10 @@ describe("SJP Press List Controller", () => {
 
     it("should render the new cases title when served on the new cases path", async () => {
       // Arrange
-      const req = mockRequest({ query: { artefactId: "test-123" }, path: "/sjp-press-list-new-cases" });
+      const req = mockRequest({ query: { artefactId: ARTEFACT_UUID }, path: "/sjp-press-list-new-cases" });
       const res = mockResponse();
       vi.mocked(getArtefactById).mockResolvedValue({
-        artefactId: "test-123",
+        artefactId: ARTEFACT_UUID,
         locationId: "1",
         contentDate: new Date("2025-01-20"),
         provenance: "MANUAL_UPLOAD"
@@ -306,7 +373,7 @@ describe("SJP Press List Controller", () => {
     it("should apply filters from query parameters", async () => {
       const req = mockRequest({
         query: {
-          artefactId: "test-123",
+          artefactId: ARTEFACT_UUID,
           page: "1",
           postcode: "SW1A",
           prosecutor: "CPS"
@@ -315,7 +382,7 @@ describe("SJP Press List Controller", () => {
       const res = mockResponse();
 
       vi.mocked(getArtefactById).mockResolvedValue({
-        artefactId: "test-123",
+        artefactId: ARTEFACT_UUID,
         locationId: "1",
         contentDate: new Date("2025-01-20"),
         provenance: "MANUAL"
@@ -346,12 +413,12 @@ describe("SJP Press List Controller", () => {
 
     it("should pass showFilter=true to template when showFilter query param is set", async () => {
       const req = mockRequest({
-        query: { artefactId: "test-123", showFilter: "true" }
+        query: { artefactId: ARTEFACT_UUID, showFilter: "true" }
       });
       const res = mockResponse();
 
       vi.mocked(getArtefactById).mockResolvedValue({
-        artefactId: "test-123",
+        artefactId: ARTEFACT_UUID,
         locationId: "1",
         contentDate: new Date("2025-01-20"),
         provenance: "MANUAL"
@@ -379,7 +446,7 @@ describe("SJP Press List Controller", () => {
       const ARTEFACT_ID = "12345678-1234-1234-1234-123456789abc";
 
       beforeEach(() => {
-        vi.mocked(prisma.artefact.findUnique).mockResolvedValue({
+        vi.mocked(getArtefactById).mockResolvedValue({
           artefactId: ARTEFACT_ID,
           locationId: "1",
           contentDate: new Date("2025-01-20"),
@@ -398,7 +465,7 @@ describe("SJP Press List Controller", () => {
         const res = mockResponse();
 
         // Act
-        await getHandler(req, res, vi.fn());
+        await getHandler(req, res);
 
         // Assert
         expect(res.render).toHaveBeenCalledWith(
@@ -409,14 +476,30 @@ describe("SJP Press List Controller", () => {
         expect(getBlobProperties).toHaveBeenCalledWith(`${ARTEFACT_ID}.xlsx`, CONTAINER.PUBLICATIONS);
       });
 
-      it("should pass null downloadDisclaimerUrl and not query Blob Storage when the user is not verified", async () => {
+      it("should pass downloadDisclaimerUrl when the user is a system admin and a blob exists", async () => {
         // Arrange
         vi.mocked(getBlobProperties).mockResolvedValue({ size: 1024 });
         const req = mockRequest({ query: { artefactId: ARTEFACT_ID }, user: { role: "SYSTEM_ADMIN" } as never });
         const res = mockResponse();
 
         // Act
-        await getHandler(req, res, vi.fn());
+        await getHandler(req, res);
+
+        // Assert
+        expect(res.render).toHaveBeenCalledWith(
+          "sjp-press-list",
+          expect.objectContaining({ downloadDisclaimerUrl: `/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
+        );
+      });
+
+      it("should pass null downloadDisclaimerUrl and not query Blob Storage when the user is not signed in", async () => {
+        // Arrange
+        vi.mocked(getBlobProperties).mockResolvedValue({ size: 1024 });
+        const req = mockRequest({ query: { artefactId: ARTEFACT_ID } });
+        const res = mockResponse();
+
+        // Act
+        await getHandler(req, res);
 
         // Assert
         expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ downloadDisclaimerUrl: null }));
@@ -431,7 +514,7 @@ describe("SJP Press List Controller", () => {
         const res = mockResponse();
 
         // Act
-        await getHandler(req, res, vi.fn());
+        await getHandler(req, res);
 
         // Assert
         expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ downloadDisclaimerUrl: null }));
@@ -442,13 +525,13 @@ describe("SJP Press List Controller", () => {
 
     it("should use Welsh translations when locale is cy", async () => {
       const req = mockRequest({
-        query: { artefactId: "test-123" }
+        query: { artefactId: ARTEFACT_UUID }
       });
       const res = mockResponse();
       res.locals.locale = "cy";
 
       vi.mocked(getArtefactById).mockResolvedValue({
-        artefactId: "test-123",
+        artefactId: ARTEFACT_UUID,
         locationId: "1",
         contentDate: new Date("2025-01-20"),
         provenance: "MANUAL"
@@ -474,6 +557,34 @@ describe("SJP Press List Controller", () => {
   });
 
   describe("POST", () => {
+    it("should ignore form values that are not strings", async () => {
+      // Arrange
+      const req = mockRequest({
+        body: {
+          artefactId: { toString: "x" },
+          postcode: { a: "x" },
+          prosecutor: ["CPS", { b: "y" }]
+        }
+      });
+      const res = mockResponse();
+
+      // Act
+      await postHandler(req, res);
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/sjp-press-list?artefactId=&prosecutor=CPS");
+    });
+    it("should redirect with an empty artefactId when the request has no body", async () => {
+      // Arrange
+      const req = mockRequest({ body: undefined });
+      const res = mockResponse();
+
+      // Act
+      await postHandler(req, res);
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/sjp-press-list?artefactId=");
+    });
     it("should redirect with artefactId only when no filters provided", async () => {
       const req = mockRequest({
         body: { artefactId: "test-123" }
@@ -498,6 +609,18 @@ describe("SJP Press List Controller", () => {
       await postHandler(req, res);
 
       expect(res.redirect).toHaveBeenCalledWith("/sjp-press-list?artefactId=test-123&postcode=SW1A&prosecutor=CPS");
+    });
+
+    it("should redirect without a user signed in", async () => {
+      // Arrange
+      const req = mockRequest({ body: { artefactId: ARTEFACT_UUID, prosecutor: "CPS" } });
+      const res = mockResponse();
+
+      // Act
+      await postHandler(req, res);
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith(`/sjp-press-list?artefactId=${ARTEFACT_UUID}&prosecutor=CPS`);
     });
 
     it("should trim postcode whitespace", async () => {
@@ -527,167 +650,6 @@ describe("SJP Press List Controller", () => {
       await postHandler(req, res);
 
       expect(res.redirect).toHaveBeenCalledWith("/sjp-press-list?artefactId=test-123");
-    });
-  });
-
-  describe("requireVerifiedWithProvenance middleware", () => {
-    const middleware = GET[0];
-
-    const mockNext = vi.fn() as unknown as NextFunction;
-
-    it("should allow system admin to bypass provenance check", async () => {
-      const req = mockRequest({
-        query: { artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
-        user: { role: "SYSTEM_ADMIN" }
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      await middleware(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalled();
-      expect(res.redirect).not.toHaveBeenCalled();
-    });
-
-    it("should redirect to sign-in when user is not verified", async () => {
-      const req = mockRequest({
-        query: { artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
-        user: { role: "BASIC" },
-        originalUrl: "/sjp-press-list?artefactId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      await middleware(req, res, mockNext);
-
-      expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-    });
-
-    it("should redirect to sign-in when user has no provenance", async () => {
-      const req = mockRequest({
-        query: { artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
-        user: { role: "VERIFIED", provenance: undefined },
-        originalUrl: "/sjp-press-list?artefactId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      await middleware(req, res, mockNext);
-
-      expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-    });
-
-    it("should redirect to sign-in when artefactId is missing", async () => {
-      const req = mockRequest({
-        query: {},
-        user: { role: "VERIFIED", provenance: "PI_AAD" },
-        originalUrl: "/sjp-press-list",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      await middleware(req, res, mockNext);
-
-      expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-    });
-
-    it("should redirect to sign-in when artefactId is not a valid UUID", async () => {
-      const req = mockRequest({
-        query: { artefactId: "invalid-id" },
-        user: { role: "VERIFIED", provenance: "PI_AAD" },
-        originalUrl: "/sjp-press-list?artefactId=invalid-id",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      await middleware(req, res, mockNext);
-
-      expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-    });
-
-    it("should redirect to sign-in when artefact is not found", async () => {
-      const req = mockRequest({
-        query: { artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
-        user: { role: "VERIFIED", provenance: "PI_AAD" },
-        originalUrl: "/sjp-press-list?artefactId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      vi.mocked(prisma.artefact.findUnique).mockResolvedValue(null);
-
-      await middleware(req, res, mockNext);
-
-      expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-    });
-
-    it("should redirect to sign-in when list type is not found", async () => {
-      const req = mockRequest({
-        query: { artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
-        user: { role: "VERIFIED", provenance: "PI_AAD" },
-        originalUrl: "/sjp-press-list?artefactId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890", listTypeId: 24 } as never);
-      vi.mocked(prisma.listType.findUnique).mockResolvedValue(null);
-
-      await middleware(req, res, mockNext);
-
-      expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-    });
-
-    it("should redirect to sign-in when user provenance does not match allowed provenance", async () => {
-      const req = mockRequest({
-        query: { artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
-        user: { role: "VERIFIED", provenance: "CRIME_IDAM" },
-        originalUrl: "/sjp-press-list?artefactId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890", listTypeId: 24 } as never);
-      vi.mocked(prisma.listType.findUnique).mockResolvedValue({ id: 24, allowedProvenance: ["PI_AAD"] } as never);
-
-      await middleware(req, res, mockNext);
-
-      expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-    });
-
-    it("should call next when user provenance matches allowed provenance", async () => {
-      const req = mockRequest({
-        query: { artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
-        user: { role: "VERIFIED", provenance: "PI_AAD" },
-        originalUrl: "/sjp-press-list?artefactId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890", listTypeId: 24 } as never);
-      vi.mocked(prisma.listType.findUnique).mockResolvedValue({ id: 24, allowedProvenance: ["PI_AAD"] } as never);
-
-      await middleware(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalled();
-      expect(res.redirect).not.toHaveBeenCalled();
-    });
-
-    it("should support comma-separated allowed provenance", async () => {
-      const req = mockRequest({
-        query: { artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" },
-        user: { role: "VERIFIED", provenance: "CFT_IDAM" },
-        originalUrl: "/sjp-press-list?artefactId=a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        session: {}
-      } as Partial<Request>);
-      const res = mockResponse();
-
-      vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ artefactId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890", listTypeId: 24 } as never);
-      vi.mocked(prisma.listType.findUnique).mockResolvedValue({ id: 24, allowedProvenance: ["PI_AAD", "CFT_IDAM"] } as never);
-
-      await middleware(req, res, mockNext);
-
-      expect(mockNext).toHaveBeenCalled();
-      expect(res.redirect).not.toHaveBeenCalled();
     });
   });
 });

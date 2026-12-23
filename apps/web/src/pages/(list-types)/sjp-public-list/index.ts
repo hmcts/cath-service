@@ -3,7 +3,7 @@ import { sjpPublicListCy as cy, sjpPublicListEn as en } from "@hmcts/sjp-public-
 import type { Request, Response } from "express";
 import type { ParsedQs } from "qs";
 import { AccessReason, checkArtefactDataAccess, renderAccessDenied, renderNotFound } from "../publication-access.js";
-import { hasDownloadableFiles } from "../sjp-download-shared.js";
+import { canDownloadLists, hasDownloadableFiles } from "../sjp-download-shared.js";
 
 /**
  * Parses query parameter as string array, filtering out non-string values
@@ -17,10 +17,8 @@ function parseQueryAsStringArray(param: string | ParsedQs | (string | ParsedQs)[
 /**
  * Appends array values to URLSearchParams
  */
-function appendArrayToParams(params: URLSearchParams, key: string, values: string | string[] | undefined, shouldTrim = false): void {
-  if (!values) return;
-  const items = Array.isArray(values) ? values : [values];
-  for (const item of items) {
+function appendArrayToParams(params: URLSearchParams, key: string, values: string | ParsedQs | (string | ParsedQs)[] | undefined, shouldTrim = false): void {
+  for (const item of parseQueryAsStringArray(values)) {
     const value = shouldTrim ? item.trim() : item;
     if (value) {
       params.append(key, value);
@@ -83,8 +81,7 @@ export const GET = async (req: Request, res: Response) => {
     { text: caseItem.prosecutor || "" }
   ]);
 
-  const isVerifiedUser = req.user?.role === "VERIFIED";
-  const hasFiles = isVerifiedUser && (await hasDownloadableFiles(artefactId));
+  const hasFiles = canDownloadLists(req.user) && (await hasDownloadableFiles(artefactId));
   const downloadDisclaimerUrl = hasFiles ? `/list-download-disclaimer?artefactId=${artefactId}` : null;
 
   res.render("sjp-public-list", {
@@ -115,9 +112,9 @@ export const GET = async (req: Request, res: Response) => {
 };
 
 export const POST = async (req: Request, res: Response) => {
-  const artefactId = req.body.artefactId as string;
-  const queryParams = new URLSearchParams({ artefactId });
-  appendArrayToParams(queryParams, "postcode", req.body.postcode, true);
-  appendArrayToParams(queryParams, "prosecutor", req.body.prosecutor);
+  const { artefactId, postcode, prosecutor } = req.body ?? {};
+  const queryParams = new URLSearchParams({ artefactId: typeof artefactId === "string" ? artefactId : "" });
+  appendArrayToParams(queryParams, "postcode", postcode, true);
+  appendArrayToParams(queryParams, "prosecutor", prosecutor);
   res.redirect(`${req.path}?${queryParams.toString()}`);
 };

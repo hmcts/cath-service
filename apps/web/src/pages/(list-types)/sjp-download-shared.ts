@@ -1,38 +1,31 @@
 import { CONTAINER, downloadBlob, getBlobProperties } from "@hmcts/azure-blob";
-import { prisma } from "@hmcts/postgres-prisma";
 import { getContentType } from "@hmcts/publication";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { AccessReason, checkArtefactDataAccess, renderAccessDenied, renderNotFound, sendAccessDenied, sendFileNotFound } from "./publication-access.js";
-import { createRequireVerifiedWithProvenance } from "./sjp-press-list/require-verified-with-provenance.js";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FILE_EXTENSIONS: Record<string, string> = { pdf: ".pdf", excel: ".xlsx", xlsx: ".xlsx" };
-const PRESS_LIST_TYPES = new Set(["SJP_PRESS_LIST", "SJP_DELTA_PRESS_LIST"]);
-const requirePressListProvenance = createRequireVerifiedWithProvenance({ readBodyArtefactId: true });
 
-export const requireVerifiedUser: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
-  if (req.user?.role === "VERIFIED") return next();
+// Downloads need a signed-in user; the publication's sensitivity is checked by each handler
+export const requireListDownloadAccess: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
+  if (canDownloadLists(req.user)) return next();
   req.session.returnTo = req.originalUrl;
   res.redirect("/sign-in");
 };
 
-// The download pages serve every SJP list: a press list is only for users of a provenance it
-// allows, as on its own page; a public list for any verified user
-export const requireListDownloadAccess: RequestHandler = async (req: Request, res: Response, next: NextFunction) => {
-  const artefactId = (req.query.artefactId || req.body?.artefactId) as string | undefined;
-  const artefact =
-    artefactId && UUID_REGEX.test(artefactId)
-      ? await prisma.artefact.findUnique({ where: { artefactId }, select: { listType: { select: { name: true } } } })
-      : null;
-  if (artefact?.listType && PRESS_LIST_TYPES.has(artefact.listType.name)) return requirePressListProvenance(req, res, next);
-  return requireVerifiedUser(req, res, next);
-};
+export function canDownloadLists(user: Request["user"]): boolean {
+  return user?.role === "VERIFIED" || user?.role === "SYSTEM_ADMIN";
+}
+
+export function isValidArtefactId(artefactId: unknown): artefactId is string {
+  return typeof artefactId === "string" && UUID_REGEX.test(artefactId);
+}
 
 export async function handleBlobDownload(req: Request, res: Response): Promise<Response> {
   const artefactId = req.query.artefactId as string;
   const type = req.query.type as string;
 
-  if (!artefactId || !UUID_REGEX.test(artefactId) || !type || !Object.hasOwn(FILE_EXTENSIONS, type)) {
+  if (!isValidArtefactId(artefactId) || !type || !Object.hasOwn(FILE_EXTENSIONS, type)) {
     return res.status(400).json({ error: "Invalid request" });
   }
 
@@ -109,7 +102,7 @@ export function createListDownloadFilesHandler(en: object, cy: object, downloadF
     const locale = res.locals.locale || "en";
     const artefactId = req.query.artefactId as string;
 
-    if (!artefactId || !UUID_REGEX.test(artefactId)) {
+    if (!isValidArtefactId(artefactId)) {
       return res.status(400).render("errors/400", { en, cy, locale });
     }
 

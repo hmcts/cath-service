@@ -2,12 +2,6 @@ import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "./index.js";
 
-vi.mock("@hmcts/postgres-prisma", () => ({
-  prisma: {
-    artefact: { findUnique: vi.fn().mockResolvedValue(null) }
-  }
-}));
-
 vi.mock("@hmcts/publication", () => ({
   getArtefactById: vi.fn(),
   resolveListType: vi.fn(),
@@ -131,6 +125,18 @@ describe("List Download Disclaimer Controller", () => {
   });
 
   describe("POST", () => {
+    it("should render 400 when the request has no body", async () => {
+      // Arrange
+      const req = mockRequest({ body: undefined });
+      const res = mockResponse();
+
+      // Act
+      await postHandler(req, res, () => {});
+
+      // Assert
+      expect(res.status).toHaveBeenCalledWith(400);
+    });
+
     it("should render 400 when artefactId is missing", async () => {
       const req = mockRequest({ body: {} });
       const res = mockResponse();
@@ -190,7 +196,7 @@ describe("List Download Disclaimer Controller", () => {
     });
   });
 
-  describe("requireVerifiedUser middleware", () => {
+  describe("requireListDownloadAccess middleware", () => {
     const mockNext = vi.fn() as unknown as NextFunction;
 
     it("should redirect to sign-in and remember the page when user is not verified", async () => {

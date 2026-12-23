@@ -11,8 +11,7 @@ vi.mock("@hmcts/azure-blob", async (importOriginal) => {
 
 vi.mock("@hmcts/postgres-prisma", () => ({
   prisma: {
-    artefact: { findUnique: vi.fn() },
-    listType: { findUnique: vi.fn() }
+    artefact: { findUnique: vi.fn() }
   }
 }));
 
@@ -98,64 +97,54 @@ describe("requireListDownloadAccess", () => {
   const request = (user: object | undefined) =>
     ({ user, query: { artefactId: ARTEFACT_ID }, body: {}, session: {}, originalUrl: `/list-download-files?artefactId=${ARTEFACT_ID}` }) as unknown as Request;
   const response = () => ({ redirect: vi.fn() }) as unknown as Response;
-  const givenList = (name: string) => {
-    vi.mocked(prisma.artefact.findUnique).mockImplementation((async (args: { select?: unknown }) =>
-      args.select ? { listType: { name } } : { artefactId: ARTEFACT_ID, listTypeId: 7 }) as never);
-    vi.mocked(prisma.listType.findUnique).mockResolvedValue({ id: 7, name, allowedProvenance: ["PI_AAD"] } as never);
-  };
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("should let a user of the press list's provenance through", async () => {
+  it.each([
+    ["PI_AAD verified user", { role: "VERIFIED", provenance: "PI_AAD" }],
+    ["CFT_IDAM verified user", { role: "VERIFIED", provenance: "CFT_IDAM" }],
+    ["system admin", { role: "SYSTEM_ADMIN", provenance: "SSO" }]
+  ])("should let a %s through without querying the database", (_label, user) => {
     // Arrange
-    givenList("SJP_PRESS_LIST");
     const next = vi.fn() as NextFunction;
     const res = response();
 
     // Act
-    await requireListDownloadAccess(request({ role: "VERIFIED", provenance: "PI_AAD" }), res, next);
+    requireListDownloadAccess(request(user), res, next);
 
     // Assert
     expect(next).toHaveBeenCalled();
     expect(res.redirect).not.toHaveBeenCalled();
+    expect(prisma.artefact.findUnique).not.toHaveBeenCalled();
   });
 
-  it("should send a verified user of another provenance to sign in for a press list", async () => {
+  it("should send an unauthenticated user to sign in and remember the return URL", () => {
     // Arrange
-    givenList("SJP_DELTA_PRESS_LIST");
     const next = vi.fn() as NextFunction;
     const res = response();
+    const req = request(undefined);
 
     // Act
-    await requireListDownloadAccess(request({ role: "VERIFIED", provenance: "CFT_IDAM" }), res, next);
+    requireListDownloadAccess(req, res, next);
 
     // Assert
     expect(next).not.toHaveBeenCalled();
     expect(res.redirect).toHaveBeenCalledWith("/sign-in");
+    expect(req.session.returnTo).toBe(`/list-download-files?artefactId=${ARTEFACT_ID}`);
   });
 
-  it("should let any verified user through for a public list", async () => {
+  it.each([
+    ["non-verified user", { role: "BASIC" }],
+    ["CTSC admin", { role: "INTERNAL_ADMIN_CTSC" }]
+  ])("should send a %s to sign in", (_label, user) => {
     // Arrange
-    givenList("SJP_PUBLIC_LIST");
-    const next = vi.fn() as NextFunction;
-
-    // Act
-    await requireListDownloadAccess(request({ role: "VERIFIED", provenance: "CFT_IDAM" }), response(), next);
-
-    // Assert
-    expect(next).toHaveBeenCalled();
-  });
-
-  it("should send a user who is not verified to sign in", async () => {
-    // Arrange
-    givenList("SJP_PUBLIC_LIST");
     const next = vi.fn() as NextFunction;
     const res = response();
 
     // Act
-    await requireListDownloadAccess(request(undefined), res, next);
+    requireListDownloadAccess(request(user), res, next);
 
     // Assert
     expect(next).not.toHaveBeenCalled();
