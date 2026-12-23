@@ -153,7 +153,7 @@ describe("Download Route", () => {
   });
 });
 
-describe("Download requireVerified middleware", () => {
+describe("Download requireListDownloadAccess middleware", () => {
   const mockNext = vi.fn() as unknown as NextFunction;
 
   const mockRequest = (overrides?: Partial<Request>) =>
@@ -181,6 +181,19 @@ describe("Download requireVerified middleware", () => {
 
     await middleware(req, res, mockNext);
 
+    expect(mockNext).toHaveBeenCalled();
+    expect(res.redirect).not.toHaveBeenCalled();
+  });
+
+  it("should call next when user is a system admin", async () => {
+    // Arrange
+    const req = mockRequest({ user: { role: "SYSTEM_ADMIN" } } as Partial<Request>);
+    const res = mockResponse();
+
+    // Act
+    await middleware(req, res, mockNext);
+
+    // Assert
     expect(mockNext).toHaveBeenCalled();
     expect(res.redirect).not.toHaveBeenCalled();
   });

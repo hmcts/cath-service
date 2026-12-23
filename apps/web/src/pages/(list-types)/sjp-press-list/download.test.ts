@@ -9,16 +9,6 @@ vi.mock("@hmcts/azure-blob", async (importOriginal) => {
     downloadBlob: vi.fn()
   };
 });
-vi.mock("@hmcts/postgres-prisma", () => ({
-  prisma: {
-    artefact: {
-      findUnique: vi.fn()
-    },
-    listType: {
-      findUnique: vi.fn()
-    }
-  }
-}));
 vi.mock("@hmcts/publication", () => ({
   getContentType: vi.fn((ext) => {
     if (ext === ".pdf") return "application/pdf";
@@ -31,7 +21,6 @@ vi.mock("@hmcts/publication", () => ({
 }));
 
 import { CONTAINER, downloadBlob } from "@hmcts/azure-blob";
-import { prisma } from "@hmcts/postgres-prisma";
 import { canAccessPublicationData, getArtefactById } from "@hmcts/publication";
 
 const middleware = GET[0] as RequestHandler;
@@ -135,6 +124,21 @@ describe("Download Route", () => {
     expect(res.json).toHaveBeenCalledWith({ error: "File not found" });
   });
 
+  it("should return 404 without streaming the blob when the artefact does not exist", async () => {
+    // Arrange
+    const req = mockRequest({ query: { artefactId: "12345678-1234-1234-1234-123456789abc", type: "pdf" } });
+    const res = mockResponse();
+    vi.mocked(getArtefactById).mockResolvedValue(null);
+
+    // Act
+    await handler(req, res, () => {});
+
+    // Assert
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith({ error: "File not found" });
+    expect(downloadBlob).not.toHaveBeenCalled();
+  });
+
   it("should set correct content type for xlsx files", async () => {
     const req = mockRequest({ query: { artefactId: "12345678-1234-1234-1234-123456789abc", type: "xlsx" } });
     const res = mockResponse();
@@ -151,22 +155,17 @@ describe("Download Route", () => {
   });
 });
 
-describe("Download requireVerifiedWithProvenance middleware", () => {
-  const mockNext = vi.fn() as unknown as NextFunction;
-
+describe("Download role gate middleware", () => {
   const mockRequest = (overrides?: Partial<Request>) =>
     ({
-      query: {},
-      body: {},
-      originalUrl: "/sjp-press-list/download",
+      query: { artefactId: "12345678-1234-1234-1234-123456789abc", type: "pdf" },
+      originalUrl: "/sjp-press-list/download?artefactId=12345678-1234-1234-1234-123456789abc&type=pdf",
       session: {},
       ...overrides
     }) as unknown as Request;
 
   const mockResponse = () => {
     const res = {} as Response;
-    res.status = vi.fn().mockReturnValue(res);
-    res.json = vi.fn().mockReturnValue(res);
     res.redirect = vi.fn().mockReturnValue(res);
     return res;
   };
@@ -175,97 +174,36 @@ describe("Download requireVerifiedWithProvenance middleware", () => {
     vi.clearAllMocks();
   });
 
-  it("should redirect to sign-in when user is not verified", async () => {
-    const req = mockRequest({
-      query: { artefactId: "12345678-1234-1234-1234-123456789abc" },
-      user: { role: "BASIC" }
-    } as Partial<Request>);
+  it("should redirect an unauthenticated user to sign-in and remember the return URL", () => {
+    // Arrange
+    const req = mockRequest();
     const res = mockResponse();
+    const next = vi.fn() as unknown as NextFunction;
 
-    await middleware(req, res, mockNext);
+    // Act
+    middleware(req, res, next);
 
+    // Assert
     expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-    expect(mockNext).not.toHaveBeenCalled();
+    expect(req.session.returnTo).toBe("/sjp-press-list/download?artefactId=12345678-1234-1234-1234-123456789abc&type=pdf");
+    expect(next).not.toHaveBeenCalled();
   });
 
-  it("should redirect to sign-in when user has no provenance", async () => {
-    const req = mockRequest({
-      query: { artefactId: "12345678-1234-1234-1234-123456789abc" },
-      user: { role: "VERIFIED", provenance: undefined }
-    } as Partial<Request>);
+  it.each([
+    ["CFT_IDAM verified user", { role: "VERIFIED", provenance: "CFT_IDAM" }],
+    ["PI_AAD verified user", { role: "VERIFIED", provenance: "PI_AAD" }],
+    ["system admin", { role: "SYSTEM_ADMIN", provenance: "SSO" }]
+  ])("should call next for a %s", (_label, user) => {
+    // Arrange
+    const req = mockRequest({ user } as Partial<Request>);
     const res = mockResponse();
+    const next = vi.fn() as unknown as NextFunction;
 
-    await middleware(req, res, mockNext);
+    // Act
+    middleware(req, res, next);
 
-    expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-  });
-
-  it("should redirect to sign-in when artefactId is missing", async () => {
-    const req = mockRequest({
-      query: {},
-      user: { role: "VERIFIED", provenance: "PI_AAD" }
-    } as Partial<Request>);
-    const res = mockResponse();
-
-    await middleware(req, res, mockNext);
-
-    expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-  });
-
-  it("should redirect to sign-in when artefactId is not a valid UUID", async () => {
-    const req = mockRequest({
-      query: { artefactId: "invalid" },
-      user: { role: "VERIFIED", provenance: "PI_AAD" }
-    } as Partial<Request>);
-    const res = mockResponse();
-
-    await middleware(req, res, mockNext);
-
-    expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-  });
-
-  it("should redirect to sign-in when artefact is not found", async () => {
-    const req = mockRequest({
-      query: { artefactId: "12345678-1234-1234-1234-123456789abc" },
-      user: { role: "VERIFIED", provenance: "PI_AAD" }
-    } as Partial<Request>);
-    const res = mockResponse();
-
-    vi.mocked(prisma.artefact.findUnique).mockResolvedValue(null);
-
-    await middleware(req, res, mockNext);
-
-    expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-  });
-
-  it("should redirect to sign-in when list type provenance does not match", async () => {
-    const req = mockRequest({
-      query: { artefactId: "12345678-1234-1234-1234-123456789abc" },
-      user: { role: "VERIFIED", provenance: "CRIME_IDAM" }
-    } as Partial<Request>);
-    const res = mockResponse();
-
-    vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ artefactId: "12345678-1234-1234-1234-123456789abc", listTypeId: 24 } as never);
-    vi.mocked(prisma.listType.findUnique).mockResolvedValue({ id: 24, allowedProvenance: ["PI_AAD"] } as never);
-
-    await middleware(req, res, mockNext);
-
-    expect(res.redirect).toHaveBeenCalledWith("/sign-in");
-  });
-
-  it("should call next when provenance matches", async () => {
-    const req = mockRequest({
-      query: { artefactId: "12345678-1234-1234-1234-123456789abc" },
-      user: { role: "VERIFIED", provenance: "PI_AAD" }
-    } as Partial<Request>);
-    const res = mockResponse();
-
-    vi.mocked(prisma.artefact.findUnique).mockResolvedValue({ artefactId: "12345678-1234-1234-1234-123456789abc", listTypeId: 24 } as never);
-    vi.mocked(prisma.listType.findUnique).mockResolvedValue({ id: 24, allowedProvenance: ["PI_AAD"] } as never);
-
-    await middleware(req, res, mockNext);
-
-    expect(mockNext).toHaveBeenCalled();
+    // Assert
+    expect(next).toHaveBeenCalled();
     expect(res.redirect).not.toHaveBeenCalled();
   });
 });

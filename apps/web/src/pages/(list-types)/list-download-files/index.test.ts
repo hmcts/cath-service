@@ -187,7 +187,7 @@ describe("List Download Files Controller", () => {
   });
 });
 
-describe("List Download Files requireVerifiedUser middleware", () => {
+describe("List Download Files requireListDownloadAccess middleware", () => {
   const mockNext = vi.fn() as unknown as NextFunction;
 
   const mockRequest = (overrides?: Partial<Request>) =>

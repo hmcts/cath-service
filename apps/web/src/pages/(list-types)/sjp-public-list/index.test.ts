@@ -614,13 +614,28 @@ describe("SJP Public List Controller", () => {
         expect(getBlobProperties).not.toHaveBeenCalled();
       });
 
+      it("should pass downloadDisclaimerUrl when the user is a system admin and a blob exists", async () => {
+        // Arrange
+        givenBlobs({ pdf: true });
+        const res = mockResponse();
+
+        // Act
+        await GET(mockRequest({ query: { artefactId: ARTEFACT_ID }, user: { role: "SYSTEM_ADMIN" } as never }), res);
+
+        // Assert
+        expect(res.render).toHaveBeenCalledWith(
+          "sjp-public-list",
+          expect.objectContaining({ downloadDisclaimerUrl: `/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
+        );
+      });
+
       it("should pass null downloadDisclaimerUrl and not query Blob Storage when the user is not verified", async () => {
         // Arrange
         givenBlobs({ pdf: true, xlsx: true });
         const res = mockResponse();
 
         // Act
-        await GET(mockRequest({ query: { artefactId: ARTEFACT_ID }, user: { role: "SYSTEM_ADMIN" } as never }), res);
+        await GET(mockRequest({ query: { artefactId: ARTEFACT_ID }, user: { role: "INTERNAL_ADMIN_CTSC" } as never }), res);
 
         // Assert
         expect(res.render).toHaveBeenCalledWith("sjp-public-list", expect.objectContaining({ downloadDisclaimerUrl: null }));
@@ -730,6 +745,34 @@ describe("SJP Public List Controller", () => {
   });
 
   describe("POST", () => {
+    it("should ignore form values that are not strings", async () => {
+      // Arrange
+      const req = mockRequest({
+        body: {
+          artefactId: { toString: "x" },
+          postcode: { a: "x" },
+          prosecutor: ["CPS", { b: "y" }]
+        }
+      });
+      const res = mockResponse();
+
+      // Act
+      await POST(req, res);
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/sjp-public-list?artefactId=&prosecutor=CPS");
+    });
+    it("should redirect with an empty artefactId when the request has no body", async () => {
+      // Arrange
+      const req = mockRequest({ body: undefined });
+      const res = mockResponse();
+
+      // Act
+      await POST(req, res);
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/sjp-public-list?artefactId=");
+    });
     it("should redirect with artefactId only when no filters provided", async () => {
       const req = mockRequest({
         body: { artefactId: "test-123" }

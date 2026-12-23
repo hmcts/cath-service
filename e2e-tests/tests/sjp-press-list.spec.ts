@@ -4,8 +4,12 @@ import { createUniqueTestLocation } from "../utils/dynamic-test-data.js";
 import { uploadTestPublication } from "../utils/publication-upload.js";
 import { createVerifiedTestUser, loginAsTestUser, type VerifiedTestUser } from "../utils/verified-user-helpers.js";
 
+const PRESS_LIST_HEADING = "Single Justice Procedure cases - Press view (Full list)";
+const PRESS_LIST_HEADING_CY = "Achosion Gweithdrefn Un Ynad - Golwg i'r Wasg (Rhestr Lawn)";
+const ACCESS_DENIED_HEADING = "Access Denied";
+
 // Helper function to create SJP press list payload
-function createSjpPressListPayload(locationId: number) {
+function createSjpPressListPayload(locationId: number, sensitivity: Sensitivity) {
   // Postcodes must match pattern ^([A-Za-z]{2}|[A-Za-z][0-9])$ - short UK postcode areas only
   const postcodes = ["SW", "M1", "B1", "E1", "BS", "LS"];
   const prosecutors = ["TV Licensing", "Thames Valley Police", "Manchester City Council"];
@@ -80,7 +84,7 @@ function createSjpPressListPayload(locationId: number) {
     upload: {
       locationId,
       listTypeName: "SJP_PRESS_LIST",
-      sensitivity: "CLASSIFIED" as const,
+      sensitivity,
       contentDate,
       displayFrom: displayFrom.toISOString(),
       displayTo: displayTo.toISOString()
@@ -124,98 +128,146 @@ function createSjpPressListPayload(locationId: number) {
 }
 
 // Helper function to upload publication via API
-async function uploadSjpPressListViaApi(locationId: number): Promise<string> {
-  const { upload, payload } = createSjpPressListPayload(locationId);
+async function uploadSjpPressListViaApi(locationId: number, sensitivity: Sensitivity): Promise<string> {
+  const { upload, payload } = createSjpPressListPayload(locationId, sensitivity);
   const { artefactId } = await uploadTestPublication({ ...upload, payload, mirrorJsonToWeb: true });
   return artefactId;
 }
 
 test.describe("SJP Press List @nightly", () => {
-  let artefactId: string;
-  let listUrl: string;
+  let publicListUrl: string;
+  let privateListUrl: string;
+  let classifiedListUrl: string;
   let pressUser: VerifiedTestUser;
+  let cftUser: VerifiedTestUser;
 
   test.beforeAll(async () => {
-    // SJP_PRESS_LIST only allows the PI_AAD provenance, so a CFT_IDAM user would be redirected to sign-in
+    // A Classified SJP press list is only for PI_AAD users; Public and Private ones follow sensitivity alone
     pressUser = await createVerifiedTestUser({ provenance: "PI_AAD", label: "sjp-press" });
-    // Create unique test location for isolation
-    const testLocation = await createUniqueTestLocation({ namePrefix: "SJP Press Test Court" });
-
-    // Upload SJP press list via API with proper authentication
-    artefactId = await uploadSjpPressListViaApi(testLocation.locationId);
-    listUrl = `/sjp-press-list?artefactId=${artefactId}`;
+    cftUser = await createVerifiedTestUser({ provenance: "CFT_IDAM", label: "sjp-press-cft" });
+    // One court per sensitivity: an upload to the same court, list type, date and language overwrites the earlier artefact
+    const [publicId, privateId, classifiedId] = await Promise.all(
+      (["PUBLIC", "PRIVATE", "CLASSIFIED"] as const).map(async (sensitivity) => {
+        const testLocation = await createUniqueTestLocation({ namePrefix: `SJP Press ${sensitivity} Test Court` });
+        return uploadSjpPressListViaApi(testLocation.locationId, sensitivity);
+      })
+    );
+    publicListUrl = `/sjp-press-list?artefactId=${publicId}`;
+    privateListUrl = `/sjp-press-list?artefactId=${privateId}`;
+    classifiedListUrl = `/sjp-press-list?artefactId=${classifiedId}`;
   });
 
-  test.beforeEach(async ({ page }) => {
-    await loginAsTestUser(page, pressUser);
-  });
+  test("unauthenticated user can view a public SJP press list but not restricted ones @nightly", async ({ page }) => {
+    await page.goto(publicListUrl);
+    await expect(page.getByRole("heading", { name: PRESS_LIST_HEADING, level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download a copy" })).toHaveCount(0);
 
-  test("should display press list page with required elements", async ({ page }) => {
-    await page.goto(listUrl);
-
-    // Check page heading
-    await expect(page.getByRole("heading", { name: "Single Justice Procedure cases - Press view (Full list)", level: 1 })).toBeVisible();
-
-    // Check details component
-    await expect(page.getByText("What are Single Justice Procedure cases?")).toBeVisible();
-
-    // Check Show/Hide filters button
-    await expect(page.getByRole("button", { name: /filters/ })).toBeVisible();
-
-    // Check dates of birth: ISO and dd/MM/yyyy are shown as parsed dates, an unreadable value as sent
-    const caseSummary = (name: string) => page.locator(".govuk-summary-list").filter({ hasText: name }).first();
-    await expect(caseSummary("John Smith")).toContainText("15 May 1985 (40)");
-    await expect(caseSummary("Jane Doe")).toContainText("22 August 1990 (34)");
-    await expect(caseSummary("Alice Brown")).toContainText("unknown (29)");
-
-    // Test accessibility (disable region rule - known site-wide issue)
     const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
+
+    await page.goto(`${publicListUrl}&lng=cy`);
+    await expect(page.getByRole("heading", { name: PRESS_LIST_HEADING_CY, level: 1 })).toBeVisible();
+
+    await page.goto(`${privateListUrl}&lng=en`);
+    await expect(page.getByRole("heading", { name: ACCESS_DENIED_HEADING, level: 1 })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/sjp-press-list");
+
+    await page.goto(classifiedListUrl);
+    await expect(page.getByRole("heading", { name: ACCESS_DENIED_HEADING, level: 1 })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/sjp-press-list");
   });
 
-  test("user can use filter functionality @nightly", async ({ page }) => {
-    await page.goto(listUrl);
+  test("CFT verified user can view public and private SJP press lists but not classified ones @nightly", async ({ page }) => {
+    await loginAsTestUser(page, cftUser);
 
-    // The MOJ FilterToggleButton shows/hides the .moj-filter element via the
-    // moj-js-hidden class (gated on .js-enabled).
-    const filterPanel = page.locator("#filter-panel .moj-filter");
+    await page.goto(publicListUrl);
+    await expect(page.getByRole("heading", { name: PRESS_LIST_HEADING, level: 1 })).toBeVisible();
 
-    // Initially filters should be hidden
-    await expect(filterPanel).toBeHidden();
+    await page.goto(privateListUrl);
+    await expect(page.getByRole("heading", { name: PRESS_LIST_HEADING, level: 1 })).toBeVisible();
 
-    // Show filters
-    await page.getByRole("button", { name: "Show filters" }).click();
-    await expect(filterPanel).toBeVisible();
-
-    // Check filter elements are present
-    await expect(page.getByRole("heading", { name: "Selected filters" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Clear filters" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Apply filters" })).toBeVisible();
-
-    // Check postcode and prosecutor filters exist
-    const postcodeCheckboxes = page.locator('input[name="postcode"]');
-    expect(await postcodeCheckboxes.count()).toBeGreaterThan(0);
-
-    // Hide filters
-    await page.getByRole("button", { name: "Hide filters" }).click();
-    await expect(filterPanel).toBeHidden();
-
-    // Test accessibility (disable region rule - known site-wide issue)
     const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(accessibilityScanResults.violations).toEqual([]);
+
+    await page.goto(classifiedListUrl);
+    await expect(page.getByRole("heading", { name: ACCESS_DENIED_HEADING, level: 1 })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/sjp-press-list");
   });
 
-  test("should support Welsh language @nightly", async ({ page }) => {
-    await page.goto(`${listUrl}&lng=cy`);
+  test.describe("PI_AAD verified user on a classified list", () => {
+    test.beforeEach(async ({ page }) => {
+      await loginAsTestUser(page, pressUser);
+    });
 
-    // Check Welsh heading
-    await expect(page.getByRole("heading", { name: "Achosion Gweithdrefn Un Ynad - Golwg i'r Wasg (Rhestr Lawn)", level: 1 })).toBeVisible();
+    test("should display press list page with required elements", async ({ page }) => {
+      await page.goto(classifiedListUrl);
 
-    // Check Welsh button text
-    await expect(page.getByRole("button", { name: /hidlwyr/i })).toBeVisible();
+      // Check page heading
+      await expect(page.getByRole("heading", { name: PRESS_LIST_HEADING, level: 1 })).toBeVisible();
 
-    // Test accessibility in Welsh (disable region rule - known site-wide issue)
-    const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
-    expect(accessibilityScanResults.violations).toEqual([]);
+      // Check details component
+      await expect(page.getByText("What are Single Justice Procedure cases?")).toBeVisible();
+
+      // Check Show/Hide filters button
+      await expect(page.getByRole("button", { name: /filters/ })).toBeVisible();
+
+      // Check dates of birth: ISO and dd/MM/yyyy are shown as parsed dates, an unreadable value as sent
+      const caseSummary = (name: string) => page.locator(".govuk-summary-list").filter({ hasText: name }).first();
+      await expect(caseSummary("John Smith")).toContainText("15 May 1985 (40)");
+      await expect(caseSummary("Jane Doe")).toContainText("22 August 1990 (34)");
+      await expect(caseSummary("Alice Brown")).toContainText("unknown (29)");
+
+      // Test accessibility (disable region rule - known site-wide issue)
+      const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+      expect(accessibilityScanResults.violations).toEqual([]);
+    });
+
+    test("user can use filter functionality @nightly", async ({ page }) => {
+      await page.goto(classifiedListUrl);
+
+      // The MOJ FilterToggleButton shows/hides the .moj-filter element via the
+      // moj-js-hidden class (gated on .js-enabled).
+      const filterPanel = page.locator("#filter-panel .moj-filter");
+
+      // Initially filters should be hidden
+      await expect(filterPanel).toBeHidden();
+
+      // Show filters
+      await page.getByRole("button", { name: "Show filters" }).click();
+      await expect(filterPanel).toBeVisible();
+
+      // Check filter elements are present
+      await expect(page.getByRole("heading", { name: "Selected filters" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Clear filters" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Apply filters" })).toBeVisible();
+
+      // Check postcode and prosecutor filters exist
+      const postcodeCheckboxes = page.locator('input[name="postcode"]');
+      expect(await postcodeCheckboxes.count()).toBeGreaterThan(0);
+
+      // Hide filters
+      await page.getByRole("button", { name: "Hide filters" }).click();
+      await expect(filterPanel).toBeHidden();
+
+      // Test accessibility (disable region rule - known site-wide issue)
+      const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+      expect(accessibilityScanResults.violations).toEqual([]);
+    });
+
+    test("should support Welsh language @nightly", async ({ page }) => {
+      await page.goto(`${classifiedListUrl}&lng=cy`);
+
+      // Check Welsh heading
+      await expect(page.getByRole("heading", { name: PRESS_LIST_HEADING_CY, level: 1 })).toBeVisible();
+
+      // Check Welsh button text
+      await expect(page.getByRole("button", { name: /hidlwyr/i })).toBeVisible();
+
+      // Test accessibility in Welsh (disable region rule - known site-wide issue)
+      const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+      expect(accessibilityScanResults.violations).toEqual([]);
+    });
   });
 });
+
+type Sensitivity = "PUBLIC" | "PRIVATE" | "CLASSIFIED";

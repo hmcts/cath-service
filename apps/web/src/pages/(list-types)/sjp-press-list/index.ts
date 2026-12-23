@@ -1,23 +1,22 @@
 import { calculatePagination, determineListType, extractPressCases, type SjpJson } from "@hmcts/list-types-common";
 import { canAccessPublicationData, getArtefactById, getPublicationJson, PROVENANCE_LABELS, resolveListType } from "@hmcts/publication";
 import { sjpPressListCy as cy, sjpPressListEn as en, validateSjpPressList } from "@hmcts/sjp-press-list";
-import type { Request, RequestHandler, Response } from "express";
+import type { Request, Response } from "express";
 import type { ParsedQs } from "qs";
 import { renderAccessDenied } from "../publication-access.js";
-import { hasDownloadableFiles } from "../sjp-download-shared.js";
-import { createRequireVerifiedWithProvenance } from "./require-verified-with-provenance.js";
+import { canDownloadLists, hasDownloadableFiles, isValidArtefactId } from "../sjp-download-shared.js";
 
 const CASES_PER_PAGE = 1000;
 const LONDON_POSTCODE_AREAS = new Set(["E", "EC", "N", "NW", "SE", "SW", "W", "WC"]);
 
-const getHandler = async (req: Request, res: Response) => {
+export const GET = async (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cy : en;
   const artefactId = req.query.artefactId as string;
   const page = Number.parseInt(req.query.page as string, 10) || 1;
   const showFilter = req.query.showFilter === "true";
 
-  if (!artefactId) {
+  if (!isValidArtefactId(artefactId)) {
     return res.status(400).render("errors/400", { en, cy, locale });
   }
 
@@ -53,8 +52,7 @@ const getHandler = async (req: Request, res: Response) => {
     const paginatedCases = paginateCases(filteredCases, page);
     const { prosecutors, postcodes, hasLondonPostcodes, londonPostcodes } = extractFilterOptions(allCases);
 
-    const isVerifiedUser = req.user?.role === "VERIFIED";
-    const hasFiles = isVerifiedUser && (await hasDownloadableFiles(artefactId));
+    const hasFiles = canDownloadLists(req.user) && (await hasDownloadableFiles(artefactId));
     const downloadDisclaimerUrl = hasFiles ? `/list-download-disclaimer?artefactId=${artefactId}` : null;
 
     res.render("sjp-press-list", {
@@ -86,11 +84,11 @@ const getHandler = async (req: Request, res: Response) => {
   }
 };
 
-const postHandler = async (req: Request, res: Response) => {
-  const artefactId = req.body.artefactId as string;
-  const queryParams = new URLSearchParams({ artefactId });
-  appendArrayToParams(queryParams, "postcode", req.body.postcode, true);
-  appendArrayToParams(queryParams, "prosecutor", req.body.prosecutor);
+export const POST = async (req: Request, res: Response) => {
+  const { artefactId, postcode, prosecutor } = req.body ?? {};
+  const queryParams = new URLSearchParams({ artefactId: typeof artefactId === "string" ? artefactId : "" });
+  appendArrayToParams(queryParams, "postcode", postcode, true);
+  appendArrayToParams(queryParams, "prosecutor", prosecutor);
   res.redirect(`${req.path}?${queryParams.toString()}`);
 };
 
@@ -191,10 +189,8 @@ function buildListMetadata(artefactId: string, jsonData: SjpJson, artefact: { co
   };
 }
 
-function appendArrayToParams(params: URLSearchParams, key: string, values: string | string[] | undefined, shouldTrim = false): void {
-  if (!values) return;
-  const items = Array.isArray(values) ? values : [values];
-  for (const item of items) {
+function appendArrayToParams(params: URLSearchParams, key: string, values: string | ParsedQs | (string | ParsedQs)[] | undefined, shouldTrim = false): void {
+  for (const item of parseQueryAsStringArray(values)) {
     const value = shouldTrim ? item.trim() : item;
     if (value) {
       params.append(key, value);
@@ -213,8 +209,3 @@ interface PressCase {
   postcode?: string | null;
   prosecutor?: string | null;
 }
-
-const requireVerifiedWithProvenance = createRequireVerifiedWithProvenance({ allowSystemAdmin: true, readBodyArtefactId: true });
-
-export const GET: RequestHandler[] = [requireVerifiedWithProvenance, getHandler];
-export const POST: RequestHandler[] = [requireVerifiedWithProvenance, postHandler];

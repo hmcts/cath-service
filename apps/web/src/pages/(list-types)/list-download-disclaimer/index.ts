@@ -2,15 +2,13 @@ import { sjpPressListCy as cy, sjpPressListEn as en } from "@hmcts/sjp-press-lis
 import { noStore } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { AccessReason, checkArtefactDataAccess, renderAccessDenied, renderNotFound } from "../publication-access.js";
-import { requireListDownloadAccess } from "../sjp-download-shared.js";
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isValidArtefactId, requireListDownloadAccess } from "../sjp-download-shared.js";
 
 const getHandler = async (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const artefactId = req.query.artefactId as string;
 
-  if (!artefactId || !UUID_REGEX.test(artefactId)) {
+  if (!isValidArtefactId(artefactId)) {
     return res.status(400).render("errors/400", { en, cy, locale });
   }
 
@@ -35,10 +33,10 @@ const getHandler = async (req: Request, res: Response) => {
 
 const postHandler = async (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
-  const artefactId = (req.query.artefactId || req.body.artefactId) as string;
-  const agreed = req.body.agreed;
+  const artefactId = req.query.artefactId || req.body?.artefactId;
+  const agreed = req.body?.agreed;
 
-  if (!artefactId || !UUID_REGEX.test(artefactId)) {
+  if (!isValidArtefactId(artefactId)) {
     return res.status(400).render("errors/400", { en, cy, locale });
   }
 
