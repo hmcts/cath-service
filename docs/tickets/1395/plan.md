@@ -330,5 +330,7 @@ Outside the repo:
 - Done: the SIT account is in `cath-bootstrap-aat` as `crime-valid-test-account-sit` and
   `crime-valid-test-account-password-sit`, the same names and values as in `pip-bootstrap-stg-kv`.
   A password change there needs making in both vaults.
-- Xhibit/PDDA: confirm `xhibit.justice.gov.uk` is still the prod bucket, and that the AAT keys can
-  write to the staging bucket from AKS
+- Done: the prod bucket `xhibit.justice.gov.uk` is what legacy PIP's production uses today
+  (`sds-flux-config/apps/pip/publication-services/prod.yaml`), which the requester accepted as
+  confirmation. Still worth watching: the first LCSU uploads from aat, to confirm the keys can write
+  to the staging bucket from AKS (the local and CI runs write from outside AKS)
