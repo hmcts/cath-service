@@ -13,11 +13,11 @@ test.describe("Crime IDAM", () => {
     await expect(page).toHaveURL(/login\.(sit|prp)\.cjscp\.org\.uk/);
 
     // Each CJSCP environment has its own users. crime-valid-test-account is a PRP account, so SIT
-    // needs crime-sit-test-account, which skips the test until CJSCP supply it.
+    // uses crime-valid-test-account-sit, copied from legacy pip-bootstrap-stg-kv; the test skips if it is missing.
     const isSit = new URL(page.url()).hostname === "login.sit.cjscp.org.uk";
     const username = isSit ? process.env.CRIME_IDAM_SIT_TEST_ACCOUNT : process.env.CRIME_IDAM_VALID_TEST_ACCOUNT;
     const password = isSit ? process.env.CRIME_IDAM_SIT_TEST_ACCOUNT_PASSWORD : process.env.CRIME_IDAM_VALID_TEST_ACCOUNT_PASSWORD;
-    test.skip(!username || !password, "No CJSCP SIT test account: add crime-sit-test-account and its password to cath-bootstrap-aat");
+    test.skip(!username || !password, "No CJSCP SIT test account: crime-valid-test-account-sit and its password are missing from cath-bootstrap-aat");
 
     // Perform Crime IDAM login
     const emailInput = page.locator('input[name="IDToken1"], input[type="text"]').first();

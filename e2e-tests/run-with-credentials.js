@@ -55,8 +55,8 @@ const SECRET_MAPPINGS = {
 // Loaded when present. The tests that need them skip themselves when they are absent.
 const OPTIONAL_SECRET_MAPPINGS = {
   // CJSCP SIT account for the Crime IDAM sign-in test: crime-valid-test-account is a PRP account
-  'crime-sit-test-account': 'CRIME_IDAM_SIT_TEST_ACCOUNT',
-  'crime-sit-test-account-password': 'CRIME_IDAM_SIT_TEST_ACCOUNT_PASSWORD',
+  'crime-valid-test-account-sit': 'CRIME_IDAM_SIT_TEST_ACCOUNT',
+  'crime-valid-test-account-password-sit': 'CRIME_IDAM_SIT_TEST_ACCOUNT_PASSWORD',
 };
 
 async function loadCredentialsFromAzure() {

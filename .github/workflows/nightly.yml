@@ -201,8 +201,8 @@ jobs:
           export_secret GOVUK_NOTIFY_API_KEY gov-uk-notify-test-api-key
 
           # The nightly signs in to CJSCP SIT, and crime-valid-test-account is a PRP account, so the
-          # Crime IDAM sign-in test needs a SIT one. Until CJSCP supply it the secrets are absent and
-          # the test skips itself, so a missing secret must not fail this step.
+          # Crime IDAM sign-in test needs a SIT one, copied from legacy PIP (pip-bootstrap-stg-kv). If it is
+          # ever missing the test skips itself, so a missing secret must not fail this step.
           export_optional_secret() {
             local value
             if value=$(az keyvault secret show --vault-name "$KV" --name "$2" --query value -o tsv 2>/dev/null); then
@@ -212,8 +212,8 @@ jobs:
               echo "$2 is not in $KV yet; the tests that need it skip themselves"
             fi
           }
-          export_optional_secret CRIME_IDAM_SIT_TEST_ACCOUNT crime-sit-test-account
-          export_optional_secret CRIME_IDAM_SIT_TEST_ACCOUNT_PASSWORD crime-sit-test-account-password
+          export_optional_secret CRIME_IDAM_SIT_TEST_ACCOUNT crime-valid-test-account-sit
+          export_optional_secret CRIME_IDAM_SIT_TEST_ACCOUNT_PASSWORD crime-valid-test-account-password-sit
 
           # Xhibit S3 keys and target for pdda-html-s3-upload.spec.ts, which uploads to the shared non-prod
           # bucket and deletes its files afterwards, as legacy pip-publication-services' functional tests did.

@@ -9,7 +9,7 @@ Scope: all seven items in one PR, as the requester asked.
 | 1 | Court list pages: accordion ARIA, unlabelled search, unfocusable scroll region | App fix in 14 templates |
 | 2 | Filter tag colour contrast | Already fixed by #1621; test re-enabled |
 | 3 | Manage third-party subscribers errors on preview | Tests already replaced and running (#1324); preview check on this PR |
-| 4 | Crime IDAM not configured on preview or nightly | Config fixed by #1911 and #1987; test re-enabled, skips on SIT until CJSCP supply a SIT account |
+| 4 | Crime IDAM not configured on preview or nightly | Config fixed by #1911 and #1987; test re-enabled, with a SIT account copied from legacy PIP |
 | 5 | CFT IDAM drops the Welsh locale | Test bug: CaTH sends `ui_locales`; IDAM keeps it in a cookie |
 | 6 | PDDA HTML S3 upload returns 500 on preview | App config bug: region and bucket never set; key layout aligned with legacy |
 | 7 | Non-strategic Excel uploads | App race on the court field (server-side name fallback); test out of date; Interim Applications download tab renamed |
@@ -148,12 +148,12 @@ Legacy pip-frontend ran this sign-in only in its nightly, against the deployed s
 which uses PRP. CaTH's nightly runs a local app against SIT. Pointing the local app at PRP fails
 with `redirect_uri_mismatch`: PRP doesn't allow `https://localhost:8080/crime-login/return`.
 
-**Agreed with the requester:** the test uses the account for the CJSCP environment it lands on: a
-new `crime-sit-test-account` for SIT, and the existing PRP account for PRP (aat and previews). On
-SIT it skips with a clear reason until that account exists. The nightly loads the SIT secrets with
-an `export_optional_secret` that doesn't fail when they're absent; `run-with-credentials.js` loads
-them as optional secrets. The account itself has to come from the CJSCP team, and someone with
-write access adds it to `cath-bootstrap-aat`.
+**Agreed with the requester:** the test uses the account for the CJSCP environment it lands on:
+`crime-valid-test-account-sit` for SIT, and the existing PRP account for PRP (aat and previews).
+Legacy PIP already had a SIT account in `pip-bootstrap-stg-kv` under these names; the requester
+copied it into `cath-bootstrap-aat`, and the sign-in passes locally against SIT with it. The nightly
+loads the SIT secrets with an `export_optional_secret` and `run-with-credentials.js` loads them as
+optional secrets, so if they're ever missing the test skips with a clear reason rather than failing.
 
 ### Item 5: CFT IDAM and the Welsh locale
 
@@ -321,13 +321,14 @@ None outstanding. Agreed with the requester:
 - Xhibit S3: match legacy PIP (region, buckets, bucket-root keys), and give CI the keys with
   logging limited to error names and status codes
 
-- Crime IDAM: a separate SIT test account; the test skips on SIT until it exists
+- Crime IDAM: a separate SIT test account, copied from legacy PIP's `pip-bootstrap-stg-kv`
 - Court field: a server-side name fallback on the two upload pages, not a change to the shared
   autocomplete
 
 Outside the repo:
 
-- CJSCP: a SIT test account (request drafted for the requester to send), stored in
-  `cath-bootstrap-aat` as `crime-sit-test-account` and `crime-sit-test-account-password`
+- Done: the SIT account is in `cath-bootstrap-aat` as `crime-valid-test-account-sit` and
+  `crime-valid-test-account-password-sit`, the same names and values as in `pip-bootstrap-stg-kv`.
+  A password change there needs making in both vaults.
 - Xhibit/PDDA: confirm `xhibit.justice.gov.uk` is still the prod bucket, and that the AAT keys can
   write to the staging bucket from AKS
