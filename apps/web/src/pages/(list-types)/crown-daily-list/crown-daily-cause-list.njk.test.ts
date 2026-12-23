@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { crownDailyListCy as cy, crownDailyListEn as en } from "@hmcts/crown-daily-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -215,8 +215,8 @@ describe("crown-daily-cause-list template", () => {
         buildCourtHouse({ courtHouseName: "Second Crown Court", courtHouseAddressLines: ["2 Second Street"] })
       ]);
 
-      expect($("#accordion-1")).toHaveLength(1);
-      expect($("#accordion-2")).toHaveLength(1);
+      expect($("#crown-daily-cause-list-accordion-1")).toHaveLength(1);
+      expect($("#crown-daily-cause-list-accordion-2")).toHaveLength(1);
       expect(
         $(".site-header h2.site-address")
           .map((_, el) => $(el).text().trim())
@@ -531,6 +531,45 @@ describe("crown-daily-cause-list template", () => {
       expect($(".govuk-accordion__section-button").text()).toContain("Court 1");
       expect($(".govuk-accordion__section-button").text()).toContain("Judge Smith");
       expect($("table")).toHaveLength(0);
+    });
+  });
+
+  describe("Accessibility", () => {
+    function buildCourtRoomWithTwoSessions(courtRoomName: string) {
+      const courtRoom = buildSession({ courtRoomName });
+      return { ...courtRoom, session: [...courtRoom.session, ...courtRoom.session] };
+    }
+
+    it("should link each accordion section to its content when court rooms have several sessions and there are several court houses", () => {
+      const { $ } = renderList([
+        buildCourtHouse({ courtRoom: [buildCourtRoomWithTwoSessions("Court 1"), buildCourtRoomWithTwoSessions("Court 2")] }),
+        buildCourtHouse({ courtHouseName: "Second Crown Court" })
+      ]);
+
+      expect($(".govuk-accordion")).toHaveLength(2);
+      expect($(".govuk-accordion__section-content")).toHaveLength(5);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should make the horizontally scrollable section content keyboard focusable", () => {
+      const { $ } = renderList([buildCourtHouse()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBe("0");
+    });
+
+    it("should give the case search input a visually hidden label", () => {
+      const { $ } = renderList([buildCourtHouse()]);
+
+      const label = $('label[for="case-search-input"]');
+      expect(label).toHaveLength(1);
+      expect(label.hasClass("govuk-visually-hidden")).toBe(true);
+      expect(label.text().trim()).toBe(en.searchCases);
+    });
+
+    it("should label the case search input in Welsh when the cy locale is used", () => {
+      const { $ } = renderList([buildCourtHouse()], {}, cy);
+
+      expect($('label[for="case-search-input"]').text().trim()).toBe(cy.searchCases);
     });
   });
 });

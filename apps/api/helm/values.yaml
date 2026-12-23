@@ -42,6 +42,12 @@ nodejs:
     # Fallback for the outbound kill switches (#1494) when LaunchDarkly is unavailable or a flag is missing.
     # Stays 'off' until OG CaTH stops sending; flipping it to 'on' is a cut-over runbook step.
     OUTBOUND_FLAG_DEFAULT: 'off'
+    # Xhibit S3 for LCSU (PDDA HTML) pass-through uploads, as legacy pip-publication-services:
+    # eu-west-1, the live bucket in prod and the shared staging bucket everywhere else
+    # (sds-flux-config apps/pip/publication-services/*.yaml). Full names, not prefixes: default
+    # treats an empty string as unset, so an empty prod entry would resolve to staging.
+    AWS_S3_XHIBIT_REGION: 'eu-west-1'
+    AWS_S3_XHIBIT_BUCKET_NAME: '{{ get (dict `prod` `xhibit.justice.gov.uk`) .Values.global.environment | default `staging.xhibit.justice.gov.uk` }}'
   keyVaults:
     cath:
       secrets:

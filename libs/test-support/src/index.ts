@@ -5,6 +5,7 @@ export type { RenderResult } from "./nunjucks-test-helper.js";
 
 // Nunjucks test helpers for unit testing templates
 export {
+  assertAccordionSectionsLinked,
   assertErrorSummary,
   assertNoErrors,
   createTestEnvironment,

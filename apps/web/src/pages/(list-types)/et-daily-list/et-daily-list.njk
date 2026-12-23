@@ -65,8 +65,11 @@
         {% endif %}
       </div>
 
-      <div class="govuk-accordion" data-module="govuk-accordion">
+      {% set accordionId = "et-daily-list-accordion-" + loop.index %}
+      {% set sectionIndex = 0 %}
+      <div class="govuk-accordion" data-module="govuk-accordion" id="{{ accordionId }}">
         {% for courtRoom in courtHouse.courtRoom %}
+          {% set sectionIndex = sectionIndex + 1 %}
           <div class="govuk-accordion__section govuk-accordion__section--expanded">
             <div class="govuk-accordion__section-header">
               <h2 class="govuk-accordion__section-heading">
@@ -75,7 +78,7 @@
                 </span>
               </h2>
             </div>
-            <div class="govuk-accordion__section-content">
+            <div class="govuk-accordion__section-content" id="{{ accordionId }}-content-{{ sectionIndex }}">
               <table class="govuk-table hearings-table" data-module="moj-sortable-table">
                 <thead class="govuk-table__head">
                   <tr class="govuk-table__row">

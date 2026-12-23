@@ -49,6 +49,11 @@ vi.mock("@hmcts/location", () => ({
     if (id === 1) return Promise.resolve({ locationId: 1, name: "Test Court", welshName: "Test Court CY" });
     if (id === 2) return Promise.resolve({ locationId: 2, name: "Another Court", welshName: "Another Court CY" });
     return Promise.resolve(null);
+  }),
+  getLocationByName: vi.fn((name: string) => {
+    if (name === "Test Court") return Promise.resolve({ locationId: 1, name: "Test Court", welshName: "Test Court CY" });
+    if (name === "Another Court") return Promise.resolve({ locationId: 2, name: "Another Court", welshName: "Another Court CY" });
+    return Promise.resolve(undefined);
   })
 }));
 

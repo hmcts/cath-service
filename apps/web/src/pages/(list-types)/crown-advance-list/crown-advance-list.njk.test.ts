@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { crownAdvanceListCy as cy, crownAdvanceListEn as en } from "@hmcts/crown-advanced-pdda-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import { moduleRoot as webCoreModuleRoot } from "@hmcts/web-core/config";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
@@ -199,7 +199,7 @@ describe("crown-advance-list template", () => {
     it("should render the accordion container with no sections when there are no categories", () => {
       const { $ } = renderList([]);
 
-      const accordion = $("#accordion-advance-list.govuk-accordion");
+      const accordion = $("#crown-advance-list-accordion.govuk-accordion");
       expect(accordion).toHaveLength(1);
       expect(accordion.attr("data-module")).toBe("govuk-accordion");
       expect($(".govuk-accordion__section")).toHaveLength(0);
@@ -378,6 +378,37 @@ describe("crown-advance-list template", () => {
 
       expect($(".govuk-accordion__section-button").text().trim()).toBe(cy.toBeAllocated);
       expect($("a.app-back-to-top__link").text()).toContain(cy.backToTop);
+    });
+  });
+
+  describe("Accessibility", () => {
+    it("should link each accordion section to its content when there are several categories", () => {
+      const { $ } = renderList([buildCategory(), buildCategory({ category: "For Sentence" }), buildCategory({ category: "For Mention" })]);
+
+      expect($(".govuk-accordion")).toHaveLength(1);
+      expect($(".govuk-accordion__section-content")).toHaveLength(3);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should make the horizontally scrollable section content keyboard focusable", () => {
+      const { $ } = renderList([buildCategory()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBe("0");
+    });
+
+    it("should give the case search input a visually hidden label", () => {
+      const { $ } = renderList([buildCategory()]);
+
+      const label = $('label[for="case-search-input"]');
+      expect(label).toHaveLength(1);
+      expect(label.hasClass("govuk-visually-hidden")).toBe(true);
+      expect(label.text().trim()).toBe(en.searchCases);
+    });
+
+    it("should label the case search input in Welsh when the cy locale is used", () => {
+      const { $ } = renderList([buildCategory()], {}, cy);
+
+      expect($('label[for="case-search-input"]').text().trim()).toBe(cy.searchCases);
     });
   });
 });

@@ -38,6 +38,7 @@
 
     <div class="govuk-form-group govuk-!-margin-top-4">
       <h2 class="govuk-heading-m">{{ t.searchCases }}</h2>
+      <label class="govuk-label govuk-visually-hidden" for="case-search-input">{{ t.searchCases }}</label>
       <input class="govuk-input govuk-!-width-one-half" id="case-search-input" name="search" type="text">
     </div>
 
@@ -59,10 +60,13 @@
           <h1 class="govuk-heading-l site-address">{{ room.courtRoomName }}</h1>
         </div>
 
-        <div class="govuk-accordion" data-module="govuk-accordion" id="accordion-{{ courtRoomCount }}">
+        {% set accordionId = "magistrates-standard-list-accordion-" + loop.index %}
+        {% set sectionIndex = 0 %}
+        <div class="govuk-accordion" data-module="govuk-accordion" id="{{ accordionId }}">
           {% set sittingCount = 0 %}
           {% for sitting in room.sittings %}
             {% set sittingCount = sittingCount + 1 %}
+            {% set sectionIndex = sectionIndex + 1 %}
             <div class="govuk-accordion__section govuk-accordion__section--expanded">
               <div class="govuk-accordion__section-header">
                 <h2 class="govuk-accordion__section-heading">
@@ -71,7 +75,7 @@
                   </span>
                 </h2>
               </div>
-              <div class="govuk-accordion__section-content">
+              <div class="govuk-accordion__section-content" id="{{ accordionId }}-content-{{ sectionIndex }}">
                 {% set hearingCount = 0 %}
                 {% for hearing in sitting.hearings %}
                   {% set hearingCount = hearingCount + 1 %}

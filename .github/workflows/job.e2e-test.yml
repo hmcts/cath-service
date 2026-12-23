@@ -70,6 +70,14 @@ jobs:
           export_secret CATH_SERVICE_API_CLIENT_ID cath-service-api-client-id
           export_secret CATH_SERVICE_API_CLIENT_SECRET cath-service-api-client-secret
 
+          # Xhibit S3 keys and target for pdda-html-s3-upload.spec.ts, which uploads to the shared non-prod
+          # bucket and deletes its files afterwards, as legacy pip-publication-services' functional tests did.
+          # The spec logs only S3 error names and codes, because failed runs upload its output as public artifacts.
+          export_secret AWS_ACCESS_KEY_ID xhibit-s3-access-key
+          export_secret AWS_SECRET_ACCESS_KEY xhibit-s3-access-key-secret
+          echo "AWS_S3_XHIBIT_REGION=eu-west-1" >> "$GITHUB_ENV"
+          echo "AWS_S3_XHIBIT_BUCKET_NAME=staging.xhibit.justice.gov.uk" >> "$GITHUB_ENV"
+
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:

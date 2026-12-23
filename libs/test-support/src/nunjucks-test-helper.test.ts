@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
-import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "./nunjucks-test-helper.js";
+import { assertAccordionSectionsLinked, assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "./nunjucks-test-helper.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -89,6 +89,58 @@ describe("nunjucks-test-helper", () => {
       const { $ } = render(env, TEMPLATE, { heading: "No errors" });
 
       expect(() => assertErrorSummary($, ["Enter your name"])).toThrow();
+    });
+  });
+
+  describe("assertAccordionSectionsLinked", () => {
+    const ACCORDION_TEMPLATE = "accordion.njk";
+
+    it("passes when every section content id matches the accordion id and section number", () => {
+      const { $ } = render(env, ACCORDION_TEMPLATE, {
+        accordions: [
+          { id: "list-accordion-1", contentIds: ["list-accordion-1-content-1", "list-accordion-1-content-2"] },
+          { id: "list-accordion-2", contentIds: ["list-accordion-2-content-1"] }
+        ]
+      });
+
+      expect(() => assertAccordionSectionsLinked($)).not.toThrow();
+    });
+
+    it("fails when the accordion has no id", () => {
+      const { $ } = render(env, ACCORDION_TEMPLATE, { accordions: [{ contentIds: ["-content-1"] }] });
+
+      expect(() => assertAccordionSectionsLinked($)).toThrow();
+    });
+
+    it("fails when a section content has no id", () => {
+      const { $ } = render(env, ACCORDION_TEMPLATE, { accordions: [{ id: "list-accordion", contentIds: [""] }] });
+
+      expect(() => assertAccordionSectionsLinked($)).toThrow();
+    });
+
+    it("fails when section numbering restarts inside the accordion", () => {
+      const { $ } = render(env, ACCORDION_TEMPLATE, {
+        accordions: [{ id: "list-accordion", contentIds: ["list-accordion-content-1", "list-accordion-content-1"] }]
+      });
+
+      expect(() => assertAccordionSectionsLinked($)).toThrow();
+    });
+
+    it("fails when two accordions share an id", () => {
+      const { $ } = render(env, ACCORDION_TEMPLATE, {
+        accordions: [
+          { id: "list-accordion", contentIds: ["list-accordion-content-1"] },
+          { id: "list-accordion", contentIds: ["list-accordion-content-1"] }
+        ]
+      });
+
+      expect(() => assertAccordionSectionsLinked($)).toThrow();
+    });
+
+    it("fails when there is no accordion", () => {
+      const { $ } = render(env, ACCORDION_TEMPLATE, { accordions: [] });
+
+      expect(() => assertAccordionSectionsLinked($)).toThrow();
     });
   });
 });

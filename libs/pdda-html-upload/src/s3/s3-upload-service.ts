@@ -5,10 +5,11 @@ import { createS3Client } from "./s3-client.js";
 export async function uploadHtmlToS3(fileBuffer: Buffer, originalFilename: string, correlationId?: string): Promise<S3UploadResult> {
   const s3Client = createS3Client();
   const bucketName = process.env.AWS_S3_XHIBIT_BUCKET_NAME;
-  const prefix = process.env.AWS_S3_XHIBIT_PREFIX || "pdda-html/";
+  // Xhibit reads files from the bucket root, where legacy pip-publication-services put them
+  const prefix = process.env.AWS_S3_XHIBIT_PREFIX ?? "";
 
   if (!bucketName) {
-    throw new Error("AWS S3 bucket name not configured");
+    throw new Error("AWS S3 bucket name not configured: AWS_S3_XHIBIT_BUCKET_NAME");
   }
 
   const now = new Date();

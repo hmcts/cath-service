@@ -12,6 +12,7 @@ import {
   deletePendingFile,
   formatExcelValidationErrors,
   LANGUAGE_LABELS,
+  resolveLocationIdFromName,
   retainPendingFile,
   SENSITIVITY_LABELS,
   storeNonStrategicUpload,
@@ -128,7 +129,7 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const formData = transformDateFields(req.body);
+  const formData = await resolveLocationIdFromName(transformDateFields(req.body));
 
   // Check for multer errors (e.g., file too large)
   const fileUploadError = req.fileUploadError;

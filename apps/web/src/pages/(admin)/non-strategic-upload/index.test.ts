@@ -45,6 +45,11 @@ vi.mock("@hmcts/location", () => ({
     if (id === 1) return Promise.resolve({ locationId: 1, name: "Test Court", welshName: "Test Court CY" });
     if (id === 2) return Promise.resolve({ locationId: 2, name: "Another Court", welshName: "Another Court CY" });
     return Promise.resolve(null);
+  }),
+  getLocationByName: vi.fn((name: string) => {
+    if (name === "Test Court") return Promise.resolve({ locationId: 1, name: "Test Court", welshName: "Test Court CY" });
+    if (name === "Another Court") return Promise.resolve({ locationId: 2, name: "Another Court", welshName: "Another Court CY" });
+    return Promise.resolve(undefined);
   })
 }));
 
@@ -415,6 +420,41 @@ describe("non-strategic-upload page", () => {
           language: "ENGLISH"
         })
       );
+      expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload-summary?uploadId=test-upload-id-123");
+    });
+
+    it("should upload to the named court when the court name arrives as locationId before the autocomplete has loaded", async () => {
+      vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+
+      const req = {
+        body: {
+          locationId: "Test Court",
+          listType: "1",
+          "hearingStartDate-day": "15",
+          "hearingStartDate-month": "06",
+          "hearingStartDate-year": "2025",
+          sensitivity: "PUBLIC",
+          language: "ENGLISH",
+          "displayFrom-day": "10",
+          "displayFrom-month": "06",
+          "displayFrom-year": "2025",
+          "displayTo-day": "20",
+          "displayTo-month": "06",
+          "displayTo-year": "2025"
+        },
+        file: { buffer: Buffer.from("test file content"), originalname: "test.xlsx", mimetype: "application/octet-stream", size: 1024 },
+        session: { save: (callback: (err?: any) => void) => callback() }
+      } as unknown as Request;
+      const res = { redirect: vi.fn() } as unknown as Response;
+
+      await callHandler(POST, req, res);
+
+      expect(validateNonStrategicUploadForm).toHaveBeenCalledWith(
+        expect.objectContaining({ locationId: "1", locationName: "Test Court" }),
+        expect.anything(),
+        expect.anything()
+      );
+      expect(storeNonStrategicUpload).toHaveBeenCalledWith(expect.objectContaining({ locationId: "1" }));
       expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload-summary?uploadId=test-upload-id-123");
     });
 

@@ -74,3 +74,28 @@ export function assertErrorSummary($: CheerioAPI, expectedMessages: string[]): v
     expect(listedErrors).toContain(message);
   }
 }
+
+// GOV.UK Frontend's accordion sets each section button's aria-controls to
+// `${accordion id}-content-${n}`, counting every section in the accordion, so a
+// hand-written accordion must give its section content exactly that id.
+export function assertAccordionSectionsLinked($: CheerioAPI): void {
+  const accordions = $(".govuk-accordion");
+  expect(accordions.length).toBeGreaterThan(0);
+
+  const ids: string[] = [];
+  accordions.each((_, accordion) => {
+    const accordionId = $(accordion).attr("id");
+    expect(accordionId).toBeTruthy();
+    ids.push(accordionId as string);
+
+    $(accordion)
+      .find(".govuk-accordion__section")
+      .each((index, section) => {
+        const contentId = $(section).find(".govuk-accordion__section-content").attr("id");
+        expect(contentId).toBe(`${accordionId}-content-${index + 1}`);
+        ids.push(contentId as string);
+      });
+  });
+
+  expect(new Set(ids).size).toBe(ids.length);
+}

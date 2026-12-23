@@ -33,6 +33,10 @@ const SECRET_MAPPINGS = {
   'crime-valid-test-account': 'CRIME_IDAM_VALID_TEST_ACCOUNT',
   'crime-valid-test-account-password': 'CRIME_IDAM_VALID_TEST_ACCOUNT_PASSWORD',
   'gov-uk-notify-test-api-key': 'GOVUK_NOTIFY_API_KEY',
+  // Xhibit S3 keys for pdda-html-s3-upload.spec.ts. That spec also needs AWS_S3_XHIBIT_REGION and
+  // AWS_S3_XHIBIT_BUCKET_NAME (see apps/web/.env.example) and skips itself without them
+  'xhibit-s3-access-key': 'AWS_ACCESS_KEY_ID',
+  'xhibit-s3-access-key-secret': 'AWS_SECRET_ACCESS_KEY',
   // App secrets required at startup
   'session-secret': 'SESSION_SECRET',
   'sso-client-id-dev': 'SSO_CLIENT_ID',
@@ -46,6 +50,13 @@ const SECRET_MAPPINGS = {
   'cath-service-api-client-id': 'CATH_SERVICE_API_CLIENT_ID',
   'cath-service-api-client-secret': 'CATH_SERVICE_API_CLIENT_SECRET',
   'cath-service-api-client-scope': 'CATH_SERVICE_API_CLIENT_SCOPE',
+};
+
+// Loaded when present. The tests that need them skip themselves when they are absent.
+const OPTIONAL_SECRET_MAPPINGS = {
+  // CJSCP SIT account for the Crime IDAM sign-in test: crime-valid-test-account is a PRP account
+  'crime-valid-test-account-sit': 'CRIME_IDAM_SIT_TEST_ACCOUNT',
+  'crime-valid-test-account-password-sit': 'CRIME_IDAM_SIT_TEST_ACCOUNT_PASSWORD',
 };
 
 async function loadCredentialsFromAzure() {
@@ -76,6 +87,16 @@ async function loadCredentialsFromAzure() {
 
     if (missingCreds.length > 0) {
       throw new Error(`Missing credentials: ${missingCreds.join(', ')}`);
+    }
+
+    for (const [secretName, envVarName] of Object.entries(OPTIONAL_SECRET_MAPPINGS)) {
+      try {
+        const secret = await client.getSecret(secretName);
+        credentials[envVarName] = secret.value;
+        console.log(`  ✓ Loaded secret: ${secretName} → ${envVarName}`);
+      } catch {
+        console.log(`  - Optional secret not in ${VAULT_NAME}: ${secretName} (tests that need it will skip)`);
+      }
     }
 
     console.log('✅ Test credentials loaded successfully from Key Vault');

@@ -63,6 +63,7 @@ export {
   getAllRegions,
   getAllSubJurisdictions,
   getLocationById,
+  getLocationByName,
   getLocationsByIds,
   getLocationWithDetails,
   getSubJurisdictionsByJurisdiction,

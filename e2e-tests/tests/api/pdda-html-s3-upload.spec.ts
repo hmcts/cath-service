@@ -18,8 +18,8 @@ const REQUIRED_HEADERS: Record<string, string> = {
 };
 
 // The response no longer carries the S3 key (the spec returns an Artefact), so the key is
-// derived here the same way the upload service builds it.
-const S3_PREFIX = process.env.AWS_S3_XHIBIT_PREFIX || "pdda-html/";
+// derived here the same way the upload service builds it: the bucket root unless a prefix is set.
+const S3_PREFIX = process.env.AWS_S3_XHIBIT_PREFIX ?? "";
 
 function createS3Client(): S3Client {
   const region = process.env.AWS_S3_XHIBIT_REGION;
@@ -43,7 +43,7 @@ async function verifyFileExistsInS3(bucketName: string, s3Key: string): Promise<
     if (error && typeof error === "object" && "name" in error && error.name === "NotFound") {
       return false;
     }
-    throw error;
+    throw new Error(`HeadObject failed for ${s3Key}: ${describeS3Error(error)}`);
   }
 }
 
@@ -53,8 +53,20 @@ async function deleteFileFromS3(bucketName: string, s3Key: string): Promise<void
   try {
     await s3Client.send(new DeleteObjectCommand({ Bucket: bucketName, Key: s3Key }));
   } catch (error) {
-    console.warn(`Failed to delete test file ${s3Key} from S3:`, error);
+    console.warn(`Failed to delete test file ${s3Key} from S3: ${describeS3Error(error)}`);
   }
+}
+
+// Failed CI runs upload this output as artifacts on a public repo, where masking does not apply.
+// AWS SDK errors can carry the access key ID (for example SignatureDoesNotMatch), so report only
+// the error name and HTTP status, never the error object or its message.
+function describeS3Error(error: unknown): string {
+  if (!error || typeof error !== "object") {
+    return "unknown error";
+  }
+  const name = "name" in error && typeof error.name === "string" ? error.name : "Error";
+  const status = "$metadata" in error ? (error.$metadata as { httpStatusCode?: number } | undefined)?.httpStatusCode : undefined;
+  return status ? `${name} (HTTP ${status})` : name;
 }
 
 function hasS3Credentials(): boolean {
@@ -86,10 +98,7 @@ test.describe("POST /publication with x-type LCSU - S3 upload @nightly", () => {
     }
   });
 
-  // Skipped until https://github.com/hmcts/cath-service/issues/1395 (item 6) is fixed; re-enable then.
-  test.fixme("uploads HTML and HTM files to S3 and returns an unpersisted Artefact @nightly", {
-    annotation: { type: "issue", description: "https://github.com/hmcts/cath-service/issues/1395" }
-  }, async ({ request }) => {
+  test("uploads HTML and HTM files to S3 and returns an unpersisted Artefact @nightly", async ({ request }) => {
     const authToken = await getApiAuthToken();
     const auth = { Authorization: `Bearer ${authToken}` };
 

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { magistratesAdultCourtListDailyCy as cy, magistratesAdultCourtListDailyEn as en } from "@hmcts/magistrates-adult-court-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -354,6 +354,37 @@ describe("magistrates-adult-court-list template", () => {
       const sectionText = $(".restriction-list-section").text();
       expect(sectionText).toContain(cy.restrictionInformationHeading);
       expect(sectionText).toContain(cy.restrictionInformationBoldText);
+    });
+  });
+
+  describe("Accessibility", () => {
+    it("should link each accordion section to its content when there are several sessions", () => {
+      const { $ } = renderList([buildSession({ court: "Court 1" }), buildSession({ court: "Court 2" }), buildSession({ court: "Court 3" })]);
+
+      expect($(".govuk-accordion")).toHaveLength(1);
+      expect($(".govuk-accordion__section-content")).toHaveLength(3);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should not make section content focusable when it does not scroll", () => {
+      const { $ } = renderList([buildSession()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBeUndefined();
+    });
+
+    it("should give the case search input a visually hidden label", () => {
+      const { $ } = renderList([buildSession()]);
+
+      const label = $('label[for="case-search-input"]');
+      expect(label).toHaveLength(1);
+      expect(label.hasClass("govuk-visually-hidden")).toBe(true);
+      expect(label.text().trim()).toBe(en.searchCases);
+    });
+
+    it("should label the case search input in Welsh when the cy locale is used", () => {
+      const { $ } = renderList([buildSession()], {}, cy);
+
+      expect($('label[for="case-search-input"]').text().trim()).toBe(cy.searchCases);
     });
   });
 });

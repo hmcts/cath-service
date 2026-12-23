@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { magistratesPublicListCy as cy, magistratesPublicListEn as en } from "@hmcts/magistrates-public-list";
-import { createTestEnvironment, render } from "@hmcts/test-support";
+import { assertAccordionSectionsLinked, createTestEnvironment, render } from "@hmcts/test-support";
 import type { CheerioAPI } from "cheerio";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -623,6 +623,47 @@ describe("magistrates-public-list template", () => {
         .map((_, el) => $(el).text().trim())
         .get();
       expect(headers).toEqual([cy.sittingAt, cy.urn, cy.name, cy.hearingType, cy.prosecutingAuthority]);
+    });
+  });
+
+  describe("Accessibility", () => {
+    function buildCourtRoomWithSessions(courtRoomName: string, sessionCount: number) {
+      return {
+        courtRoomName,
+        session: Array.from({ length: sessionCount }, () => ({ formattedJudiciaries: "", sittings: [buildSitting()] }))
+      };
+    }
+
+    it("should link each accordion section to its content when court rooms have several sessions and there are several court houses", () => {
+      const { $ } = renderList([
+        buildCourtHouse({ courtRoom: [buildCourtRoomWithSessions("Court 1", 2), buildCourtRoomWithSessions("Court 2", 2)] }),
+        buildCourtHouse()
+      ]);
+
+      expect($(".govuk-accordion")).toHaveLength(2);
+      expect($(".govuk-accordion__section-content")).toHaveLength(5);
+      assertAccordionSectionsLinked($);
+    });
+
+    it("should not make section content focusable when it does not scroll", () => {
+      const { $ } = renderList([buildCourtHouse()]);
+
+      expect($(".govuk-accordion__section-content").attr("tabindex")).toBeUndefined();
+    });
+
+    it("should give the case search input a visually hidden label", () => {
+      const { $ } = renderList([buildCourtHouse()]);
+
+      const label = $('label[for="case-search-input"]');
+      expect(label).toHaveLength(1);
+      expect(label.hasClass("govuk-visually-hidden")).toBe(true);
+      expect(label.text().trim()).toBe(en.searchCases);
+    });
+
+    it("should label the case search input in Welsh when the cy locale is used", () => {
+      const { $ } = renderList([buildCourtHouse()], {}, cy);
+
+      expect($('label[for="case-search-input"]').text().trim()).toBe(cy.searchCases);
     });
   });
 });
