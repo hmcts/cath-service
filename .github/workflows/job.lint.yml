@@ -46,16 +46,16 @@ jobs:
       # it downloads Gatling's ~400 MB JVM bundle on every run.
       - name: Type-check changed packages
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npx turbo type-check --filter="...[origin/${{ github.base_ref }}]"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            npx turbo type-check --filter="...[origin/${GITHUB_BASE_REF}]"
           else
             npx turbo type-check
           fi
 
       - name: Run lint for changed packages
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npx turbo lint --filter="...[origin/${{ github.base_ref }}]"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            npx turbo lint --filter="...[origin/${GITHUB_BASE_REF}]"
           else
             npx turbo lint
           fi

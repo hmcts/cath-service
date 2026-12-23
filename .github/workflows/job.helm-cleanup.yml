@@ -39,17 +39,23 @@ jobs:
           version: 'v4.3.2'
 
       - name: Delete Helm release
+        env:
+          RELEASE_NAME: ${{ inputs.release-name }}
+          NAMESPACE: ${{ inputs.namespace }}
         run: |
-          echo "Deleting Helm release: ${{ inputs.release-name }} in namespace: ${{ inputs.namespace }}"
-          helm uninstall "${{ inputs.release-name }}" \
-            --namespace "${{ inputs.namespace }}" \
+          echo "Deleting Helm release: ${RELEASE_NAME} in namespace: ${NAMESPACE}"
+          helm uninstall "${RELEASE_NAME}" \
+            --namespace "${NAMESPACE}" \
             --wait \
             --timeout 5m0s || echo "Release may not exist or already deleted"
 
       - name: Output cleanup summary
+        env:
+          RELEASE_NAME: ${{ inputs.release-name }}
+          NAMESPACE: ${{ inputs.namespace }}
         run: |
           echo "### Helm Cleanup Summary :broom:" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Release:** \`${{ inputs.release-name }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Namespace:** \`${{ inputs.namespace }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Release:** \`${RELEASE_NAME}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Namespace:** \`${NAMESPACE}\`" >> $GITHUB_STEP_SUMMARY
           echo "**Status:** Deleted" >> $GITHUB_STEP_SUMMARY
