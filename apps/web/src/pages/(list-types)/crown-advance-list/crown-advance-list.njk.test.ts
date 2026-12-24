@@ -20,7 +20,6 @@ interface CaseOverrides {
   prosecutingAuthority?: string;
   linkedCases?: string;
   listingNotes?: string;
-  isInCustody?: boolean;
 }
 
 // Fixture builders — each test passes only the varied leaf fields; the full
@@ -33,7 +32,6 @@ function buildCase(overrides: CaseOverrides = {}) {
     prosecutingAuthority: "Crown Prosecution Service",
     linkedCases: "",
     listingNotes: "",
-    isInCustody: false,
     ...overrides
   };
 }
@@ -266,16 +264,12 @@ describe("crown-advance-list template", () => {
       expect(cells[COLUMN.listingNotes]).toBe("Trial estimate 3 days");
     });
 
-    it("should render the custody indicator in the defendant column only when in custody", () => {
-      const inCustody = renderList([buildCategory({ cases: [buildCase({ defendants: "John Smith", isInCustody: true })] })]).$;
-      const custodyCell = inCustody("tbody.govuk-table__body tr").first().find("td").eq(COLUMN.defendant);
-      expect(custodyCell.find("span[aria-hidden='true']")).toHaveLength(1);
-      expect(custodyCell.text().trim()).toBe("*John Smith");
+    it("should render the custody asterisk after the defendant name as plain text", () => {
+      const { $ } = renderList([buildCategory({ cases: [buildCase({ defendants: "John Smith*" })] })]);
 
-      const notInCustody = renderList([buildCategory({ cases: [buildCase({ defendants: "John Smith", isInCustody: false })] })]).$;
-      const plainCell = notInCustody("tbody.govuk-table__body tr").first().find("td").eq(COLUMN.defendant);
-      expect(plainCell.find("span[aria-hidden='true']")).toHaveLength(0);
-      expect(plainCell.text().trim()).toBe("John Smith");
+      const defendantCell = $("tbody.govuk-table__body tr").first().find("td").eq(COLUMN.defendant);
+      expect(defendantCell.text().trim()).toBe("John Smith*");
+      expect(defendantCell.find("span[aria-hidden='true']")).toHaveLength(0);
     });
 
     it("should render a case row when optional fields are empty", () => {
@@ -295,8 +289,8 @@ describe("crown-advance-list template", () => {
       const { $ } = renderList([
         buildCategory({
           cases: [
-            buildCase({ caseNumber: "T20267890", defendants: "John Smith", isInCustody: false }),
-            buildCase({ caseNumber: "T20267891", defendants: "Jane Doe", isInCustody: true }),
+            buildCase({ caseNumber: "T20267890", defendants: "John Smith" }),
+            buildCase({ caseNumber: "T20267891", defendants: "Jane Doe*" }),
             buildCase({ caseNumber: "T20267892", defendants: "Bob Brown", listingNotes: "Linked to Smith trial" })
           ]
         })
@@ -310,7 +304,7 @@ describe("crown-advance-list template", () => {
       const defendants = $("tbody.govuk-table__body tr")
         .map((_, row) => $(row).find("td").eq(COLUMN.defendant).text().trim())
         .get();
-      expect(defendants).toEqual(["John Smith", "*Jane Doe", "Bob Brown"]);
+      expect(defendants).toEqual(["John Smith", "Jane Doe*", "Bob Brown"]);
     });
 
     it("should render a table per category across multiple categories", () => {

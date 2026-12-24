@@ -1,0 +1,17 @@
+# Tasks: #1378 Crown Advance List - Defendant in custody
+
+## Implementation Tasks
+
+- [x] 1. `libs/list-types/crown-advanced-pdda-list/src/models/types.ts`: move `CustodyStatus?: string` from `PddaPersonalDetails` to `PddaDefendant`, and remove `isInCustody` from `CrownAdvanceCaseRow`
+- [x] 2. Create `src/rendering/defendant-formatting.ts` exporting `formatCrownAdvanceDefendantNames(defendants)`. It appends `*` per defendant when `name && CustodyStatus === "In custody"`, filters out empty names and joins them with `", "` (not exported from `index.ts`)
+- [x] 3. `src/rendering/renderer.ts`: delete `CUSTODY_STATUSES`, `formatDefendantName` and `isDefendantInCustody`. `processCase` uses `formatCrownAdvanceDefendantNames` and no longer sets `isInCustody`
+- [x] 4. Templates: `apps/web/src/pages/(list-types)/crown-advance-list/crown-advance-list.njk:118` and `src/pdf/pdf-template.njk:94` render `{{ case.defendants }}` only (remove the prefix and the `aria-hidden` span). Keep the `headingP3` legend
+- [x] 5. `src/rendering/renderer.test.ts`: rewrite the custody tests with the schema-correct shape (T1–T7: single in custody, multi mixed, each non-custody status, missing status, mis-nested status, WithoutFixedDate, empty name, masked name). Remove the `isInCustody` assertions
+- [x] 6. `apps/web/src/pages/(list-types)/crown-advance-list/crown-advance-list.njk.test.ts`: drop `isInCustody` from `buildCase`, and replace the `*John Smith` / `*Jane Doe` / `span[aria-hidden]` assertions with `John Smith*` rendered as plain text (T8)
+- [x] 7. `src/excel/excel-generator.test.ts`: replace the "no asterisk" test with "defendant cell written as rendered (`Smith, John*`)", keep the "no legend row" test, and drop `isInCustody` from `buildRow` (T9). Drop `isInCustody` from the mocked data in `src/pdf/pdf-generator.test.ts` (T11)
+- [x] 8. `src/email-summary/summary-builder.ts`: use `formatCrownAdvanceDefendantNames`. In `summary-builder.test.ts`, move `CustodyStatus` to the defendant level and add an `In custody` gives `Tom Hardy*` case (T10)
+- [x] 9. Use lowercase `IsMasked` in the Crown Advance renderer and summary fixtures, and assert that a masked defendant never shows the real name (T15)
+- [x] 10. `libs/list-types/common/src/rendering/crown-utilities.ts`: `formatPddaDefendantName` checks `IsMasked === "yes"` (the schema value) and returns `MaskedName ?? ""`, never the real name. Change the parameter and the inline `Defendants` types to `IsMasked?: "yes" | "no"`
+- [x] 11. Common tests (`crown-utilities.test.ts`, `pdda-name-formatting.test.ts`): switch the fixtures to lowercase and cover masked with `MaskedName`, masked without `MaskedName` (`""`), and `"no"`/missing (T12)
+- [x] 12. Change `IsMasked` to `"yes" | "no"` in the `crown-advanced-pdda-list`, `crown-daily-list` and `crown-firm-list` `models/types.ts` (including `SolicitorParty`). In `crown-firm-list/src/rendering/renderer.ts:108`, mask person solicitors via `formatPddaDefendantName`. Update the daily and firm renderer tests to lowercase fixtures and add masked defendant and solicitor cases (T13, T14)
+- [x] 13. Run `yarn test`, `yarn lint:fix` and the type check from the repo root. Check manually with `apps/ui-baseline/fixtures/payloads/crown-advance-pdda-list.json`: the custody defendant shows `*` after the name on the web page (en and `?lng=cy`), in the PDF and in Excel, and the masked defendant shows the masked name

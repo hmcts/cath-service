@@ -100,8 +100,10 @@ jobs:
       - name: Resolve environment configuration
         env:
           AZURE_CREDENTIALS: ${{ secrets[format('AZURE_CREDENTIALS_CFT_{0}', inputs.environment)] }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          CLUSTER_SUFFIX: ${{ inputs.cluster-suffix }}
         run: |
-          ENVIRONMENT="${{ inputs.environment }}"
+          ENVIRONMENT="$INPUT_ENVIRONMENT"
           SECRET_NAME="AZURE_CREDENTIALS_CFT_$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')"
 
           # An absent repository secret resolves to an empty string, and
@@ -149,7 +151,7 @@ jobs:
 
           # CNP cluster and resource group names are a pure function of the
           # environment, so no lookup table is needed.
-          CLUSTER="cft-${ENVIRONMENT}-${{ inputs.cluster-suffix }}"
+          CLUSTER="cft-${ENVIRONMENT}-${CLUSTER_SUFFIX}"
 
           {
             echo "ENVIRONMENT=${ENVIRONMENT}"
@@ -170,6 +172,12 @@ jobs:
           echo "UI baseline:        ${UI_BASELINE_ENABLED}"
 
       - name: Set environment variables
+        env:
+          INPUT_TIMESTAMP: ${{ inputs.timestamp }}
+          INPUT_SHORT_SHA: ${{ inputs.short-sha }}
+          AFFECTED_APPS: ${{ inputs.affected-apps }}
+          HELM_APPS: ${{ inputs.helm-apps }}
+          IMAGE_TAG: ${{ inputs.image-tag }}
         run: |
           # Read metadata from root Helm chart
           CHART_PATH="helm/cath-service/Chart.yaml"
@@ -178,20 +186,20 @@ jobs:
 
           echo "TEAM_NAME=${TEAM_NAME}" >> $GITHUB_ENV
           echo "APPLICATION_NAME=${APPLICATION_NAME}" >> $GITHUB_ENV
-          echo "TIMESTAMP=${{ inputs.timestamp }}" >> $GITHUB_ENV
-          echo "SHORT_SHA=${{ inputs.short-sha }}" >> $GITHUB_ENV
+          echo "TIMESTAMP=${INPUT_TIMESTAMP}" >> $GITHUB_ENV
+          echo "SHORT_SHA=${INPUT_SHORT_SHA}" >> $GITHUB_ENV
 
           # Set dynamic image variables and release name. change-id still drives
           # the release name; image-tag, when supplied, drives the image tags
           # only - see set-image-variables.sh for why the two are decoupled.
           .github/workflows/jobs/build-and-publish-images/set-image-variables.sh \
-            '${{ inputs.affected-apps }}' \
-            '${{ inputs.helm-apps }}' \
-            '${{ env.CHANGE_ID }}' \
-            '${{ inputs.short-sha }}' \
-            '${{ inputs.timestamp }}' \
+            "${AFFECTED_APPS}" \
+            "${HELM_APPS}" \
+            "${CHANGE_ID}" \
+            "${INPUT_SHORT_SHA}" \
+            "${INPUT_TIMESTAMP}" \
             "${APPLICATION_NAME}" \
-            '${{ inputs.image-tag }}'
+            "${IMAGE_TAG}"
 
       - name: Azure login for ACR (OIDC)
         uses: azure/login@v3
@@ -237,13 +245,15 @@ jobs:
         id: ui-baseline-image
         if: env.UI_BASELINE_ENABLED == 'true'
         continue-on-error: true
+        env:
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
         run: |
           IMAGE="${REGISTRY}/cath/cath-ui-baseline:${UI_BASELINE_IMAGE}"
           if ! DIGEST=$(docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}' 2>/tmp/inspect.err); then
             # A pull request builds ui-baseline only when it could have changed its image
             # (detect-affected-apps.sh), so one that never has has no image of it to deploy. Any other
             # failure (an expired token, the registry down) is an error, not taken for that.
-            if [ "${{ inputs.environment }}" = "preview" ] && grep -q ': not found$' /tmp/inspect.err; then
+            if [ "$INPUT_ENVIRONMENT" = "preview" ] && grep -q ': not found$' /tmp/inspect.err; then
               echo "::notice::ui-baseline is not deployed to preview: this pull request has not built its image (${IMAGE})"
               echo "UI_BASELINE_ENABLED=false" >> "$GITHUB_ENV"
               exit 0
@@ -318,8 +328,8 @@ jobs:
 
           # Get all ingress hostnames for this release, and for ui-baseline's, a release
           # of its own deployed beside this one
-          HOSTNAMES=$(kubectl get ingress -n ${{ env.TEAM_NAME }} \
-            -l "app.kubernetes.io/instance in (${{ env.RELEASE_NAME }},${{ env.RELEASE_NAME }}-ui-baseline)" \
+          HOSTNAMES=$(kubectl get ingress -n "${TEAM_NAME}" \
+            -l "app.kubernetes.io/instance in (${RELEASE_NAME},${RELEASE_NAME}-ui-baseline)" \
             -o jsonpath='{.items[*].spec.rules[*].host}')
 
           for HOST in $HOSTNAMES; do
@@ -365,6 +375,6 @@ jobs:
         id: urls
         run: |
           # Get URLs and base64 encode to avoid special character issues in GitHub Actions
-          URLS_JSON=$(.github/workflows/jobs/pr-comment/get-deployment-urls.sh "${{ env.TEAM_NAME }}" "${{ env.RELEASE_NAME }}")
+          URLS_JSON=$(.github/workflows/jobs/pr-comment/get-deployment-urls.sh "${TEAM_NAME}" "${RELEASE_NAME}")
           URLS_B64=$(echo -n "${URLS_JSON}" | base64 -w 0)
           echo "urls=${URLS_B64}" >> "$GITHUB_OUTPUT"

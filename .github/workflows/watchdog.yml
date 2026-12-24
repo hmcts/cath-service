@@ -780,7 +780,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          branch="watchdog/run-${{ github.run_id }}"
+          branch="watchdog/run-${GITHUB_RUN_ID}"
           git checkout -b "$branch"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" \
             "HEAD:refs/heads/${branch}"
@@ -789,7 +789,7 @@ jobs:
           # in full on the tracking issues either way. Inlining it here buries the thing
           # a reviewer actually has to read.
           {
-            echo "Opened by the [watchdog run](${{ github.server_url }}/${REPO}/actions/runs/${{ github.run_id }})."
+            echo "Opened by the [watchdog run](${GITHUB_SERVER_URL}/${REPO}/actions/runs/${GITHUB_RUN_ID})."
             echo
             echo "Tracking: ${ISSUES}"
             echo
@@ -810,7 +810,7 @@ jobs:
           # Draft, always: branch protection is the gate this must not pass.
           url=$(gh pr create --repo "$REPO" --draft \
             --base master --head "$branch" \
-            --title "fix: watchdog findings from run ${{ github.run_id }}" \
+            --title "fix: watchdog findings from run ${GITHUB_RUN_ID}" \
             --body-file /tmp/watchdog/pr-body.md \
             --label "claude:watchdog-fix")
           echo "url=$url" >> "$GITHUB_OUTPUT"

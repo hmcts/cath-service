@@ -30,6 +30,10 @@ info:
     exposed through APIM, its components, or `x-publisher`, run `yarn openapi:publisher`
     and commit the regenerated file. A test fails if you forget.
 
+    For local development, `yarn dev` serves the API at `localhost:3001` over plain HTTP.
+    It is deliberately not listed under `servers`, so no credentials are sent to it by
+    tooling that reads this document.
+
     Not documented here, deliberately:
       - `/users` and `/users/{id}` — placeholder routes returning example data.
       - `/test-support/**` — test-only routes, enabled by `ENABLE_TEST_SUPPORT`.
@@ -85,8 +89,9 @@ servers:
       pullRequest:
         default: "1234"
         description: Pull request number.
-  - url: http://localhost:3001
-    description: Local development (`yarn dev`).
+
+security:
+  - azureAd: []
 
 tags:
   - name: Publication
@@ -138,6 +143,10 @@ paths:
                       readiness:
                         type: string
                         example: /health/readiness
+        "4XX":
+          $ref: "#/components/responses/Error"
+        "5XX":
+          $ref: "#/components/responses/Error"
 
   /locations:
     get:
@@ -184,6 +193,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
               example:
                 error: Failed to fetch locations
+        "4XX":
+          $ref: "#/components/responses/Error"
 
   /publication:
     post:
@@ -223,8 +234,6 @@ paths:
         Maximum payload is 100 MB. LCSU uploads are capped separately by
         `PDDA_HTML_MAX_FILE_SIZE` (default 10 MB).
       operationId: createPublicationAtRoot
-      security:
-        - azureAd: []
       parameters:
         - $ref: "#/components/parameters/Provenance"
         - $ref: "#/components/parameters/CourtId"
@@ -260,8 +269,6 @@ paths:
       description: |
         Versioned alias of `POST /publication`; identical behaviour.
       operationId: createPublication
-      security:
-        - azureAd: []
       parameters:
         - $ref: "#/components/parameters/Provenance"
         - $ref: "#/components/parameters/CourtId"
@@ -305,8 +312,6 @@ paths:
         Each recipient is subject to the `HIGH` per-recipient email rate limit. A rejected send is
         reported as `429`, as the incumbent does. The OTP and the email address are never logged.
       operationId: sendOtpEmail
-      security:
-        - azureAd: []
       requestBody:
         required: true
         content:
@@ -469,6 +474,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
               example:
                 error: File has expired
+        "5XX":
+          $ref: "#/components/responses/Error"
 
   /pdf/{artefactId}/download:
     get:
@@ -526,6 +533,8 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
               example:
                 error: File has expired
+        "5XX":
+          $ref: "#/components/responses/Error"
 
   /health:
     get:
@@ -541,6 +550,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+        "4XX":
+          $ref: "#/components/responses/Error"
+        "5XX":
+          $ref: "#/components/responses/Error"
 
   /health/liveness:
     get:
@@ -555,6 +568,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+        "4XX":
+          $ref: "#/components/responses/Error"
+        "5XX":
+          $ref: "#/components/responses/Error"
 
   /health/readiness:
     get:
@@ -569,6 +586,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+        "4XX":
+          $ref: "#/components/responses/Error"
+        "5XX":
+          $ref: "#/components/responses/Error"
 
 components:
   securitySchemes:
@@ -750,6 +771,17 @@ components:
               contentType: application/octet-stream
 
   responses:
+    Error:
+      description: |
+        The request failed. Specific status codes documented on an operation take precedence;
+        this covers any other client or server error, such as an unmatched route (`404`) or an
+        unexpected failure (`500`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: Internal server error
     PublicationCreated:
       description: |
         Created, or superseded. Also returned when `x-court-id` could not be resolved — the

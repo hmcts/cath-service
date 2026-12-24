@@ -149,7 +149,7 @@ describe("extractPddaSittingsSummary", () => {
                 Defendants: [
                   {
                     PersonalDetails: {
-                      IsMasked: "NO",
+                      IsMasked: "no",
                       Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Williams" }
                     }
                   }
@@ -182,7 +182,7 @@ describe("extractPddaSittingsSummary", () => {
                 Defendants: [
                   {
                     PersonalDetails: {
-                      IsMasked: "YES",
+                      IsMasked: "yes",
                       MaskedName: "Reporting Restriction Applied",
                       Name: { CitizenNameForename: ["Real"], CitizenNameSurname: "Name" }
                     }
@@ -210,7 +210,7 @@ describe("extractPddaSittingsSummary", () => {
                 Defendants: [
                   {
                     PersonalDetails: {
-                      IsMasked: "YES",
+                      IsMasked: "yes",
                       MaskedName: "Reporting Restriction Applied",
                       Name: { CitizenNameRequestedName: "Requested Name", CitizenNameForename: ["Bob"], CitizenNameSurname: "Jones" }
                     }
@@ -226,7 +226,7 @@ describe("extractPddaSittingsSummary", () => {
     expect(result[0][0]).toEqual({ label: "Defendant Name(s)", value: "Reporting Restriction Applied" });
   });
 
-  it("should use requested name when IsMasked is yes but no MaskedName", () => {
+  it("should not use the requested name when IsMasked is yes but no MaskedName", () => {
     const result = extractPddaSittingsSummary([
       {
         Sittings: [
@@ -238,7 +238,7 @@ describe("extractPddaSittingsSummary", () => {
                 Defendants: [
                   {
                     PersonalDetails: {
-                      IsMasked: "YES",
+                      IsMasked: "yes",
                       Name: { CitizenNameRequestedName: "Requested Name", CitizenNameForename: ["Bob"], CitizenNameSurname: "Jones" }
                     }
                   }
@@ -250,7 +250,7 @@ describe("extractPddaSittingsSummary", () => {
       }
     ]);
 
-    expect(result[0][0]).toEqual({ label: "Defendant Name(s)", value: "Requested Name" });
+    expect(result[0][0]).toEqual({ label: "Defendant Name(s)", value: "" });
   });
 
   it("should use requested name when IsMasked is no and requested name is present", () => {
@@ -265,7 +265,7 @@ describe("extractPddaSittingsSummary", () => {
                 Defendants: [
                   {
                     PersonalDetails: {
-                      IsMasked: "NO",
+                      IsMasked: "no",
                       Name: { CitizenNameRequestedName: "Requested Name", CitizenNameForename: ["Bob"], CitizenNameSurname: "Jones" }
                     }
                   }
@@ -280,7 +280,7 @@ describe("extractPddaSittingsSummary", () => {
     expect(result[0][0]).toEqual({ label: "Defendant Name(s)", value: "Requested Name" });
   });
 
-  it("should use full name when IsMasked is yes but no MaskedName or requested name", () => {
+  it("should not use the real name when IsMasked is yes but no MaskedName or requested name", () => {
     const result = extractPddaSittingsSummary([
       {
         Sittings: [
@@ -292,7 +292,7 @@ describe("extractPddaSittingsSummary", () => {
                 Defendants: [
                   {
                     PersonalDetails: {
-                      IsMasked: "YES",
+                      IsMasked: "yes",
                       Name: { CitizenNameForename: ["Bob"], CitizenNameSurname: "Jones" }
                     }
                   }
@@ -304,7 +304,7 @@ describe("extractPddaSittingsSummary", () => {
       }
     ]);
 
-    expect(result[0][0]).toEqual({ label: "Defendant Name(s)", value: "Bob Jones" });
+    expect(result[0][0]).toEqual({ label: "Defendant Name(s)", value: "" });
   });
 
   it("should include defendant field with empty value when no defendants", () => {
@@ -421,13 +421,13 @@ describe("extractPddaSittingsSummary", () => {
                 Defendants: [
                   {
                     PersonalDetails: {
-                      IsMasked: "NO",
+                      IsMasked: "no",
                       Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Smith" }
                     }
                   },
                   {
                     PersonalDetails: {
-                      IsMasked: "NO",
+                      IsMasked: "no",
                       Name: { CitizenNameForename: ["Bob"], CitizenNameSurname: "Jones" }
                     }
                   }
@@ -499,7 +499,7 @@ describe("extractPddaSittingsSummary", () => {
                 Defendants: [
                   {
                     PersonalDetails: {
-                      IsMasked: "NO",
+                      IsMasked: "no",
                       Name: { CitizenNameForename: [], CitizenNameSurname: undefined }
                     }
                   }

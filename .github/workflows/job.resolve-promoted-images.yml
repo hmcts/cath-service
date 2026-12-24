@@ -62,9 +62,11 @@ jobs:
 
       - name: Generate metadata
         id: meta
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
         run: |
           echo "timestamp=$(date +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
-          echo "short-sha=$(echo '${{ inputs.sha }}' | cut -c1-7)" >> "$GITHUB_OUTPUT"
+          echo "short-sha=$(echo "$INPUT_SHA" | cut -c1-7)" >> "$GITHUB_OUTPUT"
 
       - name: Find Helm apps
         id: apps
