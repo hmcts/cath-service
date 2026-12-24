@@ -32,6 +32,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorised"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -120,6 +123,16 @@
     "responses": {
       "Unauthorised": {
         "description": "Missing, invalid or wrong-audience bearer token, or the token does not carry the required role."
+      },
+      "Error": {
+        "description": "API Management or the CaTH API could not complete the request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       }
     },
     "schemas": {

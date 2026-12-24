@@ -98,6 +98,12 @@
                 }
               }
             }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -369,6 +375,19 @@
       }
     },
     "responses": {
+      "Error": {
+        "description": "The request failed. Specific status codes documented on an operation take precedence;\nthis covers any other client or server error, such as an unmatched route (`404`) or an\nunexpected failure (`500`).\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Internal server error"
+            }
+          }
+        }
+      },
       "PublicationCreated": {
         "description": "Created, or superseded. Also returned when `x-court-id` could not be resolved — the\nartefact is stored but PDF generation and notifications are skipped.\n",
         "content": {
@@ -709,6 +728,17 @@
             "example": 401
           },
           "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
             "type": "string"
           }
         }

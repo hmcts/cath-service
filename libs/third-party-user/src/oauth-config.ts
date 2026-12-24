@@ -16,6 +16,11 @@ export async function getOauthConfig(name: string, userId: string): Promise<Oaut
   return { destinationUrl, tokenUrl, scope, clientId, clientSecret };
 }
 
+export async function hasOauthClientSecret(name: string, userId: string): Promise<boolean> {
+  const clientSecret = await getSecret(createKeyVaultSecretName(name, userId, "client-secret"));
+  return Boolean(clientSecret?.trim());
+}
+
 export interface OauthConfig {
   destinationUrl: string;
   tokenUrl: string;

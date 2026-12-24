@@ -31,6 +31,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorised"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
           }
         }
       },
@@ -47,6 +50,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorised"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -70,6 +76,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorised"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
           }
         }
       },
@@ -88,6 +97,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorised"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -144,9 +156,31 @@
       },
       "Unauthorised": {
         "description": "Missing, invalid or wrong-audience bearer token."
+      },
+      "Error": {
+        "description": "API Management could not complete the request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
       }
     },
     "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["statusCode", "message"],
+        "properties": {
+          "statusCode": {
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "MockResponse": {
         "type": "object",
         "required": ["response code", "description"],
