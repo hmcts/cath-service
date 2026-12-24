@@ -69,6 +69,9 @@ jobs:
           PATTERN: ${{ inputs.paths }}
           CACHE_KEY: ${{ inputs.cache-key }}
           CACHE_HIT: ${{ steps.last-success.outputs.cache-hit }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_REF: ${{ github.base_ref }}
+          EVENT_BEFORE: ${{ github.event.before }}
         run: |
           # Determine base SHA for comparison
           # When cache-key is provided: use cached SHA or fall back to origin/master (not event.before)
@@ -82,8 +85,8 @@ jobs:
             if ! git cat-file -e "$BASE_SHA" 2>/dev/null; then
               echo "Warning: Cached SHA $BASE_SHA not found in git history"
               # For PRs, fall back to base branch; for pushes, fall back to origin/master
-              if [ -n "${{ github.event.pull_request.base.ref }}" ]; then
-                BASE_SHA="origin/${{ github.event.pull_request.base.ref }}"
+              if [ -n "$PR_BASE_REF" ]; then
+                BASE_SHA="origin/$PR_BASE_REF"
                 echo "Falling back to PR base branch: $BASE_SHA"
               else
                 BASE_SHA="origin/master"
@@ -93,8 +96,8 @@ jobs:
           # If cache-key provided but NO cache exists, force run (we don't have a reliable baseline)
           # This ensures first run always executes the stage, which will then cache the SHA
           elif [ -n "$CACHE_KEY" ]; then
-            if [ -n "${{ github.event.pull_request.base.ref }}" ]; then
-              BASE_SHA="origin/${{ github.event.pull_request.base.ref }}"
+            if [ -n "$PR_BASE_REF" ]; then
+              BASE_SHA="origin/$PR_BASE_REF"
               echo "No cache found for PR - comparing against base branch: $BASE_SHA"
             else
               echo "No cache found - forcing has-changes=true to establish baseline"
@@ -102,15 +105,15 @@ jobs:
               exit 0
             fi
           # For PRs without cache-key, compare against base branch
-          elif [ -n "${{ github.event.pull_request.base.ref }}" ]; then
-            BASE_SHA="origin/${{ github.event.pull_request.base.ref }}"
+          elif [ -n "$PR_BASE_REF" ]; then
+            BASE_SHA="origin/$PR_BASE_REF"
             echo "PR detected - comparing against base branch: $BASE_SHA"
-          elif [ -n "${{ github.base_ref }}" ]; then
-            BASE_SHA="origin/${{ github.base_ref }}"
+          elif [ -n "$BASE_REF" ]; then
+            BASE_SHA="origin/$BASE_REF"
             echo "PR detected - comparing against base branch: $BASE_SHA"
           # No cache-key provided, use event.before for incremental detection
-          elif [ -n "${{ github.event.before }}" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
-            BASE_SHA="${{ github.event.before }}"
+          elif [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            BASE_SHA="$EVENT_BEFORE"
             echo "Using event.before: $BASE_SHA"
           else
             # Fallback to comparing with origin/master
