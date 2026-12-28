@@ -24,6 +24,10 @@ const CHROMIUM_PATHS = [
   "/usr/bin/chromium" // Alpine Linux alternative
 ];
 
+// A cold Chromium start on a busy host can pass Puppeteer's 30s default, and the PDF is then lost because nothing
+// retries the render. Must stay below the 90s background task drain in libs/web-core/src/shutdown/graceful-shutdown.ts.
+const LAUNCH_TIMEOUT_MS = 60_000;
+
 // Each render launches its own Chromium. Running several at once exceeds the API pod's
 // memory limit and gets it OOM-killed, so renders are queued and run one at a time.
 let renderQueue: Promise<unknown> = Promise.resolve();
@@ -43,7 +47,8 @@ async function renderPdf(html: string): Promise<PdfGenerationResult> {
     browser = await puppeteer.default.launch({
       headless: true,
       executablePath: findChromiumExecutable(),
-      args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
+      args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"],
+      timeout: LAUNCH_TIMEOUT_MS
     });
 
     const page = await browser.newPage();

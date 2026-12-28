@@ -484,6 +484,8 @@ test.describe("Manual Upload", () => {
   };
 
   test("should generate a PDF after uploading a JSON publication @nightly", async ({ page }) => {
+    test.setTimeout(150_000);
+
     await page.goto(`/manual-upload?locationId=${testLocationId}`);
     await page.waitForTimeout(1000);
 
@@ -517,8 +519,9 @@ test.describe("Manual Upload", () => {
     const artefact = await getLatestArtefactByLocationAndListType(testLocationId, civilAndFamilyListType.id);
     expect(artefact).toBeDefined();
 
-    // The PDF is rendered in the background after the success page, so wait for it to reach blob storage
-    await expect.poll(async () => (await checkFlatFileExists(artefact!.artefactId, ".pdf")).sizeBytes ?? 0, { timeout: 30000 }).toBeGreaterThan(0);
+    // The PDF is rendered in the background after the success page, so wait for it to reach blob storage. This is often the
+    // run's first render, so the wait allows for a cold Chromium launch (up to 60s in @hmcts/pdf-generation) plus the render
+    await expect.poll(async () => (await checkFlatFileExists(artefact!.artefactId, ".pdf")).sizeBytes ?? 0, { timeout: 90_000 }).toBeGreaterThan(0);
   });
 });
 
