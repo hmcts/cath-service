@@ -71,7 +71,7 @@ test.describe("Search Page", () => {
     await azListLink.click();
 
     // Verify navigation to A-Z list page
-    await expect(page).toHaveURL("/courts-tribunals-list");
+    await expect(page).toHaveURL("/alphabetical-search");
     const azHeading = page.getByRole("heading", { name: /find a court or tribunal/i });
     await expect(azHeading).toBeVisible();
 
@@ -119,7 +119,7 @@ test.describe("Search Page", () => {
     await expect(noResultsHeading).toBeVisible();
     await expect(page.getByText("Double check your spelling")).toBeVisible();
     const noResultsAzLink = page.getByRole("link", { name: "Find a court or tribunal using A to Z" });
-    await expect(noResultsAzLink).toHaveAttribute("href", "/courts-tribunals-list");
+    await expect(noResultsAzLink).toHaveAttribute("href", "/alphabetical-search");
 
     // Accessibility check with error state
     const accessibilityScanResults = await axeCheck(page).disableRules(["target-size", "link-name"]).analyze();
@@ -196,7 +196,7 @@ test.describe("Search Page", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Nid oes unrhyw ganlyniadau cyfatebol." })).toBeVisible();
     await expect(page.getByText("Wirio eich sillafu")).toBeVisible();
     const noResultsAzLink = page.getByRole("link", { name: "Dod o hyd i lys neu dribiwnlys gan ddefnyddio A - Y" });
-    await expect(noResultsAzLink).toHaveAttribute("href", "/courts-tribunals-list");
+    await expect(noResultsAzLink).toHaveAttribute("href", "/alphabetical-search");
 
     // Verify language toggle still shows English (still in Welsh mode)
     await expect(languageToggle).toContainText("English");

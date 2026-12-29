@@ -55,13 +55,13 @@ const getHandler = async (req: Request, res: Response) => {
 
     const isVerifiedUser = req.user?.role === "VERIFIED";
     const hasFiles = isVerifiedUser && (await hasDownloadableFiles(artefactId));
-    const downloadDisclaimerUrl = hasFiles ? `${req.path}/list-download-disclaimer?artefactId=${artefactId}` : null;
+    const downloadDisclaimerUrl = hasFiles ? `/list-download-disclaimer?artefactId=${artefactId}` : null;
 
     res.render("sjp-press-list", {
       en,
       cy,
       t,
-      title: req.path.includes("delta") ? t.SJP_DELTA_PRESS_LIST.title : t.SJP_PRESS_LIST.title,
+      title: req.path.includes("new-cases") ? t.SJP_DELTA_PRESS_LIST.title : t.SJP_PRESS_LIST.title,
       ...t.common,
       locale,
       list: buildListMetadata(artefactId, validatedData, artefact),

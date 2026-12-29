@@ -74,19 +74,5 @@ describe("region-data-list page", () => {
       const renderArgs = vi.mocked(res.render!).mock.calls[0][1] as any;
       expect(renderArgs.tableRows[0][1].html).toContain("/region-data-modify?id=5&type=Region");
     });
-
-    it("should render Welsh content when locale is cy", async () => {
-      // Arrange
-      vi.mocked(listJurisdictionData).mockResolvedValue([]);
-      res.locals = { locale: "cy" };
-
-      // Act
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      const renderArgs = vi.mocked(res.render!).mock.calls[0][1] as any;
-      expect(renderArgs.t.title).toBe("Addasu rhanbarth presennol");
-    });
   });
 });

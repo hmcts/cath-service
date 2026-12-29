@@ -3,7 +3,6 @@ import "@hmcts/administrative-court-daily-cause-list"; // Register admin court c
 import "@hmcts/sscs-daily-hearing-list"; // Register SSCS converters (28-35)
 import { getNonStrategicUpload, LANGUAGE_LABELS, SENSITIVITY_LABELS, saveUploadedFile } from "@hmcts/admin-pages";
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import "@hmcts/care-standards-tribunal-weekly-hearing-list"; // Register CST converter (9)
 import "@hmcts/business-and-property-division-rolls-building-daily-cause-list"; // Register Business and Property Division Rolls Building converter
@@ -17,21 +16,18 @@ import { formatDate, formatDateRange, parseDate, saveSession, trackBackgroundTas
 import "@hmcts/rcj-standard-daily-cause-list"; // Register RCJ standard converters (10-17)
 import type { Request, RequestHandler, Response } from "express";
 
-async function resolveUploadDisplayNames(uploadData: { locationId: string; listType?: string }, locale: string) {
+async function resolveUploadDisplayNames(uploadData: { locationId: string; listType?: string }) {
   const location = await getLocationById(Number.parseInt(uploadData.locationId, 10));
-  const courtName = location ? (locale === "cy" ? location.welshName : location.name) : uploadData.locationId;
+  const courtName = location ? location.name : uploadData.locationId;
 
   const listTypeId = uploadData.listType ? Number.parseInt(uploadData.listType, 10) : null;
   const listType = listTypeId ? await findListTypeById(listTypeId) : null;
-  const listTypeName = listType
-    ? (locale === "cy" ? listType.welshFriendlyName : listType.shortenedFriendlyName || listType.friendlyName) || listType.name || uploadData.listType
-    : uploadData.listType;
+  const listTypeName = listType ? listType.shortenedFriendlyName || listType.friendlyName || listType.name || uploadData.listType : uploadData.listType;
 
   return { courtName, listTypeName };
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
   const uploadId = req.query.uploadId as string;
 
   if (!uploadId) {
@@ -44,22 +40,21 @@ const getHandler = async (req: Request, res: Response) => {
     return res.status(404).send("Upload not found");
   }
 
-  const locale = req.query.lng === "cy" ? "cy" : "en";
-  const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData, locale);
+  const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData);
 
   res.render("non-strategic-upload-summary/index", {
-    pageTitle: lang.pageTitle,
-    heading: lang.heading,
-    subHeading: lang.subHeading,
-    courtName: lang.courtName,
-    file: lang.file,
-    listType: lang.listType,
-    hearingStartDate: lang.hearingStartDate,
-    sensitivity: lang.sensitivity,
-    language: lang.language,
-    displayFileDates: lang.displayFileDates,
-    change: lang.change,
-    confirmButton: lang.confirmButton,
+    pageTitle: en.pageTitle,
+    heading: en.heading,
+    subHeading: en.subHeading,
+    courtName: en.courtName,
+    file: en.file,
+    listType: en.listType,
+    hearingStartDate: en.hearingStartDate,
+    sensitivity: en.sensitivity,
+    language: en.language,
+    displayFileDates: en.displayFileDates,
+    change: en.change,
+    confirmButton: en.confirmButton,
     data: {
       courtName,
       file: uploadData.fileName,
@@ -73,7 +68,6 @@ const getHandler = async (req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
   const uploadId = req.query.uploadId as string;
 
   if (!uploadId) {
@@ -209,9 +203,7 @@ const postHandler = async (req: Request, res: Response) => {
       entityInfo: `Court: ${location?.name || uploadData.locationId}, List Type: ${listType?.friendlyName || listTypeId}, File: ${uploadData.fileName}`
     };
 
-    // Redirect to success page with language parameter
-    const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-    res.redirect(`/non-strategic-upload-success${lng}`);
+    res.redirect("/non-strategic-upload-success");
   } catch (error) {
     console.error("Upload processing error:", error);
 
@@ -221,22 +213,21 @@ const postHandler = async (req: Request, res: Response) => {
       return res.status(500).send("Error processing upload");
     }
 
-    const locale = req.query.lng === "cy" ? "cy" : "en";
-    const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData, locale);
+    const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData);
 
     return res.render("non-strategic-upload-summary/index", {
-      pageTitle: lang.pageTitle,
-      heading: lang.heading,
-      subHeading: lang.subHeading,
-      courtName: lang.courtName,
-      file: lang.file,
-      listType: lang.listType,
-      hearingStartDate: lang.hearingStartDate,
-      sensitivity: lang.sensitivity,
-      language: lang.language,
-      displayFileDates: lang.displayFileDates,
-      change: lang.change,
-      confirmButton: lang.confirmButton,
+      pageTitle: en.pageTitle,
+      heading: en.heading,
+      subHeading: en.subHeading,
+      courtName: en.courtName,
+      file: en.file,
+      listType: en.listType,
+      hearingStartDate: en.hearingStartDate,
+      sensitivity: en.sensitivity,
+      language: en.language,
+      displayFileDates: en.displayFileDates,
+      change: en.change,
+      confirmButton: en.confirmButton,
       data: {
         courtName,
         file: uploadData.fileName,
@@ -246,7 +237,7 @@ const postHandler = async (req: Request, res: Response) => {
         language: LANGUAGE_LABELS[uploadData.language] || uploadData.language,
         displayFileDates: formatDateRange(uploadData.displayFrom, uploadData.displayTo)
       },
-      errors: [{ text: lang.uploadFailed, href: "#" }]
+      errors: [{ text: en.uploadFailed, href: "#" }]
     });
   }
 };

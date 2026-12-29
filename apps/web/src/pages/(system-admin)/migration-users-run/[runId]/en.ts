@@ -1,4 +1,8 @@
+import { migrationEn } from "@hmcts/migration";
+
+// The run page sections are shared with the reverse users run page
 export const en = {
+  ...migrationEn.runPage,
   pageTitle: "Migration run",
   back: "Back",
   details: {
@@ -9,25 +13,6 @@ export const en = {
     startedBy: "Started by",
     finished: "Finished",
     notFinished: "Not finished yet"
-  },
-  inProgressHint: "This run is still in progress. Refresh the page to see the latest counts.",
-  refreshLink: "Refresh",
-  talliesHeading: "Counts",
-  talliesCaption: "Records migrated, skipped and failed in this run",
-  tallies: {
-    recordType: "Record type",
-    sourceTotal: "In OG CaTH",
-    migrated: "Migrated",
-    wouldMigrate: "Would migrate",
-    skipped: "Skipped",
-    failed: "Failed",
-    notCountedYet: "Not counted yet"
-  },
-  skipReasonsCaption: "Why records were skipped",
-  skipReasonHeadings: {
-    reason: "Reason",
-    users: "Users",
-    subscriptions: "Subscriptions"
   },
   userChanges: {
     heading: "Changes made to existing users",
@@ -46,26 +31,5 @@ export const en = {
   usersHeading: "Users in this run",
   usersHint:
     "The spreadsheet lists each OG CaTH user in this run and what happens to them. Names, roles, subscriptions, list types and languages are updated, added or removed to match OG CaTH, and are highlighted. An email that differs in AI CaTH is highlighted but is not updated.",
-  downloadUsersExcel: "Download users (Excel)",
-  failuresHeading: "Failed records",
-  noFailures: "No records failed.",
-  downloadAllCsv: "Download all failures as CSV",
-  failuresCount: (count: number) => `${count} failed records`,
-  sectionSummary: (count: number) => (count === 1 ? "1 record" : `${count} records`),
-  sectionCaption: (reason: string) => `Failed records: ${reason}`,
-  downloadSectionCsv: "Download these failures as CSV",
-  downloadSectionCsvHidden: (reason: string) => `: ${reason}`,
-  sectionPaginationLabel: (reason: string) => `Pages of failed records: ${reason}`,
-  accordion: {
-    showAllSections: "Show all sections",
-    hideAllSections: "Hide all sections",
-    showSection: "Show",
-    hideSection: "Hide",
-    showSectionAriaLabel: "Show this section",
-    hideSectionAriaLabel: "Hide this section"
-  },
-  paginationLabels: {
-    previous: "Previous",
-    next: "Next"
-  }
+  downloadUsersExcel: "Download users (Excel)"
 };

@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -88,20 +87,6 @@ describe("add-sub-jurisdiction template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh heading and button", () => {
-      const data = buildData(cy, {
-        jurisdictionItems: [{ value: "", text: cy.jurisdictionPlaceholder }]
-      });
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.pageTitle);
-      expect($("button.govuk-button").text()).toContain(cy.saveButtonText);
-      expect($("#name-hint").text().trim()).toBe(cy.nameHint);
     });
   });
 

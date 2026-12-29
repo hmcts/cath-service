@@ -10,7 +10,7 @@ import { createMultiListGuardAndRender, createSimpleListTypeHandler } from "../l
 
 export const ROUTES = [
   "/birmingham-administrative-court-daily-cause-list",
-  "/bristol-cardiff-administrative-court-daily-cause-list",
+  "/bristol-and-cardiff-administrative-court-daily-cause-list",
   "/leeds-administrative-court-daily-cause-list",
   "/manchester-administrative-court-daily-cause-list"
 ];

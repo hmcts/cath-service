@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,10 +17,6 @@ beforeEach(() => {
 });
 
 describe("region-data-list template", () => {
-  it("should have matching English and Welsh locale keys", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-  });
-
   it("should render a visually hidden table caption", () => {
     const { $ } = render(env, TEMPLATE, { ...en, tableRows });
 
@@ -38,12 +33,6 @@ describe("region-data-list template", () => {
       .map((_, el) => $(el).text().trim())
       .get();
     expect(headers).toEqual([en.nameColumn, en.actionColumn]);
-  });
-
-  it("should render the Welsh caption when the cy locale is used", () => {
-    const { $ } = render(env, TEMPLATE, { ...cy, tableRows });
-
-    expect($("table caption").text().trim()).toBe(cy.tableCaption);
   });
 
   it("should not render a table when there are no regions", () => {

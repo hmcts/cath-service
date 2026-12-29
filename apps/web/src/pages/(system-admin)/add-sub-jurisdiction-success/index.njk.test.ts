@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -23,7 +22,7 @@ describe("add-sub-jurisdiction-success template", () => {
 
   describe("English content", () => {
     it("should render the success panel with the banner title", () => {
-      const data = { ...en, locale: "en" };
+      const data = { ...en };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -33,7 +32,7 @@ describe("add-sub-jurisdiction-success template", () => {
     });
 
     it("should render the next steps heading", () => {
-      const data = { ...en, locale: "en" };
+      const data = { ...en };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -41,7 +40,7 @@ describe("add-sub-jurisdiction-success template", () => {
     });
 
     it("should render the three navigation links without a language query", () => {
-      const data = { ...en, locale: "en" };
+      const data = { ...en };
 
       const { $ } = render(env, TEMPLATE, data);
 
@@ -59,35 +58,6 @@ describe("add-sub-jurisdiction-success template", () => {
       const backToUpload = $('a[href="/reference-data-upload"]');
       expect(backToUpload).toHaveLength(1);
       expect(backToUpload.text().trim()).toBe(en.backToUploadText);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh success panel and heading", () => {
-      const data = { ...cy, locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($(".govuk-panel__title").text().trim()).toBe(cy.successBannerTitle);
-      expect($("h2.govuk-heading-m").text().trim()).toBe(cy.nextStepsTitle);
-    });
-
-    it("should append the lng=cy query parameter to all navigation links", () => {
-      const data = { ...cy, locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      const addAnother = $('a[href="/add-sub-jurisdiction?lng=cy"]');
-      expect(addAnother).toHaveLength(1);
-      expect(addAnother.text().trim()).toBe(cy.addAnotherText);
-
-      const addJurisdiction = $('a[href="/add-jurisdiction?lng=cy"]');
-      expect(addJurisdiction).toHaveLength(1);
-      expect(addJurisdiction.text().trim()).toBe(cy.addJurisdictionText);
-
-      const backToUpload = $('a[href="/reference-data-upload?lng=cy"]');
-      expect(backToUpload).toHaveLength(1);
-      expect(backToUpload.text().trim()).toBe(cy.backToUploadText);
     });
   });
 });

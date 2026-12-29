@@ -1,7 +1,6 @@
 import { findListTypeById, setListTypeVisibility } from "@hmcts/system-admin-pages";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -107,17 +106,6 @@ describe("list-type-visibility page", () => {
 
       // Assert
       expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ listTypeName: "CIVIL_DAILY_CAUSE_LIST" }));
-    });
-
-    it("should render Welsh content when the saved locale is cy", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ t: cy, title: cy.hideTitle }));
     });
 
     it.each([{}, { id: "abc" }, { id: "7abc" }])("should return 400 when id is invalid (%o)", async (query) => {

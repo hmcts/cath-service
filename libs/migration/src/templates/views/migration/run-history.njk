@@ -1,0 +1,76 @@
+{#
+  Run history shared by every migration area's page. Import with context: the labels (historyHeading, noRuns,
+  historyLabels, viewRun, viewActiveRun) come from the page content, which spreads the shared migration history labels.
+#}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{% macro migrationCountLines(lines) %}
+  <ul class="govuk-list govuk-!-margin-bottom-0 migration-counts">
+    {% for line in lines %}
+      <li>{{ line }}</li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
+{% macro migrationRunHistory(history) %}
+    <h2 class="govuk-heading-m">{{ historyHeading }}</h2>
+    {% if history.length == 0 %}
+      <p class="govuk-body" id="no-runs">{{ noRuns }}</p>
+    {% else %}
+      <table class="govuk-table govuk-table--small-text-until-tablet" id="run-history">
+        <caption class="govuk-table__caption govuk-visually-hidden">{{ historyHeading }}</caption>
+        <thead class="govuk-table__head">
+          <tr class="govuk-table__row">
+            <th scope="col" class="govuk-table__header">{{ historyLabels.started }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.type }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.options }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.status }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.users }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.subscriptions }}</th>
+            <th scope="col" class="govuk-table__header">{{ historyLabels.details }}</th>
+          </tr>
+        </thead>
+        <tbody class="govuk-table__body">
+          {% for run in history %}
+            <tr class="govuk-table__row">
+              <td class="govuk-table__cell">{{ run.startedAt }}</td>
+              <td class="govuk-table__cell">
+                {% if run.isDryRun %}{{ govukTag({ text: run.modeText, classes: "govuk-tag--grey" }) }}{% else %}{{ run.modeText }}{% endif %}
+              </td>
+              <td class="govuk-table__cell">{{ run.optionsText }}</td>
+              <td class="govuk-table__cell">
+                {{ govukTag({ text: run.statusTag.text, classes: run.statusTag.classes + " migration-status-tag" }) }}
+                {% if run.reasonText %}<p class="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-0">{{ run.reasonText }}</p>{% endif %}
+              </td>
+              <td class="govuk-table__cell">{{ migrationCountLines(run.usersCounts) }}</td>
+              <td class="govuk-table__cell">{{ migrationCountLines(run.subscriptionsCounts) }}</td>
+              <td class="govuk-table__cell">
+                <a class="govuk-link" href="{{ run.href }}">{{ historyLabels.view }}<span class="govuk-visually-hidden"> {{ run.linkLabel }}</span></a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+{% endmacro %}
+
+{# The latest run banner and the active run inset, shared by every area's page #}
+{% macro migrationLatestRunBanner(banner) %}
+  {% if banner %}
+    {% set bannerHtml %}
+      <p class="govuk-notification-banner__heading">{{ banner.text }}</p>
+      <p class="govuk-body"><a class="govuk-notification-banner__link" href="{{ banner.href }}">{{ viewRun }}</a></p>
+    {% endset %}
+    {{ govukNotificationBanner({ titleText: banner.title, html: bannerHtml }) }}
+  {% endif %}
+{% endmacro %}
+
+{% macro migrationActiveRun(activeRun) %}
+  {% set activeRunHtml %}
+    <p class="govuk-body">{{ activeRun.text }}</p>
+    {% if activeRun.href %}<p class="govuk-body"><a class="govuk-link" href="{{ activeRun.href }}">{{ viewActiveRun }}</a></p>{% endif %}
+  {% endset %}
+  {{ govukInsetText({ html: activeRunHtml, attributes: { id: "active-run" } }) }}
+{% endmacro %}

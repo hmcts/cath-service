@@ -1,12 +1,9 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { deleteLocationJurisdictionData, type JurisdictionDataSession } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.locationJurisdiction) {
@@ -14,17 +11,13 @@ const getHandler = async (req: Request, res: Response) => {
   }
 
   res.render("location-jurisdiction-delete/index", {
-    en,
-    cy,
-    t,
+    ...en,
     radioError: undefined,
     errors: undefined
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.locationJurisdiction) {
@@ -34,12 +27,10 @@ const postHandler = async (req: Request, res: Response) => {
   const selection = req.body.confirmation;
 
   if (!selection) {
-    const errors = [{ text: t.noSelectionError, href: "#confirmation" }];
+    const errors = [{ text: en.noSelectionError, href: "#confirmation" }];
     return res.render("location-jurisdiction-delete/index", {
-      en,
-      cy,
-      t,
-      radioError: { text: t.noSelectionError },
+      ...en,
+      radioError: { text: en.noSelectionError },
       errors
     });
   }

@@ -32,7 +32,7 @@ describe("location-jurisdiction-update-success page", () => {
 
     expect(res.render).toHaveBeenCalledWith(
       "location-jurisdiction-update-success/index",
-      expect.objectContaining({ t: expect.objectContaining({ panelTitle: "Location Jurisdiction Data Updated" }) })
+      expect.objectContaining({ panelTitle: "Location Jurisdiction Data Updated" })
     );
   });
 

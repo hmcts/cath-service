@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { describeRunStartForAudit, logRunFinished } from "./run-audit.js";
 
 vi.mock("@hmcts/system-admin-pages", () => ({
-  AuditLogAction: { MIGRATE_USERS_RUN_FINISHED: "Migrate users run finished" },
+  AuditLogAction: { MIGRATE_USERS_RUN_FINISHED: "Migrate users run finished", MIGRATE_REVERSE_USERS_RUN_FINISHED: "Reverse migrate users run finished" },
   logAction: vi.fn()
 }));
 
@@ -23,6 +23,12 @@ describe("run-audit", () => {
   });
 
   describe("describeRunStartForAudit", () => {
+    it("should record the gating dry run of a reverse migration in its start entry", () => {
+      expect(describeRunStartForAudit("run-2", "MIGRATE", { scope: "ALL", dryRunId: "run-1" })).toBe(
+        "Run ID: run-2; Mode: MIGRATE; Scope: ALL; Dry run id: run-1"
+      );
+    });
+
     it("should list the run ID, mode and chosen options", () => {
       expect(describeRunStartForAudit("run-1", "DRY_RUN", { scope: "DATE_RANGE", lastSignedInFrom: "2026-01-01", lastSignedInTo: "2026-02-01" })).toBe(
         "Run ID: run-1; Mode: DRY_RUN; Scope: DATE_RANGE; Last signed in from: 2026-01-01; Last signed in to: 2026-02-01"
@@ -35,6 +41,16 @@ describe("run-audit", () => {
   });
 
   describe("logRunFinished", () => {
+    it("should name a reverse users run's completion entry", async () => {
+      // Act
+      await logRunFinished({ ...RUN, area: "REVERSE_USERS" }, { status: "COMPLETED" }, { USER: { migrated: 1, skipped: 0, failed: 0 } });
+
+      // Assert
+      expect(logAction).toHaveBeenCalledWith(
+        expect.objectContaining({ action: "REVERSE_MIGRATE_USERS_RUN_FINISHED", details: expect.stringContaining("Run ID: run-1") })
+      );
+    });
+
     it("should write the completion entry as the admin who started the run, with the counts", async () => {
       // Act
       await logRunFinished(

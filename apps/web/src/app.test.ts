@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Express } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,6 +23,7 @@ vi.mock("@hmcts/web-core", () => ({
   })),
   createFileUploadMiddleware: vi.fn(() => vi.fn((_req: any, _res: any, next: any) => next())),
   deploymentHealthCheck: vi.fn(() => vi.fn()),
+  listPagePaths: vi.fn(() => []),
   errorHandler: vi.fn(() => vi.fn()),
   expressSessionRedis: vi.fn(() => vi.fn()),
   notFoundHandler: vi.fn(() => vi.fn())
@@ -174,13 +176,16 @@ vi.mock("@hmcts/web-core/config", () => ({
   moduleRoot: "/mock/web-core"
 }));
 
-vi.mock("@hmcts/test-support/config", () => ({
+vi.mock("@hmcts/test-support/config", async (importOriginal) => ({
+  isTestSupportEnabled: (await importOriginal<typeof import("@hmcts/test-support/config")>()).isTestSupportEnabled,
   apiRoutes: { path: "/mock/test-support/routes" },
   webRoutes: { path: "/mock/test-support/web-routes" }
 }));
 
+const ENV_NOTIFY_KEY = randomUUID();
+
 const KEY_VAULT_SECRETS = {
-  GOVUK_NOTIFY_API_KEY: "key-vault-notify-key",
+  GOVUK_NOTIFY_API_KEY: randomUUID(),
   SSO_CLIENT_ID: "key-vault-sso-client-id"
 };
 
@@ -292,6 +297,7 @@ describe("Web Application", () => {
     it("should configure GOV.UK Frontend", async () => {
       const { configureGovuk } = await import("@hmcts/web-core");
       expect(configureGovuk).toHaveBeenCalled();
+      expect(vi.mocked(configureGovuk).mock.calls[0][2]).toHaveProperty("englishOnlyPaths");
     });
 
     it("should configure cookie manager", async () => {
@@ -351,13 +357,13 @@ describe("Web Application", () => {
   describe("local .env precedence over Key Vault", () => {
     it("should use the .env value when LOCAL_DEV is true and the variable is set", async () => {
       // Arrange
-      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: "env-notify-key" });
+      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: ENV_NOTIFY_KEY });
 
       // Act
       await createAppWithLocalDev("true");
 
       // Assert
-      expect(process.env.GOVUK_NOTIFY_API_KEY).toBe("env-notify-key");
+      expect(process.env.GOVUK_NOTIFY_API_KEY).toBe(ENV_NOTIFY_KEY);
       expect(getOmit()).toContain("GOVUK_NOTIFY_API_KEY");
     });
 
@@ -412,7 +418,7 @@ describe("Web Application", () => {
 
     it("should let Key Vault win when LOCAL_DEV is not set", async () => {
       // Arrange
-      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: "env-notify-key" });
+      const getOmit = await fakeKeyVault({ GOVUK_NOTIFY_API_KEY: ENV_NOTIFY_KEY });
 
       // Act
       await createAppWithLocalDev(undefined);
@@ -478,6 +484,7 @@ describe("Web Application", () => {
           next();
         }),
         deploymentHealthCheck: vi.fn(() => vi.fn()),
+        listPagePaths: vi.fn(() => []),
         errorHandler: vi.fn(() => vi.fn()),
         expressSessionRedis: vi.fn(() => vi.fn()),
         notFoundHandler: vi.fn(() => vi.fn())

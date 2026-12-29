@@ -1,6 +1,5 @@
 import Papa from "papaparse";
 import { describe, expect, it } from "vitest";
-import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
 import { buildFailureCsv, toFailureRow } from "./failure-csv.js";
 
@@ -49,15 +48,6 @@ describe("buildFailureCsv", () => {
     expect(parsed.data[0]).toEqual(["OG CaTH user ID", "Record type", "Search type", "Search value", "Reason", "Detail"]);
     expect(parsed.data[2]).toEqual(["user-2", "Subscription", "LOCATION_ID", "9999", en.failureReasons.LOCATION_NOT_FOUND, ""]);
     expect(parsed.data).toHaveLength(3);
-  });
-
-  it("should write Welsh headings and reasons for the Welsh locale", () => {
-    // Act
-    const parsed = Papa.parse<string[]>(buildFailureCsv([USER_FAILURE], cy));
-
-    // Assert
-    expect(parsed.data[0][0]).toBe(cy.csvHeadings.ogUserId);
-    expect(parsed.data[1][4]).toBe(cy.failureReasons.UNMAPPED_ROLE);
   });
 
   it("should escape values that a spreadsheet would run as a formula", () => {

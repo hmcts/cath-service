@@ -73,7 +73,7 @@ The rendered page shows:
 Lists are accessed via:
 
 ```
-/court-of-appeal-civil-division-daily-cause-list?artefactId=<id>
+/court-of-appeal-civil-daily-cause-list?artefactId=<id>
 ```
 
 ## Development

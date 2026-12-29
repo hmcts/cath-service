@@ -128,7 +128,7 @@ libs/
         │       ├── index.ts   # Controller with GET/POST exports
         │       ├── index.njk  # Nunjucks template
         │       ├── en.ts      # English translations
-        │       └── cy.ts      # Welsh translations
+        │       └── cy.ts      # Welsh translations (not for Admin/System Admin pages)
         ├── views/             # Shared templates (optional)
         ├── assets/            # Module-specific frontend assets
         │   ├── css/           # SCSS/CSS files
@@ -246,21 +246,17 @@ libs/postgres-prisma/
 #### Full-Stack Feature Pattern
 
 **Page Controller with Middleware Chain (protected routes):**
+
+Admin and System Admin pages (`(admin)/`, `(system-admin)/`) are internal staff tools and are **English only**: co-locate an `en.ts`, never a `cy.ts`, and pass `en` content directly. The locale middleware forces English on these routes and the language toggle is hidden for admin roles.
+
 ```typescript
-// apps/web/src/pages/admin/dashboard/index.ts
+// apps/web/src/pages/(admin)/admin-dashboard/index.ts
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { adminDashboardCy as cy, adminDashboardEn as en } from "@hmcts/admin-pages";
 import type { Request, RequestHandler, Response } from "express";
+import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-
-  res.render("admin-dashboard", {
-    pageTitle: t.pageTitle,
-    heading: t.heading,
-    en, cy, t
-  });
+const getHandler = async (_req: Request, res: Response) => {
+  res.render("admin-dashboard/index", { ...en });
 };
 
 // Export as RequestHandler[] array with middleware chain
@@ -270,76 +266,44 @@ export const GET: RequestHandler[] = [
 ];
 ```
 
-**Content files in libs (exported from index.ts):**
 ```typescript
-// libs/admin-pages/src/admin-dashboard/cy.ts
-export const cy = {
-  pageTitle: "Dangosfwrdd gweinyddol",
-  heading: "Croeso i'r dangosfwrdd gweinyddol"
-};
-
-// libs/admin-pages/src/admin-dashboard/en.ts
+// apps/web/src/pages/(admin)/admin-dashboard/en.ts
 export const en = {
   pageTitle: "Admin Dashboard",
   heading: "Welcome to the admin dashboard"
 };
-
-// libs/admin-pages/src/index.ts
-export { cy as adminDashboardCy } from "./admin-dashboard/cy.js";
-export { en as adminDashboardEn } from "./admin-dashboard/en.js";
 ```
 
-**Page Controller with POST and validation:**
+**Page Controller with POST and validation (admin, English only):**
 ```typescript
-// apps/web/src/pages/admin/create-user/index.ts
-import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { createUserCy as cy, createUserEn as en } from "@hmcts/admin-pages";
+// apps/web/src/pages/(system-admin)/create-user/index.ts
 import { createUser } from "@hmcts/admin-pages";
+import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { Request, RequestHandler, Response } from "express";
+import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  
-  res.render("create-user", {
-    pageTitle: t.pageTitle,
-    nameLabel: t.nameLabel,
-    emailLabel: t.emailLabel,
-    continueButtonText: t.continueButton,
-    en, cy, t
-  });
+const getHandler = async (_req: Request, res: Response) => {
+  res.render("create-user/index", { ...en });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const { name, email } = req.body;
 
   if (!name || !email) {
-    return res.render("create-user", {
-      pageTitle: t.pageTitle,
-      errors: [{ text: t.errorRequired, href: "#name" }],
-      errorSummaryTitle: t.errorSummaryTitle,
-      data: req.body,
-      en, cy, t
+    return res.render("create-user/index", {
+      ...en,
+      errors: [{ text: en.errorRequired, href: "#name" }],
+      data: req.body
     });
   }
 
   await createUser({ name, email });
-
-  const lng = locale === "cy" ? "?lng=cy" : "";
-  res.redirect(`/user-created${lng}`);
+  res.redirect("/user-created");
 };
 
-export const GET: RequestHandler[] = [
-  requireRole([USER_ROLES.SYSTEM_ADMIN]),
-  getHandler
-];
+export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 
-export const POST: RequestHandler[] = [
-  requireRole([USER_ROLES.SYSTEM_ADMIN]),
-  postHandler
-];
+export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
 ```
 
 **Public page (no middleware):**
@@ -362,29 +326,23 @@ export const POST = async (req: Request, res: Response) => {
 };
 ```
 
-**Translation files (in libs, exported from index.ts):**
+**Translation files (public and verified pages — Welsh required):**
 ```typescript
-// libs/admin-pages/src/admin-dashboard/en.ts
+// apps/web/src/pages/search/en.ts
 export const en = {
-  pageTitle: "Admin Dashboard",
-  heading: "Welcome to the admin dashboard",
+  pageTitle: "Search",
   continueButton: "Continue",
   errorRequired: "Enter a value",
   errorSummaryTitle: "There is a problem"
 };
 
-// libs/admin-pages/src/admin-dashboard/cy.ts
+// apps/web/src/pages/search/cy.ts
 export const cy = {
-  pageTitle: "Dangosfwrdd Gweinyddol",
-  heading: "Croeso i'r dangosfwrdd gweinyddol",
+  pageTitle: "Chwilio",
   continueButton: "Parhau",
   errorRequired: "Rhowch werth",
   errorSummaryTitle: "Mae problem"
 };
-
-// libs/admin-pages/src/index.ts
-export { cy as adminDashboardCy } from "./admin-dashboard/cy.js";
-export { en as adminDashboardEn } from "./admin-dashboard/en.js";
 ```
 
 **Business logic in services (not controllers):**
@@ -576,7 +534,7 @@ type CreateUserData = {
 - [ ] Module registered in root `tsconfig.json` paths
 - [ ] `package.json` includes build:nunjucks script if needed
 - [ ] `tsconfig.json` configured with proper includes/excludes
-- [ ] Module structure follows convention (pages/[page-name]/ with index.ts, index.njk, en.ts, cy.ts)
+- [ ] Module structure follows convention (pages/[page-name]/ with index.ts, index.njk, en.ts, cy.ts — no cy.ts for Admin and System Admin pages)
 
 #### Frontend ✅
 - [ ] WCAG 2.2 AA compliance tested

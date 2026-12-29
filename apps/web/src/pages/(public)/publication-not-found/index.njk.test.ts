@@ -58,7 +58,7 @@ describe("publication-not-found template", () => {
 
       const button = $("a.govuk-button--start");
       expect(button.text().trim()).toBe(en.buttonText);
-      expect(button.attr("href")).toBe("/courts-tribunals-list");
+      expect(button.attr("href")).toBe("/alphabetical-search");
     });
 
     it("should not render an error summary", () => {
@@ -94,7 +94,7 @@ describe("publication-not-found template", () => {
 
       const button = $("a.govuk-button--start");
       expect(button.text().trim()).toBe(cy.buttonText);
-      expect(button.attr("href")).toBe("/courts-tribunals-list");
+      expect(button.attr("href")).toBe("/alphabetical-search");
     });
   });
 });

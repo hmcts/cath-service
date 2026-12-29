@@ -355,7 +355,7 @@ For EACH acceptance criterion in the checklist, describe the implementation appr
 - Page controllers to create (libs/*/src/pages/)
 - Nunjucks templates
 - GOV.UK components to use
-- Welsh translations required
+- Welsh translations required (except Admin and System Admin pages, which are English only — no `cy.ts`)
 - Reference similar pages from findings.md
 
 ## API Endpoints (if applicable)
@@ -376,7 +376,7 @@ For EACH acceptance criterion in the checklist, describe the implementation appr
 - E2E test scenarios (if user journey - see .claude/rules/e2e-testing.md)
   - Include AxeBuilder accessibility checks INLINE in journey tests
   - NO separate accessibility test files
-  - Check Welsh translations within the same journey test
+  - Check Welsh translations within the same journey test (not for Admin or System Admin journeys, which are English only)
 
 ## Implementation Notes
 - Any assumptions or clarifications needed

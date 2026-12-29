@@ -105,16 +105,18 @@ export async function getBlobProperties(blobName: string, containerName: Contain
   }
 }
 
-export async function deleteBlob(blobName: string, containerName: ContainerName = CONTAINER.ARTEFACT): Promise<void> {
+// Resolves true when the blob was deleted and false when it did not exist, so callers can count the files removed
+export async function deleteBlob(blobName: string, containerName: ContainerName = CONTAINER.ARTEFACT): Promise<boolean> {
   const client = createBlobServiceClient();
   const containerClient = client.getContainerClient(containerName);
   const blobClient = containerClient.getBlobClient(blobName);
 
   try {
     await blobClient.delete();
+    return true;
   } catch (error) {
     if (error instanceof Error && "statusCode" in error && (error as { statusCode: number }).statusCode === 404) {
-      return;
+      return false;
     }
     throw error;
   }

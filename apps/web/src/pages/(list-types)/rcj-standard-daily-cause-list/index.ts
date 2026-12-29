@@ -10,12 +10,12 @@ import { createMultiListGuardAndRender, createSimpleListTypeHandler } from "../l
 
 export const ROUTES = [
   "/civil-courts-rcj-daily-cause-list",
-  "/county-court-central-london-civil-daily-cause-list",
-  "/court-of-appeal-criminal-division-daily-cause-list",
+  "/county-court-london-civil-daily-cause-list",
+  "/court-of-appeal-criminal-daily-cause-list",
   "/family-division-high-court-daily-cause-list",
   "/kings-bench-division-daily-cause-list",
   "/kings-bench-masters-daily-cause-list",
-  "/mayor-city-civil-daily-cause-list",
+  "/mayor-and-city-civil-daily-cause-list",
   "/senior-courts-costs-office-daily-cause-list"
 ];
 

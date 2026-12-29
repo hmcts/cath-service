@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,8 +11,8 @@ const __dirname = path.dirname(__filename);
 const TEMPLATE = "(system-admin)/manage-list-types/index.njk";
 
 const listTypes = [
-  { id: 1, name: "Civil Daily Cause List", isHidden: false, configureUrl: "/list-search-config/1" },
-  { id: 8, name: "Civil and Family Daily Cause List", isHidden: true, configureUrl: "/list-search-config/8" }
+  { id: 1, name: "Civil Daily Cause List", isHidden: false, configureUrl: "/edit-list-type-search-config?listType=1" },
+  { id: 8, name: "Civil and Family Daily Cause List", isHidden: true, configureUrl: "/edit-list-type-search-config?listType=8" }
 ];
 
 describe("manage-list-types template", () => {
@@ -48,8 +47,8 @@ describe("manage-list-types template", () => {
 
       const rows = $("tbody .govuk-table__row");
       expect(rows).toHaveLength(listTypes.length);
-      expect($('a[href="/list-search-config/1"]').text().trim()).toBe(en.configureLink);
-      expect($('a[href="/list-search-config/8"]').text().trim()).toBe(en.configureLink);
+      expect($('a[href="/edit-list-type-search-config?listType=1"]').text().trim()).toBe(en.configureLink);
+      expect($('a[href="/edit-list-type-search-config?listType=8"]').text().trim()).toBe(en.configureLink);
       expect($("tbody").text()).toContain("Civil Daily Cause List");
       expect($("tbody").text()).toContain("Civil and Family Daily Cause List");
     });
@@ -86,25 +85,6 @@ describe("manage-list-types template", () => {
 
       expect($("tbody .govuk-table__row")).toHaveLength(0);
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading, headings and configure links", () => {
-      const data = { ...cy, listTypes };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.heading);
-      expect($("th.govuk-table__header").first().text().trim()).toBe(cy.nameColumnHeading);
-      expect($("caption").text().trim()).toBe(cy.tableCaption);
-      expect($('a[href="/list-search-config/1"]').text().trim()).toBe(cy.configureLink);
-      expect($("tbody .govuk-tag").eq(0).text().trim()).toBe(cy.visibleTag);
-      expect($("tbody .govuk-tag").eq(1).text().trim()).toBe(cy.hiddenTag);
-    });
-
-    it("should have matching keys in English and Welsh content", () => {
-      expect(Object.keys(cy).sort()).toEqual(Object.keys(en).sort());
     });
   });
 });

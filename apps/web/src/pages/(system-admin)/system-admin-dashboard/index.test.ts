@@ -39,21 +39,6 @@ describe("system-admin-dashboard page", () => {
     );
   });
 
-  it("should render dashboard page in Welsh", async () => {
-    req.query = { lng: "cy" };
-    const handler = GET[GET.length - 1];
-    await handler(req as Request, res as Response, vi.fn());
-
-    expect(res.render).toHaveBeenCalledWith(
-      "system-admin-dashboard/index",
-      expect.objectContaining({
-        user: expect.objectContaining({
-          email: "test@example.com"
-        })
-      })
-    );
-  });
-
   it("should include user information in the render", async () => {
     const testUser = {
       id: "user-123",

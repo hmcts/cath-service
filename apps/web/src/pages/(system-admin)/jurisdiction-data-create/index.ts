@@ -1,23 +1,19 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { createJurisdictionData, getAllJurisdictions, type JurisdictionDataSession } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (_req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-  const typeItems = [{ value: "", text: t.typePlaceholder }, ...t.typeOptions];
+  const typeItems = [{ value: "", text: en.typePlaceholder }, ...en.typeOptions];
   const jurisdictions = await getAllJurisdictions();
   const jurisdictionItems = [
-    { value: "", text: t.jurisdictionPlaceholder },
+    { value: "", text: en.jurisdictionPlaceholder },
     ...jurisdictions.map((j) => ({ value: j.jurisdictionId.toString(), text: j.displayName }))
   ];
 
   res.render("jurisdiction-data-create/index", {
-    en,
-    cy,
-    t,
+    ...en,
+    t: en,
     typeItems,
     jurisdictionItems,
     data: { name: "", welshName: "", type: "", jurisdictionId: "" },
@@ -26,9 +22,6 @@ const getHandler = async (_req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-
   const formData = {
     name: (req.body.name || "").trim(),
     welshName: (req.body.welshName || "").trim(),
@@ -46,16 +39,15 @@ const postHandler = async (req: Request, res: Response) => {
   });
 
   if (errors.length > 0) {
-    const typeItems = [{ value: "", text: t.typePlaceholder }, ...t.typeOptions];
+    const typeItems = [{ value: "", text: en.typePlaceholder }, ...en.typeOptions];
     const jurisdictions = await getAllJurisdictions();
     const jurisdictionItems = [
-      { value: "", text: t.jurisdictionPlaceholder },
+      { value: "", text: en.jurisdictionPlaceholder },
       ...jurisdictions.map((j) => ({ value: j.jurisdictionId.toString(), text: j.displayName }))
     ];
     return res.render("jurisdiction-data-create/index", {
-      en,
-      cy,
-      t,
+      ...en,
+      t: en,
       typeItems,
       jurisdictionItems,
       data: formData,

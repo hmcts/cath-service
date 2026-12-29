@@ -1,0 +1,66 @@
+{% extends "layouts/base-template.njk" %}
+{% from "components/back-button-history.njk" import backButtonHistory %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+
+{% block backLink %}
+  {{ govukBackLink({ text: t.back, href: backLink }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: t.errorSummaryTitle, errorList: errors }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ t.pageTitle }}</h1>
+
+    <form method="post" novalidate>
+      {% if isChanging %}
+        <input type="hidden" name="change" value="true">
+      {% endif %}
+
+      {{ govukRadios({
+        name: "provenance",
+        idPrefix: "provenance",
+        classes: "govuk-radios--small",
+        fieldset: { legend: { text: t.provenance.provenanceLabel, classes: "govuk-fieldset__legend--s" } },
+        items: provenanceItems,
+        errorMessage: fieldErrors.provenance
+      }) }}
+
+      {{ govukInput({
+        id: "provenanceLocationId",
+        name: "provenanceLocationId",
+        spellcheck: false,
+        classes: "govuk-input--width-20",
+        label: { text: t.provenance.provenanceLocationIdLabel, classes: "govuk-label--s" },
+        value: data.provenanceLocationId,
+        errorMessage: fieldErrors.provenanceLocationId
+      }) }}
+
+      {{ govukRadios({
+        name: "provenanceLocationType",
+        idPrefix: "provenanceLocationType",
+        classes: "govuk-radios--small",
+        fieldset: { legend: { text: t.provenance.provenanceLocationTypeLabel, classes: "govuk-fieldset__legend--s" } },
+        items: locationTypeItems,
+        errorMessage: fieldErrors.provenanceLocationType
+      }) }}
+
+      {{ govukButton({ text: t.continueButton }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block bodyEnd %}
+  {{ super() }}
+  {{ backButtonHistory(cspNonce) }}
+{% endblock %}

@@ -10,6 +10,8 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("node:crypto", () => ({ randomUUID: vi.fn(() => "test-state-uuid") }));
 
+const CLIENT_SECRET = crypto.randomUUID();
+
 describe("CFT Login Handler", () => {
   let mockReq: Partial<Request>;
   let mockRes: Partial<Response>;
@@ -35,7 +37,7 @@ describe("CFT Login Handler", () => {
     vi.mocked(getCftIdamConfig).mockReturnValue({
       cftIdamUrl: "https://idam.example.com",
       clientId: "app-cath-frontend",
-      clientSecret: "secret",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://localhost:8080/cft-login/return",
       scope: "openid profile roles",
       authorizationEndpoint: "https://idam.example.com/o/authorize",
@@ -56,7 +58,7 @@ describe("CFT Login Handler", () => {
     vi.mocked(getCftIdamConfig).mockReturnValue({
       cftIdamUrl: "https://idam.example.com",
       clientId: "app-cath-frontend",
-      clientSecret: "secret",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://localhost:8080/cft-login/return",
       scope: "openid profile roles",
       authorizationEndpoint: "https://idam.example.com/o/authorize",
@@ -75,7 +77,7 @@ describe("CFT Login Handler", () => {
     vi.mocked(getCftIdamConfig).mockReturnValue({
       cftIdamUrl: "https://idam.example.com",
       clientId: "app-cath-frontend",
-      clientSecret: "secret",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://localhost:8080/cft-login/return",
       scope: "openid profile roles",
       authorizationEndpoint: "https://idam.example.com/o/authorize",
@@ -92,7 +94,7 @@ describe("CFT Login Handler", () => {
     vi.mocked(getCftIdamConfig).mockReturnValue({
       cftIdamUrl: "https://idam.example.com",
       clientId: "app-cath-frontend",
-      clientSecret: "secret",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://localhost:8080/cft-login/return",
       scope: "openid profile roles",
       authorizationEndpoint: "https://idam.example.com/o/authorize",
@@ -121,7 +123,7 @@ describe("CFT Login Handler", () => {
     vi.mocked(getCftIdamConfig).mockReturnValue({
       cftIdamUrl: "https://idam.example.com",
       clientId: "app-cath-frontend",
-      clientSecret: "secret",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://localhost:8080/cft-login/return",
       scope: "openid profile roles",
       authorizationEndpoint: "https://idam.example.com/o/authorize",
@@ -140,7 +142,7 @@ describe("CFT Login Handler", () => {
     vi.mocked(getCftIdamConfig).mockReturnValue({
       cftIdamUrl: "https://idam.example.com",
       clientId: "app-cath-frontend",
-      clientSecret: "secret",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://localhost:8080/cft-login/return",
       scope: "openid profile roles",
       authorizationEndpoint: "https://idam.example.com/o/authorize",
@@ -157,7 +159,7 @@ describe("CFT Login Handler", () => {
     vi.mocked(getCftIdamConfig).mockReturnValue({
       cftIdamUrl: "https://idam.example.com",
       clientId: "app-cath-frontend",
-      clientSecret: "secret",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://localhost:8080/cft-login/return",
       scope: "openid profile roles",
       authorizationEndpoint: "https://idam.example.com/o/authorize",

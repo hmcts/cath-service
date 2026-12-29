@@ -1,14 +1,9 @@
+import { RECORD_TYPE } from "../run/batch-tally.js";
 import type { NewFailure, SkipCounts } from "../run/run-queries.js";
 import type { ReferenceData } from "./reference-data.js";
 import type { SourceSubscription, SourceSubscriptionListType, SourceUser } from "./source.js";
 
 // The agreed mapping tables (plan.md section 2). A refinement change is a one-line edit here.
-
-export const RECORD_TYPE = {
-  USER: "USER",
-  SUBSCRIPTION: "SUBSCRIPTION",
-  LIST_TYPE: "LIST_TYPE"
-} as const;
 
 export const FAILURE_REASON = {
   UNMAPPED_ROLE: "UNMAPPED_ROLE",

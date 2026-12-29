@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -31,14 +30,13 @@ function buildUser(overrides = {}) {
   };
 }
 
-function renderPage(overrides = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
+    ...en,
     selectionRows: rows([
-      [locale.selection.usersSelected, "All users"],
-      [locale.selection.users, "8"],
-      [locale.selection.subscriptions, "12"]
+      [en.selection.usersSelected, "All users"],
+      [en.selection.users, "8"],
+      [en.selection.subscriptions, "12"]
     ]),
     ...overrides
   });
@@ -89,14 +87,5 @@ describe("migration-users-confirm template", () => {
     assertErrorSummary($, ["OG CaTH could not be reached. Try again later."]);
     expect($("form")).toHaveLength(0);
     expect($('main a.govuk-link[href="/migration-users"]')).toHaveLength(1);
-  });
-
-  it("should render Welsh content and keep the language on the form", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($('form[action="/migration-users-confirm?lng=cy"]')).toHaveLength(1);
-    expect($(".govuk-warning-text__icon").text()).toBe("!");
-    expect($(".govuk-warning-text .govuk-visually-hidden").text()).toBe(cy.warningIconText);
   });
 });

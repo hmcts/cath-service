@@ -46,7 +46,7 @@ This module is automatically registered when imported in the web application. Li
 
 ```
 /civil-courts-rcj-daily-cause-list?artefactId=<id>
-/court-of-appeal-criminal-division-daily-cause-list?artefactId=<id>
+/court-of-appeal-criminal-daily-cause-list?artefactId=<id>
 ```
 
 ## Development

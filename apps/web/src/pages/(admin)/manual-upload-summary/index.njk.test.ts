@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,7 +21,7 @@ const sampleData = {
   displayFileDates: "1 January 2026 to 2 January 2026"
 };
 
-function baseData(lang: typeof en | typeof cy) {
+function baseData(lang: typeof en) {
   return {
     pageTitle: lang.pageTitle,
     heading: lang.heading,
@@ -128,36 +127,6 @@ describe("manual-upload-summary template", () => {
       expect($("form button").text()).toContain(en.confirmButton);
     });
 
-    it("should render the Welsh page title", () => {
-      const data = baseData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("title").text()).toContain(cy.pageTitle);
-    });
-
-    it("should render Welsh heading, all summary keys, change links and confirm button", () => {
-      const data = baseData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.heading);
-      expect($("h2").text()).toContain(cy.subHeading);
-      const keys = $(".govuk-summary-list__key")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(keys).toEqual([cy.courtName, cy.file, cy.listType, cy.hearingStartDate, cy.sensitivity, cy.language, cy.displayFileDates]);
-
-      const changeLinks = $(".govuk-summary-list__actions a")
-        .map((_, el) => $(el).text())
-        .get();
-      for (const link of changeLinks) {
-        expect(link).toContain(cy.change);
-      }
-
-      expect($("form button").text()).toContain(cy.confirmButton);
-    });
-
     it("should not render an error summary even when errors are passed (template has no error block)", () => {
       const data = { ...baseData(en), errors: [{ text: "We could not process your upload. Please try again.", href: "#" }] };
 
@@ -167,11 +136,7 @@ describe("manual-upload-summary template", () => {
     });
   });
 
-  describe("Locale consistency", () => {
-    it("should have same keys in English and Welsh", () => {
-      expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    });
-
+  describe("Locale content", () => {
     it("should have all required keys", () => {
       const requiredKeys = [
         "pageTitle",
@@ -190,7 +155,6 @@ describe("manual-upload-summary template", () => {
 
       requiredKeys.forEach((key) => {
         expect(en).toHaveProperty(key);
-        expect(cy).toHaveProperty(key);
       });
     });
   });

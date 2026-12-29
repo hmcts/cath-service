@@ -75,6 +75,14 @@ export function buildComment(input: CommentInput): string {
         ? `### PDF and Excel files\n${input.files.differ.length} of ${input.files.compared} files differ from pip (PDFs by text only):\n${input.files.differ.map((file) => `- ${cell(file)}`).join("\n")}\n`
         : `### PDF and Excel files\nAll ${input.files.compared} files match pip (PDFs by text only).\n`
       : "",
+    input.urls
+      ? input.urls.mismatches.length
+        ? `### pip's URLs\n${input.urls.mismatches.length} of ${input.urls.checked} pip URLs do not work in CaTH:\n${input.urls.mismatches
+            .slice(0, MAX_ROWS)
+            .map((url) => `- ${cell(url)}`)
+            .join("\n")}${input.urls.mismatches.length > MAX_ROWS ? `\n- _…and ${input.urls.mismatches.length - MAX_ROWS} more in the full report_` : ""}\n`
+        : `### pip's URLs\nAll ${input.urls.checked} pip URLs work in CaTH${input.urls.explained ? ` (${input.urls.explained} as the route map explains)` : ""}.\n`
+      : "",
     input.journeys
       ? input.journeys.differ.length
         ? `### Journeys\n${input.journeys.differ.length} of ${input.journeys.compared} journey runs differ from pip:\n${input.journeys.differ.map((journey) => `- ${cell(journey)}`).join("\n")}\n`
@@ -203,4 +211,6 @@ export interface CommentInput {
   files?: { compared: number; differ: string[] };
   // pip's journeys run in CaTH (one run per journey and language), and a line for each that differs
   journeys?: { compared: number; differ: string[] };
+  // pip's URLs requested in CaTH (one per URL and language), how many the route map explains, and a line for each that does not work
+  urls?: { checked: number; explained: number; mismatches: string[] };
 }

@@ -1,5 +1,6 @@
 import { getMigrationUsers } from "@hmcts/pip-api-client";
-import { SourceUnavailableError, type UserSource } from "./source.js";
+import { PipUnavailableError } from "../run/pip-unavailable-error.js";
+import type { UserSource } from "./source.js";
 
 export function createHttpUserSource(): UserSource {
   return {
@@ -9,13 +10,13 @@ export function createHttpUserSource(): UserSource {
         case "users":
           return result.users;
         case "not-configured":
-          throw new SourceUnavailableError("not-configured");
+          throw new PipUnavailableError("not-configured");
         case "unauthorised":
-          throw new SourceUnavailableError("not-authorised");
+          throw new PipUnavailableError("not-authorised");
         case "unexpected-response":
-          throw new SourceUnavailableError("unexpected-response");
+          throw new PipUnavailableError("unexpected-response");
         case "unavailable":
-          throw new SourceUnavailableError("unreachable");
+          throw new PipUnavailableError("unreachable");
       }
     }
   };

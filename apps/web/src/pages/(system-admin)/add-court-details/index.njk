@@ -1,0 +1,97 @@
+{% extends "layouts/base-template.njk" %}
+{% from "components/back-button-history.njk" import backButtonHistory %}
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block backLink %}
+  {{ govukBackLink({ text: t.back, href: backLink }) }}
+{% endblock %}
+
+{% block page_content %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+
+    {% if errors %}
+      {{ govukErrorSummary({ titleText: t.errorSummaryTitle, errorList: errors }) }}
+    {% endif %}
+
+    <h1 class="govuk-heading-l">{{ heading }}</h1>
+
+    <form method="post" novalidate>
+      {% if isChanging %}
+        <input type="hidden" name="change" value="true">
+      {% endif %}
+
+      {% if mode == "update" %}
+        {{ govukSummaryList({
+          classes: "govuk-summary-list--no-border",
+          rows: [{ key: { text: t.details.locationIdLabel }, value: { text: locationId } }]
+        }) }}
+      {% else %}
+        {{ govukInput({
+          id: "locationId",
+          name: "locationId",
+          inputmode: "numeric",
+          spellcheck: false,
+          classes: "govuk-input--width-10",
+          label: { text: t.details.locationIdLabel, classes: "govuk-label--s" },
+          hint: { text: locationIdHint },
+          value: data.locationIdInput,
+          errorMessage: fieldErrors.locationId
+        }) }}
+      {% endif %}
+
+      {{ govukInput({
+        id: "name",
+        name: "name",
+        spellcheck: false,
+        label: { text: t.details.nameLabel, classes: "govuk-label--s" },
+        value: data.name,
+        errorMessage: fieldErrors.name
+      }) }}
+
+      {{ govukInput({
+        id: "welshName",
+        name: "welshName",
+        spellcheck: false,
+        label: { text: t.details.welshNameLabel, classes: "govuk-label--s" },
+        value: data.welshName,
+        errorMessage: fieldErrors.welshName
+      }) }}
+
+      {{ govukInput({
+        id: "email",
+        name: "email",
+        type: "email",
+        autocomplete: "off",
+        spellcheck: false,
+        label: { text: t.details.emailLabel, classes: "govuk-label--s" },
+        value: data.email,
+        errorMessage: fieldErrors.email
+      }) }}
+
+      {{ govukInput({
+        id: "contactNo",
+        name: "contactNo",
+        type: "tel",
+        autocomplete: "off",
+        classes: "govuk-input--width-20",
+        label: { text: t.details.contactNoLabel, classes: "govuk-label--s" },
+        value: data.contactNo,
+        errorMessage: fieldErrors.contactNo
+      }) }}
+
+      {{ govukButton({ text: t.continueButton }) }}
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block bodyEnd %}
+  {{ super() }}
+  {{ backButtonHistory(cspNonce) }}
+{% endblock %}

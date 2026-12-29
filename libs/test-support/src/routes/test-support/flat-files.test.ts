@@ -78,6 +78,30 @@ describe("GET /test-support/flat-files", () => {
     expect(downloadBlob).toHaveBeenCalledWith("test-id.json", "publications");
   });
 
+  it("should check the artefact container when asked to", async () => {
+    // Arrange
+    mockRequest = { query: { artefactId: "test-id", container: "artefact" } };
+    vi.mocked(downloadBlob).mockResolvedValue(null);
+
+    // Act
+    await GET(mockRequest as Request, mockResponse as Response);
+
+    // Assert
+    expect(downloadBlob).toHaveBeenCalledWith("test-id.pdf", "artefact");
+  });
+
+  it("should fall back to the publications container for any other container value", async () => {
+    // Arrange
+    mockRequest = { query: { artefactId: "test-id", container: "files" } };
+    vi.mocked(downloadBlob).mockResolvedValue(null);
+
+    // Act
+    await GET(mockRequest as Request, mockResponse as Response);
+
+    // Assert
+    expect(downloadBlob).toHaveBeenCalledWith("test-id.pdf", "publications");
+  });
+
   it("should return 500 when blob download throws", async () => {
     // Arrange
     mockRequest = { query: { artefactId: "test-id" } };

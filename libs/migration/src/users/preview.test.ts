@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { createFixtureUserSource } from "./fixture-source.js";
 import { previewUserMigration } from "./preview.js";
-import { SourceUnavailableError } from "./source.js";
 import { createUserSource } from "./source-factory.js";
 
 vi.mock("./source-factory.js", () => ({ createUserSource: vi.fn() }));
@@ -71,7 +71,7 @@ describe("previewUserMigration", () => {
     // Arrange
     vi.mocked(createUserSource).mockReturnValue({
       fetchUsers: async () => {
-        throw new SourceUnavailableError("unreachable");
+        throw new PipUnavailableError("unreachable");
       }
     });
 

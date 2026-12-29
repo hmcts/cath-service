@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { getSecret } from "@hmcts/third-party-user";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDestinationUrl, getTokenCredentials } from "./oauth-config.js";
@@ -7,6 +8,7 @@ vi.mock("@hmcts/third-party-user", () => ({
   getSecret: vi.fn()
 }));
 
+const CLIENT_SECRET = generateSecret();
 const SUBSCRIBER_NAME = "courtel";
 const USER_ID = "user-1";
 const SECRET_PREFIX = `${SUBSCRIBER_NAME}-${USER_ID}-`;
@@ -17,7 +19,7 @@ const SECRETS: Record<string, string> = {
   [`${SECRET_PREFIX}token-url`]: "https://idp.example/token",
   [`${SECRET_PREFIX}scope`]: "api://subscriber/.default",
   [`${SECRET_PREFIX}client-id`]: "client-id",
-  [`${SECRET_PREFIX}client-secret`]: "client-secret"
+  [`${SECRET_PREFIX}client-secret`]: CLIENT_SECRET
 };
 
 function mockSecrets(overrides: Record<string, string | undefined> = {}) {
@@ -86,7 +88,7 @@ describe("getTokenCredentials", () => {
       tokenUrl: "https://idp.example/token",
       scope: "api://subscriber/.default",
       clientId: "client-id",
-      clientSecret: "client-secret"
+      clientSecret: CLIENT_SECRET
     });
     expect(getSecret).toHaveBeenCalledTimes(4);
     expect(getSecret).not.toHaveBeenCalledWith(`${SECRET_PREFIX}destination-url`);
@@ -125,3 +127,7 @@ describe("getTokenCredentials", () => {
     expect(result).toBeNull();
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

@@ -1,15 +1,11 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { saveSession } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
-
   if (!req.session.removalSuccess) {
-    const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-    return res.redirect(`/remove-list-search${lng}`);
+    return res.redirect("/remove-list-search");
   }
 
   delete req.session.removalSuccess;
@@ -17,13 +13,13 @@ const getHandler = async (req: Request, res: Response) => {
   await saveSession(req.session);
 
   res.render("remove-list-success/index", {
-    pageTitle: lang.pageTitle,
-    heading: lang.heading,
-    message: lang.message,
-    nextSteps: lang.nextSteps,
-    removeAnotherLink: lang.removeAnotherLink,
-    uploadFileLink: lang.uploadFileLink,
-    homeLink: lang.homeLink
+    pageTitle: en.pageTitle,
+    heading: en.heading,
+    message: en.message,
+    nextSteps: en.nextSteps,
+    removeAnotherLink: en.removeAnotherLink,
+    uploadFileLink: en.uploadFileLink,
+    homeLink: en.homeLink
   });
 };
 

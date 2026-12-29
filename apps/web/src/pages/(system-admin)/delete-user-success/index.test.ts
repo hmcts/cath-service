@@ -28,24 +28,7 @@ describe("delete-user-success page", () => {
       expect(mockResponse.render).toHaveBeenCalledWith(
         "delete-user-success/index",
         expect.objectContaining({
-          lng: ""
-        })
-      );
-    });
-
-    it("should render with Welsh language parameter", async () => {
-      // Arrange
-      mockRequest.query = { lng: "cy" };
-      const handler = GET[GET.length - 1];
-
-      // Act
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      // Assert
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "delete-user-success/index",
-        expect.objectContaining({
-          lng: "cy"
+          pageTitle: "User deleted"
         })
       );
     });

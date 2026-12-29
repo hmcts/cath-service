@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("config", () => ({
@@ -5,6 +6,9 @@ vi.mock("config", () => ({
     get: vi.fn()
   }
 }));
+
+const CLIENT_SECRET = generateSecret();
+const CONFIG_CLIENT_SECRET = generateSecret();
 
 describe("getSsoConfig", () => {
   let originalEnv: NodeJS.ProcessEnv;
@@ -29,7 +33,7 @@ describe("getSsoConfig", () => {
     process.env.BASE_URL = "https://example.com";
     process.env.SSO_ISSUER_URL = "https://login.microsoftonline.com/tenant/v2.0";
     process.env.SSO_CLIENT_ID = "client-123";
-    process.env.SSO_CLIENT_SECRET = "secret-456";
+    process.env.SSO_CLIENT_SECRET = CLIENT_SECRET;
     process.env.SSO_SYSTEM_ADMIN_GROUP_ID = "group-1";
     process.env.SSO_INTERNAL_ADMIN_CTSC_GROUP_ID = "group-2";
     process.env.SSO_INTERNAL_ADMIN_LOCAL_GROUP_ID = "group-3";
@@ -40,7 +44,7 @@ describe("getSsoConfig", () => {
     expect(config).toEqual({
       issuerUrl: "https://login.microsoftonline.com/tenant/v2.0",
       clientId: "client-123",
-      clientSecret: "secret-456",
+      clientSecret: CLIENT_SECRET,
       redirectUri: "https://example.com/sso/return",
       systemAdminGroupId: "group-1",
       internalAdminCtscGroupId: "group-2",
@@ -56,7 +60,7 @@ describe("getSsoConfig", () => {
         BASE_URL: "https://config.example.com",
         SSO_ISSUER_URL: "https://config-login.com/tenant/v2.0",
         SSO_CLIENT_ID: "config-client-123",
-        SSO_CLIENT_SECRET: "config-secret-456",
+        SSO_CLIENT_SECRET: CONFIG_CLIENT_SECRET,
         SSO_SYSTEM_ADMIN_GROUP_ID: "config-group-1",
         SSO_INTERNAL_ADMIN_CTSC_GROUP_ID: "config-group-2",
         SSO_INTERNAL_ADMIN_LOCAL_GROUP_ID: "config-group-3"
@@ -69,7 +73,7 @@ describe("getSsoConfig", () => {
 
     expect(ssoConfig.issuerUrl).toBe("https://config-login.com/tenant/v2.0");
     expect(ssoConfig.clientId).toBe("config-client-123");
-    expect(ssoConfig.clientSecret).toBe("config-secret-456");
+    expect(ssoConfig.clientSecret).toBe(CONFIG_CLIENT_SECRET);
     expect(ssoConfig.redirectUri).toBe("https://config.example.com/sso/return");
   });
 
@@ -140,7 +144,7 @@ describe("isSsoConfigured", () => {
     process.env.NODE_ENV = "production";
     process.env.SSO_ISSUER_URL = "https://login.microsoftonline.com/tenant/v2.0";
     process.env.SSO_CLIENT_ID = "client-123";
-    process.env.SSO_CLIENT_SECRET = "secret-456";
+    process.env.SSO_CLIENT_SECRET = CLIENT_SECRET;
     process.env.BASE_URL = "https://example.com";
     process.env.SSO_SYSTEM_ADMIN_GROUP_ID = "group-1";
     process.env.SSO_INTERNAL_ADMIN_CTSC_GROUP_ID = "group-2";
@@ -155,7 +159,7 @@ describe("isSsoConfigured", () => {
     process.env.NODE_ENV = "production";
     delete process.env.SSO_ISSUER_URL;
     process.env.SSO_CLIENT_ID = "client-123";
-    process.env.SSO_CLIENT_SECRET = "secret-456";
+    process.env.SSO_CLIENT_SECRET = CLIENT_SECRET;
 
     const config = await import("config");
     vi.mocked(config.default.get).mockImplementation(() => {
@@ -167,3 +171,7 @@ describe("isSsoConfigured", () => {
     expect(isSsoConfigured()).toBe(false);
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { findThirdPartyUserByName, validateThirdPartyUserName } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 interface CreateThirdPartyUserSession {
@@ -14,29 +13,25 @@ interface CreateThirdPartyUserSession {
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const session = req.session as CreateThirdPartyUserSession;
 
   const savedName = session.createThirdPartyUser?.name || "";
 
   res.render("create-third-party-user/index", {
-    ...content,
+    ...en,
     errors: undefined,
     name: savedName
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const content = language === "cy" ? cy : en;
   const name = req.body.name as string | undefined;
 
   const validationError = validateThirdPartyUserName(name);
   if (validationError) {
-    const errorText = !name || name.trim() === "" ? content.nameRequired : content.nameTooLong;
+    const errorText = !name || name.trim() === "" ? en.nameRequired : en.nameTooLong;
     return res.render("create-third-party-user/index", {
-      ...content,
+      ...en,
       errors: [{ ...validationError, text: errorText }],
       name: name || ""
     });
@@ -45,8 +40,8 @@ const postHandler = async (req: Request, res: Response) => {
   const existingUser = await findThirdPartyUserByName(name!.trim());
   if (existingUser) {
     return res.render("create-third-party-user/index", {
-      ...content,
-      errors: [{ href: "#name", text: content.nameDuplicate }],
+      ...en,
+      errors: [{ href: "#name", text: en.nameDuplicate }],
       name: name || ""
     });
   }
@@ -59,7 +54,7 @@ const postHandler = async (req: Request, res: Response) => {
     idempotencyToken
   };
 
-  res.redirect(`/create-third-party-user-summary${language === "cy" ? "?lng=cy" : ""}`);
+  res.redirect("/create-third-party-user-summary");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];

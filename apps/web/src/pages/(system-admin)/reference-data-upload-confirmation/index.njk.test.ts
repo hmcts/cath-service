@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -53,27 +52,6 @@ describe("reference-data-upload-confirmation template", () => {
 
       const link = $('a[href="/system-admin-dashboard"]');
       expect(link.text()).toContain(en.homeText);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh panel content", () => {
-      const data = { ...cy, locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      const panel = $(".govuk-panel");
-      expect(panel.find(".govuk-panel__title").text()).toContain(cy.successBannerTitle);
-      expect(panel.find(".govuk-panel__body").text()).toContain(cy.successBannerMessage);
-    });
-
-    it("should render Welsh link text", () => {
-      const data = { ...cy, locale: "cy" };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($('a[href="/reference-data-upload"]').text()).toContain(cy.uploadAnotherFileText);
-      expect($('a[href="/system-admin-dashboard"]').text()).toContain(cy.homeText);
     });
   });
 });

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isTestSupportEnabled } from "@hmcts/test-support/config";
 import { getPropertiesVolumeSecrets, healthcheck, monitoringMiddleware } from "@hmcts-cft/cloud-native-platform";
 import { createSimpleRouter } from "@hmcts-cft/simple-router";
 import compression from "compression";
@@ -41,7 +42,7 @@ export async function createApp(): Promise<Express> {
 
   // Enable test-support routes in non-production environments or when explicitly enabled
   // ENABLE_TEST_SUPPORT=true allows preview/staging deployments to run E2E tests
-  if (process.env.NODE_ENV !== "production" || process.env.ENABLE_TEST_SUPPORT === "true") {
+  if (isTestSupportEnabled()) {
     const { apiRoutes: testSupportRoutes } = await import("@hmcts/test-support/config");
     routeMounts.push(testSupportRoutes);
     app.use("/test-support", express.json({ limit: "100mb" }), express.urlencoded({ extended: true, limit: "100mb" }));

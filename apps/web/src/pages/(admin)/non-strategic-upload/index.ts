@@ -25,7 +25,6 @@ import { Language } from "@hmcts/publication";
 import { findListTypeById, findNonStrategicListTypes } from "@hmcts/system-admin-pages";
 import { saveSession } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const PENDING_FILE_PREFIX = "non-strategic-upload";
@@ -51,8 +50,6 @@ const SENSITIVITY_OPTIONS = [
 ];
 
 const LANGUAGE_OPTIONS = [{ value: "", text: "" }, ...Object.entries(LANGUAGE_LABELS).map(([value, text]) => ({ value, text }))];
-
-const getTranslations = (locale: string) => (locale === "cy" ? cy : en);
 
 const hasValue = (val: any) => val !== undefined && val !== null && val !== "" && val.toString().trim() !== "";
 
@@ -82,9 +79,6 @@ function selectOption(options: { value: string; text: string }[], selectedValue:
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = "en";
-  const t = getTranslations(locale);
-
   // Clear upload confirmation flags when starting a new upload
   delete req.session.nonStrategicUploadConfirmed;
   delete req.session.nonStrategicSuccessPageViewed;
@@ -116,10 +110,10 @@ const getHandler = async (req: Request, res: Response) => {
   const location = locationId && !Number.isNaN(locationId) ? await getLocationById(locationId) : null;
   const locationName = location?.name || formData.locationName || "";
 
-  const [{ options: listTypeOptions, sensitivityMap }, locations] = await Promise.all([getListTypesData(), getAllLocations(locale)]);
+  const [{ options: listTypeOptions, sensitivityMap }, locations] = await Promise.all([getListTypesData(), getAllLocations("en")]);
 
   res.render("non-strategic-upload/index", {
-    ...t,
+    ...en,
     errors: errors.length > 0 ? errors : undefined,
     data: { ...formData, locationName },
     locations,
@@ -129,25 +123,22 @@ const getHandler = async (req: Request, res: Response) => {
     listTypeSensitivityMap: JSON.stringify(sensitivityMap),
     pendingFileName: pendingFile?.fileName,
     pendingFileUrl: pendingFile ? "/non-strategic-upload/pending-file" : undefined,
-    locale
+    locale: "en"
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = "en" as "en" | "cy";
-  const t = getTranslations(locale);
-
   const formData = transformDateFields(req.body);
 
   // Check for multer errors (e.g., file too large)
   const fileUploadError = req.fileUploadError;
   const file = req.file;
-  let errors = await validateNonStrategicUploadForm(formData, file, t);
+  let errors = await validateNonStrategicUploadForm(formData, file, en);
 
   // If multer threw a file size error, replace the "fileRequired" error with the file size error
   if (fileUploadError && fileUploadError.code === "LIMIT_FILE_SIZE") {
-    errors = errors.filter((e) => e.text !== t.errorMessages.fileRequired);
-    errors = [{ text: t.errorMessages.fileSize, href: "#file" }, ...errors];
+    errors = errors.filter((e) => e.text !== en.errorMessages.fileRequired);
+    errors = [{ text: en.errorMessages.fileSize, href: "#file" }, ...errors];
   }
 
   if (errors.length > 0) {
@@ -180,10 +171,10 @@ const postHandler = async (req: Request, res: Response) => {
         console.warn("[Non-Strategic Upload] Excel file could not be read", {
           error: error.cause instanceof Error ? error.cause.message : String(error.cause)
         });
-        return redirectWithErrors(req, res, [{ text: t.errorMessages.uploadFailed, href: "#file" }], formData);
+        return redirectWithErrors(req, res, [{ text: en.errorMessages.uploadFailed, href: "#file" }], formData);
       }
       console.error("[Non-Strategic Upload] Excel validation failed", { error: error instanceof Error ? error.message : String(error) });
-      return redirectWithErrors(req, res, [{ text: t.errorMessages.uploadFailed, href: "#file" }], formData);
+      return redirectWithErrors(req, res, [{ text: en.errorMessages.uploadFailed, href: "#file" }], formData);
     }
   }
 

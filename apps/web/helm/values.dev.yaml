@@ -27,6 +27,8 @@ nodejs:
     MIGRATION_USER_SOURCE: 'http'
     # System admin > Migration > Publications (#1484) also reads PIP_DATA_MANAGEMENT_URL
     MIGRATION_PUBLICATION_SOURCE: 'http'
+    # Reverse users (#1492) writes to OG CaTH; locally it uses the in-memory fixture, never staging (apps/web/.env.example)
+    MIGRATION_REVERSE_TARGET: 'fixture'
   keyVaults:
     cath:
       secrets:

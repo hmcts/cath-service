@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -30,10 +29,9 @@ function buildResult(overrides = {}) {
   };
 }
 
-function renderPage(overrides = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
+    ...en,
     isConfigured: true,
     allowedHosts: HOST_PATTERNS,
     data: { url: "" },
@@ -127,20 +125,5 @@ describe("migration-connection-check template", () => {
     const { $ } = renderPage();
 
     expect($(".govuk-inset-text")).toHaveLength(0);
-  });
-
-  it("should render Welsh content", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($("form button").text()).toContain(cy.testConnectionButton);
-    expect($('a.govuk-back-link[href="/migration?lng=cy"]').text()).toBe(cy.back);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    for (const key of ["errorMessages", "result", "outcomes", "tokenReasons"] as const) {
-      expect(Object.keys(en[key]).sort()).toEqual(Object.keys(cy[key]).sort());
-    }
   });
 });
