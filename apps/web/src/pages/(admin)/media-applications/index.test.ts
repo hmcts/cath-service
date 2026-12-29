@@ -72,40 +72,6 @@ describe("media-applications list page", () => {
       });
     });
 
-    it("should render list in Welsh when lng=cy", async () => {
-      mockRequest.query = { lng: "cy" };
-
-      const mockApplications = [
-        {
-          id: "app-1",
-          name: "John Smith",
-          employer: "BBC",
-          email: "john@bbc.co.uk",
-          createdAt: new Date("2024-01-01")
-        }
-      ];
-
-      vi.mocked(getPendingApplications).mockResolvedValue(mockApplications);
-
-      const handler = GET[1];
-      await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-      expect(renderSpy).toHaveBeenCalledWith("media-applications/index", {
-        pageTitle: "Dewiswch gais i'w asesu",
-        tableHeaders: {
-          name: "Enw",
-          employer: "Cyflogwr",
-          dateApplied: "Dyddiad gwneud cais",
-          action: "Gweithred"
-        },
-        viewLink: "Gweld",
-        viewLinkHidden: "application for",
-        tableCaption: "Applications to assess",
-        noApplications: "Nid oes ceisiadau yn disgwyl.",
-        applications: mockApplications
-      });
-    });
-
     it("should render empty list when no applications", async () => {
       vi.mocked(getPendingApplications).mockResolvedValue([]);
 

@@ -62,7 +62,7 @@ test.describe("SSO Authentication", () => {
     await page.goto("/admin-dashboard");
     await loginWithSSO(page, process.env.SSO_TEST_NO_ROLES_EMAIL!, process.env.SSO_TEST_NO_ROLES_PASSWORD!);
     await assertAuthenticated(page);
-    await expect(page).toHaveURL("/sso-rejected");
+    await expect(page).toHaveURL("/sso-rejected-login");
   });
 
   test("session persistence, logout, and concurrent sessions @nightly", async ({ page, browser }) => {

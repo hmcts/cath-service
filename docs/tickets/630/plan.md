@@ -285,7 +285,7 @@ locals {
 # vault access covers every secret in a vault, and SDP must not be able to read postgres-url. SDP reads these secrets
 # by hand, as with pip's vault, so no identity is created for SDP.
 module "sdp_key_vault" {
-  source = "git::https://github.com/hmcts/cnp-module-key-vault?ref=DTSPO-31965/remove-jenkins-ptl-access"
+  source = "git::https://github.com/hmcts/cnp-module-key-vault?ref=master"
 
   product             = "${var.product}-sdp" # vault name cath-sdp-{env}
   env                 = var.env

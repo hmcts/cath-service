@@ -74,8 +74,8 @@ const PAIRS: Pair[] = [
       return {
         url: () =>
           calls++ % 2 === 0
-            ? "http://localhost:8080/third-party-subscribers/s1/subscriptions/manage"
-            : "http://localhost:8080/third-party-subscribers/s1/subscriptions/success"
+            ? "http://localhost:8080/manage-third-party-subscriptions?userId=s1"
+            : "http://localhost:8080/manage-third-party-subscriptions-created-success"
       };
     }
   },
@@ -140,12 +140,7 @@ describe("CaTH journey ports", () => {
 
       // Act
       const pip = await checkpointNames(pair.pip, locale, pipData, pageOptions(pair.pipPage));
-      const cath = await checkpointNames(
-        pair.cath,
-        locale,
-        cathData().data,
-        pageOptions(pair.cathPage, { url: "http://localhost:8080/blob-explorer-locations" })
-      );
+      const cath = await checkpointNames(pair.cath, locale, cathData().data, pageOptions(pair.cathPage, { url: "http://localhost:8080/blob-view-locations" }));
 
       // Assert
       expect(pip.length).toBeGreaterThan(0);

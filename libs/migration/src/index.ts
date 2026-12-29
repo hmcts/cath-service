@@ -1,4 +1,3 @@
-export { cy as migrationCy } from "./locales/cy.js";
 export { en as migrationEn } from "./locales/en.js";
 export { countSelection as countReverseUserSelection, type SelectionCounts } from "./reverse-users/ai-cath-source.js";
 export { describeReverseUserMigrationOptions, REVERSE_USER_MIGRATION_AREA, REVERSE_USERS_AREA } from "./reverse-users/area.js";

@@ -1,7 +1,6 @@
 import { checkDryRunGate, countReverseUserSelection, DRY_RUN_MAX_AGE_MS, isOgCathTargetConfigured, startReverseUserMigration } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -49,7 +48,7 @@ describe("migration-reverse-users-confirm page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     req = { body: {}, session: { migrationReverseUsers: { pendingOptions: OPTIONS } } as unknown as Request["session"], user: ADMIN as Request["user"] };
-    res = { render: vi.fn(), redirect: vi.fn(), locals: { locale: "en" } };
+    res = { render: vi.fn(), redirect: vi.fn(), locals: {} };
     vi.mocked(isOgCathTargetConfigured).mockReturnValue(true);
     vi.mocked(countReverseUserSelection).mockResolvedValue({ users: 5, subscriptions: 9 });
     vi.mocked(checkDryRunGate).mockResolvedValue(READY);
@@ -96,7 +95,6 @@ describe("migration-reverse-users-confirm page", () => {
     it("should say 1 hour, the same as DRY_RUN_MAX_AGE_MS", () => {
       expect(DRY_RUN_MAX_AGE_MS).toBe(60 * 60 * 1000);
       expect(en.gate.DRY_RUN_TOO_OLD).toContain("more than 1 hour ago");
-      expect(cy.gate.DRY_RUN_TOO_OLD).toContain("1 hour");
     });
 
     it.each([
@@ -104,26 +102,14 @@ describe("migration-reverse-users-confirm page", () => {
       { name: "the target is not configured", arrange: () => vi.mocked(isOgCathTargetConfigured).mockReturnValue(false) }
     ])("should redirect back when $name", async ({ arrange }) => {
       // Arrange
-      res.locals = { locale: "cy" };
       arrange(req);
 
       // Act
       await getHandler(req as Request, res as Response, vi.fn());
 
       // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users");
       expect(checkDryRunGate).not.toHaveBeenCalled();
-    });
-
-    it("should render Welsh content", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered()).toEqual(expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
     });
   });
 
@@ -217,7 +203,6 @@ describe("migration-reverse-users-confirm page", () => {
 
     it("should go back with no audit entry when a run is already in progress", async () => {
       // Arrange
-      res.locals = { locale: "cy" };
       req.body = { action: "confirm" };
       vi.mocked(startReverseUserMigration).mockResolvedValue({ kind: "already-running", activeRun: null });
 
@@ -226,13 +211,7 @@ describe("migration-reverse-users-confirm page", () => {
 
       // Assert
       expect(req.auditMetadata).toEqual({ shouldLog: false });
-      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-reverse-users");
     });
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
-    expect(Object.keys(en.selection).sort()).toEqual(Object.keys(cy.selection).sort());
-    expect(Object.keys(en.gate).sort()).toEqual(Object.keys(cy.gate).sort());
   });
 });

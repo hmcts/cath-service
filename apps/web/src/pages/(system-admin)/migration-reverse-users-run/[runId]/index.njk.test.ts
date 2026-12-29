@@ -1,10 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrationCy, migrationEn } from "@hmcts/migration";
+import { migrationEn } from "@hmcts/migration";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -51,33 +50,31 @@ function buildRow(overrides = {}) {
   };
 }
 
-function buildSection(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function buildSection(overrides: Record<string, unknown> = {}) {
   const label = (overrides.label as string) ?? migrationEn.reverseUsers.failureReasons.REJECTED_BY_OG_CATH;
   return {
     id: "failures-rejected-by-og-cath",
     reason: "REJECTED_BY_OG_CATH",
     label,
-    summary: locale.sectionSummary(1),
-    caption: locale.sectionCaption(label),
+    summary: en.sectionSummary(1),
+    caption: en.sectionCaption(label),
     isExpanded: false,
     hasDetail: true,
     rows: [buildRow()],
     csvHref: "/migration-reverse-users-run/run-1/failures?reason=REJECTED_BY_OG_CATH",
-    csvHiddenText: locale.downloadSectionCsvHidden(label),
+    csvHiddenText: en.downloadSectionCsvHidden(label),
     pagination: undefined,
     ...overrides
   };
 }
 
-function renderPage(overrides = {}, locale: typeof en | typeof cy = en) {
-  const m = locale === cy ? migrationCy : migrationEn;
+function renderPage(overrides = {}) {
   return render(env, TEMPLATE, {
-    ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
+    ...en,
     run: buildRun(),
-    detailRows: [{ key: { text: locale.details.recordsSelected }, value: { text: "All records" } }],
-    failureSections: [buildSection({}, locale)],
-    failureHeadings: { ...m.csvHeadings, ogUserId: m.reverseUsers.userIdHeading },
+    detailRows: [{ key: { text: en.details.recordsSelected }, value: { text: "All records" } }],
+    failureSections: [buildSection()],
+    failureHeadings: { ...migrationEn.csvHeadings, ogUserId: migrationEn.reverseUsers.userIdHeading },
     totalFailures: 1,
     csvHref: "/migration-reverse-users-run/run-1/failures",
     refreshHref: "/migration-reverse-users-run/run-1",
@@ -184,15 +181,6 @@ describe("migration-reverse-users-run template", () => {
     expect($("#run-failures")).toHaveLength(0);
   });
 
-  it("should render Welsh content and keep the language on the back link", () => {
-    const { $ } = renderPage({ lngParam: "?lng=cy" }, cy);
-
-    expect($("h1").text()).toContain(cy.pageTitle);
-    expect($("#run-tallies thead th").eq(TALLY_HEADER.sourceTotal).text()).toBe(cy.tallies.sourceTotal);
-    expect($("#failures-rejected-by-og-cath-table thead th").first().text()).toBe(migrationCy.reverseUsers.userIdHeading);
-    expect($('a.govuk-back-link[href="/migration-reverse-users?lng=cy"]').text()).toBe(cy.back);
-  });
-
   it("should offer the users Excel download with its hint when there is one, and leave it out otherwise", () => {
     const withExcel = renderPage({ hasUsersExcel: true, usersHint: en.dryRunUsersHint, usersExcelHref: "/migration-reverse-users-run/run-1/users" }).$;
     const withoutExcel = renderPage({ hasUsersExcel: false }).$;
@@ -214,17 +202,5 @@ describe("migration-reverse-users-run template", () => {
     expect(startable("#start-migration-hint").text()).toBe(en.startMigrationHint);
     expect(startable("#start-migration").text().trim()).toBe(en.startMigrationButton);
     expect(notStartable("#start-migration-form")).toHaveLength(0);
-  });
-
-  it("should render the Excel and Start migration content in Welsh", () => {
-    const { $ } = renderPage({ canStartMigration: true, hasUsersExcel: true, usersHint: cy.usersHint }, cy);
-
-    expect($("#start-migration").text().trim()).toBe(cy.startMigrationButton);
-    expect($("#download-users-excel").text()).toBe(cy.downloadUsersExcel);
-    expect($("#run-users-hint").text()).toBe(cy.usersHint);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
 });

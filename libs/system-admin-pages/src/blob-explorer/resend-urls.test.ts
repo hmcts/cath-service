@@ -15,62 +15,48 @@ describe("resend-urls", () => {
   describe("buildResendButtons", () => {
     it("should build the four buttons in order with the first as primary", () => {
       // Act
-      const buttons = buildResendButtons("abc-123", "en", LABELS);
+      const buttons = buildResendButtons("abc-123", LABELS);
 
       // Assert
       expect(buttons).toEqual([
-        { text: "Re-submit subscription", href: "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=resubmit", classes: "govuk-button" },
+        { text: "Re-submit subscription", href: "/blob-view-subscription-resubmit-confirmation?artefactId=abc-123&action=resubmit", classes: "govuk-button" },
         {
           text: "Send to Courtel",
-          href: "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=courtel",
+          href: "/blob-view-subscription-resubmit-confirmation?artefactId=abc-123&action=courtel",
           classes: "govuk-button govuk-button--secondary"
         },
         {
           text: "Send to third party subscribers",
-          href: "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=third-party",
+          href: "/blob-view-subscription-resubmit-confirmation?artefactId=abc-123&action=third-party",
           classes: "govuk-button govuk-button--secondary"
         },
         {
           text: "Send subscription email",
-          href: "/blob-explorer-confirm-resubmission?artefactId=abc-123&action=email",
+          href: "/blob-view-subscription-resubmit-confirmation?artefactId=abc-123&action=email",
           classes: "govuk-button govuk-button--secondary"
         }
       ]);
-    });
-
-    it("should keep lng=cy on every href", () => {
-      // Act
-      const buttons = buildResendButtons("abc-123", "cy", LABELS);
-
-      // Assert
-      for (const button of buttons) {
-        expect(button.href).toContain("&lng=cy");
-      }
     });
   });
 
   describe("buildResendConfirmUrl", () => {
     it("should encode the artefact ID", () => {
-      expect(buildResendConfirmUrl("a&b c", "email", "en")).toBe("/blob-explorer-confirm-resubmission?artefactId=a%26b+c&action=email");
+      expect(buildResendConfirmUrl("a&b c", "email")).toBe("/blob-view-subscription-resubmit-confirmation?artefactId=a%26b+c&action=email");
     });
   });
 
   describe("buildResendSuccessUrl", () => {
-    it.each([
-      ["en", "/blob-explorer-resubmission-success?action=courtel"],
-      ["cy", "/blob-explorer-resubmission-success?action=courtel&lng=cy"]
-    ])("should build the success URL for %s", (locale, expected) => {
-      expect(buildResendSuccessUrl("courtel", locale)).toBe(expected);
+    it("should build the success URL with the action", () => {
+      expect(buildResendSuccessUrl("courtel")).toBe("/blob-view-subscription-resubmit-confirmed?action=courtel");
     });
   });
 
   describe("buildPublicationPageUrl", () => {
     it.each([
-      ["json", "en", "/blob-explorer-json-file?artefactId=abc-123"],
-      ["flat-file", "en", "/blob-explorer-flat-file?artefactId=abc-123"],
-      ["json", "cy", "/blob-explorer-json-file?artefactId=abc-123&lng=cy"]
-    ] as const)("should build the %s page URL for %s", (type, locale, expected) => {
-      expect(buildPublicationPageUrl("abc-123", type, locale)).toBe(expected);
+      ["json", "/blob-view-publication?artefactId=abc-123"],
+      ["flat-file", "/blob-view-publication-download?artefactId=abc-123"]
+    ] as const)("should build the %s page URL", (type, expected) => {
+      expect(buildPublicationPageUrl("abc-123", type)).toBe(expected);
     });
   });
 });

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
 import { findFailureSections } from "../run/failure-sections.js";
 import { countRunUsers, findAllFailures, findRecentRuns, findRunById, findRunUsers } from "../run/run-queries.js";
@@ -189,7 +188,7 @@ describe("run-report", () => {
       expect(report).toEqual(expect.objectContaining({ run: buildRun(), userCount: 0, totalFailures: 0, failureSections: [] }));
     });
 
-    it("should label a reason it has no label for by its code, and use Welsh labels for Welsh", async () => {
+    it("should label a reason it has no label for by its code", async () => {
       // Arrange
       vi.mocked(findRunById).mockResolvedValue(buildRun());
       vi.mocked(findFailureSections).mockResolvedValue([
@@ -198,11 +197,11 @@ describe("run-report", () => {
       ]);
 
       // Act
-      const report = await getUserMigrationRun(RUN_ID, { page: 1 }, 50, cy);
+      const report = await getUserMigrationRun(RUN_ID, { page: 1 }, 50, en);
 
       // Assert
-      expect(report?.failureSections.map((section) => section.label)).toEqual([cy.failureReasons.LOCATION_NOT_FOUND, "NEW_REASON"]);
-      expect(report?.failureSections[0].rows[0].recordType).toBe(cy.recordTypes.SUBSCRIPTION);
+      expect(report?.failureSections.map((section) => section.label)).toEqual([en.failureReasons.LOCATION_NOT_FOUND, "NEW_REASON"]);
+      expect(report?.failureSections[0].rows[0].recordType).toBe(en.recordTypes.SUBSCRIPTION);
     });
 
     it("should not look up an ID that is not a UUID", async () => {
@@ -377,11 +376,11 @@ describe("run-report", () => {
       expect(toUserRunView(buildRun({ options: {} }), en).optionsText).toBe("");
     });
 
-    it("should use Welsh labels for the Welsh locale", () => {
-      expect(toUserRunView(buildRun({ mode: "MIGRATE", status: "COMPLETED" }), cy)).toEqual(
-        expect.objectContaining({ modeText: cy.modes.MIGRATE, isDryRun: false, statusTag: { text: cy.statuses.COMPLETED, classes: "govuk-tag--green" } })
+    it("should label the mode, status and skip reasons", () => {
+      expect(toUserRunView(buildRun({ mode: "MIGRATE", status: "COMPLETED" }), en)).toEqual(
+        expect.objectContaining({ modeText: en.modes.MIGRATE, isDryRun: false, statusTag: { text: en.statuses.COMPLETED, classes: "govuk-tag--green" } })
       );
-      expect(toUserRunView(buildRun(), cy).skipReasons[0].reason).toBe(cy.skipReasons.THIRD_PARTY);
+      expect(toUserRunView(buildRun(), en).skipReasons[0].reason).toBe(en.skipReasons.THIRD_PARTY);
     });
 
     it("should fall back to codes and a grey tag for values it does not know", () => {
@@ -416,11 +415,11 @@ describe("run-report", () => {
       vi.mocked(buildUserRunWorkbook).mockResolvedValue(Buffer.from("xlsx"));
 
       // Act
-      const workbook = await buildUserMigrationWorkbook(RUN_ID, cy);
+      const workbook = await buildUserMigrationWorkbook(RUN_ID, en);
 
       // Assert
       expect(workbook).toEqual(Buffer.from("xlsx"));
-      expect(buildUserRunWorkbook).toHaveBeenCalledWith([RUN_USER], { isDryRun: true }, cy);
+      expect(buildUserRunWorkbook).toHaveBeenCalledWith([RUN_USER], { isDryRun: true }, en);
     });
 
     it("should build a migration's workbook as not a dry run", async () => {

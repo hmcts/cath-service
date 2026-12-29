@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
 import { REVERSE_USERS_AREA } from "../reverse-users/area.js";
 import { toActiveRunView, toFailureSectionView, toHistoryRow, toLatestRunBanner } from "./run-views.js";
@@ -30,20 +29,20 @@ function buildRun(overrides = {}) {
 describe("run-views", () => {
   it("should build a history row with plain count lines and a link to the area's run page", () => {
     // Act
-    const row = toHistoryRow(REVERSE_USERS_AREA, buildRun(), en, "?lng=cy");
+    const row = toHistoryRow(REVERSE_USERS_AREA, buildRun(), en);
 
     // Assert
     expect(row).toMatchObject({
       usersCounts: ["2 migrated", "3 skipped", "0 failed"],
       subscriptionsCounts: ["3 migrated", "4 skipped", "2 failed"],
-      href: `/migration-reverse-users-run/${RUN_ID}?lng=cy`,
+      href: `/migration-reverse-users-run/${RUN_ID}`,
       linkLabel: "run started at 1 December 2026 at 10:00",
       optionsText: "All records"
     });
   });
 
   it("should use the would-migrate wording for a dry run", () => {
-    expect(toHistoryRow(REVERSE_USERS_AREA, buildRun({ mode: "DRY_RUN" }), en, "").usersCounts).toEqual(["2 would migrate", "3 skipped", "0 would fail"]);
+    expect(toHistoryRow(REVERSE_USERS_AREA, buildRun({ mode: "DRY_RUN" }), en).usersCounts).toEqual(["2 would migrate", "3 skipped", "0 would fail"]);
   });
 
   it.each([
@@ -52,50 +51,41 @@ describe("run-views", () => {
     { area: "PUBLICATIONS", text: "A migration of publications is already in progress", href: undefined }
   ])("should describe and link an active $area run whichever area's page shows it", ({ area, text, href }) => {
     // Act
-    const view = toActiveRunView({ runId: RUN_ID, area, mode: "MIGRATE", startedByEmail: "other@example.com", startedAt: STARTED_AT }, en, "");
+    const view = toActiveRunView({ runId: RUN_ID, area, mode: "MIGRATE", startedByEmail: "other@example.com", startedAt: STARTED_AT }, en);
 
     // Assert
     expect(view).toEqual({ text: `${text}, started by other@example.com at 1 December 2026 at 10:00.`, href });
   });
 
-  it("should keep OG CaTH in capitals in the Welsh placeholder", () => {
-    expect(
-      toActiveRunView({ runId: RUN_ID, area: "REVERSE_USERS", mode: "MIGRATE", startedByEmail: "a@b.c", startedAt: STARTED_AT }, cy, "?lng=cy")
-    ).toMatchObject({
-      text: expect.stringContaining("users back to OG CaTH"),
-      href: `/migration-reverse-users-run/${RUN_ID}?lng=cy`
-    });
-  });
-
   it("should have no active run view when nothing is running", () => {
-    expect(toActiveRunView(null, en, "")).toBeUndefined();
+    expect(toActiveRunView(null, en)).toBeUndefined();
   });
 
   it("should show the latest run banner only for a run that failed or completed with errors", () => {
-    expect(toLatestRunBanner(REVERSE_USERS_AREA, buildRun(), en, "")).toEqual({
+    expect(toLatestRunBanner(REVERSE_USERS_AREA, buildRun(), en)).toEqual({
       title: "The latest run needs attention",
       text: "The run started at 1 December 2026 at 10:00 finished as failed. OG CaTH could not be reached: not authorised",
       href: `/migration-reverse-users-run/${RUN_ID}`
     });
-    expect(toLatestRunBanner(REVERSE_USERS_AREA, buildRun({ status: "COMPLETED", failureReason: null }), en, "")).toBeUndefined();
-    expect(toLatestRunBanner(REVERSE_USERS_AREA, undefined, en, "")).toBeUndefined();
+    expect(toLatestRunBanner(REVERSE_USERS_AREA, buildRun({ status: "COMPLETED", failureReason: null }), en)).toBeUndefined();
+    expect(toLatestRunBanner(REVERSE_USERS_AREA, undefined, en)).toBeUndefined();
   });
 
-  it("should page a failure section, keeping the reason and language on every link", () => {
+  it("should page a failure section, keeping the reason on every link", () => {
     // Act
     const view = toFailureSectionView(
       { reason: "REJECTED_BY_OG_CATH", label: "OG CaTH rejected the record", total: 120, page: 2, totalPages: 3, hasDetail: true, isExpanded: true, rows: [] },
-      { runHref: `/migration-reverse-users-run/${RUN_ID}`, lngSuffix: "&lng=cy", m: en }
+      { runHref: `/migration-reverse-users-run/${RUN_ID}`, m: en }
     );
 
     // Assert
     expect(view).toMatchObject({
       id: "failures-rejected-by-og-cath",
       summary: "120 records",
-      csvHref: `/migration-reverse-users-run/${RUN_ID}/failures?reason=REJECTED_BY_OG_CATH&lng=cy`,
+      csvHref: `/migration-reverse-users-run/${RUN_ID}/failures?reason=REJECTED_BY_OG_CATH`,
       pagination: {
-        previous: { href: `/migration-reverse-users-run/${RUN_ID}?reason=REJECTED_BY_OG_CATH&page=1&lng=cy#failures-rejected-by-og-cath` },
-        next: { href: `/migration-reverse-users-run/${RUN_ID}?reason=REJECTED_BY_OG_CATH&page=3&lng=cy#failures-rejected-by-og-cath` }
+        previous: { href: `/migration-reverse-users-run/${RUN_ID}?reason=REJECTED_BY_OG_CATH&page=1#failures-rejected-by-og-cath` },
+        next: { href: `/migration-reverse-users-run/${RUN_ID}?reason=REJECTED_BY_OG_CATH&page=3#failures-rejected-by-og-cath` }
       }
     });
     expect(view.pagination?.items).toHaveLength(3);
@@ -105,7 +95,7 @@ describe("run-views", () => {
     expect(
       toFailureSectionView(
         { reason: "WRITE_FAILED", label: "x", total: 1, page: 1, totalPages: 1, hasDetail: false, isExpanded: false, rows: [] },
-        { runHref: "/r", lngSuffix: "", m: en }
+        { runHref: "/r", m: en }
       ).pagination
     ).toBeUndefined();
   });

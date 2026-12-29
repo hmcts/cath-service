@@ -2,8 +2,6 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import {
   describeRunStartForAudit,
   describeUserMigrationOptions,
-  type MigrationLocale,
-  migrationCy,
   migrationEn,
   type PreviewUser,
   previewUserMigration,
@@ -13,56 +11,53 @@ import {
 } from "@hmcts/migration";
 import { AuditLogAction } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const TEMPLATE = "migration-users-confirm/index";
 
 const getHandler = async (req: Request, res: Response) => {
-  const { t, m, lngParam } = getLocale(res);
   const options = req.session.migrationUsers?.pendingOptions;
-  if (!options) return res.redirect(`/migration-users${lngParam}`);
+  if (!options) return res.redirect("/migration-users");
 
   const preview = await previewUserMigration(options);
 
-  if (preview.kind === "not-configured") return res.redirect(`/migration-users${lngParam}`);
+  if (preview.kind === "not-configured") return res.redirect("/migration-users");
 
   if ((preview.kind === "not-found" || preview.kind === "ambiguous") && options.scope === "INDIVIDUAL") {
     req.session.migrationUsers = { lookupError: { kind: preview.kind, query: options.query } };
-    return res.redirect(`/migration-users${lngParam}`);
+    return res.redirect("/migration-users");
   }
 
-  const base = { ...t, en, cy, lngParam, optionsText: describeUserMigrationOptions(options, m) };
+  const base = { ...en, optionsText: describeUserMigrationOptions(options, migrationEn) };
 
   if (preview.kind !== "ready") {
     console.error("Migrate users confirmation could not count OG CaTH users: source unavailable");
-    return res.render(TEMPLATE, { ...base, errors: [{ text: m.sourceUnreachable }] });
+    return res.render(TEMPLATE, { ...base, errors: [{ text: migrationEn.sourceUnreachable }] });
   }
 
   res.render(TEMPLATE, {
     ...base,
     selectionRows: toRows([
-      [t.selection.usersSelected, base.optionsText],
-      [t.selection.users, String(preview.counts.users)],
-      [t.selection.subscriptions, String(preview.counts.subscriptions)]
+      [en.selection.usersSelected, base.optionsText],
+      [en.selection.users, String(preview.counts.users)],
+      [en.selection.subscriptions, String(preview.counts.subscriptions)]
     ]),
-    ogUser: preview.user ? toUserView(preview.user, t, m) : undefined
+    ogUser: preview.user ? toUserView(preview.user) : undefined
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const { lngParam } = getLocale(res);
   const options = req.session.migrationUsers?.pendingOptions;
   req.auditMetadata = { shouldLog: false };
   req.session.migrationUsers = {};
 
   if (!options || req.body?.action !== "confirm") {
-    return res.redirect(`/migration-users${lngParam}`);
+    return res.redirect("/migration-users");
   }
 
   const result = await startUserMigration({ mode: RUN_MODE.MIGRATE, options, actor: toRunActor(req.user!) });
   if (result.kind === "already-running") {
-    return res.redirect(`/migration-users${lngParam}`);
+    return res.redirect("/migration-users");
   }
 
   req.auditMetadata = {
@@ -70,26 +65,21 @@ const postHandler = async (req: Request, res: Response) => {
     action: AuditLogAction.MIGRATE_USERS,
     entityInfo: describeRunStartForAudit(result.runId, RUN_MODE.MIGRATE, options)
   };
-  res.redirect(`/migration-users-run/${result.runId}${lngParam}`);
+  res.redirect(`/migration-users-run/${result.runId}`);
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];
 
-function getLocale(res: Response) {
-  const isWelsh = res.locals.locale === "cy";
-  return { t: isWelsh ? cy : en, m: isWelsh ? migrationCy : migrationEn, lngParam: isWelsh ? "?lng=cy" : "" };
-}
-
-function toUserView(user: PreviewUser, t: Content, m: MigrationLocale) {
+function toUserView(user: PreviewUser) {
   return {
     rows: toRows([
-      [t.user.userId, user.userId],
-      [t.user.email, user.email],
-      [t.user.name, user.name],
-      [t.user.role, user.role],
-      [t.user.provenance, user.provenance],
-      [t.user.lastSignedIn, user.lastSignedInDate ? m.formatDateTime(new Date(user.lastSignedInDate)) : t.user.neverSignedIn]
+      [en.user.userId, user.userId],
+      [en.user.email, user.email],
+      [en.user.name, user.name],
+      [en.user.role, user.role],
+      [en.user.provenance, user.provenance],
+      [en.user.lastSignedIn, user.lastSignedInDate ? migrationEn.formatDateTime(new Date(user.lastSignedInDate)) : en.user.neverSignedIn]
     ]),
     subscriptionRows: user.subscriptions.map((subscription) => [
       { text: subscription.channel },
@@ -103,5 +93,3 @@ function toUserView(user: PreviewUser, t: Content, m: MigrationLocale) {
 function toRows(rows: [string, string][]) {
   return rows.map(([key, value]) => ({ key: { text: key }, value: { text: value } }));
 }
-
-type Content = typeof en | typeof cy;

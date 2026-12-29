@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { requestAccessToken, sendOutboundRequest } from "@hmcts/outbound-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkPipConnection, isPipConnectionCheckConfigured } from "./connection-check.js";
@@ -8,7 +9,7 @@ vi.mock("@hmcts/outbound-http", () => ({
 }));
 
 const ACCESS_TOKEN = "eyJ.access.token";
-const CLIENT_SECRET = "super-secret-value";
+const CLIENT_SECRET = generateSecret();
 const TARGET = new URL("https://pip-data-management.staging.platform.hmcts.net/locations/111?caseRef=ABC123");
 
 const DATA_MANAGEMENT_URI = "api://data-management-app-id";
@@ -252,3 +253,7 @@ describe("connection-check", () => {
     });
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

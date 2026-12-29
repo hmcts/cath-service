@@ -1,12 +1,9 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getLocationJurisdictionDetails, type JurisdictionDataSession } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const getHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const session = req.session as JurisdictionDataSession;
 
   if (!session.locationJurisdiction) {
@@ -24,9 +21,7 @@ const getHandler = async (req: Request, res: Response) => {
     ]) || [];
 
   res.render("location-jurisdiction-manage/index", {
-    en,
-    cy,
-    t,
+    ...en,
     locationName,
     tableRows,
     updateHref: "/location-jurisdiction-update",

@@ -1,5 +1,5 @@
 import { getRunExcel } from "@hmcts/location-migration";
-import { errorViewsCy, errorViewsEn } from "@hmcts/web-core";
+import { errorViewsEn } from "@hmcts/web-core";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
@@ -65,7 +65,7 @@ describe("migration-locations-download", () => {
     // Assert
     expect(getRunExcel).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.render).toHaveBeenCalledWith("errors/404", { en: errorViewsEn.error404, cy: errorViewsCy.error404, t: errorViewsEn.error404 });
+    expect(res.render).toHaveBeenCalledWith("errors/404", { t: errorViewsEn.error404 });
   });
 
   it("should return 404 when the run has no file", async () => {
@@ -78,17 +78,5 @@ describe("migration-locations-download", () => {
     // Assert
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.send).not.toHaveBeenCalled();
-  });
-
-  it("should render the 404 page content in Welsh when the locale is Welsh", async () => {
-    // Arrange
-    req.query = {};
-    res.locals = { locale: "cy" };
-
-    // Act
-    await handler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(res.render).toHaveBeenCalledWith("errors/404", expect.objectContaining({ t: errorViewsCy.error404 }));
   });
 });

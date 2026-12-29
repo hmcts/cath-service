@@ -18,12 +18,13 @@
     "lint:fix": "biome check --write --unsafe ."
   },
   "dependencies": {
+    "@hmcts/feature-flags": "workspace:*",
     "@hmcts/notification": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "papaparse": "5.5.4"
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "@types/papaparse": "5.5.2",
     "typescript": "6.0.3",
     "vitest": "4.1.12"

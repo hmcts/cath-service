@@ -1,14 +1,14 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { buildUserMigrationWorkbook, migrationCy, migrationEn } from "@hmcts/migration";
+import { buildUserMigrationWorkbook, migrationEn } from "@hmcts/migration";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 
 const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-// Headings follow the admin's language. A run with no users recorded (one from before they were) is not found
+// A run with no users recorded (one from before they were) is not found
 const getHandler = async (req: Request, res: Response) => {
   const runId = getParam(req.params, "runId") ?? "";
-  const workbook = await buildUserMigrationWorkbook(runId, res.locals.locale === "cy" ? migrationCy : migrationEn);
+  const workbook = await buildUserMigrationWorkbook(runId, migrationEn);
 
   if (workbook === undefined) {
     return res.status(404).render("errors/404");

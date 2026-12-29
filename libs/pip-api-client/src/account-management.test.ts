@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMigrationUsers, isMigrationUsersSourceConfigured } from "./account-management.js";
 import { getCachedAccessToken } from "./token-cache.js";
@@ -11,7 +12,7 @@ const ENV = {
   PIP_ACCOUNT_MANAGEMENT_SCOPE: "api://account-management-app-id",
   AZURE_TENANT_ID: "tenant-id",
   PIP_API_CLIENT_ID: "client-id",
-  PIP_API_CLIENT_SECRET: "client-secret"
+  PIP_API_CLIENT_SECRET: generateSecret()
 };
 
 const USERS = [
@@ -296,3 +297,7 @@ describe("account-management", () => {
     });
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

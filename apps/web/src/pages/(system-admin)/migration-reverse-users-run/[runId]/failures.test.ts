@@ -10,7 +10,6 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", () => ({
   buildAreaFailureCsv: vi.fn(),
-  migrationCy: { locale: "cy" },
   migrationEn: { locale: "en" },
   REVERSE_USERS_AREA: { code: "REVERSE_USERS" }
 }));
@@ -25,7 +24,7 @@ describe("migration-reverse-users-run failures CSV", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     req = { params: { runId: RUN_ID }, query: {} };
-    res = { setHeader: vi.fn(), send: vi.fn(), status: vi.fn().mockReturnThis(), render: vi.fn(), locals: { locale: "en" } };
+    res = { setHeader: vi.fn(), send: vi.fn(), status: vi.fn().mockReturnThis(), render: vi.fn() };
   });
 
   it("should require the system admin role", () => {
@@ -46,17 +45,16 @@ describe("migration-reverse-users-run failures CSV", () => {
     expect(res.send).toHaveBeenCalledWith("AI CaTH user ID,...");
   });
 
-  it("should send one reason's failures, named after it, with Welsh headings in Welsh", async () => {
+  it("should send one reason's failures, named after it", async () => {
     // Arrange
     req.query = { reason: "REJECTED_BY_OG_CATH" };
-    res.locals = { locale: "cy" };
     vi.mocked(buildAreaFailureCsv).mockResolvedValue("csv");
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(buildAreaFailureCsv).toHaveBeenCalledWith({ code: "REVERSE_USERS" }, RUN_ID, { locale: "cy" }, "REJECTED_BY_OG_CATH");
+    expect(buildAreaFailureCsv).toHaveBeenCalledWith({ code: "REVERSE_USERS" }, RUN_ID, { locale: "en" }, "REJECTED_BY_OG_CATH");
     expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-reverse-users-${RUN_ID}-rejected_by_og_cath.csv"`);
   });
 

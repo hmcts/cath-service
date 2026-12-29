@@ -1,6 +1,5 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { cy } from "../locales/cy.js";
 import { en } from "../locales/en.js";
 import type { RunUserRecord } from "../run/run-queries.js";
 import { buildReverseUserRunWorkbook } from "./run-workbook.js";
@@ -171,14 +170,11 @@ describe("buildReverseUserRunWorkbook", () => {
     expect(changes).toEqual(["Created", "Updated", "Updated", "No change", "No change", "No change"]);
   });
 
-  it("should say what is to be created or added for a dry run, in Welsh for the Welsh locale", async () => {
+  it("should say what is to be created or added for a dry run", async () => {
     const dryRun = await readSheet([buildUser({ outcome: "NEW" }), buildUser({ subscriptionsAdded: 1 })], { isDryRun: true });
-    const welsh = await readSheet([buildUser({ subscriptionsAdded: 1 })], { locale: cy });
 
     expect(cell(dryRun, 1, COLUMN.subscriptionsAdded)).toBe(en.reverseUsers.workbook.dryRunHeadings.subscriptionsAdded);
     expect(cell(dryRun, 2, COLUMN.change)).toBe(en.userWorkbook.dryRunChanges.CREATED);
     expect(cell(dryRun, 3, COLUMN.change)).toBe(en.userWorkbook.dryRunChanges.UPDATED);
-    expect(cell(welsh, 1, COLUMN.subscriptionsAdded)).toBe(cy.reverseUsers.workbook.headings.subscriptionsAdded);
-    expect(cell(welsh, 2, COLUMN.change)).toBe(cy.userWorkbook.changes.UPDATED);
   });
 });

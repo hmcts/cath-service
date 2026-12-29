@@ -2,46 +2,41 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getLocationById } from "@hmcts/location";
 import { saveSession } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
-
+const getHandler = async (_req: Request, res: Response) => {
   res.render("remove-list-search/index", {
-    pageTitle: lang.pageTitle,
-    heading: lang.heading,
-    searchLabel: lang.searchLabel,
-    searchHint: lang.searchHint,
-    continueButton: lang.continueButton,
+    pageTitle: en.pageTitle,
+    heading: en.heading,
+    searchLabel: en.searchLabel,
+    searchHint: en.searchHint,
+    continueButton: en.continueButton,
     locationId: "",
     locationName: ""
   });
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
-  const locale = req.query.lng === "cy" ? "cy" : "en";
   const locationId = req.body.locationId || "";
 
   if (!locationId) {
     return res.render("remove-list-search/index", {
-      pageTitle: lang.pageTitle,
-      heading: lang.heading,
-      searchLabel: lang.searchLabel,
-      searchHint: lang.searchHint,
-      continueButton: lang.continueButton,
+      pageTitle: en.pageTitle,
+      heading: en.heading,
+      searchLabel: en.searchLabel,
+      searchHint: en.searchHint,
+      continueButton: en.continueButton,
       locationId: "",
       locationName: "",
       errors: [
         {
-          text: lang.errorLocationRequired,
+          text: en.errorLocationRequired,
           href: "#locationId"
         }
       ],
-      errorSummaryTitle: lang.errorSummaryTitle,
+      errorSummaryTitle: en.errorSummaryTitle,
       locationError: {
-        text: lang.errorLocationRequired
+        text: en.errorLocationRequired
       }
     });
   }
@@ -53,14 +48,13 @@ const postHandler = async (req: Request, res: Response) => {
 
   req.session.removalData = {
     locationId,
-    locationName: locale === "cy" ? location.welshName : location.name,
+    locationName: location.name,
     selectedArtefacts: []
   };
 
   await saveSession(req.session);
 
-  const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-  res.redirect(`/remove-list-search-results${lng}`);
+  res.redirect("/remove-list-search-results");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN, USER_ROLES.INTERNAL_ADMIN_CTSC, USER_ROLES.INTERNAL_ADMIN_LOCAL]), getHandler];

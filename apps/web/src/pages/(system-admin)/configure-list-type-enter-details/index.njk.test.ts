@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import * as cy from "./cy.js";
 import * as en from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -88,22 +87,6 @@ describe("configure-list-type-enter-details template", () => {
       expect($("#friendlyName").val()).toBe("My List Type");
       expect($("#url").val()).toBe("my-list-type");
       expect($('input[name="allowedProvenance"][value="CFT_IDAM"]').is(":checked")).toBe(true);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh page heading and continue button", () => {
-      const data = {
-        ...cy,
-        data: {},
-        checkedProvenance: uncheckedProvenance,
-        isEdit: false
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.configureListType.enterDetails.title);
-      expect($(".govuk-button").text()).toContain(cy.common.continue);
     });
   });
 

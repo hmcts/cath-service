@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,7 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(admin)/non-strategic-upload-summary/index.njk";
 
-const buildData = (lang: typeof en | typeof cy, extra: Record<string, unknown> = {}) => ({
+const buildData = (lang: typeof en, extra: Record<string, unknown> = {}) => ({
   pageTitle: lang.pageTitle,
   heading: lang.heading,
   subHeading: lang.subHeading,
@@ -90,23 +89,6 @@ describe("non-strategic-upload-summary template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render Welsh heading and summary keys", () => {
-      const data = buildData(cy);
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.heading);
-      expect($("h2").text()).toContain(cy.subHeading);
-      const keys = $(".govuk-summary-list__key")
-        .map((_, el) => $(el).text().trim())
-        .get();
-      expect(keys).toContain(cy.courtName);
-      expect(keys).toContain(cy.language);
-      expect($("form button.govuk-button").text()).toContain(cy.confirmButton);
     });
   });
 

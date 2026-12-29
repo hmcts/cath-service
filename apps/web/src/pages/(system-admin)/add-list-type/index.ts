@@ -3,7 +3,6 @@ import { PUBLISHER_PROVENANCES } from "@hmcts/list-types-common/list-type-proven
 import type { ListTypeFormData, ListTypeSession } from "@hmcts/system-admin-pages";
 import { findListTypeByName, validateListTypeDetails } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 function buildProvenanceOptions(selected: string[]) {
@@ -12,13 +11,11 @@ function buildProvenanceOptions(selected: string[]) {
 
 const getHandler = async (req: Request, res: Response) => {
   const session = req.session as ListTypeSession;
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const t = language === "cy" ? cy : en;
 
   delete session.configureListType;
 
   res.render("add-list-type/index", {
-    t,
+    t: en,
     data: {},
     provenanceOptions: buildProvenanceOptions([])
   });
@@ -26,8 +23,6 @@ const getHandler = async (req: Request, res: Response) => {
 
 const postHandler = async (req: Request, res: Response) => {
   const session = req.session as ListTypeSession;
-  const language = req.query.lng === "cy" ? "cy" : "en";
-  const t = language === "cy" ? cy : en;
 
   let allowedProvenance: string[] = [];
   if (Array.isArray(req.body.allowedProvenance)) {
@@ -68,7 +63,7 @@ const postHandler = async (req: Request, res: Response) => {
   if (existingListType) {
     errors.push({
       field: "name",
-      message: t.duplicateNameError,
+      message: en.duplicateNameError,
       href: "#name"
     });
   }
@@ -83,7 +78,7 @@ const postHandler = async (req: Request, res: Response) => {
     );
 
     return res.render("add-list-type/index", {
-      t,
+      t: en,
       data: formData,
       provenanceOptions: buildProvenanceOptions(allowedProvenance),
       errors: errorMap,

@@ -5,7 +5,7 @@
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 
 {% block backLink %}
-  <a href="/migration-reverse-users{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/migration-reverse-users" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -19,7 +19,7 @@
     {% if isReady %}
       {{ govukWarningText({ text: warning, iconFallbackText: warningIconText, attributes: { id: "confirm-warning" } }) }}
 
-      <form method="post" action="/migration-reverse-users-confirm{{ lngParam }}" novalidate>
+      <form method="post" action="/migration-reverse-users-confirm" novalidate>
         <div class="govuk-button-group">
           {{ govukButton({ text: confirmButton, name: "action", value: "confirm", classes: "govuk-button--warning", preventDoubleClick: true }) }}
           {{ govukButton({ text: cancelButton, name: "action", value: "cancel", classes: "govuk-button--secondary" }) }}
@@ -29,7 +29,7 @@
       {# No Confirm button: the server refuses to start without a matching dry run from the last hour #}
       {% set blockedHtml %}
         <p class="govuk-body">{{ blockedText }}</p>
-        <p class="govuk-body"><a class="govuk-link" href="/migration-reverse-users{{ lngParam }}" id="run-dry-run-link">{{ gate.backLink }}</a></p>
+        <p class="govuk-body"><a class="govuk-link" href="/migration-reverse-users" id="run-dry-run-link">{{ gate.backLink }}</a></p>
       {% endset %}
       {{ govukInsetText({ html: blockedHtml, attributes: { id: "dry-run-needed" } }) }}
     {% endif %}

@@ -1,20 +1,25 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Environment } from "../environments.js";
 import { LOCAL_REQUESTER_ID, pipApi } from "./pip-api.js";
 
+const DATA_SECRET_NAME = randomBytes(8).toString("hex");
+const ACCOUNT_SECRET_NAME = randomBytes(8).toString("hex");
+const DATA_SECRET = randomBytes(16).toString("hex");
+const ACCOUNT_SECRET = randomBytes(16).toString("hex");
 const API = {
   keyVault: "pip-bootstrap",
   tenantId: "tenant",
-  dataManagement: { clientId: "data-id", clientSecret: "data-pwd", scope: "data-scope" },
-  accountManagement: { clientId: "account-id", clientSecret: "account-pwd", scope: "account-scope" }
+  dataManagement: { clientId: "data-id", clientSecret: DATA_SECRET_NAME, scope: "data-scope" },
+  accountManagement: { clientId: "account-id", clientSecret: ACCOUNT_SECRET_NAME, scope: "account-scope" }
 };
 const SECRETS: Record<string, string> = {
   tenant: "t1",
   "data-id": "dc",
-  "data-pwd": "ds",
+  [DATA_SECRET_NAME]: DATA_SECRET,
   "data-scope": "api://data",
   "account-id": "ac",
-  "account-pwd": "as",
+  [ACCOUNT_SECRET_NAME]: ACCOUNT_SECRET,
   "account-scope": "api://account"
 };
 
@@ -82,7 +87,7 @@ describe("pipApi", () => {
     expect(tokenUrl).toBe("https://login.microsoftonline.com/t1/oauth2/v2.0/token");
     expect(Object.fromEntries(tokenInit.body as URLSearchParams)).toEqual({
       client_id: "dc",
-      client_secret: "ds",
+      client_secret: DATA_SECRET,
       scope: "api://data/.default",
       grant_type: "client_credentials"
     });
@@ -97,14 +102,14 @@ describe("pipApi", () => {
 
   it("should name the secret it is missing, and only the status of a refused token", async () => {
     // Arrange
-    const missing = environment({ api: API }, { ...SECRETS, "account-pwd": "" }).env;
+    const missing = environment({ api: API }, { ...SECRETS, [ACCOUNT_SECRET_NAME]: "" }).env;
     const refused = environment({ api: API }, SECRETS).env;
 
     // Act
     const noSecret = pipApi(missing);
 
     // Assert
-    await expect(noSecret).rejects.toThrow("no account-pwd in pip-bootstrap (or ACCOUNT_PWD) to call pip's APIs with");
+    await expect(noSecret).rejects.toThrow(`no ${ACCOUNT_SECRET_NAME} in pip-bootstrap (or ${ACCOUNT_SECRET_NAME.toUpperCase()}) to call pip's APIs with`);
     fetchMock.mockResolvedValue(new Response("secret echoed back", { status: 401 }));
     await expect(pipApi(refused)).rejects.toThrow(/^Entra ID refused a token for pip \(data-id\): 401$/);
   });

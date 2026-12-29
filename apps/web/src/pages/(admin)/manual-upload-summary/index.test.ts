@@ -198,50 +198,6 @@ describe("manual-upload-summary page", () => {
       );
     });
 
-    it("should render file upload summary page with Welsh content", async () => {
-      const mockUploadData = {
-        file: Buffer.from("test"),
-        fileName: "test.pdf",
-        fileType: "application/pdf",
-        locationId: "1",
-        listType: "6",
-        hearingStartDate: { day: "23", month: "10", year: "2025" },
-        sensitivity: "PUBLIC",
-        language: "WELSH",
-        displayFrom: { day: "20", month: "10", year: "2025" },
-        displayTo: { day: "30", month: "10", year: "2025" }
-      };
-
-      vi.mocked(getManualUpload).mockResolvedValue(mockUploadData);
-
-      const req = { query: { lng: "cy", uploadId: "test-id" } } as unknown as Request;
-
-      const res = {
-        render: vi.fn(),
-        locals: { locale: "cy" }
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "manual-upload-summary/index",
-        expect.objectContaining({
-          pageTitle: "Llwytho i fyny â llaw - Crynodeb lanlwytho ffeil - Gwrandawiadau llys a thribiwnlys - GOV.UK",
-          heading: "Crynodeb lanlwytho ffeil",
-          subHeading: "Gwirio manylion lanlwytho",
-          courtName: "Enw'r llys",
-          file: "Ffeil",
-          listType: "Math o restr",
-          hearingStartDate: "Dyddiad cychwyn y gwrandawiad",
-          sensitivity: "Sensitifrwydd",
-          language: "Iaith",
-          displayFileDates: "Dangos dyddiadau ffeil",
-          change: "Newid",
-          confirmButton: "Cadarnhau"
-        })
-      );
-    });
-
     it("should return 400 when uploadId is missing", async () => {
       const req = { query: {} } as unknown as Request;
       const res = {
@@ -324,7 +280,7 @@ describe("manual-upload-summary page", () => {
       expect(renderData.data.displayFileDates).toBe("20 Month 2025 to 30 Month 2025");
     });
 
-    it("should use Welsh court name when locale is cy", async () => {
+    it("should use the English court name", async () => {
       const mockUploadData = {
         file: Buffer.from("test"),
         fileName: "test.pdf",
@@ -340,7 +296,7 @@ describe("manual-upload-summary page", () => {
 
       vi.mocked(getManualUpload).mockResolvedValue(mockUploadData);
 
-      const req = { query: { uploadId: "test-id", lng: "cy" } } as unknown as Request;
+      const req = { query: { uploadId: "test-id" } } as unknown as Request;
       const res = { render: vi.fn() } as unknown as Response;
 
       await callHandler(GET, req, res);
@@ -348,7 +304,7 @@ describe("manual-upload-summary page", () => {
       const renderCall = vi.mocked(res.render).mock.calls[0];
       const renderData = renderCall?.[1] as any;
 
-      expect(renderData.data.courtName).toBe("Test Crown Court CY");
+      expect(renderData.data.courtName).toBe("Test Crown Court");
     });
 
     it("should fallback to locationId when location is not found", async () => {
@@ -493,7 +449,7 @@ describe("manual-upload-summary page", () => {
       expect(req.session.manualUploadForm).toBeUndefined();
       expect(req.session.manualUploadSubmitted).toBeUndefined();
       expect(req.session.uploadConfirmed).toBe(true);
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
     });
 
     it("should return 400 when uploadId is missing", async () => {
@@ -628,7 +584,7 @@ describe("manual-upload-summary page", () => {
       await callHandler(POST, req, res);
 
       // Verify upload succeeded by checking redirect
-      expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining("/manual-upload-success"));
+      expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining("/manual-upload-confirmation"));
     });
 
     it("should complete upload successfully (notification errors handled internally by processPublication)", async () => {
@@ -654,7 +610,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
       expect(processPublication).toHaveBeenCalledWith(
         expect.objectContaining({
           artefactId: "test-artefact-id-123",
@@ -686,7 +642,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
       expect(processPublication).toHaveBeenCalledWith(
         expect.objectContaining({
           artefactId: "test-artefact-id-123",
@@ -716,7 +672,7 @@ describe("manual-upload-summary page", () => {
       await callHandler(POST, req, res);
       const trackedTask = vi.mocked(trackBackgroundTask).mock.calls[0][0];
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
       await expect(trackedTask).resolves.toBeUndefined();
     });
 
@@ -743,7 +699,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
     });
 
     it("should still redirect to success when background publication processing fails", async () => {
@@ -773,7 +729,7 @@ describe("manual-upload-summary page", () => {
       await callHandler(POST, req, res);
 
       // Redirected to success even though the background processing rejected
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
       expect(res.render).not.toHaveBeenCalled();
 
       // Flush the microtask queue so the background .catch runs and logs
@@ -811,7 +767,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
 
       // Flush the microtask queue so the background .catch runs and logs
       await Promise.resolve();
@@ -822,39 +778,6 @@ describe("manual-upload-summary page", () => {
       );
 
       consoleErrorSpy.mockRestore();
-    });
-
-    it("should redirect to Welsh success page when lng=cy", async () => {
-      vi.mocked(getManualUpload).mockResolvedValue(mockUploadData);
-      vi.mocked(saveUploadedFile).mockResolvedValue(".pdf");
-      vi.mocked(processPublication).mockResolvedValue({});
-      vi.mocked(createArtefact).mockResolvedValue({ artefactId: "test-artefact-id-123", isUpdate: false });
-      vi.mocked(sendListTypePublicationNotifications).mockResolvedValue({
-        totalSubscriptions: 0,
-        sent: 0,
-        failed: 0,
-        skipped: 0,
-        errors: [],
-        notifiedUserIds: []
-      });
-
-      const session = {
-        save: vi.fn((callback) => callback())
-      };
-
-      const req = {
-        query: { uploadId: "test-upload-id", lng: "cy" },
-        session
-      } as unknown as Request;
-
-      const res = {
-        redirect: vi.fn(),
-        render: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(POST, req, res);
-
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success?lng=cy");
     });
 
     it("should handle invalid date format error", async () => {
@@ -988,7 +911,7 @@ describe("manual-upload-summary page", () => {
       await callHandler(POST, req, res);
 
       expect(extractAndStoreArtefactSearch).toHaveBeenCalledWith("test-artefact-id-123", 6, { data: "test" });
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
     });
 
     it("should continue upload when extractAndStoreArtefactSearch throws", async () => {
@@ -1011,7 +934,7 @@ describe("manual-upload-summary page", () => {
 
       await callHandler(POST, req, res);
 
-      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-success");
+      expect(res.redirect).toHaveBeenCalledWith("/manual-upload-confirmation");
     });
 
     it("should handle missing fileName gracefully when determining isFlatFile", async () => {

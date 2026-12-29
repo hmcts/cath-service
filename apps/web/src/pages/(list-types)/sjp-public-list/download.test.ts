@@ -107,6 +107,20 @@ describe("Download Route", () => {
     expect(res.json).toHaveBeenCalledWith({ error: "File not found" });
   });
 
+  it("should download the Excel file for pip's excel type", async () => {
+    // Arrange
+    const req = mockRequest({ query: { artefactId: ARTEFACT_ID, type: "excel" } });
+    const res = mockResponse();
+    vi.mocked(downloadBlob).mockResolvedValue(Buffer.from("xlsx"));
+
+    // Act
+    await handler(req, res, () => {});
+
+    // Assert
+    expect(downloadBlob).toHaveBeenCalledWith(`${ARTEFACT_ID}.xlsx`, CONTAINER.PUBLICATIONS);
+    expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="${ARTEFACT_ID}.xlsx"`);
+  });
+
   it("should return 403 without streaming the blob when the user cannot access the artefact", async () => {
     // Arrange
     const req = mockRequest({ query: { artefactId: ARTEFACT_ID, type: "pdf" } });

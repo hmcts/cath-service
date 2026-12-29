@@ -271,6 +271,10 @@ import { createTestEnvironment, render, assertErrorSummary, assertNoErrors } fro
 - **Cover Welsh** by rendering with the `cy` locale object and asserting the
   translated headings/labels appear.
 - **Check locale-key parity**: `expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort())`.
+- **Admin and System Admin pages are English only** — pages under `(admin)/` and
+  `(system-admin)/` (and `libs/system-admin-pages`, `libs/admin-pages`) have no `cy`
+  content, so their unit and template tests must not include Welsh cases or
+  en/cy parity checks.
 
 ### Pattern
 
@@ -317,7 +321,7 @@ describe("my-list template", () => {
 });
 ```
 
-See `apps/web/src/pages/(list-types)/crown-daily-cause-list/crown-daily-cause-list.njk.test.ts`
+See `apps/web/src/pages/(list-types)/crown-daily-list/crown-daily-cause-list.njk.test.ts`
 for the reference implementation, and `libs/test-support/src/nunjucks-test-helper.ts`
 for the helpers.
 

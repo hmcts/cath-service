@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Environment } from "../environments.js";
 import type { ParityUser } from "../fixtures/manifest.js";
@@ -11,6 +12,8 @@ const { launchChromium } = await import("../core/index.js");
 
 const BASE_URL = "https://cath.example.net";
 const API_URL = "https://cath-api.example.net";
+const PASSWORD_NAME = randomBytes(8).toString("hex");
+const PASSWORD = randomBytes(16).toString("hex");
 
 function user(id: string, role: string): ParityUser {
   return { id, provenance: "CFT_IDAM", role, provenanceUserId: id, email: `${id}@example.com`, forenames: "F", surname: "S" };
@@ -91,7 +94,7 @@ describe("signInWithAccounts", () => {
   it("should sign in once per locale through CFT IDAM and share the account among the role's users", async () => {
     // Arrange
     const { browser, pages, contexts } = fakeBrowser();
-    const env = environment({ VERIFIED: { user: "idam-user", password: "idam-pwd" } }, { "idam-user": "real@example.com", "idam-pwd": "pw" });
+    const env = environment({ VERIFIED: { user: "idam-user", password: PASSWORD_NAME } }, { "idam-user": "real@example.com", [PASSWORD_NAME]: PASSWORD });
 
     // Act
     const result = await signInWithAccounts(env, [user("media-a", "VERIFIED"), user("media-b", "VERIFIED")]);
@@ -115,14 +118,17 @@ describe("signInWithAccounts", () => {
   it("should read an account's secrets from its own vault when it names one", async () => {
     // Arrange
     fakeBrowser();
-    const env = environment({ VERIFIED: { user: "u", password: "p", keyVault: "cath-bootstrap" } }, { u: "media@example.com", p: "pw" });
+    const env = environment(
+      { VERIFIED: { user: "u", password: PASSWORD_NAME, keyVault: "cath-bootstrap" } },
+      { u: "media@example.com", [PASSWORD_NAME]: PASSWORD }
+    );
 
     // Act
     await signInWithAccounts(env, [user("media", "VERIFIED")]);
 
     // Assert
     expect(env.secret).toHaveBeenCalledWith(expect.objectContaining({ keyVault: "cath-bootstrap" }), "u");
-    expect(env.secret).toHaveBeenCalledWith(expect.objectContaining({ keyVault: "cath-bootstrap" }), "p");
+    expect(env.secret).toHaveBeenCalledWith(expect.objectContaining({ keyVault: "cath-bootstrap" }), PASSWORD_NAME);
   });
 
   it.each([
@@ -131,7 +137,7 @@ describe("signInWithAccounts", () => {
   ])("should fill the CFT IDAM form when the modern form is %s", async (modernIdam) => {
     // Arrange
     const { pages } = fakeBrowser({ modernIdam });
-    const env = environment({ VERIFIED: { user: "u", password: "p" } }, { u: "media@example.com", p: "pw" });
+    const env = environment({ VERIFIED: { user: "u", password: PASSWORD_NAME } }, { u: "media@example.com", [PASSWORD_NAME]: PASSWORD });
 
     // Act
     await signInWithAccounts(env, [user("media", "VERIFIED")]);
@@ -144,7 +150,7 @@ describe("signInWithAccounts", () => {
   it("should report users whose role has no account, as admins have none, or whose account is not in the vault", async () => {
     // Arrange
     const { browser } = fakeBrowser();
-    const env = environment({ VERIFIED: { user: "idam-user", password: "idam-pwd" } }, {});
+    const env = environment({ VERIFIED: { user: "idam-user", password: PASSWORD_NAME } }, {});
 
     // Act
     const result = await signInWithAccounts(env, [user("admin", "SYSTEM_ADMIN"), user("media", "VERIFIED")]);
@@ -174,7 +180,7 @@ describe("signInWithAccounts", () => {
   it("should report a role as not compared, and go on, when signing in leaves no session cookie", async () => {
     // Arrange
     fakeBrowser({ cookies: [] });
-    const env = environment({ VERIFIED: { user: "u", password: "p" } }, { u: "m@example.com", p: "pw" });
+    const env = environment({ VERIFIED: { user: "u", password: PASSWORD_NAME } }, { u: "m@example.com", [PASSWORD_NAME]: PASSWORD });
 
     // Act
     const result = await signInWithAccounts(env, [user("media", "VERIFIED")]);
@@ -188,7 +194,7 @@ describe("signInWithAccounts", () => {
     // Arrange
     fakeBrowser();
     fetchMock.mockResolvedValue(new Response("", { status: 404 }));
-    const env = environment({ VERIFIED: { user: "u", password: "p" } }, { u: "m@example.com", p: "pw" });
+    const env = environment({ VERIFIED: { user: "u", password: PASSWORD_NAME } }, { u: "m@example.com", [PASSWORD_NAME]: PASSWORD });
 
     // Act
     const result = await signInWithAccounts(env, [user("media", "VERIFIED")]);

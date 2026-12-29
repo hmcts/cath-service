@@ -57,24 +57,6 @@ describe("add-region page", () => {
         })
       );
     });
-
-    it("should render the add-region page with Welsh content", async () => {
-      mockRequest.query = { lng: "cy" };
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(mockResponse.render).toHaveBeenCalledWith(
-        "add-region/index",
-        expect.objectContaining({
-          pageTitle: "Ychwanegu Rhanbarth",
-          data: {
-            name: "",
-            welshName: ""
-          },
-          errors: undefined
-        })
-      );
-    });
   });
 
   describe("POST", () => {
@@ -105,17 +87,6 @@ describe("add-region page", () => {
         welshName: "Llundain"
       });
       expect(mockResponse.redirect).toHaveBeenCalledWith("/add-region-success");
-    });
-
-    it("should preserve Welsh language in redirect", async () => {
-      mockRequest.query = { lng: "cy" };
-      mockRequest.body = { name: "London", welshName: "Llundain" };
-      vi.mocked(systemAdminPages.validateRegionData).mockResolvedValueOnce([]);
-      vi.mocked(systemAdminPages.createRegion).mockResolvedValueOnce();
-
-      await POST(mockRequest as Request, mockResponse as Response);
-
-      expect(mockResponse.redirect).toHaveBeenCalledWith("/add-region-success?lng=cy");
     });
 
     it("should handle database errors gracefully", async () => {

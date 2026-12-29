@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET as _GET, POST as _POST } from "./index.js";
 
@@ -9,11 +8,12 @@ const postHandler = _POST[_POST.length - 1];
 
 vi.mock("@hmcts/location", () => ({
   getLocationMetadataByLocationId: vi.fn(),
+  getLocationWithDetails: vi.fn(),
   createLocationMetadata: vi.fn(),
   updateLocationMetadata: vi.fn()
 }));
 
-import { createLocationMetadata, getLocationMetadataByLocationId, updateLocationMetadata } from "@hmcts/location";
+import { createLocationMetadata, getLocationMetadataByLocationId, getLocationWithDetails, updateLocationMetadata } from "@hmcts/location";
 
 describe("location-metadata-manage page", () => {
   let req: Partial<Request>;
@@ -43,13 +43,34 @@ describe("location-metadata-manage page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search");
     });
 
-    it("should redirect to search page with Welsh param if no session data", async () => {
-      req.query = { lng: "cy" };
-      req.session = {} as any;
+    it("should manage the location pip's locationId names, without a search first", async () => {
+      req.query = { locationId: "123" };
+      vi.mocked(getLocationWithDetails).mockResolvedValue({ locationId: 123, name: "Test Court", welshName: "Llys Prawf" } as any);
+      vi.mocked(getLocationMetadataByLocationId).mockResolvedValue(null);
 
       await getHandler(req as Request, res as Response);
 
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search?lng=cy");
+      expect(getLocationWithDetails).toHaveBeenCalledWith(123);
+      expect((req.session as any).locationMetadata).toEqual({ locationId: 123, locationName: "Test Court", locationWelshName: "Llys Prawf" });
+      expect(res.render).toHaveBeenCalledWith("location-metadata-manage/index", expect.objectContaining({ locationName: "Test Court" }));
+    });
+
+    it("should redirect to search page when pip's locationId names no location", async () => {
+      req.query = { locationId: "999" };
+      vi.mocked(getLocationWithDetails).mockResolvedValue(null);
+
+      await getHandler(req as Request, res as Response);
+
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search");
+    });
+
+    it.each(["abc", ""])("should redirect to search page without a lookup when locationId is %j", async (locationId) => {
+      req.query = { locationId };
+
+      await getHandler(req as Request, res as Response);
+
+      expect(getLocationWithDetails).not.toHaveBeenCalled();
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search");
     });
 
     it("should render manage page with existing metadata", async () => {
@@ -106,27 +127,6 @@ describe("location-metadata-manage page", () => {
         })
       );
     });
-
-    it("should use Welsh location name when language is Welsh", async () => {
-      req.query = { lng: "cy" };
-      req.session = {
-        locationMetadata: {
-          locationId: 123,
-          locationName: "Test Court",
-          locationWelshName: "Llys Prawf"
-        }
-      } as any;
-      (getLocationMetadataByLocationId as any).mockResolvedValue(null);
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "location-metadata-manage/index",
-        expect.objectContaining({
-          locationName: "Llys Prawf"
-        })
-      );
-    });
   });
 
   describe("postHandler", () => {
@@ -151,22 +151,6 @@ describe("location-metadata-manage page", () => {
       await postHandler(req as Request, res as Response);
 
       expect(res.redirect).toHaveBeenCalledWith("/location-metadata-delete-confirmation");
-    });
-
-    it("should redirect to delete confirmation with Welsh param", async () => {
-      req.query = { lng: "cy" };
-      req.session = {
-        locationMetadata: {
-          locationId: 123,
-          locationName: "Test Court",
-          locationWelshName: "Llys Prawf"
-        }
-      } as any;
-      req.body = { action: "delete" };
-
-      await postHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-delete-confirmation?lng=cy");
     });
 
     it("should show the five agreed errors in order when no message is provided", async () => {
@@ -228,28 +212,6 @@ describe("location-metadata-manage page", () => {
       expect(Object.keys(renderData.fieldErrors)).toEqual(["cautionMessage", "welshCautionMessage", "noListMessage", "welshNoListMessage"]);
     });
 
-    it("should show the five errors in Welsh when the language is Welsh", async () => {
-      // Arrange
-      req.query = { lng: "cy" };
-      req.session = { locationMetadata: { locationId: 123, locationName: "Test Court", locationWelshName: "Llys Prawf" } } as any;
-      req.body = { action: "create" };
-      (getLocationMetadataByLocationId as any).mockResolvedValue(null);
-
-      // Act
-      await postHandler(req as Request, res as Response);
-
-      // Assert
-      const renderData = vi.mocked(res.render!).mock.calls[0][1] as any;
-      expect(renderData.errors.map((error: { text: string }) => error.text)).toEqual([
-        cy.atLeastOneMessageRequired,
-        cy.cautionMessageRequired,
-        cy.welshCautionMessageRequired,
-        cy.noListMessageRequired,
-        cy.welshNoListMessageRequired
-      ]);
-      expect(renderData.fieldErrors.welshNoListMessage).toEqual({ text: cy.welshNoListMessageRequired });
-    });
-
     it("should not show required errors when only one message is filled in", async () => {
       // Arrange
       req.session = { locationMetadata: { locationId: 123, locationName: "Test Court", locationWelshName: "Llys Prawf" } } as any;
@@ -262,7 +224,7 @@ describe("location-metadata-manage page", () => {
       // Assert
       expect(res.render).not.toHaveBeenCalled();
       expect(createLocationMetadata).toHaveBeenCalled();
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-create-confirmed");
     });
 
     it("should report a disallowed tag error on every field that has one, inline and in the summary", async () => {
@@ -408,8 +370,7 @@ describe("location-metadata-manage page", () => {
         noListMessage: undefined,
         welshNoListMessage: undefined
       });
-      expect((req.session as any).locationMetadata.operation).toBe("created");
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-create-confirmed");
     });
 
     it("should update metadata and redirect to success page", async () => {
@@ -434,28 +395,7 @@ describe("location-metadata-manage page", () => {
         noListMessage: undefined,
         welshNoListMessage: undefined
       });
-      expect((req.session as any).locationMetadata.operation).toBe("updated");
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success");
-    });
-
-    it("should redirect to success page with Welsh param", async () => {
-      req.query = { lng: "cy" };
-      req.session = {
-        locationMetadata: {
-          locationId: 123,
-          locationName: "Test Court",
-          locationWelshName: "Llys Prawf"
-        }
-      } as any;
-      req.body = {
-        action: "create",
-        cautionMessage: "Test caution"
-      };
-      (createLocationMetadata as any).mockResolvedValue(undefined);
-
-      await postHandler(req as Request, res as Response);
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-success?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-update-confirmed");
     });
 
     it("should show error when create fails", async () => {

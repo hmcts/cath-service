@@ -29,7 +29,7 @@ describe("manage-third-party-users page", () => {
   });
 
   describe("GET", () => {
-    it("should render page with en and cy content and users", async () => {
+    it("should render page with English content and users", async () => {
       const mockUsers = [
         { id: "1", name: "User One", subscriptions: [] },
         { id: "2", name: "User Two", subscriptions: [{ listTypeId: 1 }] }
@@ -43,8 +43,7 @@ describe("manage-third-party-users page", () => {
       expect(res.render).toHaveBeenCalledWith(
         "manage-third-party-users/index",
         expect.objectContaining({
-          en: expect.objectContaining({ pageTitle: "Manage third party users" }),
-          cy: expect.objectContaining({ pageTitle: "Rheoli defnyddiwr trydydd parti" }),
+          pageTitle: "Manage third party users",
           users: mockUsers
         })
       );
@@ -59,8 +58,7 @@ describe("manage-third-party-users page", () => {
       expect(res.render).toHaveBeenCalledWith(
         "manage-third-party-users/index",
         expect.objectContaining({
-          en: expect.any(Object),
-          cy: expect.any(Object),
+          pageTitle: "Manage third party users",
           users: []
         })
       );

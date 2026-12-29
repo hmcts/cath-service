@@ -2,7 +2,6 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { describeRunForAudit, getUsableDryRun, isRunId, type RunOutcome, type RunSummary, runMigration } from "@hmcts/location-migration";
 import { AuditLogAction, logAction } from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const TEMPLATE = "migration-locations-confirm/index";
@@ -11,16 +10,14 @@ const MOVED_KEYS = ["artefacts", "archivedArtefacts", "subscriptions", "location
 const REJECTION_KEY = { "already-running": "alreadyRunning", "stale-dry-run": "staleDryRun" } as const;
 
 const getHandler = async (req: Request, res: Response) => {
-  const t = getLocale(res);
   const dryRun = await findUsableDryRun(req.query.dryRunId);
   if (!dryRun) {
-    return res.redirect(`/migration-locations${lngParamFor(t)}`);
+    return res.redirect("/migration-locations");
   }
-  renderPage(res, t, dryRun);
+  renderPage(res, dryRun);
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const t = getLocale(res);
   // The generic audit middleware would record "Completed successfully" for a failed run too
   req.auditMetadata = { shouldLog: false };
 
@@ -32,9 +29,9 @@ const postHandler = async (req: Request, res: Response) => {
 
   if (outcome.kind === "rejected") {
     const dryRun = outcome.reason === "already-running" ? await findUsableDryRun(dryRunId) : null;
-    return renderPage(res, t, dryRun, [{ text: t.rejections[REJECTION_KEY[outcome.reason]], href: dryRun ? "#start-migration" : "#return-link" }]);
+    return renderPage(res, dryRun, [{ text: en.rejections[REJECTION_KEY[outcome.reason]], href: dryRun ? "#start-migration" : "#return-link" }]);
   }
-  res.redirect(`/migration-locations${lngParamFor(t)}`);
+  res.redirect("/migration-locations");
 };
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
@@ -44,18 +41,14 @@ async function findUsableDryRun(dryRunId: unknown): Promise<RunSummary | null> {
   return isRunId(dryRunId) ? getUsableDryRun(dryRunId) : null;
 }
 
-function renderPage(res: Response, t: Locale, dryRun: RunSummary | null, errors?: { text: string; href: string }[]) {
-  const lngParam = lngParamFor(t);
+function renderPage(res: Response, dryRun: RunSummary | null, errors?: { text: string; href: string }[]) {
   res.render(TEMPLATE, {
-    ...t,
-    en,
-    cy,
-    lngParam,
+    ...en,
     errors,
     dryRunId: dryRun?.id ?? null,
-    countRows: dryRun ? COUNT_KEYS.map((key) => summaryRow(t.counts[key], dryRun.counts?.[key] ?? 0)) : [],
-    movedRows: dryRun ? MOVED_KEYS.map((key) => summaryRow(t.moved[key], dryRun.movedRecords?.[key] ?? 0)) : [],
-    cancelHref: `/migration-locations${lngParam}`
+    countRows: dryRun ? COUNT_KEYS.map((key) => summaryRow(en.counts[key], dryRun.counts?.[key] ?? 0)) : [],
+    movedRows: dryRun ? MOVED_KEYS.map((key) => summaryRow(en.moved[key], dryRun.movedRecords?.[key] ?? 0)) : [],
+    cancelHref: "/migration-locations"
   });
 }
 
@@ -77,13 +70,3 @@ async function audit(req: Request, outcome: RunOutcome): Promise<void> {
     console.error("Failed to create location migration audit log entry:", error);
   }
 }
-
-function getLocale(res: Response): Locale {
-  return res.locals.locale === "cy" ? cy : en;
-}
-
-function lngParamFor(t: Locale): string {
-  return t === cy ? "?lng=cy" : "";
-}
-
-type Locale = typeof en | typeof cy;

@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const API_KEY = randomUUID();
 
 const mockSendEmail = vi.fn();
 const mockPrepareUpload = vi.fn();
@@ -29,7 +32,7 @@ describe("sendNotifyEmail", () => {
     const { sendNotifyEmail } = await import("./notify-client.js");
 
     const result = await sendNotifyEmail({
-      apiKey: "test-api-key",
+      apiKey: API_KEY,
       templateId: "test-template-id",
       emailAddress: "user@example.com",
       personalisation: { name: "Test" }
@@ -44,7 +47,7 @@ describe("sendNotifyEmail", () => {
   it("should apply the standard rate limit by default", async () => {
     const { sendNotifyEmail } = await import("./notify-client.js");
 
-    await sendNotifyEmail({ apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com" });
+    await sendNotifyEmail({ apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com" });
 
     expect(mockValidateEmailRateLimit).toHaveBeenCalledWith("user@example.com", "STANDARD", "Email");
   });
@@ -52,7 +55,7 @@ describe("sendNotifyEmail", () => {
   it("should apply the requested rate limit", async () => {
     const { sendNotifyEmail } = await import("./notify-client.js");
 
-    await sendNotifyEmail({ apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com", emailLimit: "HIGH" });
+    await sendNotifyEmail({ apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com", emailLimit: "HIGH" });
 
     expect(mockValidateEmailRateLimit).toHaveBeenCalledWith("user@example.com", "HIGH", "Email");
   });
@@ -63,7 +66,7 @@ describe("sendNotifyEmail", () => {
 
     // Act
     await sendNotifyEmail({
-      apiKey: "test-api-key",
+      apiKey: API_KEY,
       templateId: "test-template-id",
       emailAddress: "user@example.com",
       emailLimit: "HIGH",
@@ -78,7 +81,7 @@ describe("sendNotifyEmail", () => {
     const { sendNotifyEmail } = await import("./notify-client.js");
     mockValidateEmailRateLimit.mockRejectedValue(new Error("Rate limit has been exceeded. Email failed to be sent to u***@example.com"));
 
-    await expect(sendNotifyEmail({ apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com" })).rejects.toThrow(
+    await expect(sendNotifyEmail({ apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com" })).rejects.toThrow(
       "Rate limit has been exceeded"
     );
 
@@ -89,7 +92,7 @@ describe("sendNotifyEmail", () => {
     const { sendNotifyEmail } = await import("./notify-client.js");
 
     await sendNotifyEmail({
-      apiKey: "test-api-key",
+      apiKey: API_KEY,
       templateId: "test-template-id",
       emailAddress: "user@example.com",
       personalisation: { name: "Test" },
@@ -108,7 +111,7 @@ describe("sendNotifyEmail", () => {
 
     await expect(
       sendNotifyEmail({
-        apiKey: "test-api-key",
+        apiKey: API_KEY,
         templateId: "test-template-id",
         emailAddress: "user@example.com"
       })
@@ -122,7 +125,7 @@ describe("sendNotifyEmail", () => {
 
     await expect(
       sendNotifyEmail({
-        apiKey: "test-api-key",
+        apiKey: API_KEY,
         templateId: "test-template-id",
         emailAddress: "user@example.com"
       })
@@ -140,7 +143,7 @@ describe("prepareNotifyFileUpload", () => {
     const fileBuffer = Buffer.from("file content");
     mockPrepareUpload.mockReturnValue({ file: "uploaded-file-reference" });
 
-    const result = prepareNotifyFileUpload("test-api-key", fileBuffer);
+    const result = prepareNotifyFileUpload(API_KEY, fileBuffer);
 
     expect(mockPrepareUpload).toHaveBeenCalledWith(fileBuffer, {
       confirmEmailBeforeDownload: false,
@@ -153,7 +156,7 @@ describe("prepareNotifyFileUpload", () => {
     const { prepareNotifyFileUpload } = await import("./notify-client.js");
     const fileBuffer = Buffer.from("file content");
 
-    prepareNotifyFileUpload("test-api-key", fileBuffer, { retentionPeriod: "26 weeks" });
+    prepareNotifyFileUpload(API_KEY, fileBuffer, { retentionPeriod: "26 weeks" });
 
     expect(mockPrepareUpload).toHaveBeenCalledWith(fileBuffer, {
       confirmEmailBeforeDownload: false,
@@ -165,7 +168,7 @@ describe("prepareNotifyFileUpload", () => {
     const { prepareNotifyFileUpload } = await import("./notify-client.js");
     const fileBuffer = Buffer.from("file content");
 
-    prepareNotifyFileUpload("test-api-key", fileBuffer, { filename: "hearing-list.pdf", retentionPeriod: "2 weeks" });
+    prepareNotifyFileUpload(API_KEY, fileBuffer, { filename: "hearing-list.pdf", retentionPeriod: "2 weeks" });
 
     expect(mockPrepareUpload).toHaveBeenCalledWith(fileBuffer, {
       confirmEmailBeforeDownload: false,
@@ -178,7 +181,7 @@ describe("prepareNotifyFileUpload", () => {
     const { prepareNotifyFileUpload } = await import("./notify-client.js");
     const fileBuffer = Buffer.from("file content");
 
-    prepareNotifyFileUpload("test-api-key", fileBuffer, { filename: "hearing-list.docx" });
+    prepareNotifyFileUpload(API_KEY, fileBuffer, { filename: "hearing-list.docx" });
 
     expect(mockPrepareUpload).toHaveBeenCalledWith(fileBuffer, {
       confirmEmailBeforeDownload: false,
@@ -194,7 +197,7 @@ describe("sendNotifyEmailWithRetry", () => {
     mockSendEmail.mockRejectedValueOnce(new Error("Temporary failure")).mockResolvedValueOnce({ data: { id: "notification-123" } });
 
     await sendNotifyEmailWithRetry(
-      { apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com", emailLimit: "HIGH" },
+      { apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com", emailLimit: "HIGH" },
       { retryAttempts: 1, retryDelayMs: 0 }
     );
 
@@ -210,7 +213,7 @@ describe("sendNotifyEmailWithRetry", () => {
 
     // Act
     await sendNotifyEmailWithRetry(
-      { apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com", emailDescription: "OTP email" },
+      { apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com", emailDescription: "OTP email" },
       { retryAttempts: 0, retryDelayMs: 0 }
     );
 
@@ -223,10 +226,7 @@ describe("sendNotifyEmailWithRetry", () => {
     mockValidateEmailRateLimit.mockRejectedValue(new Error("Rate limit has been exceeded"));
 
     await expect(
-      sendNotifyEmailWithRetry(
-        { apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com" },
-        { retryAttempts: 3, retryDelayMs: 0 }
-      )
+      sendNotifyEmailWithRetry({ apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com" }, { retryAttempts: 3, retryDelayMs: 0 })
     ).rejects.toThrow("Rate limit has been exceeded");
 
     expect(mockSendEmail).not.toHaveBeenCalled();
@@ -243,7 +243,7 @@ describe("sendNotifyEmailWithRetry", () => {
     mockSendEmail.mockRejectedValueOnce(new Error("First failure")).mockResolvedValueOnce({ data: { id: "notification-456" } });
 
     const result = await sendNotifyEmailWithRetry(
-      { apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com" },
+      { apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com" },
       { retryAttempts: 1, retryDelayMs: 1 }
     );
 
@@ -257,10 +257,7 @@ describe("sendNotifyEmailWithRetry", () => {
     mockSendEmail.mockRejectedValueOnce(new Error("First failure")).mockRejectedValueOnce(new Error("Second failure"));
 
     await expect(
-      sendNotifyEmailWithRetry(
-        { apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com" },
-        { retryAttempts: 1, retryDelayMs: 1 }
-      )
+      sendNotifyEmailWithRetry({ apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com" }, { retryAttempts: 1, retryDelayMs: 1 })
     ).rejects.toThrow("Second failure");
     expect(mockSendEmail).toHaveBeenCalledTimes(2);
   });
@@ -280,7 +277,7 @@ describe("sendNotifyEmailWithRetry", () => {
     mockSendEmail.mockRejectedValueOnce(new Error("First failure")).mockResolvedValueOnce({ data: { id: "notification-789" } });
 
     await sendNotifyEmailWithRetry(
-      { apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com" },
+      { apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com" },
       { retryAttempts: 1, retryDelayMs: 1000 }
     );
 
@@ -295,10 +292,7 @@ describe("sendNotifyEmailWithRetry", () => {
     mockSendEmail.mockRejectedValue(new Error("Only failure"));
 
     await expect(
-      sendNotifyEmailWithRetry(
-        { apiKey: "test-api-key", templateId: "test-template-id", emailAddress: "user@example.com" },
-        { retryAttempts: 0, retryDelayMs: 1 }
-      )
+      sendNotifyEmailWithRetry({ apiKey: API_KEY, templateId: "test-template-id", emailAddress: "user@example.com" }, { retryAttempts: 0, retryDelayMs: 1 })
     ).rejects.toThrow("Only failure");
     expect(mockSendEmail).toHaveBeenCalledTimes(1);
   });
