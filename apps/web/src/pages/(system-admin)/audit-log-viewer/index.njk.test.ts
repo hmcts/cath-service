@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 const TEMPLATE = "(system-admin)/audit-log-viewer/index.njk";
 
 interface RenderDataOptions {
-  logs?: Array<{ id: string; timestamp: string; userEmail: string; action: string }>;
+  logs?: Array<{ id: string; timestamp: string; userEmail: string | null; action: string }>;
   errors?: Record<string, { text: string; href: string }> | null;
   errorList?: Array<{ text: string; href: string }> | null;
   filters?: Record<string, unknown>;
@@ -56,6 +56,7 @@ const buildData = ({
   viewLinkText: en.viewLink,
   noResultsText: en.noResults,
   backToTopText: en.backToTop,
+  scheduledJobLabel: en.scheduledJobLabel,
   availableActions: [{ value: "USER_LOGIN", text: "User login" }],
   errors,
   errorList
@@ -160,6 +161,36 @@ describe("audit-log-viewer template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       assertNoErrors($);
+    });
+  });
+
+  describe("Entries written by scheduled jobs", () => {
+    const EMAIL_COLUMN = 1;
+    const logs = [
+      { id: "log-1", timestamp: "03/12/2026 02:00:00", userEmail: null, action: "Migrate Users Scheduled Run Started" },
+      { id: "log-2", timestamp: "03/12/2026 09:00:00", userEmail: "admin@example.com", action: "Migrate Users" }
+    ];
+
+    it("should show the scheduled job label in place of a null email, and never the text null", () => {
+      const { $ } = render(env, TEMPLATE, buildData({ logs }));
+
+      const rows = $("table.govuk-table tbody tr");
+      expect(rows.eq(0).find("td").eq(EMAIL_COLUMN).text().trim()).toBe(en.scheduledJobLabel);
+      expect($("table.govuk-table tbody").text()).not.toContain("null");
+    });
+
+    it("should still show the email for an entry with an actor", () => {
+      const { $ } = render(env, TEMPLATE, buildData({ logs }));
+
+      const rows = $("table.govuk-table tbody tr");
+      expect(rows.eq(1).find("td").eq(EMAIL_COLUMN).text().trim()).toBe("admin@example.com");
+    });
+
+    it("should escape the email it shows", () => {
+      const { $ } = render(env, TEMPLATE, buildData({ logs: [{ id: "log-3", timestamp: "t", userEmail: "<b>x</b>@example.com", action: "a" }] }));
+
+      expect($("table.govuk-table tbody b")).toHaveLength(0);
+      expect($("table.govuk-table tbody tr td").eq(EMAIL_COLUMN).text().trim()).toBe("<b>x</b>@example.com");
     });
   });
 

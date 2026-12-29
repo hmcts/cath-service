@@ -28,14 +28,15 @@ export async function startRun(newRun: NewRun, pipeline: RunPipeline<unknown>): 
 
 // The heartbeat, lost lock, tallies, threshold, stop and finish are the same for every area; the pipeline only reads
 // the source and processes a batch. Independent of Express, so a cron job could run queued runs through it too.
-export async function executeRun<T>(runId: string, pipeline: RunPipeline<T>): Promise<void> {
+// The signal lets a caller that owns the process (the scheduled job's SIGTERM) stop the run.
+export async function executeRun<T>(runId: string, pipeline: RunPipeline<T>, signal?: AbortSignal): Promise<void> {
   const handle = trackRun(runId);
   // Once another pod has recovered this run as stale, its lock is gone and a second run may start, so stop writing
   let hasLostLock = false;
   const beat = async () => {
     if (!(await recordHeartbeat(runId))) hasLostLock = true;
   };
-  const shouldStop = () => hasLostLock || handle.isStopRequested();
+  const shouldStop = () => hasLostLock || handle.isStopRequested() || signal?.aborted === true;
   const heartbeat = setInterval(() => beat().catch(() => undefined), HEARTBEAT_INTERVAL_MS);
   heartbeat.unref();
 

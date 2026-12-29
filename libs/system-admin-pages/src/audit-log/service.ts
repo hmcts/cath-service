@@ -6,10 +6,11 @@ export interface FormattedAuditLog {
   id: string;
   timestamp: string;
   action: string;
-  userEmail: string;
-  userId: string;
-  userRole: string;
-  userProvenance: string;
+  // Null for entries written by scheduled jobs
+  userEmail: string | null;
+  userId: string | null;
+  userRole: string | null;
+  userProvenance: string | null;
   details?: string;
 }
 

@@ -24,6 +24,12 @@ describe("migration locales", () => {
     );
   });
 
+  it("should name the running area and when a scheduled run started it", () => {
+    expect(en.alreadyRunningScheduled("Users", "3 December 2026 at 02:00")).toBe(
+      "A scheduled migration of users is already in progress, started at 3 December 2026 at 02:00."
+    );
+  });
+
   it("should label the date range", () => {
     expect(en.dateRange("1 May 2026", "2 May 2026")).toBe("1 May 2026 to 2 May 2026");
   });

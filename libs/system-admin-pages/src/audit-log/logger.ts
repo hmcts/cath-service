@@ -28,6 +28,7 @@ export enum AuditLogAction {
   MIGRATE_USERS = "Migrate users",
   MIGRATE_USERS_DRY_RUN = "Migrate users dry run",
   MIGRATE_USERS_RUN_FINISHED = "Migrate users run finished",
+  MIGRATE_USERS_SCHEDULED_RUN_STARTED = "Migrate users scheduled run started",
   MIGRATE_REVERSE_USERS = "Reverse migrate users",
   MIGRATE_REVERSE_USERS_DRY_RUN = "Reverse migrate users dry run",
   MIGRATE_REVERSE_USERS_RUN_FINISHED = "Reverse migrate users run finished",
@@ -48,11 +49,12 @@ export enum AuditLogAction {
   VIEW_THIRD_PARTY_SUBSCRIBER_STATUS = "View third party subscriber status"
 }
 
+// The actor fields are null for entries written by scheduled jobs, which have no person behind them
 export interface AuditLogData {
-  userId: string;
-  userEmail: string;
-  userRole: string;
-  userProvenance: string;
+  userId: string | null;
+  userEmail: string | null;
+  userRole: string | null;
+  userProvenance: string | null;
   action: string;
   details?: string;
 }

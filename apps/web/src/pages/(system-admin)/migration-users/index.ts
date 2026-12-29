@@ -7,6 +7,7 @@ import {
   type MigrationLocale,
   migrationEn,
   RUN_MODE,
+  RUN_TRIGGER,
   recoverStaleRuns,
   startUserMigration,
   toActiveRunView,
@@ -112,21 +113,25 @@ function toSummaryRows(summary: UserMigrationSummary) {
             wouldMigrate.users,
             wouldMigrate.subscriptions,
             migrationEn.formatDateTime(wouldMigrate.asAt),
-            wouldMigrate.startedByEmail
+            // Only an admin on this page can start a dry run, so it always has an email
+            wouldMigrate.startedByEmail ?? ""
           )
         : en.summary.newDataNeedsDryRun
     },
     {
       key: en.summary.lastMigration,
-      value: lastMigration
-        ? en.summary.lastMigrationValue(
-            migrationEn.formatDateTime(lastMigration.startedAt),
-            lastMigration.startedByEmail,
-            migrationEn.statuses[lastMigration.status as keyof MigrationLocale["statuses"]] ?? lastMigration.status
-          )
-        : en.summary.noMigrationsYet
+      value: lastMigration ? describeLastMigration(lastMigration) : en.summary.noMigrationsYet
     }
   ].map(({ key, value }) => ({ key: { text: key }, value: { text: value } }));
+}
+
+// A scheduled run has no person behind it, so it is described by its trigger rather than a (null) email
+function describeLastMigration(lastMigration: NonNullable<UserMigrationSummary["lastMigration"]>): string {
+  const startedAt = migrationEn.formatDateTime(lastMigration.startedAt);
+  const status = migrationEn.statuses[lastMigration.status as keyof MigrationLocale["statuses"]] ?? lastMigration.status;
+  return lastMigration.triggerType === RUN_TRIGGER.SCHEDULED
+    ? en.summary.lastMigrationScheduledValue(startedAt, status)
+    : en.summary.lastMigrationValue(startedAt, lastMigration.startedByEmail ?? "", status);
 }
 
 interface PageState {

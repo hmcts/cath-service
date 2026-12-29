@@ -1,5 +1,6 @@
 import type { MigrationLocale } from "./failure-csv.js";
 import { type MigrationArea, runPagePath } from "./migration-area.js";
+import { RUN_TRIGGER } from "./run-lifecycle.js";
 import type { ActiveRun, MigrationRunRecord } from "./run-queries.js";
 import type { FailureSectionReport, RunView } from "./run-report.js";
 import { toAreaRunView } from "./run-report.js";
@@ -24,10 +25,13 @@ export function toHistoryRow(area: MigrationArea, run: MigrationRunRecord, m: Mi
 export function toActiveRunView(activeRun: ActiveRun | null, m: MigrationLocale): ActiveRunView | undefined {
   if (!activeRun) return undefined;
   const runPage = runPagePath(activeRun.area, activeRun.runId);
-  return {
-    text: m.alreadyRunning(activeRun.area, activeRun.startedByEmail, m.formatDateTime(activeRun.startedAt)),
-    href: runPage
-  };
+  const startedAt = m.formatDateTime(activeRun.startedAt);
+  // A scheduled run has no person behind it, so it is described by its trigger rather than a (null) email
+  const text =
+    activeRun.triggerType === RUN_TRIGGER.SCHEDULED
+      ? m.alreadyRunningScheduled(activeRun.area, startedAt)
+      : m.alreadyRunning(activeRun.area, activeRun.startedByEmail ?? "", startedAt);
+  return { text, href: runPage };
 }
 
 // #1483 Decision 3: the page alerts on the latest run when it failed or completed with errors

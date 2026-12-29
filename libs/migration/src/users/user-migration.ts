@@ -11,8 +11,9 @@ import {
 } from "../run/batch-tally.js";
 import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { errorName, executeRun, type RunPipeline, startRun } from "../run/run-executor.js";
-import type { AcquireResult, RunMode } from "../run/run-lifecycle.js";
+import { type AcquireResult, type RunMode, STOP_REASON } from "../run/run-lifecycle.js";
 import type { NewFailure, NewRunUser, RunActor } from "../run/run-queries.js";
+import { RunStoppedError } from "../run/run-stopped-error.js";
 import { FAILURE_REASON, MIGRATED_SEARCH_TYPES, planUser, SKIP_REASON, subscriptionKey, type UserPlan } from "./mapping.js";
 import { parseUserMigrationOptions, toSourceFilter, type UserMigrationOptions } from "./options-validation.js";
 import { loadReferenceData, type ReferenceData } from "./reference-data.js";
@@ -41,8 +42,9 @@ export async function startUserMigration(request: { mode: RunMode; options: User
   );
 }
 
-export async function runUserMigration(runId: string): Promise<void> {
-  return executeRun(runId, USER_MIGRATION_PIPELINE);
+// The signal lets a caller that owns the process (the scheduled job's SIGTERM) stop a run it started before it was tracked
+export async function runUserMigration(runId: string, signal?: AbortSignal): Promise<void> {
+  return executeRun(runId, USER_MIGRATION_PIPELINE, signal);
 }
 
 const USER_MIGRATION_PIPELINE: RunPipeline<SourceUser> = {
@@ -53,6 +55,8 @@ const USER_MIGRATION_PIPELINE: RunPipeline<SourceUser> = {
 
     const source = createUserSource();
     if (!source) throw new PipUnavailableError("not-configured");
+    // Reading OG CaTH can take minutes, so do not start it once the run has been asked to stop
+    if (shouldStop()) throw new RunStoppedError(STOP_REASON.INTERRUPTED);
 
     const users = selectUsers(await source.fetchUsers(toSourceFilter(options)), options);
     const counts = countSource(users);

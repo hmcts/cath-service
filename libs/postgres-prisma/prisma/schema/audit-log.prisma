@@ -3,10 +3,11 @@ model AuditLog {
   timestamp      DateTime @default(now())
   action         String
   details        String?  @db.Text
-  userId         String   @map("user_id")
-  userEmail      String   @map("user_email")
-  userRole       String   @map("user_role")
-  userProvenance String   @map("user_provenance")
+  // The actor fields are null for entries written by scheduled jobs (#1493)
+  userId         String?  @map("user_id")
+  userEmail      String?  @map("user_email")
+  userRole       String?  @map("user_role")
+  userProvenance String?  @map("user_provenance")
 
   @@map("audit_log")
   @@index([timestamp])

@@ -43,6 +43,7 @@ function buildRun(overrides = {}) {
     failureReason: null,
     startedAt: new Date("2026-11-30T10:00:00Z"),
     finishedAt: new Date("2026-11-30T10:01:00Z"),
+    triggerType: "MANUAL",
     startedByEmail: "admin@example.com",
     tallies: [
       { recordType: "SUBSCRIPTION", sourceTotal: 12, migrated: 7, skipped: 3, failed: 2 },
@@ -268,12 +269,22 @@ describe("run-report", () => {
   });
 
   describe("toUserRunView", () => {
+    it("should say a scheduled run was started by the schedule, not by its null email", () => {
+      // Act
+      const view = toUserRunView(buildRun({ mode: "MIGRATE", triggerType: "SCHEDULED", startedByEmail: null }), en);
+
+      // Assert
+      expect(view).toMatchObject({ isScheduled: true, startedByEmail: null, startedByText: en.triggers.SCHEDULED });
+    });
+
     it("should label the run, tag its status and order the tallies users first", () => {
       expect(toUserRunView(buildRun(), en)).toEqual({
         runId: RUN_ID,
         startedAt: "30 November 2026 at 10:00",
         finishedAt: "30 November 2026 at 10:01",
         startedByEmail: "admin@example.com",
+        isScheduled: false,
+        startedByText: "admin@example.com",
         modeText: "Dry run",
         isDryRun: true,
         isInProgress: false,

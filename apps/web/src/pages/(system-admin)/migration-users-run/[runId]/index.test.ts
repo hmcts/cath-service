@@ -54,6 +54,7 @@ function buildReport(overrides = {}, failureSections = [buildSection()], userCou
       failureReason: null,
       startedAt: new Date("2026-11-30T10:00:00Z"),
       finishedAt: null,
+      triggerType: "MANUAL",
       startedByEmail: "admin@example.com",
       tallies: [{ recordType: "USER", sourceTotal: 8, migrated: 6, skipped: 1, failed: 1 }],
       skips: [{ recordType: "USER", reason: "THIRD_PARTY", count: 1 }],
@@ -119,6 +120,19 @@ describe("migration-users-run page", () => {
     expect(rendered().failureHeadings).toBe(migrationEn.csvHeadings);
     expect(rendered().csvHref).toBe(`${RUN_HREF}/failures`);
     expect(rendered().refreshHref).toBe(RUN_HREF);
+  });
+
+  it("should say a scheduled run was started by the schedule", async () => {
+    // Arrange
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport({ mode: "MIGRATE", triggerType: "SCHEDULED", startedByEmail: null }) as never);
+    req.params = { runId: RUN_ID };
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    const { detailRows } = vi.mocked(res.render!).mock.calls[0][1] as { detailRows: DetailRow[] };
+    expect(detailRows.find((row) => row.key.text === en.details.startedBy)?.value.text).toBe(migrationEn.triggers.SCHEDULED);
   });
 
   it("should link to the users Excel for a finished run with users recorded", async () => {
@@ -402,3 +416,8 @@ describe("migration-users-run page", () => {
     });
   });
 });
+
+interface DetailRow {
+  key: { text: string };
+  value: { text: string };
+}

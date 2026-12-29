@@ -33,7 +33,9 @@ const getHandler = async (req: Request, res: Response) => {
     detailsLabel: en.detailLabels.details,
     timestampLabel: en.detailLabels.timestamp,
     backToListText: en.backToList,
-    backToTopText: en.backToTop
+    backToTopText: en.backToTop,
+    scheduledJobLabel: en.scheduledJobLabel,
+    notApplicableText: en.notApplicable
   });
 };
 

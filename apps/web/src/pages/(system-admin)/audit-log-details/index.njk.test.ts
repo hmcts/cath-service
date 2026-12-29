@@ -10,7 +10,7 @@ const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(system-admin)/audit-log-details/index.njk";
 
-const log = {
+const log: Record<string, string | null> = {
   userId: "user-123",
   userEmail: "user@example.com",
   userRole: "SYSTEM_ADMIN",
@@ -32,7 +32,9 @@ const buildData = () => ({
   detailsLabel: en.detailLabels.details,
   timestampLabel: en.detailLabels.timestamp,
   backToListText: en.backToList,
-  backToTopText: en.backToTop
+  backToTopText: en.backToTop,
+  scheduledJobLabel: en.scheduledJobLabel,
+  notApplicableText: en.notApplicable
 });
 
 describe("audit-log-details template", () => {
@@ -102,6 +104,32 @@ describe("audit-log-details template", () => {
       const { $ } = render(env, TEMPLATE, data);
 
       expect($(".govuk-table").text()).toContain("N/A");
+    });
+  });
+
+  describe("Entries written by scheduled jobs", () => {
+    const ROW = { userId: 0, email: 1, role: 2, provenance: 3 };
+    const scheduledLog = { ...log, userId: null, userEmail: null, userRole: null, userProvenance: null };
+    const valueCell = ($: ReturnType<typeof render>["$"], row: number) => $(".govuk-table tbody tr").eq(row).find("td").text().trim();
+
+    it("should show the scheduled job label for the email and not applicable for the other actor rows", () => {
+      const data = { ...buildData(), log: scheduledLog };
+
+      const { $ } = render(env, TEMPLATE, data);
+
+      expect(valueCell($, ROW.email)).toBe(en.scheduledJobLabel);
+      expect(valueCell($, ROW.userId)).toBe(en.notApplicable);
+      expect(valueCell($, ROW.role)).toBe(en.notApplicable);
+      expect(valueCell($, ROW.provenance)).toBe(en.notApplicable);
+      expect($(".govuk-table").text()).not.toContain("null");
+    });
+
+    it("should show the email and not the scheduled job label for an entry with an actor", () => {
+      const { $ } = render(env, TEMPLATE, buildData());
+
+      expect(valueCell($, ROW.email)).toBe(log.userEmail);
+      expect($(".govuk-table").text()).not.toContain(en.scheduledJobLabel);
+      expect($(".govuk-table").text()).not.toContain(en.notApplicable);
     });
   });
 });

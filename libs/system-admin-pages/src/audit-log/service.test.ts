@@ -177,6 +177,35 @@ describe("audit-log service", () => {
       });
     });
 
+    it("should pass null actor fields through when the entry was written by a scheduled job", async () => {
+      // Arrange
+      const mockLog: AuditLog = {
+        id: "log-456",
+        timestamp: new Date("2026-12-03T02:00:00Z"),
+        action: "MIGRATE_USERS_SCHEDULED_RUN_STARTED",
+        details: "Run ID: run-1; Trigger: Scheduled",
+        userId: null,
+        userEmail: null,
+        userRole: null,
+        userProvenance: null
+      };
+      repository.findById.mockResolvedValue(mockLog);
+
+      // Act
+      const result = await getAuditLogById("log-456");
+
+      // Assert
+      expect(result).toEqual(
+        expect.objectContaining({
+          action: "Migrate Users Scheduled Run Started",
+          userEmail: null,
+          userId: null,
+          userRole: null,
+          userProvenance: null
+        })
+      );
+    });
+
     it("should return null when not found", async () => {
       repository.findById.mockResolvedValue(null);
 

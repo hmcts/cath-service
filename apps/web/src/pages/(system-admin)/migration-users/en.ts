@@ -27,7 +27,8 @@ export const en = {
     asAt: (count: number, time: string) => `${count} (as at ${time})`,
     newDataFromDryRun: (users: number, subscriptions: number, time: string, email: string) =>
       `${users} ${users === 1 ? "user" : "users"} and ${subscriptions} ${subscriptions === 1 ? "subscription" : "subscriptions"} would be migrated, from the dry run of all users at ${time} by ${email}`,
-    lastMigrationValue: (time: string, email: string, status: string) => `${time} by ${email} (${status})`
+    lastMigrationValue: (time: string, email: string, status: string) => `${time} by ${email} (${status})`,
+    lastMigrationScheduledValue: (time: string, status: string) => `${time}, scheduled (${status})`
   },
   formLegend: "Which users do you want to migrate?",
   dateRangeHint: "Users who have never signed in are matched on the date their account was created.",
