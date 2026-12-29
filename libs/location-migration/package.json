@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@hmcts/location": "workspace:*",
+    "@hmcts/migration": "workspace:*",
     "@hmcts/pip-api-client": "workspace:*",
     "@hmcts/postgres-prisma": "workspace:*",
     "exceljs": "4.4.0",

@@ -24,7 +24,7 @@ export const en = {
   cancel: "Cancel",
   returnLink: "Return to Locations",
   rejections: {
-    alreadyRunning: "A location migration run is already in progress. Wait for it to finish.",
+    alreadyRunning: "Another migration run is already in progress. Wait for it to finish.",
     staleDryRun: "The dry run is out of date. Do a new dry run"
   }
 };

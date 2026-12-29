@@ -23,19 +23,21 @@ describe("migration template", () => {
     const { $ } = renderPage();
 
     expect($("h1").text()).toContain(en.title);
-    expect($("a.admin-tile")).toHaveLength(5);
+    expect($("a.admin-tile")).toHaveLength(6);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__heading').text()).toBe(en.tiles[0].title);
     expect($('a.admin-tile[href="/migration-connection-check"] .admin-tile__description').text()).toBe(en.tiles[0].description);
     expect($('a.admin-tile[href="/migration-locations"] .admin-tile__heading').text()).toBe("Locations");
     expect($('a.admin-tile[href="/migration-locations"] .admin-tile__description').text()).toBe(en.tiles[1].description);
     expect($('a.admin-tile[href="/migration-users"] .admin-tile__heading').text()).toBe("Users (including subscriptions)");
     expect($('a.admin-tile[href="/migration-users"] .admin-tile__description').text()).toBe(en.tiles[2].description);
+    expect($('a.admin-tile[href="/migration-publications"] .admin-tile__heading').text()).toBe("Publications");
+    expect($('a.admin-tile[href="/migration-publications"] .admin-tile__description').text()).toBe(en.tiles[3].description);
     expect($('a.admin-tile[href="/migration-reverse-users"] .admin-tile__heading').text()).toBe("Reverse users (including subscriptions)");
     expect($('a.admin-tile[href="/migration-reverse-users"] .admin-tile__description').text()).toBe(
       "Move users and their subscriptions from AI CaTH back to OG CaTH"
     );
     expect($('a.admin-tile[href="/test-data-cleanup"] .admin-tile__heading').text()).toBe("Test data clean-up");
-    expect($('a.admin-tile[href="/test-data-cleanup"] .admin-tile__description').text()).toBe(en.tiles[4].description);
+    expect($('a.admin-tile[href="/test-data-cleanup"] .admin-tile__description').text()).toBe(en.tiles[5].description);
   });
 
   it("should render only the tiles it is given", () => {

@@ -41,6 +41,8 @@ cath-web:
       BASE_URL: "https://{{ .Release.Name }}-web.preview.platform.hmcts.net"
       CATH_API_URL: "https://{{ .Release.Name }}-api.preview.platform.hmcts.net"
       ENABLE_TEST_SUPPORT: "true"
+      # Deterministic OG CaTH publications for the migration-publications E2E spec (#1484); never set outside preview
+      MIGRATION_PUBLICATION_SOURCE: "fixture"
       # Preview deploys with global.environment aat (.github/workflows/job.helm-deploy.yml:118), so without this the
       # reverse users migration (#1492) would inherit http and write to OG CaTH staging. The fixture is in memory.
       MIGRATION_REVERSE_TARGET: "fixture"

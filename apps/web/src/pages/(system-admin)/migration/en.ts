@@ -18,6 +18,11 @@ export const en = {
       href: "/migration-users"
     },
     {
+      title: "Publications",
+      description: "Move publications and their files from OG CaTH to AI CaTH",
+      href: "/migration-publications"
+    },
+    {
       title: "Reverse users (including subscriptions)",
       description: "Move users and their subscriptions from AI CaTH back to OG CaTH",
       href: "/migration-reverse-users"

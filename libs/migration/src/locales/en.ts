@@ -16,6 +16,7 @@ export const en = {
     INDIVIDUAL: "Individual user"
   },
   areas: {
+    LOCATIONS: "Locations",
     USERS: "Users",
     REVERSE_USERS: "Reverse users",
     PUBLICATIONS: "Publications",

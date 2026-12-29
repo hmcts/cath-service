@@ -1,17 +1,21 @@
 import { randomBytes } from "node:crypto";
-import { requestAccessToken, sendOutboundRequest } from "@hmcts/outbound-http";
+import { sendOutboundRequest } from "@hmcts/outbound-http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchOgLocationsCsv, isOgLocationsFetchConfigured } from "./og-locations-client.js";
+import { getCachedAccessToken } from "./token-cache.js";
 
 vi.mock("@hmcts/outbound-http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@hmcts/outbound-http")>();
   return {
     discardBody: actual.discardBody,
     readTextBody: actual.readTextBody,
-    requestAccessToken: vi.fn(),
     sendOutboundRequest: vi.fn()
   };
 });
+
+vi.mock("./token-cache.js", () => ({
+  getCachedAccessToken: vi.fn()
+}));
 
 const ACCESS_TOKEN = generateSecret();
 const CLIENT_SECRET = generateSecret();
@@ -42,7 +46,7 @@ describe("og-locations-client", () => {
     vi.clearAllMocks();
     process.env = { ...originalEnv, ...CONFIG_ENV };
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(requestAccessToken).mockResolvedValue({ kind: "token", accessToken: ACCESS_TOKEN });
+    vi.mocked(getCachedAccessToken).mockResolvedValue({ kind: "token", accessToken: ACCESS_TOKEN });
     vi.mocked(sendOutboundRequest).mockResolvedValue(csvResponse(CSV_BODY));
   });
 
@@ -84,7 +88,7 @@ describe("og-locations-client", () => {
 
       // Assert
       expect(result).toEqual({ kind: "not-configured" });
-      expect(requestAccessToken).not.toHaveBeenCalled();
+      expect(getCachedAccessToken).not.toHaveBeenCalled();
       expect(sendOutboundRequest).not.toHaveBeenCalled();
     });
 
@@ -101,7 +105,7 @@ describe("og-locations-client", () => {
 
       // Assert
       expect(result).toEqual({ kind: "not-configured" });
-      expect(requestAccessToken).not.toHaveBeenCalled();
+      expect(getCachedAccessToken).not.toHaveBeenCalled();
       expect(sendOutboundRequest).not.toHaveBeenCalled();
     });
 
@@ -131,7 +135,7 @@ describe("og-locations-client", () => {
 
       // Assert
       expect(result).toEqual({ kind: "ok", body: CSV_BODY });
-      expect(requestAccessToken).toHaveBeenCalledWith({
+      expect(getCachedAccessToken).toHaveBeenCalledWith({
         tokenUrl: "https://login.microsoftonline.com/tenant-id/oauth2/v2.0/token",
         clientId: "client-id",
         clientSecret: CLIENT_SECRET,
@@ -170,7 +174,7 @@ describe("og-locations-client", () => {
 
     it("should return token-failure when no token is issued", async () => {
       // Arrange
-      vi.mocked(requestAccessToken).mockResolvedValue({ kind: "http-status", status: 401 });
+      vi.mocked(getCachedAccessToken).mockResolvedValue({ kind: "http-status", status: 401 });
 
       // Act
       const result = await fetchOgLocationsCsv();

@@ -207,6 +207,9 @@ export type FailureReason =
 export interface RunActor {
   userId: string;
   email: string;
+  // Stored on the shared migration lock, which the audit log entry for a recovered run is attributed to
+  role?: string;
+  provenance?: string;
 }
 
 interface CreateRunInput {

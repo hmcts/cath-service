@@ -3,6 +3,7 @@ import type { MigrationRunRecord, TallyCounts } from "./run-queries.js";
 
 const COMPLETION_ACTION_BY_AREA: Record<string, AuditLogAction> = {
   USERS: AuditLogAction.MIGRATE_USERS_RUN_FINISHED,
+  PUBLICATIONS: AuditLogAction.MIGRATE_PUBLICATIONS_RUN_FINISHED,
   REVERSE_USERS: AuditLogAction.MIGRATE_REVERSE_USERS_RUN_FINISHED
 };
 

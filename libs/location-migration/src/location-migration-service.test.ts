@@ -1,3 +1,4 @@
+import { withMigrationLock } from "@hmcts/migration";
 import { fetchOgLocationsCsv } from "@hmcts/pip-api-client";
 import { prisma } from "@hmcts/postgres-prisma";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,17 @@ import { loadAiLocations, loadDependents, loadTaxonomy } from "./plan/ai-locatio
 import type { MigrationPlan } from "./plan/migration-plan.js";
 import { completeRun, createRun, failRun, getLatestRun, listRuns, markStaleRuns, type RunSummary, saveRunExcel } from "./run/run-queries.js";
 
+vi.mock("@hmcts/migration", () => ({
+  RUN_MODE: { MIGRATE: "MIGRATE" },
+  RUN_STATUS: { COMPLETED: "COMPLETED", FAILED: "FAILED" },
+  toRunActor: (user: { id: string; email: string; role?: string; provenance?: string }) => ({
+    userId: user.id,
+    email: user.email,
+    role: user.role ?? "SYSTEM_ADMIN",
+    provenance: user.provenance ?? "SSO"
+  }),
+  withMigrationLock: vi.fn()
+}));
 vi.mock("@hmcts/pip-api-client", () => ({ fetchOgLocationsCsv: vi.fn() }));
 vi.mock("@hmcts/postgres-prisma", () => ({ prisma: { $transaction: vi.fn(), location: { count: vi.fn() } } }));
 vi.mock("./plan/ai-location-queries.js", () => ({ loadAiLocations: vi.fn(), loadDependents: vi.fn(), loadTaxonomy: vi.fn() }));
@@ -200,6 +212,7 @@ describe("location-migration-service", () => {
 
   describe("runMigration", () => {
     beforeEach(() => {
+      vi.mocked(withMigrationLock).mockImplementation(async (_run, work) => ({ kind: "acquired", runId: "lock-1", value: (await work()).value }));
       vi.mocked(prisma.$transaction).mockImplementation(async (callback: any) => callback("tx"));
       vi.mocked(applyMigrationPlan).mockResolvedValue({
         kind: "applied",
@@ -244,9 +257,60 @@ describe("location-migration-service", () => {
       // Assert
       expect(result).toEqual({ kind: "rejected", reason: "stale-dry-run" });
       expect(createRun).not.toHaveBeenCalled();
+      expect(withMigrationLock).not.toHaveBeenCalled();
     });
 
-    it("should reject a migration while another run is in progress", async () => {
+    it("should hold the shared migration lock for the Locations area while the migration runs", async () => {
+      // Act
+      await runMigration({ ...ACTOR, role: "SYSTEM_ADMIN", provenance: "SSO" }, DRY_RUN_ID);
+
+      // Assert
+      expect(withMigrationLock).toHaveBeenCalledWith(
+        {
+          area: "LOCATIONS",
+          mode: "MIGRATE",
+          options: { dryRunId: DRY_RUN_ID },
+          recordTypes: [],
+          actor: { userId: ACTOR.userId, email: ACTOR.email, role: "SYSTEM_ADMIN", provenance: "SSO" }
+        },
+        expect.any(Function)
+      );
+    });
+
+    it("should reject a migration without touching locations while a Users or Publications run holds the lock", async () => {
+      // Arrange
+      vi.mocked(withMigrationLock).mockResolvedValue({ kind: "already-running", activeRun: null });
+
+      // Act
+      const result = await runMigration(ACTOR, DRY_RUN_ID);
+
+      // Assert
+      expect(result).toEqual({ kind: "rejected", reason: "already-running" });
+      expect(createRun).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["completed", undefined, { status: "COMPLETED" }],
+      ["failed", { kind: "timeout" } as const, { status: "FAILED", failureReason: "timeout" }]
+    ])("should release the shared lock as %s with the outcome of the migration", async (_label, fetchResult, lockOutcome) => {
+      // Arrange
+      if (fetchResult) vi.mocked(fetchOgLocationsCsv).mockResolvedValue(fetchResult);
+      let recorded: unknown;
+      vi.mocked(withMigrationLock).mockImplementation(async (_run, work) => {
+        const result = await work();
+        recorded = result.outcome;
+        return { kind: "acquired", runId: "lock-1", value: result.value };
+      });
+
+      // Act
+      await runMigration(ACTOR, DRY_RUN_ID);
+
+      // Assert
+      expect(recorded).toEqual(lockOutcome);
+    });
+
+    it("should reject a migration while another location run is in progress", async () => {
       // Arrange
       vi.mocked(createRun).mockResolvedValue({ kind: "already-running" });
 

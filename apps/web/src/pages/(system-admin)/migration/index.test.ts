@@ -24,7 +24,7 @@ describe("migration page", () => {
     expect(GET).toHaveLength(2);
   });
 
-  it("should render the English content with the connection check, locations, users, reverse users and test data clean-up tiles", async () => {
+  it("should render the English content with the connection check, locations, users, publications, reverse users and test data clean-up tiles", async () => {
     // Arrange
     const handler = GET[GET.length - 1];
 
@@ -40,8 +40,9 @@ describe("migration page", () => {
           expect.objectContaining({ title: en.tiles[0].title, href: "/migration-connection-check" }),
           expect.objectContaining({ title: "Locations", href: "/migration-locations" }),
           expect.objectContaining({ title: "Users (including subscriptions)", href: "/migration-users" }),
+          expect.objectContaining({ title: "Publications", href: "/migration-publications" }),
           expect.objectContaining({ title: "Reverse users (including subscriptions)", href: "/migration-reverse-users" }),
-          expect.objectContaining({ title: en.tiles[4].title, href: "/test-data-cleanup" })
+          expect.objectContaining({ title: en.tiles[5].title, href: "/test-data-cleanup" })
         ]
       })
     );
@@ -63,6 +64,7 @@ describe("migration page", () => {
           expect.objectContaining({ href: "/migration-connection-check" }),
           expect.objectContaining({ href: "/migration-locations" }),
           expect.objectContaining({ href: "/migration-users" }),
+          expect.objectContaining({ href: "/migration-publications" }),
           expect.objectContaining({ href: "/migration-reverse-users" })
         ]
       })

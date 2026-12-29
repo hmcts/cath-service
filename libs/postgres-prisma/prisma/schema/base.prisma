@@ -28,6 +28,8 @@ model Artefact {
   listType          ListType          @relation(fields: [listTypeId], references: [id])
 
   @@index([type])
+  // The supersede key, looked up in batches by the publications migration
+  @@index([locationId, listTypeId, contentDate])
   @@map("artefact")
 }
 

@@ -1,3 +1,4 @@
+import { RUN_STATUS as MIGRATION_RUN_STATUS, RUN_MODE, toRunActor, withMigrationLock } from "@hmcts/migration";
 import { fetchOgLocationsCsv, type OgLocationsCsvFetchResult } from "@hmcts/pip-api-client";
 import { prisma } from "@hmcts/postgres-prisma";
 import { type ApplyResult, applyMigrationPlan } from "./apply/apply-migration.js";
@@ -20,6 +21,8 @@ import {
   type RunSummary,
   saveRunExcel
 } from "./run/run-queries.js";
+
+const LOCATION_MIGRATION_AREA = "LOCATIONS";
 
 const TRANSACTION_OPTIONS = { timeout: 60_000, maxWait: 10_000, isolationLevel: "Serializable" } as const;
 const FETCH_FAILURE_REASON: Record<Exclude<OgLocationsCsvFetchResult["kind"], "ok">, FailureReason> = {
@@ -61,19 +64,33 @@ export async function runDryRun(actor: RunActor): Promise<RunOutcome> {
   }
 }
 
+// Holds the lock Users and Publications runs take, so locations never change under a running migration of either, and
+// neither starts while locations are changing. A dry run only reads, so it does not take the lock; the migration rebuilds
+// the plan and moves dependent records inside its own transaction, under the lock.
 export async function runMigration(actor: RunActor, dryRunId: string): Promise<RunOutcome> {
   await markStaleRuns();
   const dryRun = await getUsableDryRun(dryRunId);
   if (!dryRun?.planHash) {
     return { kind: "rejected", reason: "stale-dry-run" };
   }
+  const expectedPlanHash = dryRun.planHash;
 
+  const locked = await withMigrationLock(
+    { area: LOCATION_MIGRATION_AREA, mode: RUN_MODE.MIGRATE, options: { dryRunId }, recordTypes: [], actor: toRunActor({ ...actor, id: actor.userId }) },
+    async () => {
+      const outcome = await applyConfirmedPlan(actor, dryRunId, expectedPlanHash);
+      return { value: outcome, outcome: toLockOutcome(outcome) };
+    }
+  );
+  return locked.kind === "already-running" ? { kind: "rejected", reason: "already-running" } : locked.value;
+}
+
+async function applyConfirmedPlan(actor: RunActor, dryRunId: string, expectedPlanHash: string): Promise<RunOutcome> {
   const created = await createRun({ isDryRun: false, actor, dryRunId });
   if (created.kind === "already-running") {
     return { kind: "rejected", reason: "already-running" };
   }
   const { runId } = created;
-  const expectedPlanHash = dryRun.planHash;
 
   try {
     const og = await fetchAndParseOgLocations(runId);
@@ -146,6 +163,11 @@ async function fetchAndParseOgLocations(runId: string): Promise<{ kind: "ok"; lo
     return { kind: "failed", reason: "invalid-payload" };
   }
   return { kind: "ok", locations: parsed.locations };
+}
+
+function toLockOutcome(outcome: RunOutcome): { status: string; failureReason?: string } {
+  if (outcome.kind === "completed") return { status: MIGRATION_RUN_STATUS.COMPLETED };
+  return { status: MIGRATION_RUN_STATUS.FAILED, failureReason: outcome.reason };
 }
 
 function toCounts(plan: MigrationPlan): RunCounts {
