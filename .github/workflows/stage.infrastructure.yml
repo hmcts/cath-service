@@ -59,9 +59,9 @@ jobs:
   #
   # Matrixed rather than one job looping the environments, because the state store
   # is per subscription: aat and demo use mgmtstatestorenonprod in DCD-CNP-DEV,
-  # perftest uses mgmtstatestoreqa in DCD-CNP-QA, prod uses mgmtstatestoreprod in
-  # DCD-CNP-PROD. One leg per environment keeps the az subscription context and
-  # the credential to one value per leg.
+  # ithc and perftest use mgmtstatestoreqa in DCD-CNP-QA, prod uses
+  # mgmtstatestoreprod in DCD-CNP-PROD. One leg per environment keeps the az
+  # subscription context and the credential to one value per leg.
   state-store-init:
     name: State Store ${{ matrix.environment }}
     strategy:
@@ -148,8 +148,6 @@ jobs:
       # ithc belongs in DCD-CNP-QA too: its core-infra vnet lives there, and
       # managed-identities-ithc-rg does not exist in DEV, so a DEV apply fails on
       # both a cross-subscription private endpoint and a missing resource group.
-      # It is currently parked - see workflow.main.yml - so this value is not
-      # exercised, but it is the correct one for when it is re-enabled.
       subscription: ${{ fromJson('{"aat":"DCD-CNP-DEV","demo":"DCD-CNP-DEV","ithc":"DCD-CNP-QA","perftest":"DCD-CNP-QA","prod":"DCD-CNP-PROD"}')[matrix.environment] }}
       # The environment name does NOT match the CFTAPPS subscription name for two
       # of these: aat's network lives in DCD-CFTAPPS-STG and perftest's in
