@@ -42,15 +42,17 @@ on:
         default: ""
         description: >-
           Commit to check out the Helm charts from. Empty checks out the ref
-          that triggered the run. The demo/perftest workflows set it because
-          under workflow_run that ref is master HEAD, not the promoted commit.
+          that triggered the run. The demo/ithc/perftest workflows set it
+          because under workflow_run that ref is master HEAD, not the promoted
+          commit.
       cluster-suffix:
         required: false
         type: string
         default: "00"
         description: >-
-          CNP cluster ordinal. CNP provides 00 and 01 for demo, ithc and
-          perftest; only ever target one, or two traefiks claim the same host.
+          CNP cluster ordinal. CNP provides 00 and 01 for demo and perftest,
+          but only 01 for ithc, so workflow.ithc.yml passes "01". Only ever
+          target one, or two traefiks claim the same host.
     outputs:
       urls:
         description: "Base64-encoded JSON of deployment URLs"
