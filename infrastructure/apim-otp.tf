@@ -3,7 +3,7 @@
 # its own token. In prod nothing can call it until Front Door routes /cath/otp/* and a
 # prod B2C policy exists.
 module "apim_api_otp" {
-  count  = local.deploy_apim ? 1 : 0
+  count  = local.deploy_apim_otp ? 1 : 0
   source = "git::https://github.com/hmcts/cnp-module-api-mgmt-api?ref=master"
 
   providers = {
@@ -31,7 +31,7 @@ module "apim_api_otp" {
 # The API policy includes the fragment, so APIM rejects it if the fragment does not
 # exist yet.
 module "apim_api_otp_policy" {
-  count  = local.deploy_apim ? 1 : 0
+  count  = local.deploy_apim_otp ? 1 : 0
   source = "git::https://github.com/hmcts/cnp-module-api-mgmt-api-policy?ref=master"
 
   providers = {
@@ -58,7 +58,7 @@ module "apim_api_otp_policy" {
 # to cath-api, and a file that is not one of its operationIds fails the apply.
 # Loaded with file(), not templatefile(), so a ${...} in these files reaches APIM as is.
 locals {
-  apim_otp_operation_policies = local.deploy_apim ? {
+  apim_otp_operation_policies = local.deploy_apim_otp ? {
     for file in fileset(path.module, "resources/otp/operation-policies/*.xml") :
     trimsuffix(basename(file), ".xml") => file("${path.module}/${file}")
   } : {}
@@ -83,7 +83,7 @@ resource "azurerm_api_management_api_operation_policy" "apim_otp_operation_polic
 # Request bodies carry a one-time password and an email address, so no bodies are
 # logged in any environment. Never add Authorization: it carries the caller's token.
 resource "azurerm_api_management_api_diagnostic" "otp" {
-  count    = local.deploy_apim ? 1 : 0
+  count    = local.deploy_apim_otp ? 1 : 0
   provider = azurerm.cftapps
 
   identifier               = "applicationinsights"
