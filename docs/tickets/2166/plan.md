@@ -45,6 +45,8 @@ Line 5:
 No change needed. It asserts `en.title` / `cy.title` on the controller's render args, which stays correct. Optionally add `pageTitle: "Accessibility statement"` / `"Datganiad hygyrchedd"` (with `res.locals.locale = "cy"`) to cover the `t` branch. This is not needed for the AC.
 
 ### E2E: `e2e-tests/tests/accessibility-statement.spec.ts` (new, one test)
+> **Dropped after PR review (#2190):** the reviewer asked for no E2E test, because this is a static page and the template tests already check its content, including the exact h1 in both languages. The steps below are kept for the record only.
+
 No existing E2E test visits `/accessibility-statement`. `page-structure.spec.ts:60` only checks that the footer link `href` exists. Add a single journey test, untagged so it runs on PRs as a regression guard for the h1:
 1. `goto("/")`, click the footer link "Accessibility statement", and expect the URL `/accessibility-statement`.
 2. `getByRole("heading", { level: 1 })` has the exact text "Accessibility statement".
@@ -86,4 +88,4 @@ No existing E2E test visits `/accessibility-statement`. `page-structure.spec.ts:
 
 ## CLARIFICATIONS NEEDED
 
-None. One decision is recorded for the reviewer: the E2E test is a new single-journey spec, because no existing journey visits the page. It is untagged, so it runs on PRs rather than nightly only. If the team prefers, the same steps could be appended to the first test in `page-structure.spec.ts`, which already ends at the footer links.
+None. Resolved in review: the E2E spec was removed (see section 2). Original note: the E2E test is a new single-journey spec, because no existing journey visits the page. It is untagged, so it runs on PRs rather than nightly only. If the team prefers, the same steps could be appended to the first test in `page-structure.spec.ts`, which already ends at the footer links.

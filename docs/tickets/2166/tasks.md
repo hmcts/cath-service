@@ -14,5 +14,5 @@
 - [x] `index.njk.test.ts`: assert `a[href="https://www.w3.org/TR/WCAG22/"]` exists, in EN and CY (scenarios 1, 2)
 - [x] `index.njk.test.ts`: add an `issues` length parity test next to the existing key-parity tests (scenario 4)
 - [x] Confirm `index.test.ts` passes unchanged (scenario 5)
-- [x] Create `e2e-tests/tests/accessibility-statement.spec.ts` with one journey test: footer link, exact h1, new date, no `2.4.2`, WCAG22 href, `axeCheck` and the targeted `withRules(["empty-heading", "page-has-heading-one"])` scan, then repeat in Welsh (scenarios 6, 7)
+- [x] ~~Create `e2e-tests/tests/accessibility-statement.spec.ts` with one journey test: footer link, exact h1, new date, no `2.4.2`, WCAG22 href, `axeCheck` and the targeted `withRules(["empty-heading", "page-has-heading-one"])` scan, then repeat in Welsh (scenarios 6, 7)~~ Removed after PR review: no E2E test for a static page
 - [x] Run `yarn lint:fix`, `yarn test` and `yarn test:e2e` from the repo root, and fix any failures
