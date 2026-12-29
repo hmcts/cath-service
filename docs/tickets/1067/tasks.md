@@ -22,6 +22,8 @@
 - [x] `infrastructure/env-config.tf`: set ithc `crime_federation_enabled = false`, permanently (Common Platform has no ithc value; it also makes the PR run an ithc plan)
 - [x] Validate locally: workflow YAML parses (`yq`/`actionlint`), `terraform fmt -check infrastructure/` passes
 
+- [x] `infrastructure/env-config.tf` + `redis.tf`: add `redis_mi_access` (false for ithc) so the first plan does not fail on the Managed Redis module's `for_each`
+
 ### PR verification (before merge)
 - [ ] `Detect Infrastructure Changes` reports changes and a "Terraform ithc" job runs
 - [ ] ithc plan log shows DCD-CNP-QA and the `mgmtstatestoreqa` / `mgmtstatestorecontainerithc` backend
@@ -41,6 +43,10 @@
 - [ ] Copy the 5 environment-named secrets under their ithc names: `auto-pip-perftest-courtel-api` → `auto-pip-ithc-courtel-api`, `b2c-perftest-{client-id,client-secret,graph-client-id,graph-client-secret}` → `b2c-ithc-*`
 - [ ] Do not copy Terraform-written secrets, `crime-oidc-config`, or E2E/CI-only secrets
 - [ ] `az keyvault secret list --vault-name cath-ithc` contains the 30 copied names plus the Terraform-written ones
+
+### Redis access (follow-up PR, after the first apply)
+- [ ] Set ithc `redis_mi_access = true` in `env-config.tf`; the plan adds only the Data Owner assignment for `cath-ithc-mi`
+- [ ] Merge and confirm the apply succeeds, before #1069 deploys anything
 
 ### Close-out
 - [ ] Update #1067 with the outcome and hand over to #1069 (Flux), #1082 (deploy wiring, including the `workflow.ithc.yml` header comment), #1083 (DNS) and #1160 (APIM)

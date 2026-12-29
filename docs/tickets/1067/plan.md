@@ -22,6 +22,9 @@ Sequence:
 2. Do not merge until PlatOps has deleted `cathsaithc` and the freeze has ended (2027-01-04).
 3. Merge. Master applies ithc into QA.
 4. Seed the application secrets into `cath-ithc` by copying them from `cath-perftest`.
+5. Follow-up PR: set ithc `redis_mi_access = true` in `env-config.tf`. Its plan should only add the Data Owner access policy assignment for `cath-ithc-mi` on `cath-managed-redis-ithc`. Do this before #1069 deploys anything, because with access keys off the apps cannot reach Redis without it.
+
+**Found on the first PR plan (2026-12-29):** the ithc plan failed with `Invalid for_each argument` in the Managed Redis module (`authentication.tf:26`). `redis.tf` passes `module.key_vault.managed_identity_objectid[0]` as the Data Owner principal. On a new environment that identity is created in the same apply, so its object id is unknown at plan time, and the module's `create = object_id == null` filter on `for_each` cannot be evaluated. The other environments had the identity before #697 added the assignment. The fix is a per-environment `redis_mi_access` flag: `false` for ithc's first apply, `true` everywhere else, then flipped for ithc in the follow-up above.
 
 ## 2. Implementation Details
 
