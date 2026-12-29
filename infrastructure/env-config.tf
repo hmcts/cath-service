@@ -37,7 +37,7 @@ locals {
     # results) where testers run parity checks, aat.
     aat      = { subnet_suffix = "expanded", core_infra_subscription_id = null, environment_tag = null, apim_suffix = "stg", crime_federation_enabled = true, ui_baseline = true }
     demo     = { subnet_suffix = null, core_infra_subscription_id = null, environment_tag = null, apim_suffix = "demo", crime_federation_enabled = true, ui_baseline = false }
-    ithc     = { subnet_suffix = null, core_infra_subscription_id = "7a4e3bd5-ae3a-4d0c-b441-2188fee3ff1c", environment_tag = null, apim_suffix = null, crime_federation_enabled = true, ui_baseline = false }
+    ithc     = { subnet_suffix = null, core_infra_subscription_id = "7a4e3bd5-ae3a-4d0c-b441-2188fee3ff1c", environment_tag = null, apim_suffix = "ithc", crime_federation_enabled = true, ui_baseline = false }
     perftest = { subnet_suffix = null, core_infra_subscription_id = "7a4e3bd5-ae3a-4d0c-b441-2188fee3ff1c", environment_tag = "testing", apim_suffix = "test", crime_federation_enabled = true, ui_baseline = false }
     prod     = { subnet_suffix = "expanded", core_infra_subscription_id = null, environment_tag = null, apim_suffix = "prod", crime_federation_enabled = true, ui_baseline = false }
   }
@@ -116,6 +116,11 @@ locals {
   # Explicit allowlist, so adding prod (or any other environment) to env_config
   # never deploys the mock third party by accident.
   deploy_apim_testing_support = local.deploy_apim && contains(["aat", "demo", "perftest"], var.env)
+
+  # ithc publishes cath-api first and gets the OTP API in a follow-up PR (#1160
+  # PR B), so the two can be planned and verified separately. Gates the OTP API
+  # and the JWT policy fragment only it includes. PR B removes this.
+  deploy_apim_otp = local.deploy_apim && var.env != "ithc"
 
   # Use local.common_tags everywhere instead of var.common_tags. Identical to
   # var.common_tags unless the environment needs a tag override, so aat, demo and

@@ -145,7 +145,7 @@ describe("committed publisher document", () => {
       expect(committed.servers).toEqual([
         expect.objectContaining({
           url: "https://cft-api-mgmt.{environment}.platform.hmcts.net/cath",
-          variables: { environment: { default: "aat", enum: ["aat", "demo", "perftest"] } }
+          variables: { environment: { default: "aat", enum: ["aat", "demo", "ithc", "perftest"] } }
         }),
         expect.objectContaining({ url: "https://cft-api-mgmt.platform.hmcts.net/cath" })
       ]);

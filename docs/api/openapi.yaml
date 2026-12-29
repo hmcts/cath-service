@@ -48,6 +48,7 @@ servers:
         enum:
           - aat
           - demo
+          - ithc
           - perftest
   - url: https://cft-api-mgmt.{environment}.platform.hmcts.net/cath
     description: >-
@@ -60,6 +61,7 @@ servers:
         enum:
           - aat
           - demo
+          - ithc
           - perftest
   - url: https://cft-api-mgmt.platform.hmcts.net/cath
     description: >-
@@ -76,6 +78,7 @@ servers:
         enum:
           - aat
           - demo
+          - ithc
           - perftest
   - url: https://cath-service-pr-{pullRequest}-api.preview.platform.hmcts.net
     description: >-
@@ -1179,6 +1182,7 @@ x-publisher:
           enum:
             - aat
             - demo
+            - ithc
             - perftest
     - url: https://cft-api-mgmt.platform.hmcts.net/cath
       description: >-
