@@ -15,7 +15,7 @@ export const DELETE = async (req: Request, res: Response) => {
   const result = await cleanupRunByPrefix(prefix);
 
   // Files that could not be deleted are reported in the response but, as before, only failed database steps return 500
-  if (result.failures.length > 0 || result.cleanupRequestsError) {
+  if (result.failures.length > 0 || result.cleanupRequestsError || result.userCommunicationsError) {
     return res.status(500).json({ error: "Failed to cleanup test data", ...result });
   }
 

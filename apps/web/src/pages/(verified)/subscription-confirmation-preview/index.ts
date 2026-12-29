@@ -40,6 +40,18 @@ async function resolveListTypeNames(listTypeIds: number[], locale: string) {
   }));
 }
 
+// Mirrors the template's error-summary conditions so the layout can rely on `errors` alone,
+// including when the session's location IDs no longer resolve to any location.
+function buildPreviewErrors(t: typeof en, locationCount: number, caseCount: number, listTypeCount: number) {
+  if (locationCount === 0 && caseCount === 0) {
+    return { titleText: t.errorSummaryTitle, errorList: [{ text: t.errorNoSubscription, href: "#" }] };
+  }
+  if (locationCount > 0 && listTypeCount === 0) {
+    return { titleText: t.errorSummaryTitle, errorList: [{ text: t.errorNoListType, href: "#select-list-types-link" }] };
+  }
+  return undefined;
+}
+
 const getHandler = async (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cy : en;
@@ -84,8 +96,7 @@ const getHandler = async (req: Request, res: Response) => {
   const localeKey = locale === "cy" ? "cy" : "en";
   const languageDisplay = pendingLanguage && LANGUAGE_DISPLAY[pendingLanguage] ? LANGUAGE_DISPLAY[pendingLanguage][localeKey] : t.noLanguageSelected;
 
-  const errors =
-    pendingListTypeIds.length === 0 ? { titleText: t.errorSummaryTitle, errorList: [{ text: t.errorNoListType, href: "#select-list-types-link" }] } : undefined;
+  const errors = buildPreviewErrors(t, locationRows.length, confirmedCaseSubscriptions.length, pendingListTypeIds.length);
 
   res.render("subscription-confirmation-preview/index", {
     ...t,

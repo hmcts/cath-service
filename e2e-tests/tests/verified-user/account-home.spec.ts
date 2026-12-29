@@ -80,19 +80,20 @@ test.describe("Account Home", () => {
 
     // STEP 9: Verified banner shown after media verification redirects back with ?verified=true
     await page.goto("/account-home?verified=true&lng=en");
-    const verifiedBanner = page.getByRole("region", { name: "Important" });
+    // Scoped to the verified banner's text: a live communication banner is also titled "Important"
+    const verifiedBanner = page.getByRole("region", { name: "Important" }).filter({ hasText: "Your account has been verified." });
     await expect(verifiedBanner).toBeVisible();
     await expect(verifiedBanner).toContainText("Your account has been verified.");
     const bannerAccessibilityResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
     expect(bannerAccessibilityResults.violations).toEqual([]);
 
     await page.goto("/account-home?verified=true&lng=cy");
-    const welshVerifiedBanner = page.getByRole("region", { name: "Pwysig" });
+    const welshVerifiedBanner = page.getByRole("region", { name: "Pwysig" }).filter({ hasText: "Mae eich cyfrif wedi cael ei ddilysu." });
     await expect(welshVerifiedBanner).toContainText("Mae eich cyfrif wedi cael ei ddilysu.");
 
     // The banner is only shown on the redirect from verification, not on a normal visit
     await page.goto("/account-home?lng=en");
-    await expect(page.locator(".govuk-notification-banner")).toHaveCount(0);
+    await expect(page.getByText("Your account has been verified.")).toHaveCount(0);
 
     // STEP 10: Test navigation to Court and Tribunal Hearings by clicking the card description,
     // which proves the whole card stays clickable

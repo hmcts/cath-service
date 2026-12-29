@@ -106,6 +106,23 @@ describe("pending-subscriptions", () => {
       );
     });
 
+    it("should render error when pending location IDs no longer resolve to any location", async () => {
+      const { getLocationsByIds } = await import("@hmcts/location");
+      vi.mocked(getLocationsByIds).mockResolvedValueOnce([]);
+      mockReq.session = { emailSubscriptions: { pendingSubscriptions: ["999"] } } as any;
+
+      await GET[GET.length - 1](mockReq as Request, mockRes as Response, vi.fn());
+
+      expect(mockRes.render).toHaveBeenCalledWith(
+        "pending-subscriptions/index",
+        expect.objectContaining({
+          errors: expect.objectContaining({ errorList: expect.any(Array) }),
+          locations: [],
+          showBackToSearch: true
+        })
+      );
+    });
+
     it("should handle single pending subscription", async () => {
       mockReq.session = { emailSubscriptions: { pendingSubscriptions: ["456"] } } as any;
 

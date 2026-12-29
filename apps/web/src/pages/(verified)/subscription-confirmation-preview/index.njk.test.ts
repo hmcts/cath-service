@@ -197,4 +197,23 @@ describe("subscription-confirmation-preview template", () => {
   it("should have matching English and Welsh content keys", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
+
+  describe("communication banner", () => {
+    it("should not render the banner when the no-subscription error summary is shown", () => {
+      const data = {
+        ...en,
+        confirmedCaseSubscriptions: [],
+        locationRows: [],
+        listTypes: [],
+        languageDisplay: en.noLanguageSelected,
+        communicationMessages: ["Planned maintenance"],
+        errors: { titleText: en.errorSummaryTitle, errorList: [{ text: en.errorNoSubscription, href: "#" }] }
+      };
+
+      const { $ } = render(env, TEMPLATE, data);
+
+      expect($("main .govuk-notification-banner")).toHaveLength(0);
+      assertErrorSummary($, [en.errorNoSubscription]);
+    });
+  });
 });

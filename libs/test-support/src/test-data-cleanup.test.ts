@@ -5,7 +5,8 @@ import { cleanupRunByPrefix } from "./test-data-cleanup.js";
 
 vi.mock("@hmcts/postgres-prisma", () => ({
   prisma: {
-    testDataCleanupRequest: { deleteMany: vi.fn() }
+    testDataCleanupRequest: { deleteMany: vi.fn() },
+    userCommunication: { deleteMany: vi.fn() }
   }
 }));
 
@@ -34,6 +35,7 @@ describe("cleanupRunByPrefix", () => {
     vi.clearAllMocks();
     vi.mocked(cleanupByPrefix).mockResolvedValue(dataResult());
     vi.mocked(prisma.testDataCleanupRequest.deleteMany).mockResolvedValue({ count: 2 } as never);
+    vi.mocked(prisma.userCommunication.deleteMany).mockResolvedValue({ count: 1 } as never);
   });
 
   it("should clean up the run's test data and then delete the clean-up requests its journeys raised", async () => {
@@ -42,7 +44,7 @@ describe("cleanupRunByPrefix", () => {
 
     // Assert
     expect(cleanupByPrefix).toHaveBeenCalledWith(PREFIX);
-    expect(result).toEqual({ ...dataResult(), cleanupRequests: 2 });
+    expect(result).toEqual({ ...dataResult(), cleanupRequests: 2, userCommunications: 1 });
     expect(vi.mocked(cleanupByPrefix).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(prisma.testDataCleanupRequest.deleteMany).mock.invocationCallOrder[0]
     );
@@ -65,7 +67,29 @@ describe("cleanupRunByPrefix", () => {
     const result = await cleanupRunByPrefix(PREFIX);
 
     // Assert
-    expect(result).toEqual({ ...dataResult(), cleanupRequests: 0, cleanupRequestsError: "connection reset" });
+    expect(result).toEqual({ ...dataResult(), cleanupRequests: 0, cleanupRequestsError: "connection reset", userCommunications: 1 });
     expect(consoleSpy).toHaveBeenCalledWith(`Failed to delete clean-up requests for prefix ${PREFIX}:`, expect.any(Error));
+  });
+
+  it("should delete user communications whose message starts with the run prefix, matching underscores literally", async () => {
+    // Act
+    const result = await cleanupRunByPrefix(PREFIX);
+
+    // Assert
+    expect(prisma.userCommunication.deleteMany).toHaveBeenCalledWith({ where: { message: { startsWith: "E2E\\_1764601234567\\_" } } });
+    expect(result.userCommunications).toBe(1);
+  });
+
+  it("should still delete the clean-up requests, and return the error, when user communications cannot be deleted", async () => {
+    // Arrange
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(prisma.userCommunication.deleteMany).mockRejectedValue(new Error("connection reset"));
+
+    // Act
+    const result = await cleanupRunByPrefix(PREFIX);
+
+    // Assert
+    expect(result).toEqual({ ...dataResult(), cleanupRequests: 2, userCommunications: 0, userCommunicationsError: "connection reset" });
+    expect(consoleSpy).toHaveBeenCalledWith(`Failed to delete user communications for prefix ${PREFIX}:`, expect.any(Error));
   });
 });

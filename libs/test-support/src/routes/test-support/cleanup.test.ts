@@ -68,6 +68,20 @@ describe("cleanup route", () => {
       expect(mockResponse.json).toHaveBeenCalledWith({ error: "Failed to cleanup test data", ...result });
     });
 
+    it("should return 500 with the result when the run's user communications cannot be deleted", async () => {
+      // Arrange
+      mockRequest.body = { prefix: "E2E_123_" };
+      const result = buildResult({ userCommunicationsError: "connection reset" });
+      vi.mocked(cleanupRunByPrefix).mockResolvedValue(result);
+
+      // Act
+      await DELETE(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({ error: "Failed to cleanup test data", ...result });
+    });
+
     it("should return 500 with the result when the run's clean-up requests cannot be deleted", async () => {
       // Arrange
       mockRequest.body = { prefix: "E2E_123_" };
@@ -104,6 +118,7 @@ function buildResult(overrides: Partial<RunCleanupResult> = {}): RunCleanupResul
     deleted: 0,
     details: emptyCounts(),
     cleanupRequests: 0,
+    userCommunications: 0,
     blobFiles: { artefact: 0, publications: 0 },
     blobFailures: [],
     skippedSteps: [],

@@ -27,6 +27,7 @@
     "@hmcts/postgres-prisma": "workspace:*",
     "@hmcts/test-data-cleanup": "workspace:*",
     "@hmcts/third-party-user": "workspace:*",
+    "@hmcts/user-communication": "workspace:*",
     "cheerio": "1.2.0",
     "nunjucks": "3.2.4"
   },

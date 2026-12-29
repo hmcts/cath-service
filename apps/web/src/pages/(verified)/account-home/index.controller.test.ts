@@ -1,5 +1,10 @@
+import { getUserMessages } from "@hmcts/user-communication";
 import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@hmcts/user-communication", () => ({
+  getUserMessages: vi.fn().mockResolvedValue([])
+}));
 
 // Mock the buildVerifiedUserNavigation, requireAuth, and blockUserAccess functions from auth package
 vi.mock("@hmcts/auth", () => ({
@@ -267,6 +272,41 @@ describe("account-home controller", () => {
       await handler(mockRequest as Request, mockResponse as Response);
 
       expect(mockResponse.render).toHaveBeenCalledWith("account-home/index", expect.objectContaining({ showVerifiedBanner: expected }));
+    });
+  });
+
+  describe("Communication banner", () => {
+    it("should append the user's targeted messages to the all-users messages", async () => {
+      // Arrange
+      const user = { id: "u1", role: "VERIFIED", provenance: "CRIME_IDAM" };
+      mockRequest.user = user as Request["user"];
+      mockResponse.locals = { locale: "cy", communicationMessages: ["All users"] };
+      vi.mocked(getUserMessages).mockResolvedValueOnce(["Role message", "Provenance message"]);
+      const { GET } = await import("./index.js");
+      const handler = GET[GET.length - 1] as (req: Request, res: Response) => Promise<void>;
+
+      // Act
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(getUserMessages).toHaveBeenCalledWith(user, "cy");
+      expect(mockResponse.render).toHaveBeenCalledWith(
+        "account-home/index",
+        expect.objectContaining({ communicationMessages: ["All users", "Role message", "Provenance message"] })
+      );
+    });
+
+    it("should render with only the all-users messages when the targeted lookup returns none", async () => {
+      // Arrange
+      mockResponse.locals = { locale: "en", communicationMessages: ["All users"] };
+      const { GET } = await import("./index.js");
+      const handler = GET[GET.length - 1] as (req: Request, res: Response) => Promise<void>;
+
+      // Act
+      await handler(mockRequest as Request, mockResponse as Response);
+
+      // Assert
+      expect(mockResponse.render).toHaveBeenCalledWith("account-home/index", expect.objectContaining({ communicationMessages: ["All users"] }));
     });
   });
 });

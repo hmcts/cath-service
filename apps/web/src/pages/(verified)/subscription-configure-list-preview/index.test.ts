@@ -102,7 +102,8 @@ describe("subscription-configure-list-preview", () => {
         "subscription-configure-list-preview/index",
         expect.objectContaining({
           listTypes: [],
-          languageDisplay: "Not selected"
+          languageDisplay: "Not selected",
+          errors: { titleText: "There is a problem", errorList: [{ text: "Please select a list type to continue", href: "#list-types-table" }] }
         })
       );
     });
@@ -196,7 +197,10 @@ describe("subscription-configure-list-preview", () => {
 
       expect(replaceSubscriptionListTypes).not.toHaveBeenCalled();
       expect(mockRes.redirect).not.toHaveBeenCalledWith("/subscription-configure-list-confirmed");
-      expect(mockRes.render).toHaveBeenCalledWith("subscription-configure-list-preview/index", expect.objectContaining({ listTypes: [] }));
+      expect(mockRes.render).toHaveBeenCalledWith(
+        "subscription-configure-list-preview/index",
+        expect.objectContaining({ listTypes: [], errors: expect.objectContaining({ errorList: expect.any(Array) }) })
+      );
     });
 
     it("should redirect to sign-in when user is not authenticated on confirm", async () => {
