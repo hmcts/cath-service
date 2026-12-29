@@ -10,6 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const TEMPLATE = "(core)/accessibility-statement/index.njk";
+const WCAG_22_URL = "https://www.w3.org/TR/WCAG22/";
 
 describe("accessibility-statement template", () => {
   let env: nunjucks.Environment;
@@ -17,6 +18,18 @@ describe("accessibility-statement template", () => {
   beforeEach(() => {
     env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
   });
+
+  // Mirrors renderInterceptorMiddleware: the selected locale is spread to the top level and en/cy are removed
+  function renderPage(content: typeof en | typeof cy, locale: "en" | "cy" = "en") {
+    return render(env, TEMPLATE, { ...content, locale });
+  }
+
+  function nonComplianceItems($: ReturnType<typeof renderPage>["$"], heading: string) {
+    return $("h4")
+      .filter((_, el) => $(el).text().trim() === heading)
+      .next("ul")
+      .find("li");
+  }
 
   describe("Template file", () => {
     it("should exist", () => {
@@ -27,11 +40,9 @@ describe("accessibility-statement template", () => {
 
   describe("Template rendering", () => {
     it("should render the English heading and section headings", () => {
-      const data = { ...en, en, cy, locale: "en" };
+      const { $ } = renderPage(en);
 
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(en.title);
+      expect($("h1").text().trim()).toBe(en.title);
       const headingText = $("h2, h3, h4")
         .map((_, el) => $(el).text().trim())
         .get();
@@ -41,9 +52,7 @@ describe("accessibility-statement template", () => {
     });
 
     it("should render the accessibility feature bullet list in English", () => {
-      const data = { ...en };
-
-      const { $ } = render(env, TEMPLATE, data);
+      const { $ } = renderPage(en);
 
       const bulletText = $("ul.govuk-list--bullet li")
         .map((_, el) => $(el).text().trim())
@@ -54,9 +63,7 @@ describe("accessibility-statement template", () => {
     });
 
     it("should render the English intro, feedback and compliance content", () => {
-      const data = { ...en };
-
-      const { $ } = render(env, TEMPLATE, data);
+      const { $ } = renderPage(en);
 
       const bodyText = $("body").text();
       expect(bodyText).toContain(en.sections.intro.content);
@@ -74,29 +81,63 @@ describe("accessibility-statement template", () => {
     });
 
     it("should render external links with their hrefs", () => {
-      const data = { ...en };
-
-      const { $ } = render(env, TEMPLATE, data);
+      const { $ } = renderPage(en);
 
       expect($(`a[href="${en.sections.intro.abilityNetUrl}"]`).text()).toContain(en.sections.intro.abilityNetLink);
       expect($(`a[href="${en.sections.enforcement.eassUrl}"]`).text()).toContain(en.sections.enforcement.eassLinkText);
-      expect($(`a[href="${en.sections.compliance.wcagUrl}"]`).text()).toContain(en.sections.compliance.wcagLinkText);
+      expect($(`a[href="${WCAG_22_URL}"]`).text()).toContain(en.sections.compliance.wcagLinkText);
+    });
+
+    it("should link to WCAG 2.2 in Welsh", () => {
+      const { $ } = renderPage(cy, "cy");
+
+      expect($(`a[href="${WCAG_22_URL}"]`).text()).toContain(cy.sections.compliance.wcagLinkText);
+    });
+
+    it("should render only the flat-file non-compliance item in English", () => {
+      const { $ } = renderPage(en);
+
+      const items = nonComplianceItems($, en.sections.nonAccessible.nonCompliance.heading);
+      expect(items).toHaveLength(1);
+      expect(items.first().text()).toContain("1.3.1");
+      expect($("body").text()).not.toContain("2.4.2");
+    });
+
+    it("should render only the flat-file non-compliance item in Welsh", () => {
+      const { $ } = renderPage(cy, "cy");
+
+      const items = nonComplianceItems($, cy.sections.nonAccessible.nonCompliance.heading);
+      expect(items).toHaveLength(1);
+      expect(items.first().text()).toContain("1.3.1");
+      expect($("body").text()).not.toContain("2.4.2");
+    });
+
+    it("should render the latest review date in English", () => {
+      const { $ } = renderPage(en);
+
+      const bodyText = $("body").text();
+      expect(bodyText).toContain("It was last reviewed on 26 February 2026.");
+      expect(bodyText).not.toContain("6 March 2025");
+    });
+
+    it("should render the latest review date in Welsh", () => {
+      const { $ } = renderPage(cy, "cy");
+
+      const bodyText = $("body").text();
+      expect(bodyText).toContain("Fe'i hadolygwyd ddiwethaf ar 26 Chwefror 2026.");
+      expect(bodyText).not.toContain("6 Mawrth 2025");
     });
 
     it("should render the back to top link", () => {
-      const data = { ...en };
-
-      const { $ } = render(env, TEMPLATE, data);
+      const { $ } = renderPage(en);
 
       expect($("a.app-back-to-top__link").text()).toContain(en.backToTop);
     });
 
     it("should render Welsh heading and content", () => {
-      const data = { ...cy, en, cy, locale: "cy" };
+      const { $ } = renderPage(cy, "cy");
 
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text()).toContain(cy.title);
+      expect($("h1").text().trim()).toBe(cy.title);
       expect($("a.app-back-to-top__link").text()).toContain(cy.backToTop);
       const bulletText = $("ul.govuk-list--bullet li")
         .map((_, el) => $(el).text().trim())
@@ -107,9 +148,7 @@ describe("accessibility-statement template", () => {
     });
 
     it("should render the Welsh intro, feedback and compliance content", () => {
-      const data = { ...cy };
-
-      const { $ } = render(env, TEMPLATE, data);
+      const { $ } = renderPage(cy, "cy");
 
       const bodyText = $("body").text();
       expect(bodyText).toContain(cy.sections.intro.content);
@@ -139,6 +178,10 @@ describe("accessibility-statement template", () => {
 
     it("should have same number of accessibility features", () => {
       expect(en.sections.intro.features).toHaveLength(cy.sections.intro.features.length);
+    });
+
+    it("should have same number of non-compliance issues", () => {
+      expect(en.sections.nonAccessible.nonCompliance.issues).toHaveLength(cy.sections.nonAccessible.nonCompliance.issues.length);
     });
   });
 });
