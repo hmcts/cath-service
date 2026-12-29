@@ -69,7 +69,7 @@ async function fetchArtefact(publicationId: string): Promise<Artefact | null> {
  */
 function createPublicationAccessMiddleware(checkAccess: AccessCheck, useCustom403Message = false): RequestHandler {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const publicationId = getParam(req.params, "id");
+    const publicationId = getParam(req.params, "id") ?? (typeof req.query?.artefactId === "string" ? req.query.artefactId : undefined);
     const locale = res.locals.locale || "en";
 
     if (!publicationId) {

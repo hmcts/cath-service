@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -19,26 +18,26 @@ function buildRegion(id: number, text: string, checked = false) {
   return { id: `region-${id}`, value: id.toString(), text, checked };
 }
 
-function buildData(locale: typeof en | typeof cy = en) {
+function buildData() {
   return {
-    ...locale,
+    ...en,
     locationName: "Test Court",
     subJurisdictionGroups: [
       {
-        heading: locale.civilCourtLabel,
+        heading: en.civilCourtLabel,
         items: [buildItem(1, "Civil Court"), buildItem(5, "Court of Appeal (Civil Division)"), buildItem(10, "High Court", true)]
       },
       {
-        heading: locale.criminalCourtLabel,
+        heading: en.criminalCourtLabel,
         items: [buildItem(2, "Crown Court"), buildItem(6, "Magistrates Court")]
       },
       {
-        heading: locale.familyCourtLabel,
+        heading: en.familyCourtLabel,
         items: [buildItem(3, "Family Court"), buildItem(7, "Court of Protection")]
       }
     ],
     regionCheckboxes: [buildRegion(1, "London"), buildRegion(2, "Midlands", true), buildRegion(3, "Wales")],
-    cancelHref: locale.cancelHref
+    cancelHref: en.cancelHref
   };
 }
 
@@ -111,20 +110,5 @@ describe("location-jurisdiction-update dropdowns template", () => {
       .get();
 
     expect(legends).toEqual([en.civilCourtLabel, en.criminalCourtLabel, en.familyCourtLabel, en.regionLabel]);
-  });
-
-  it("should render Welsh legends when the cy locale is used", () => {
-    const { $ } = render(env, TEMPLATE, buildData(cy));
-
-    const legends = $("legend")
-      .map((_, el) => $(el).text().trim())
-      .get();
-
-    expect(legends).toEqual([cy.civilCourtLabel, cy.criminalCourtLabel, cy.familyCourtLabel, cy.regionLabel]);
-    expect($("h2.govuk-heading-m").text().trim()).toBe(cy.title);
-  });
-
-  it("should have matching keys in English and Welsh locale files", () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(cy).sort());
   });
 });

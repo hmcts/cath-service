@@ -15,6 +15,14 @@ import {
 import type { Response } from "express";
 import { createSimpleListTypeHandler, LIST_LOAD_SERVER_ERROR, resolveDataSource } from "../list-type-handler.js";
 
+export const ROUTES = [
+  "/ut-iac-jr-london-daily-hearing-list",
+  "/ut-iac-jr-manchester-daily-hearing-list",
+  "/ut-iac-jr-birmingham-daily-hearing-list",
+  "/ut-iac-jr-cardiff-daily-hearing-list",
+  "/ut-iac-jr-leeds-daily-hearing-list"
+];
+
 const LONDON_LIST_TYPE_NAME = "UT_IAC_JR_LONDON_DAILY_HEARING_LIST";
 
 function renderUtiacJr({ artefact, jsonData, locale, res }: { artefact: Artefact; jsonData: unknown; locale: string; res: Response }): void {

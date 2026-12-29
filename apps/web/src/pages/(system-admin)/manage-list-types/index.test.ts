@@ -76,23 +76,6 @@ describe("manage-list-types page", () => {
       );
     });
 
-    it("should render manage-list-types page in Welsh", async () => {
-      req.query = { lng: "cy" };
-
-      await getHandler(req as Request, res as Response);
-
-      expect(res.render).toHaveBeenCalledWith(
-        "manage-list-types/index",
-        expect.objectContaining({
-          pageTitle: "Rheoli mathau rhestr",
-          heading: "Rheoli mathau rhestr",
-          tableCaption: "Mathau rhestr",
-          nameColumnHeading: "Enw",
-          configureLink: "Rheoli"
-        })
-      );
-    });
-
     it("should render list types in alphabetical order", async () => {
       await getHandler(req as Request, res as Response);
 

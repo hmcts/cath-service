@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PublicationFixture } from "./fixtures/manifest.js";
 import { systemCommand } from "./system-command.js";
+import type { UrlRouteEntry } from "./urls.js";
 import { parseVariant } from "./variants.js";
 
 // What a ticket (or explicit --list-type / --route / --journey choices) is about, shared by the
@@ -73,12 +74,10 @@ export interface RecordingScope {
   routes: string[];
 }
 
-export interface RouteEntry {
+export interface RouteEntry extends UrlRouteEntry {
   // CaTH parameter (path segment or query) -> the pip query parameter it takes its value from, or
   // publication:<fixture> for a page CaTH only offers for one list
   cathParams?: Record<string, string>;
-  pip: string;
-  cath: string | null;
   match: string;
   confidence?: string;
   reviewed: boolean;

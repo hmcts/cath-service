@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { logRunFinished, logScheduledRunStarted } from "../run/run-audit.js";
 import {
   createRun,
@@ -14,7 +15,7 @@ import {
 } from "../run/run-queries.js";
 import { loadReferenceData } from "./reference-data.js";
 import { runScheduledUserMigration } from "./scheduled-migration.js";
-import { SourceUnavailableError, type SourceUser } from "./source.js";
+import type { SourceUser } from "./source.js";
 import { createUserSource } from "./source-factory.js";
 import { findExistingUsers, findSubscriptionKeys, writeMigratedUser } from "./target-queries.js";
 
@@ -203,7 +204,7 @@ describe("runScheduledUserMigration", () => {
   // That a FAILED run leaves the watermark where it was is proved by the query filter in run-queries.test.ts
   it("should report a run that could not reach OG CaTH as failed, with a scheduled finish audit", async () => {
     // Arrange
-    fetchUsers.mockRejectedValue(new SourceUnavailableError("unreachable"));
+    fetchUsers.mockRejectedValue(new PipUnavailableError("unreachable"));
 
     // Act
     const result = await runScheduledUserMigration(NOW);

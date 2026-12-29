@@ -1,7 +1,6 @@
 import { checkPipConnection, getPipApiHostPatterns, isAllowedPipHost, isPipConnectionCheckConfigured, validatePipUrl } from "@hmcts/pip-api-client";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -60,19 +59,8 @@ describe("migration-connection-check page", () => {
       // Assert
       expect(res.render).toHaveBeenCalledWith(
         TEMPLATE,
-        expect.objectContaining({ pageTitle: en.pageTitle, isConfigured: true, allowedHosts: [HOST_PATTERN], data: { url: "" }, lngParam: "" })
+        expect.objectContaining({ pageTitle: en.pageTitle, isConfigured: true, allowedHosts: [HOST_PATTERN], data: { url: "" } })
       );
-    });
-
-    it("should render Welsh content", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" }));
     });
 
     it("should render as not configured when no PIP API scope is set", async () => {
@@ -132,18 +120,6 @@ describe("migration-connection-check page", () => {
       expect(renderedOptions().errors).toEqual([{ text: message, href: "#url" }]);
       expect(renderedOptions().data).toEqual({ url: "https://example.com/x" });
       expect(req.auditMetadata).toEqual({ action: "PIP connection check" });
-    });
-
-    it("should show Welsh validation errors", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(validatePipUrl).mockReturnValue({ kind: "invalid", error: "required" });
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(renderedOptions().errors).toEqual([{ text: cy.errorMessages.required, href: "#url" }]);
     });
 
     it("should validate the entered URL against the PIP API hosts", async () => {
@@ -302,19 +278,6 @@ describe("migration-connection-check page", () => {
 
       // Assert
       expect(resultRows()).toEqual({ [en.result.urlTested]: INPUT, [en.result.outcome]: en.outcomes.notConfigured });
-    });
-
-    it("should show the result in Welsh", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      req.body = { url: INPUT };
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(renderedOptions().connectionResult.title).toBe(cy.result.succeededTitle);
-      expect(resultRows()[cy.result.tokenObtained]).toBe(cy.result.yes);
     });
 
     it("should audit the host, path, result and status, without the query string", async () => {

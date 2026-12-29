@@ -61,32 +61,5 @@ describe("remove-list-success page", () => {
         })
       );
     });
-
-    it("should render success page in Welsh when lng=cy", async () => {
-      const { GET } = await import("./index.js");
-      const handler = GET[1] as (req: Request, res: Response) => Promise<void>;
-
-      const mockReq = {
-        query: { lng: "cy" },
-        session: {
-          removalSuccess: true,
-          save: vi.fn((cb) => cb())
-        }
-      } as unknown as Request;
-
-      const mockRes = {
-        render: vi.fn()
-      } as unknown as Response;
-
-      await handler(mockReq, mockRes);
-
-      expect(mockRes.render).toHaveBeenCalledWith(
-        "remove-list-success/index",
-        expect.objectContaining({
-          heading: expect.any(String),
-          pageTitle: expect.stringContaining("Cynnwys")
-        })
-      );
-    });
   });
 });

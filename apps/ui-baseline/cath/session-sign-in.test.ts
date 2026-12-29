@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { prisma } from "@hmcts/postgres-prisma";
 import { createClient } from "redis";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ vi.mock("@hmcts/postgres-prisma", () => ({ prisma: { user: { upsert: vi.fn() } }
 const redis = { connect: vi.fn(), set: vi.fn(), quit: vi.fn() };
 vi.mock("redis", () => ({ createClient: vi.fn(() => redis) }));
 
-const SECRET = "session-secret";
+const SECRET = randomBytes(32).toString("hex");
 const ADMIN: ParityUser = {
   id: "system-admin",
   provenance: "SSO",

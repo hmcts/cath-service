@@ -1,4 +1,4 @@
-import { buildUserMigrationFailureCsv, migrationCy, migrationEn } from "@hmcts/migration";
+import { buildUserMigrationFailureCsv, migrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./failures.js";
@@ -10,7 +10,6 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", () => ({
   buildUserMigrationFailureCsv: vi.fn(),
-  migrationCy: { locale: "cy" },
   migrationEn: { locale: "en" }
 }));
 
@@ -43,18 +42,6 @@ describe("migration-users-run failures CSV", () => {
     expect(res.setHeader).toHaveBeenCalledWith("Content-Type", "text/csv; charset=utf-8");
     expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-users-${RUN_ID}.csv"`);
     expect(res.send).toHaveBeenCalledWith("OG CaTH user ID\r\npip-5");
-  });
-
-  it("should use Welsh headings and reasons for a Welsh admin", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-    vi.mocked(buildUserMigrationFailureCsv).mockResolvedValue("");
-
-    // Act
-    await getHandler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(buildUserMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, migrationCy, undefined);
   });
 
   it("should send one reason's failures, named after the run and the reason", async () => {

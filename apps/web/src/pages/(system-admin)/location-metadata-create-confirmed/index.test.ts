@@ -1,0 +1,42 @@
+import type { Request, Response } from "express";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as _GET } from "./index.js";
+
+const getHandler = _GET[_GET.length - 1];
+
+describe("location-metadata-create-confirmed page", () => {
+  let req: Partial<Request>;
+  let res: Partial<Response>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    req = {
+      query: {},
+      session: {
+        locationMetadata: {
+          locationId: 123,
+          locationName: "Test Court",
+          locationWelshName: "Llys Prawf"
+        }
+      } as any
+    };
+    res = {
+      render: vi.fn()
+    };
+  });
+
+  it("should render the English confirmation and clear the location metadata session", async () => {
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    expect(res.render).toHaveBeenCalledWith("location-metadata-create-confirmed/index", expect.objectContaining({ pageTitle: "Location metadata created" }));
+    expect((req.session as any).locationMetadata).toBeUndefined();
+  });
+
+  it("should render when there is no location metadata in the session", async () => {
+    req.session = {} as any;
+
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    expect(res.render).toHaveBeenCalledWith("location-metadata-create-confirmed/index", expect.objectContaining({ pageTitle: "Location metadata created" }));
+  });
+});

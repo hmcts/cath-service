@@ -1,4 +1,4 @@
-import { toLondonIsoDate } from "./london-date.js";
+import { toLondonIsoDate } from "../run/date-range-validation.js";
 import type { UserMigrationOptions } from "./options-validation.js";
 
 // OG CaTH's dates are whole, inclusive days, so reaching back a day absorbs clock skew between CaTH and PIP and

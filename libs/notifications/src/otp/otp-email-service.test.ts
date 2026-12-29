@@ -1,6 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-process.env.GOVUK_NOTIFY_API_KEY = "test-api-key";
+const API_KEY = generateApiKey();
+process.env.GOVUK_NOTIFY_API_KEY = API_KEY;
 
 const { mockSendNotifyEmail } = vi.hoisted(() => ({ mockSendNotifyEmail: vi.fn() }));
 
@@ -63,7 +65,7 @@ describe("sendOtpEmail", () => {
       // Assert
       expect(result).toEqual({ outcome: "SENT", referenceId: expect.stringMatching(UUID_PATTERN) });
       expect(mockSendNotifyEmail).toHaveBeenCalledWith({
-        apiKey: "test-api-key",
+        apiKey: API_KEY,
         templateId: GOVUK_NOTIFY_TEMPLATE_ID_OTP,
         emailAddress: EMAIL,
         personalisation: { otp: OTP },
@@ -253,3 +255,7 @@ describe("sendOtpEmail", () => {
     });
   });
 });
+
+function generateApiKey() {
+  return randomBytes(16).toString("hex");
+}

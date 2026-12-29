@@ -158,7 +158,7 @@ describe("bulk-unsubscribe", () => {
       expect(mockReq.session.bulkUnsubscribe).toEqual({
         selectedIds: ["sub-1", "sub-2"]
       });
-      expect(mockRes.redirect).toHaveBeenCalledWith("/confirm-bulk-unsubscribe");
+      expect(mockRes.redirect).toHaveBeenCalledWith("/bulk-unsubscribe-confirmation");
     });
 
     it("should handle single subscription selection", async () => {
@@ -171,7 +171,7 @@ describe("bulk-unsubscribe", () => {
       expect(mockReq.session.bulkUnsubscribe).toEqual({
         selectedIds: ["sub-1"]
       });
-      expect(mockRes.redirect).toHaveBeenCalledWith("/confirm-bulk-unsubscribe");
+      expect(mockRes.redirect).toHaveBeenCalledWith("/bulk-unsubscribe-confirmation");
     });
 
     it("should show validation error when no subscriptions selected", async () => {

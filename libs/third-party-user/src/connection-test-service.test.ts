@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testThirdPartyConnection } from "./connection-test-service.js";
 
@@ -10,8 +11,9 @@ import { getSecret } from "./key-vault-service.js";
 
 const USER_NAME = "test-corp";
 const USER_ID = "11111111-1111-1111-1111-111111111111";
-const CLIENT_SECRET = "s3cr3t-value";
-const ACCESS_TOKEN = "tok-abc-123";
+const CLIENT_SECRET = generateSecret();
+const ACCESS_TOKEN = generateSecret();
+const USERINFO_PASSWORD = generateSecret();
 const TOKEN_URL = "https://token.example.com/oauth2/token";
 const DESTINATION_URL = "https://destination.example.com/third-party";
 
@@ -189,7 +191,7 @@ describe("testThirdPartyConnection", () => {
       expect(await testThirdPartyConnection(USER_NAME, USER_ID)).toEqual({ status: "destination-failure", reason: { kind: "http-status", status } });
     });
 
-    it.each(["ftp://destination.example.com", "data:text/plain,ok", "not a url", "https://user:pass@destination.example.com"])(
+    it.each(["ftp://destination.example.com", "data:text/plain,ok", "not a url", `https://user:${USERINFO_PASSWORD}@destination.example.com`])(
       "should return invalid-url for destination %s without calling the destination",
       async (destinationUrl) => {
         mockSecrets({ "destination-url": destinationUrl });
@@ -252,10 +254,10 @@ describe("testThirdPartyConnection", () => {
   });
 
   describe("secret safety", () => {
-    const LEAKY_URL_USERINFO = "https://admin:hunter2@token.example.com/oauth2/token";
+    const LEAKY_URL_USERINFO = `https://admin:${USERINFO_PASSWORD}@token.example.com/oauth2/token`;
 
     function expectNoSecrets(text: string) {
-      for (const secret of [CLIENT_SECRET, ACCESS_TOKEN, "hunter2", "client-id-value", "api://scope", "destination.example.com", "token.example.com"]) {
+      for (const secret of [CLIENT_SECRET, ACCESS_TOKEN, USERINFO_PASSWORD, "client-id-value", "api://scope", "destination.example.com", "token.example.com"]) {
         expect(text).not.toContain(secret);
       }
     }
@@ -317,3 +319,7 @@ describe("testThirdPartyConnection", () => {
     });
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

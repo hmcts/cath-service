@@ -1,0 +1,31 @@
+enum TestDataCleanupStatus {
+  PENDING_APPROVAL
+  REJECTED
+  RUNNING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+}
+
+model TestDataCleanupRequest {
+  id               String                @id @default(uuid()) @db.Uuid
+  prefix           String                @db.VarChar(100)
+  dataTypes        String[]              @map("data_types")
+  createdFrom      DateTime?             @map("created_from") @db.Date
+  createdTo        DateTime?             @map("created_to") @db.Date
+  sourceSystems    String[]              @map("source_systems")
+  previewCounts    Json                  @map("preview_counts")
+  deletedCounts    Json?                 @map("deleted_counts")
+  failures         Json?
+  status           TestDataCleanupStatus @default(PENDING_APPROVAL)
+  requestedById    String                @map("requested_by_id")
+  requestedByEmail String                @map("requested_by_email")
+  requestedAt      DateTime              @default(now()) @map("requested_at")
+  decidedById      String?               @map("decided_by_id")
+  decidedByEmail   String?               @map("decided_by_email")
+  decidedAt        DateTime?             @map("decided_at")
+  completedAt      DateTime?             @map("completed_at")
+
+  @@index([status])
+  @@index([requestedAt])
+  @@map("test_data_cleanup_request")
+}

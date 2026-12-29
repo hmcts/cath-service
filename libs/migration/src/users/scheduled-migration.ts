@@ -1,7 +1,7 @@
+import { USER_RECORD_TYPES } from "../run/batch-tally.js";
 import { logScheduledRunStarted } from "../run/run-audit.js";
 import { acquireRun, RUN_MODE, RUN_STATUS, RUN_TRIGGER, STOP_REASON } from "../run/run-lifecycle.js";
 import { findLastSuccessfulRunStart, findRunById, type TallyCounts } from "../run/run-queries.js";
-import { USER_RECORD_TYPES } from "./batch-tally.js";
 import { buildScheduledOptions } from "./scheduled-window.js";
 import { runUserMigration, USER_MIGRATION_AREA } from "./user-migration.js";
 

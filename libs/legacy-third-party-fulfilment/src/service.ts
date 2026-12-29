@@ -1,3 +1,4 @@
+import { canSendOnChannel, OUTBOUND_CHANNEL } from "@hmcts/feature-flags";
 import { getLocationWithDetails } from "@hmcts/location";
 import { prisma } from "@hmcts/postgres-prisma";
 import { buildPdfPushHeaders, buildPushHeaders, resolveSourceArtefactId } from "./push/headers.js";
@@ -22,6 +23,13 @@ export async function sendThirdPartyPublications(params: ThirdPartyPushParams): 
     console.info(`${logPrefix} Third-party push skipped: no subscribers for listTypeId ${listTypeId}`);
     return "skipped";
   }
+
+  const canSend = await canSendOnChannel(OUTBOUND_CHANNEL.COURTEL, {
+    operation: isUpdate ? "update" : "publish",
+    artefactId,
+    recipientCount: subscribers.length
+  });
+  if (!canSend) return "skipped";
 
   const artefactFields = await loadArtefactFields();
   if (!artefactFields) {
@@ -72,6 +80,9 @@ export async function sendThirdPartyDeletion(params: ThirdPartyDeletionParams): 
     console.info(`${logPrefix} Third-party deletion push skipped: no subscribers for listTypeId ${listTypeId}`);
     return;
   }
+
+  const canSend = await canSendOnChannel(OUTBOUND_CHANNEL.COURTEL, { operation: "delete", artefactId, recipientCount: subscribers.length });
+  if (!canSend) return;
 
   const headers = await buildHeaders(params);
   await sendRequest({ ...secrets, artefactId, listTypeId, logPrefix }, headers, null, "DELETION", "deletion");

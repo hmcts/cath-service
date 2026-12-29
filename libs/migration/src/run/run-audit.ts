@@ -2,7 +2,8 @@ import { AuditLogAction, type AuditLogData, logAction } from "@hmcts/system-admi
 import type { MigrationRunRecord, TallyCounts } from "./run-queries.js";
 
 const COMPLETION_ACTION_BY_AREA: Record<string, AuditLogAction> = {
-  USERS: AuditLogAction.MIGRATE_USERS_RUN_FINISHED
+  USERS: AuditLogAction.MIGRATE_USERS_RUN_FINISHED,
+  REVERSE_USERS: AuditLogAction.MIGRATE_REVERSE_USERS_RUN_FINISHED
 };
 // Keyed on migration_run.trigger_type; a manual run's entry is already attributed to the admin, so it needs no label
 const TRIGGER_LABELS: Record<string, string> = {

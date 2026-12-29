@@ -5,7 +5,7 @@
       "id": "reference-data",
       "kind": "csv",
       "pip": { "path": "/manual-reference-data-download", "as": "system-admin" },
-      "cath": { "path": "/reference-data-download", "as": "system-admin" }
+      "cath": { "path": "/manual-reference-data-download", "as": "system-admin" }
     },
     {
       "id": "media-application-proof-of-id",
@@ -15,19 +15,19 @@
         "query": { "applicantId": "record:pending-application.applicantId", "imageId": "record:pending-application.imageId" },
         "as": "super-admin-ctsc"
       },
-      "cath": { "path": "/media-applications/[id]/proof-of-id", "params": { "id": "record:pending-application.applicantId" }, "as": "super-admin-ctsc" }
+      "cath": { "path": "/media-account-review/image", "query": { "applicantId": "record:pending-application.applicantId" }, "as": "super-admin-ctsc" }
     },
     {
       "id": "sjp-press-list-pdf",
       "kind": "pdf",
       "pip": { "path": "/list-download-files", "query": { "artefactId": "publication:sjp-press-list", "type": "pdf" }, "as": "verified-media" },
-      "cath": { "path": "/sjp-press-list/download", "query": { "artefactId": "publication:sjp-press-list", "type": "pdf" }, "as": "verified-media" }
+      "cath": { "path": "/list-download-files", "query": { "artefactId": "publication:sjp-press-list", "type": "pdf" }, "as": "verified-media" }
     },
     {
       "id": "sjp-press-list-excel",
       "kind": "excel",
       "pip": { "path": "/list-download-files", "query": { "artefactId": "publication:sjp-press-list", "type": "excel" }, "as": "verified-media" },
-      "cath": { "path": "/sjp-press-list/download", "query": { "artefactId": "publication:sjp-press-list", "type": "xlsx" }, "as": "verified-media" }
+      "cath": { "path": "/list-download-files", "query": { "artefactId": "publication:sjp-press-list", "type": "excel" }, "as": "verified-media" }
     },
     {
       "id": "flat-file",

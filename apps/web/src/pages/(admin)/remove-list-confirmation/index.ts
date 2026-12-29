@@ -6,7 +6,6 @@ import { AuditLogAction, findAllListTypes } from "@hmcts/system-admin-pages";
 import { sendPublicationDeletionToThirdParties } from "@hmcts/third-party-subscription-fulfilment";
 import { saveSession, trackBackgroundTask } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const NO_DATE = "—";
@@ -24,7 +23,7 @@ function capitalizeFirstLetter(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 }
 
-async function transformArtefactsForDisplay(artefacts: Awaited<ReturnType<typeof getArtefactsByIds>>, locale: "en" | "cy") {
+async function transformArtefactsForDisplay(artefacts: Awaited<ReturnType<typeof getArtefactsByIds>>) {
   // Fetch list types from database and create a map for quick lookup
   const listTypes = await findAllListTypes();
   const listTypeMap = new Map(listTypes.map((lt) => [lt.id, lt]));
@@ -32,16 +31,10 @@ async function transformArtefactsForDisplay(artefacts: Awaited<ReturnType<typeof
   return Promise.all(
     artefacts.map(async (artefact) => {
       const listType = listTypeMap.get(artefact.listTypeId);
-      let listTypeName = String(artefact.listTypeId);
-      if (listType) {
-        listTypeName = (locale === "cy" ? listType.welshFriendlyName : listType.friendlyName) || String(artefact.listTypeId);
-      }
+      const listTypeName = listType?.friendlyName || String(artefact.listTypeId);
 
       const location = await getLocationById(Number.parseInt(artefact.locationId, 10));
-      let courtName = artefact.locationId;
-      if (location) {
-        courtName = locale === "cy" ? location.welshName : location.name;
-      }
+      const courtName = location ? location.name : artefact.locationId;
 
       const displayDates = `${formatOptionalDateString(artefact.displayFrom)} to ${formatOptionalDateString(artefact.displayTo)}`;
       const language = capitalizeFirstLetter(artefact.language);
@@ -62,66 +55,55 @@ async function transformArtefactsForDisplay(artefacts: Awaited<ReturnType<typeof
 async function renderConfirmationPage(
   res: Response,
   sessionData: NonNullable<Request["session"]["removalData"]>,
-  lang: typeof en | typeof cy,
-  locale: "en" | "cy",
   errors?: Array<{ text: string; href: string }>
 ) {
   const artefacts = await getArtefactsByIds(sessionData.selectedArtefacts);
-  const artefactData = await transformArtefactsForDisplay(artefacts, locale);
+  const artefactData = await transformArtefactsForDisplay(artefacts);
 
   return res.render("remove-list-confirmation/index", {
-    pageTitle: lang.pageTitle,
-    heading: lang.heading,
-    tableHeaders: lang.tableHeaders,
-    tableCaption: lang.tableCaption,
-    radioYes: lang.radioYes,
-    radioNo: lang.radioNo,
-    continueButton: lang.continueButton,
+    pageTitle: en.pageTitle,
+    heading: en.heading,
+    tableHeaders: en.tableHeaders,
+    tableCaption: en.tableCaption,
+    radioYes: en.radioYes,
+    radioNo: en.radioNo,
+    continueButton: en.continueButton,
     artefactData,
     ...(errors && {
       errors,
-      errorSummaryTitle: lang.errorSummaryTitle
+      errorSummaryTitle: en.errorSummaryTitle
     })
   });
 }
 
 const getHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
-  const locale = req.query.lng === "cy" ? "cy" : "en";
-
   const sessionData = req.session.removalData;
   if (!sessionData?.locationId || !sessionData.selectedArtefacts || sessionData.selectedArtefacts.length === 0) {
-    const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-    return res.redirect(`/remove-list-search${lng}`);
+    return res.redirect("/remove-list-search");
   }
 
-  return renderConfirmationPage(res, sessionData, lang, locale);
+  return renderConfirmationPage(res, sessionData);
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const lang = req.query.lng === "cy" ? cy : en;
-  const locale = req.query.lng === "cy" ? "cy" : "en";
-
   const sessionData = req.session.removalData;
   if (!sessionData?.locationId || !sessionData.selectedArtefacts || sessionData.selectedArtefacts.length === 0) {
-    const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-    return res.redirect(`/remove-list-search${lng}`);
+    return res.redirect("/remove-list-search");
   }
 
   const confirmation = req.body.confirmation;
 
   if (!confirmation) {
-    return renderConfirmationPage(res, sessionData, lang, locale, [
+    return renderConfirmationPage(res, sessionData, [
       {
-        text: lang.errorNoSelection,
+        text: en.errorNoSelection,
         href: "#confirmation"
       }
     ]);
   }
 
   if (confirmation === "no") {
-    const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-    return res.redirect(`/remove-list-search-results${lng}`);
+    return res.redirect("/remove-list-search-results");
   }
 
   try {
@@ -172,12 +154,11 @@ const postHandler = async (req: Request, res: Response) => {
       entityInfo: `Court: ${location?.name || sessionData.locationId}, Artefacts removed: ${sessionData.selectedArtefacts.length}`
     };
 
-    const lng = req.query.lng === "cy" ? "?lng=cy" : "";
-    res.redirect(`/remove-list-success${lng}`);
+    res.redirect("/remove-list-success");
   } catch (error) {
     console.error("Error deleting artefacts:", error);
 
-    return renderConfirmationPage(res, sessionData, lang, locale, [
+    return renderConfirmationPage(res, sessionData, [
       {
         text: "An error occurred while removing content. Please try again later.",
         href: "#"

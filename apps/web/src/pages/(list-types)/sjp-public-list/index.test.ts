@@ -1,3 +1,4 @@
+import { sjpPublicListEn } from "@hmcts/sjp-public-list";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "./index.js";
@@ -567,7 +568,7 @@ describe("SJP Public List Controller", () => {
         // Assert
         expect(res.render).toHaveBeenCalledWith(
           "sjp-public-list",
-          expect.objectContaining({ downloadDisclaimerUrl: `/sjp-public-list/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
+          expect.objectContaining({ downloadDisclaimerUrl: `/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
         );
         expect(getBlobProperties).toHaveBeenCalledWith(`${ARTEFACT_ID}.pdf`, CONTAINER.PUBLICATIONS);
         expect(getBlobProperties).toHaveBeenCalledWith(`${ARTEFACT_ID}.xlsx`, CONTAINER.PUBLICATIONS);
@@ -584,7 +585,7 @@ describe("SJP Public List Controller", () => {
         // Assert
         expect(res.render).toHaveBeenCalledWith(
           "sjp-public-list",
-          expect.objectContaining({ downloadDisclaimerUrl: `/sjp-public-list/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
+          expect.objectContaining({ downloadDisclaimerUrl: `/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
         );
       });
 
@@ -641,18 +642,21 @@ describe("SJP Public List Controller", () => {
         consoleErrorSpy.mockRestore();
       });
 
-      it("should use the delta path prefix for downloadDisclaimerUrl on the delta list", async () => {
+      it("should use the new cases path prefix for downloadDisclaimerUrl on the new cases list", async () => {
         // Arrange
         givenBlobs({ pdf: true, xlsx: true });
         const res = mockResponse();
 
         // Act
-        await GET(verifiedRequest({ path: "/sjp-delta-public-list" }), res);
+        await GET(verifiedRequest({ path: "/sjp-public-list-new-cases" }), res);
 
         // Assert
         expect(res.render).toHaveBeenCalledWith(
           "sjp-public-list",
-          expect.objectContaining({ downloadDisclaimerUrl: `/sjp-delta-public-list/list-download-disclaimer?artefactId=${ARTEFACT_ID}` })
+          expect.objectContaining({
+            title: sjpPublicListEn.SJP_DELTA_PUBLIC_LIST.title,
+            downloadDisclaimerUrl: `/list-download-disclaimer?artefactId=${ARTEFACT_ID}`
+          })
         );
       });
     });

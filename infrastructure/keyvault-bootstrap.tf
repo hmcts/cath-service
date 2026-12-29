@@ -26,7 +26,7 @@
 # hand is done as a member of DTS CFT Developers. The E2E workflow reads via the
 # OIDC service principal policy below, so pipeline runs are unaffected.
 module "bootstrap_key_vault" {
-  source = "git::https://github.com/hmcts/cnp-module-key-vault?ref=DTSPO-31965/remove-jenkins-ptl-access"
+  source = "git::https://github.com/hmcts/cnp-module-key-vault?ref=master"
 
   name                = "${var.product}-bootstrap-${var.env}"
   product             = var.product
@@ -61,4 +61,17 @@ resource "azurerm_key_vault_access_policy" "bootstrap_kv_e2e_oidc_sp" {
 moved {
   from = azurerm_key_vault_access_policy.bootstrap_kv_e2e_oidc_sp
   to   = azurerm_key_vault_access_policy.bootstrap_kv_e2e_oidc_sp[0]
+}
+
+# The DTSSE agent hub (dtsse-agent-hub-aat-mi) reads the test account, API
+# client and storage connection string for its visual regression runs. Get
+# only, AAT only, as for CFT Jenkins.
+resource "azurerm_key_vault_access_policy" "bootstrap_kv_agent_hub" {
+  count = var.env == "aat" ? 1 : 0
+
+  key_vault_id = data.azurerm_key_vault.bootstrap_key_vault.id
+  tenant_id    = var.tenant_id
+  object_id    = "7295773f-900f-4309-bb10-9319a18cc426"
+
+  secret_permissions = ["Get"]
 }

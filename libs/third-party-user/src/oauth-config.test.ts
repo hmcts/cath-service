@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getOauthConfig } from "./oauth-config.js";
 
@@ -8,6 +9,7 @@ vi.mock("./key-vault-service.js", () => ({
 
 import { getSecret } from "./key-vault-service.js";
 
+const CLIENT_SECRET = generateSecret();
 const USER_NAME = "test-corp";
 const USER_ID = "user-1";
 
@@ -16,7 +18,7 @@ const SECRETS: Record<string, string> = {
   "token-url": "https://token.example.com",
   scope: "api://scope/.default",
   "client-id": "client-id-value",
-  "client-secret": "client-secret-value"
+  "client-secret": CLIENT_SECRET
 };
 
 function mockSecrets(overrides: Record<string, string | undefined> = {}) {
@@ -39,7 +41,7 @@ describe("getOauthConfig", () => {
       tokenUrl: "https://token.example.com",
       scope: "api://scope/.default",
       clientId: "client-id-value",
-      clientSecret: "client-secret-value"
+      clientSecret: CLIENT_SECRET
     });
     expect(getSecret).toHaveBeenCalledTimes(5);
   });
@@ -62,3 +64,7 @@ describe("getOauthConfig", () => {
     await expect(getOauthConfig(USER_NAME, USER_ID)).rejects.toThrow("db down");
   });
 });
+
+function generateSecret() {
+  return randomBytes(16).toString("hex");
+}

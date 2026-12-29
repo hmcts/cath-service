@@ -1,7 +1,10 @@
+import { randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const RUN_TOKEN = `uic${randomBytes(6).toString("hex")}`;
 
 const mocks = vi.hoisted(() => ({
   loadEnvironment: vi.fn(),
@@ -118,7 +121,7 @@ describe("cath sign-in script", () => {
     mocks.openBlobContainer.mockReturnValue({ upload: vi.fn() });
     const store = { kind: "test-support" };
     mocks.testSupportRecordStore.mockReturnValue(store);
-    await writeFile(path.join(dir, "seed.json"), JSON.stringify({ runToken: "uicsm9x2kababcd", locations: { "9": 90001 } }));
+    await writeFile(path.join(dir, "seed.json"), JSON.stringify({ runToken: RUN_TOKEN, locations: { "9": 90001 } }));
 
     // Act
     await import("./sign-in.js");
@@ -128,7 +131,7 @@ describe("cath sign-in script", () => {
     expect(mocks.signInWithAccounts).toHaveBeenCalledWith(environment, USERS);
     expect(mocks.filesStorage).toHaveBeenCalledWith("cath", environment.cath, "files");
     expect(mocks.testSupportRecordStore).toHaveBeenCalledWith("https://api", expect.objectContaining({ upload: expect.any(Function) }));
-    expect(mocks.seedRecords).toHaveBeenCalledWith(store, SIGN_INS.cathUsers, { token: "uicsm9x2kababcd", locations: { "9": 90001 } });
+    expect(mocks.seedRecords).toHaveBeenCalledWith(store, SIGN_INS.cathUsers, { token: RUN_TOKEN, locations: { "9": 90001 } });
     expect(mocks.disconnect).not.toHaveBeenCalled();
     expect(JSON.parse(await readFile(output, "utf-8")).environment).toBe("test");
   });

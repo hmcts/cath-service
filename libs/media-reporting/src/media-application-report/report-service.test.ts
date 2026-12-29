@@ -1,8 +1,14 @@
+import { canSendOnChannel } from "@hmcts/feature-flags";
 import { sendMediaApplicationReportEmail } from "@hmcts/notification";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteApplicationsByIds, getApplicationsForReport } from "./queries.js";
 import { buildMediaApplicationReportCsv } from "./report-csv.js";
 import { runMediaApplicationReport } from "./report-service.js";
+
+vi.mock("@hmcts/feature-flags", () => ({
+  canSendOnChannel: vi.fn(),
+  OUTBOUND_CHANNEL: { MEDIA_APPLICATION_EMAILS: "cath-send-media-application-emails" }
+}));
 
 vi.mock("@hmcts/notification", () => ({
   sendMediaApplicationReportEmail: vi.fn()
@@ -35,6 +41,7 @@ describe("runMediaApplicationReport", () => {
     warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(buildMediaApplicationReportCsv).mockReturnValue("csv-content");
+    vi.mocked(canSendOnChannel).mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -178,5 +185,42 @@ describe("runMediaApplicationReport", () => {
 
     // Assert
     expect(vi.mocked(sendMediaApplicationReportEmail).mock.calls[0][0].reportDate).toBeInstanceOf(Date);
+  });
+
+  it("should check the media application emails channel with the application count once applications are found", async () => {
+    // Arrange
+    vi.mocked(getApplicationsForReport).mockResolvedValue(APPLICATIONS);
+    vi.mocked(deleteApplicationsByIds).mockResolvedValue(2);
+
+    // Act
+    await runMediaApplicationReport(NOW);
+
+    // Assert
+    expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-media-application-emails", { operation: "media-application-report", applicationCount: 2 });
+  });
+
+  it("should not check the channel when no applications exist", async () => {
+    // Arrange
+    vi.mocked(getApplicationsForReport).mockResolvedValue([]);
+
+    // Act
+    await runMediaApplicationReport(NOW);
+
+    // Assert
+    expect(canSendOnChannel).not.toHaveBeenCalled();
+  });
+
+  it("should neither email the report nor delete applications when the channel is suppressed", async () => {
+    // Arrange
+    vi.mocked(getApplicationsForReport).mockResolvedValue([...APPLICATIONS, PENDING_APPLICATION]);
+    vi.mocked(canSendOnChannel).mockResolvedValue(false);
+
+    // Act
+    await runMediaApplicationReport(NOW);
+
+    // Assert
+    expect(buildMediaApplicationReportCsv).not.toHaveBeenCalled();
+    expect(sendMediaApplicationReportEmail).not.toHaveBeenCalled();
+    expect(deleteApplicationsByIds).not.toHaveBeenCalled();
   });
 });

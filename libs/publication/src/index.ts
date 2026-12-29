@@ -33,6 +33,7 @@ export {
 export { Language } from "./language.js";
 export { mockPublications, type Publication } from "./mock-publications.js";
 export { buildNoMatchLocationId, getLocationIdForNoMatch, isNoMatchLocationId } from "./no-match-location.js";
+export { type NoMatchReport, reportNoMatchArtefacts } from "./no-match-reporting/service.js";
 export { generatePublicationPdf, listTypeHasExcel, processPublication, sendPublicationNotificationsForArtefact } from "./processing/service.js";
 export { PROVENANCE_LABELS, Provenance } from "./provenance.js";
 export {
@@ -63,6 +64,7 @@ export {
 export { getFlatFileUrl, getJsonContent, getRenderedTemplateUrl } from "./repository/service.js";
 export { parseResendAction, RESEND_ACTIONS, type ResendAction } from "./resend/resend-action.js";
 export { type ChannelOutcome, type ResendChannel, type ResendResult, resendPublication } from "./resend/service.js";
+export { refreshSdpViews, type ViewRefreshResult } from "./sdp-views/service.js";
 export { Sensitivity } from "./sensitivity.js";
 export {
   type DisplayFromTriggerSummary,

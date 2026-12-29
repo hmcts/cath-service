@@ -30,10 +30,7 @@ describe("location-jurisdiction-delete-success page", () => {
     const handler = GET[GET.length - 1];
     await handler(req as Request, res as Response, vi.fn());
 
-    expect(res.render).toHaveBeenCalledWith(
-      "location-jurisdiction-delete-success/index",
-      expect.objectContaining({ t: expect.objectContaining({ panelTitle: "Jurisdiction Data Deleted" }) })
-    );
+    expect(res.render).toHaveBeenCalledWith("location-jurisdiction-delete-success/index", expect.objectContaining({ panelTitle: "Jurisdiction Data Deleted" }));
   });
 
   it("should clear session data after rendering", async () => {

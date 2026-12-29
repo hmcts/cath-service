@@ -47,19 +47,6 @@ describe("create-third-party-user page", () => {
       );
     });
 
-    it("should render page in Welsh", async () => {
-      req.query = { lng: "cy" };
-      const handler = GET[GET.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.render).toHaveBeenCalledWith(
-        "create-third-party-user/index",
-        expect.objectContaining({
-          errors: undefined
-        })
-      );
-    });
-
     it("should pre-fill name from session", async () => {
       (req.session as any).createThirdPartyUser = { name: "Test User" };
       const handler = GET[GET.length - 1];
@@ -131,17 +118,6 @@ describe("create-third-party-user page", () => {
       expect(req.session).toHaveProperty("createThirdPartyUser");
       expect((req.session as any).createThirdPartyUser.name).toBe("Test User");
       expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user-summary");
-    });
-
-    it("should redirect to summary page with Welsh locale", async () => {
-      req.query = { lng: "cy" };
-      req.body = { name: "Test User" };
-      (validateThirdPartyUserName as any).mockReturnValue(null);
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/create-third-party-user-summary?lng=cy");
     });
 
     it("should trim whitespace from name", async () => {

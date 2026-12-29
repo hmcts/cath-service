@@ -1,6 +1,5 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { Request, RequestHandler, Response } from "express";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const REDIRECT_MAP: Record<string, string> = {
@@ -9,14 +8,9 @@ const REDIRECT_MAP: Record<string, string> = {
 };
 
 const getHandler = async (_req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
-
   res.render("region-data/index", {
-    en,
-    cy,
-    t,
-    radioItems: t.options.map((option) => ({
+    ...en,
+    radioItems: en.options.map((option) => ({
       value: option.value,
       text: option.label
     })),
@@ -26,21 +20,17 @@ const getHandler = async (_req: Request, res: Response) => {
 };
 
 const postHandler = async (req: Request, res: Response) => {
-  const locale = res.locals.locale || "en";
-  const t = locale === "cy" ? cy : en;
   const selected = req.body.action;
 
   if (!selected || !REDIRECT_MAP[selected]) {
-    const errors = [{ text: t.noSelectionError, href: "#action" }];
+    const errors = [{ text: en.noSelectionError, href: "#action" }];
     return res.render("region-data/index", {
-      en,
-      cy,
-      t,
-      radioItems: t.options.map((option) => ({
+      ...en,
+      radioItems: en.options.map((option) => ({
         value: option.value,
         text: option.label
       })),
-      radioError: { text: t.noSelectionError },
+      radioError: { text: en.noSelectionError },
       errors
     });
   }

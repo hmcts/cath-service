@@ -1,5 +1,6 @@
+import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { toSourceFilter, type UserMigrationOptions } from "./options-validation.js";
-import { type SourceSubscription, SourceUnavailableError, type SourceUser } from "./source.js";
+import type { SourceSubscription, SourceUser } from "./source.js";
 import { createUserSource } from "./source-factory.js";
 import { countSource, findSourceUser, type SourceCounts } from "./source-selection.js";
 
@@ -12,7 +13,7 @@ export async function previewUserMigration(options: UserMigrationOptions): Promi
   try {
     users = await source.fetchUsers(toSourceFilter(options), "interactive");
   } catch (error) {
-    if (error instanceof SourceUnavailableError) return { kind: "unavailable" };
+    if (error instanceof PipUnavailableError) return { kind: "unavailable" };
     throw error;
   }
 

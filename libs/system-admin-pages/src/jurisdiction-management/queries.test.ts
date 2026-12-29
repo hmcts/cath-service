@@ -6,6 +6,7 @@ import {
   getDependencyType,
   hardDeleteJurisdictionRecord,
   listAllJurisdictionData,
+  replaceLocationJurisdictions,
   updateJurisdictionRecord,
   updateLocationJurisdictions
 } from "./queries.js";
@@ -389,6 +390,71 @@ describe("jurisdiction-management-queries", () => {
 
       // Assert
       expect(mockTransaction).toHaveBeenCalled();
+    });
+
+    it("should replace the junction rows inside its own transaction", async () => {
+      // Arrange
+      const tx = {
+        locationSubJurisdiction: { deleteMany: vi.fn(), createMany: vi.fn() },
+        locationRegion: { deleteMany: vi.fn(), createMany: vi.fn() }
+      };
+      mockTransaction.mockImplementation(async (fn) => fn(tx));
+
+      // Act
+      await updateLocationJurisdictions(100, [10, 11], [5]);
+
+      // Assert
+      expect(tx.locationSubJurisdiction.deleteMany).toHaveBeenCalledWith({ where: { locationId: 100 } });
+      expect(tx.locationRegion.deleteMany).toHaveBeenCalledWith({ where: { locationId: 100 } });
+      expect(tx.locationSubJurisdiction.createMany).toHaveBeenCalledWith({
+        data: [
+          { locationId: 100, subJurisdictionId: 10 },
+          { locationId: 100, subJurisdictionId: 11 }
+        ]
+      });
+      expect(tx.locationRegion.createMany).toHaveBeenCalledWith({ data: [{ locationId: 100, regionId: 5 }] });
+    });
+  });
+
+  describe("replaceLocationJurisdictions", () => {
+    it("should write through the transaction it is given", async () => {
+      // Arrange
+      const tx = {
+        locationSubJurisdiction: { deleteMany: vi.fn(), createMany: vi.fn() },
+        locationRegion: { deleteMany: vi.fn(), createMany: vi.fn() }
+      };
+
+      // Act
+      await replaceLocationJurisdictions(tx as never, 7, [3], [2, 4]);
+
+      // Assert
+      expect(mockTransaction).not.toHaveBeenCalled();
+      expect(tx.locationSubJurisdiction.deleteMany).toHaveBeenCalledWith({ where: { locationId: 7 } });
+      expect(tx.locationRegion.deleteMany).toHaveBeenCalledWith({ where: { locationId: 7 } });
+      expect(tx.locationSubJurisdiction.createMany).toHaveBeenCalledWith({ data: [{ locationId: 7, subJurisdictionId: 3 }] });
+      expect(tx.locationRegion.createMany).toHaveBeenCalledWith({
+        data: [
+          { locationId: 7, regionId: 2 },
+          { locationId: 7, regionId: 4 }
+        ]
+      });
+    });
+
+    it("should not create junction rows when the lists are empty", async () => {
+      // Arrange
+      const tx = {
+        locationSubJurisdiction: { deleteMany: vi.fn(), createMany: vi.fn() },
+        locationRegion: { deleteMany: vi.fn(), createMany: vi.fn() }
+      };
+
+      // Act
+      await replaceLocationJurisdictions(tx as never, 7, [], []);
+
+      // Assert
+      expect(tx.locationSubJurisdiction.deleteMany).toHaveBeenCalled();
+      expect(tx.locationRegion.deleteMany).toHaveBeenCalled();
+      expect(tx.locationSubJurisdiction.createMany).not.toHaveBeenCalled();
+      expect(tx.locationRegion.createMany).not.toHaveBeenCalled();
     });
   });
 

@@ -5,7 +5,7 @@ const BASE_LIST_TYPES = [
     name: "CIVIL_DAILY_CAUSE_LIST",
     friendlyName: "Civil Daily Cause List",
     welshFriendlyName: "Rhestr Achosion Dyddiol y Llys Sifil",
-    url: "civil-daily-cause-list",
+    url: "daily-cause-list",
     defaultSensitivity: "Public",
     provenance: "CFT_IDAM",
     isNonStrategic: false
@@ -41,7 +41,7 @@ const BASE_LIST_TYPES = [
     name: "CROWN_DAILY_PDDA_LIST",
     friendlyName: "Crown Daily List",
     welshFriendlyName: "Rhestr Ddyddiol Llys y Goron",
-    url: "crown-daily-cause-list",
+    url: "crown-daily-list",
     defaultSensitivity: "Public",
     provenance: "CRIME_IDAM",
     isNonStrategic: false
@@ -68,7 +68,7 @@ const BASE_LIST_TYPES = [
     name: "CST_WEEKLY_HEARING_LIST",
     friendlyName: "Care Standards Tribunal Weekly Hearing List",
     welshFriendlyName: "Rhestr Gwrandawiadau Wythnosol y Tribiwnlys Safonau Gofal",
-    url: "care-standards-tribunal-weekly-hearing-list",
+    url: "cst-weekly-hearing-list",
     defaultSensitivity: "Public",
     provenance: "CFT_IDAM",
     isNonStrategic: true
@@ -86,7 +86,7 @@ const BASE_LIST_TYPES = [
     name: "COURT_OF_APPEAL_CIVIL_DAILY_CAUSE_LIST",
     friendlyName: "Court of Appeal (Civil Division) Daily Cause List",
     welshFriendlyName: "Rhestr Achosion Dyddiol y Llys Apêl (Adran Sifil)",
-    url: "court-of-appeal-civil-division-daily-cause-list",
+    url: "court-of-appeal-civil-daily-cause-list",
     defaultSensitivity: "Public",
     provenance: "CFT_IDAM",
     isNonStrategic: true

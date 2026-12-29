@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -130,45 +129,6 @@ describe("remove-list-search template", () => {
       assertErrorSummary($, [en.errorLocationRequired]);
       expect($("#locationId-error").text()).toContain(en.errorLocationRequired);
       expect($("#locationId").closest(".govuk-form-group").hasClass("govuk-form-group--error")).toBe(true);
-    });
-  });
-
-  describe("Welsh content", () => {
-    it("should render the Welsh heading and button", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        heading: cy.heading,
-        searchLabel: cy.searchLabel,
-        searchHint: cy.searchHint,
-        continueButton: cy.continueButton,
-        locationId: "",
-        locationName: ""
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      expect($("h1").text().trim()).toBe(cy.heading);
-      expect($('label[for="locationId"]').text().trim()).toBe(cy.searchLabel);
-      expect($("button[type='submit']").text().trim()).toBe(cy.continueButton);
-    });
-
-    it("should render the Welsh error summary when validation fails", () => {
-      const data = {
-        pageTitle: cy.pageTitle,
-        heading: cy.heading,
-        searchLabel: cy.searchLabel,
-        searchHint: cy.searchHint,
-        continueButton: cy.continueButton,
-        locationId: "",
-        locationName: "",
-        errors: [{ text: cy.errorLocationRequired, href: "#locationId" }],
-        errorSummaryTitle: cy.errorSummaryTitle,
-        locationError: { text: cy.errorLocationRequired }
-      };
-
-      const { $ } = render(env, TEMPLATE, data);
-
-      assertErrorSummary($, [cy.errorLocationRequired]);
     });
   });
 });

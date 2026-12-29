@@ -603,7 +603,8 @@ async function summarise(record: RunRecord, dir: string): Promise<RunSummary | n
   const [lists, pages, files] = await Promise.all(
     ["lists/compare.json", "pages/compare.json", "files/files-compare.json"].map((file) => read<Totals>(path.join(dir, "check/compare", file)))
   );
-  return { lists: lists?.totals, pages: pages?.totals, files: files?.totals };
+  const urls = await read<{ totals: NonNullable<RunSummary["urls"]> }>(path.join(dir, "check/compare/urls/urls.json"));
+  return { lists: lists?.totals, pages: pages?.totals, files: files?.totals, urls: urls?.totals };
 }
 
 function validated(request: RunRequest): RunRequest {
@@ -710,6 +711,7 @@ export interface RunSummary {
   lists?: { pairs?: number; match: number; differs: number; notCaptured?: number };
   pages?: { pairs?: number; match: number; differs: number; notCaptured?: number };
   files?: { files?: number; match: number; differs: number; missing?: number; extra?: number };
+  urls?: { urls: number; serves: number; redirects: number; explained: number; mismatch: number; notChecked: number };
 }
 
 export interface Runner {
