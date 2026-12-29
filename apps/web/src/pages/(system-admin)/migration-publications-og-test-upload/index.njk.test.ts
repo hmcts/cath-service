@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -16,10 +15,9 @@ beforeEach(() => {
   env = createTestEnvironment([path.join(__dirname, "../../"), path.join(__dirname, "../../../../../../libs/web-core/src/views")]);
 });
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en = en) {
   return render(env, TEMPLATE, {
     ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
     introText: "Intro",
     summaryText: "1 of 2 uploaded",
     resultRows: [
@@ -57,21 +55,5 @@ describe("migration-publications-og-test-upload template", () => {
     const detail = $("#og-test-upload-results tbody tr").eq(1).children().eq(COLUMN.detail);
     expect(detail.text().trim()).toBe("HTTP 400: <b>bad</b>");
     expect(detail.find("b")).toHaveLength(0);
-  });
-
-  it("should render Welsh content", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($("h1").text().trim()).toBe(cy.pageTitle);
-    expect($("#og-test-upload-results thead th").eq(COLUMN.outcome).text().trim()).toBe(cy.headings.outcome);
-    expect($('a.govuk-back-link[href="/migration-publications?lng=cy"]')).toHaveLength(1);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    const keyPaths = (value: object, prefix = ""): string[] =>
-      Object.entries(value)
-        .flatMap(([key, child]) => (typeof child === "object" && child !== null ? keyPaths(child, `${prefix}${key}.`) : [`${prefix}${key}`]))
-        .sort();
-    expect(keyPaths(cy)).toEqual(keyPaths(en));
   });
 });

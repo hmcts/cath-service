@@ -4,14 +4,12 @@ import {
   getPublicationMigrationSummary,
   isPublicationSourceConfigured,
   previewPublicationMigration,
-  publicationMigrationCy,
   recoverStaleRuns,
   startPublicationMigration,
   validatePublicationMigrationRequest
 } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -115,7 +113,7 @@ describe("migration-publications page", () => {
       // Assert
       expect(recoverStaleRuns).toHaveBeenCalled();
       expect(vi.mocked(recoverStaleRuns).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(getPublicationMigrationSummary).mock.invocationCallOrder[0]);
-      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, isConfigured: true, lngParam: "" }));
+      expect(res.render).toHaveBeenCalledWith(TEMPLATE, expect.objectContaining({ pageTitle: en.pageTitle, isConfigured: true }));
       const view = rendered();
       expect(view.countRows.map((row: { text: string }[]) => row.map((cell) => cell.text))).toEqual([
         ["Artefacts", "Not counted yet", "40"],
@@ -217,19 +215,6 @@ describe("migration-publications page", () => {
         href: `/migration-users-run/${RUN_ID}`
       });
     });
-
-    it("should render Welsh content and keep the language on links", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(findRecentPublicationRuns).mockResolvedValue([buildRun()] as never);
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered()).toMatchObject({ pageTitle: cy.pageTitle, lngParam: "?lng=cy", scopeLabels: publicationMigrationCy.scopes });
-      expect(rendered().history[0].href).toBe(`/migration-publications-run/${RUN_ID}?lng=cy`);
-    });
   });
 
   describe("POST", () => {
@@ -274,7 +259,6 @@ describe("migration-publications page", () => {
     it("should count OG CaTH once, hold the options and counts in the session and go to the confirmation page", async () => {
       // Arrange
       req.body = { scope: "ALL", sourceSystems: ["SNL", "PDDA"], includeExpired: "true", action: "start" };
-      res.locals = { locale: "cy" };
       const counts = { artefacts: 3, jsonPayloads: 2, flatFiles: 1, payloadKb: 4 };
       vi.mocked(previewPublicationMigration).mockResolvedValue({ kind: "ready", counts });
 
@@ -285,7 +269,7 @@ describe("migration-publications page", () => {
       const options = { scope: "ALL", sourceSystems: ["SNL", "PDDA"], includeExpired: true };
       expect(previewPublicationMigration).toHaveBeenCalledWith(options);
       expect(req.session.migrationPublications?.pendingConfirmation).toEqual({ options, countedAt: expect.any(String), counts, publication: undefined });
-      expect(res.redirect).toHaveBeenCalledWith("/migration-publications-confirm?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-publications-confirm");
       expect(startPublicationMigration).not.toHaveBeenCalled();
     });
 

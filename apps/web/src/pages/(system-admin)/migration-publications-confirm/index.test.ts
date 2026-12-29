@@ -1,7 +1,6 @@
 import { previewPublicationMigration, startPublicationMigration } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -140,17 +139,6 @@ describe("migration-publications-confirm page", () => {
       expect(ogPublication.mappingErrors).toEqual(["Sensitivity has no equivalent in AI CaTH: sensitivity INTERNAL"]);
       expect(ogPublication.fileRows).toEqual([[{ text: "JSON publication" }, { text: "list.json" }, { text: "2.0 KB", format: "numeric" }]]);
     });
-
-    it("should render in Welsh", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered()).toMatchObject({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" });
-    });
   });
 
   describe("POST", () => {
@@ -218,7 +206,6 @@ describe("migration-publications-confirm page", () => {
     it("should go back without an audit entry when another migration holds the lock", async () => {
       // Arrange
       req.body = { action: "confirm" };
-      res.locals = { locale: "cy" };
       vi.mocked(startPublicationMigration).mockResolvedValue({ kind: "already-running", activeRun: null });
 
       // Act
@@ -226,7 +213,7 @@ describe("migration-publications-confirm page", () => {
 
       // Assert
       expect(req.auditMetadata).toEqual({ shouldLog: false });
-      expect(res.redirect).toHaveBeenCalledWith("/migration-publications?lng=cy");
+      expect(res.redirect).toHaveBeenCalledWith("/migration-publications");
     });
   });
 });

@@ -1,10 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { publicationMigrationCy, publicationMigrationEn } from "@hmcts/migration";
+import { publicationMigrationEn } from "@hmcts/migration";
 import { createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -71,11 +70,10 @@ function buildNoteGroup(kind: string, sections: unknown[], countText: string) {
   return { total: sections.length, countText, csvHref: `${RUN_HREF}/notes?kind=${kind}`, sections };
 }
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
-  const p = locale === cy ? publicationMigrationCy : publicationMigrationEn;
+function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en = en) {
+  const p = publicationMigrationEn;
   return render(env, TEMPLATE, {
     ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
     run: buildRun(),
     detailRows: [{ key: { text: locale.details.type }, value: { text: "Migration" } }],
     bytesRows: [{ key: { text: locale.bytes.found }, value: { text: "3.0 KB" } }],
@@ -194,14 +192,6 @@ describe("migration-publications-run template", () => {
     expect($("#failures-invalid-payload-table tbody td").eq(FAILURE_COLUMN.detail).text().trim()).toBe("not valid JSON");
   });
 
-  it("should render Welsh content", () => {
-    const { $ } = renderPage({ totalFailures: 1, failureSections: [buildSection()] }, cy);
-
-    expect($("h1").text().trim()).toBe(cy.pageTitle);
-    expect($("#failures-file-missing-table thead th").first().text().trim()).toBe(publicationMigrationCy.csvHeadings.artefactId);
-    expect($('a.govuk-back-link[href="/migration-publications?lng=cy"]')).toHaveLength(1);
-  });
-
   it("should leave out the not migrated section when the run has no notes", () => {
     const { $ } = renderPage();
 
@@ -265,20 +255,6 @@ describe("migration-publications-run template", () => {
     expect(pagination.find(".govuk-pagination__item--current a").text().trim()).toBe("1");
   });
 
-  it("should render the note sections in Welsh", () => {
-    const { $ } = renderPage(
-      {
-        notMigratedGroup: buildNoteGroup("NOT_MIGRATED", [buildNoteSection()], cy.notMigrated.count(1))
-      },
-      cy
-    );
-
-    expect($("#not-migrated-heading").text().trim()).toBe(cy.notMigrated.heading);
-    expect($("#download-not-migrated-csv").text().trim()).toBe(cy.notMigrated.downloadAllCsv);
-    expect($("#not-migrated-no-match-location-table thead th").eq(NOTE_COLUMN.detail).text().trim()).toBe(publicationMigrationCy.csvHeadings.detail);
-    expect($("#run-not-migrated").attr("data-i18n.show-all-sections")).toBe(cy.accordion.showAllSections);
-  });
-
   it("should link to the Excel of publications once the run has finished", () => {
     const { $ } = renderPage({ totalPublications: 2, publicationsCountText: "2 publications would be migrated" });
 
@@ -330,21 +306,5 @@ describe("migration-publications-run template", () => {
     expect($(".govuk-error-summary").text()).toContain(en.errorSummaryTitle);
     expect($(".govuk-error-summary__list li").text().trim()).toBe("OG CaTH took too long");
     expect($("title").text()).toContain(en.errorTitlePrefix);
-  });
-
-  it("should render the publications section and Migrate publications in Welsh", () => {
-    const { $ } = renderPage({ run: buildRun({ isDryRun: true, isMigratable: true }), totalPublications: 1, publicationsCountText: "x" }, cy);
-
-    expect($("#publications-heading").text().trim()).toBe(cy.publicationsHeading);
-    expect($("#download-publications-excel").text().trim()).toBe(cy.downloadPublicationsExcel);
-    expect($("#migrate-button").text().trim()).toBe(cy.migrateButton);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    const keyPaths = (value: object, prefix = ""): string[] =>
-      Object.entries(value)
-        .flatMap(([key, child]) => (typeof child === "object" && child !== null ? keyPaths(child, `${prefix}${key}.`) : [`${prefix}${key}`]))
-        .sort();
-    expect(keyPaths(cy)).toEqual(keyPaths(en));
   });
 });

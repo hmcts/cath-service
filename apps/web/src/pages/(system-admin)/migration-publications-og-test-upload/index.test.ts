@@ -1,7 +1,6 @@
 import { isOgTestUploadEnabled, uploadOgTestPublications } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -67,18 +66,6 @@ describe("migration-publications-og-test-upload page", () => {
       expect(res.redirect).toHaveBeenCalledWith("/migration-publications-og-test-upload");
     });
 
-    it("should keep the Welsh language on the way to the results", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(uploadOgTestPublications).mockResolvedValue(RESULTS);
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/migration-publications-og-test-upload?lng=cy");
-    });
-
     it("should not upload anything when the test upload is not enabled", async () => {
       // Arrange
       vi.mocked(isOgTestUploadEnabled).mockReturnValue(false);
@@ -117,18 +104,6 @@ describe("migration-publications-og-test-upload page", () => {
       expect(view.resultRows[1][4]).toEqual({ text: "HTTP 400: venueName is required" });
       expect(view.resultRows[2][2].html).toContain(en.outcomes.FETCH_FAILED);
       expect(view.resultRows[2][4]).toEqual({ text: "HTTP 404" });
-    });
-
-    it("should render Welsh content", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      req.session = { migrationPublications: { ogTestUpload: { uploadedAt: "2026-12-03T10:30:00Z", results: RESULTS } } } as never;
-
-      // Act
-      await getHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(rendered()).toMatchObject({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" });
     });
 
     it("should go back to Migrate publications when nothing has been uploaded", async () => {

@@ -6,7 +6,7 @@
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 
 {% block backLink %}
-  <a href="/migration-publications{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/migration-publications" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -48,7 +48,7 @@
 
     {{ govukWarningText({ text: warning, iconFallbackText: warningIconText }) }}
 
-    <form method="post" action="/migration-publications-confirm{{ lngParam }}" novalidate>
+    <form method="post" action="/migration-publications-confirm" novalidate>
       <div class="govuk-button-group">
         {{ govukButton({ text: confirmButton, name: "action", value: "confirm", classes: "govuk-button--warning", preventDoubleClick: true }) }}
         {{ govukButton({ text: cancelButton, name: "action", value: "cancel", classes: "govuk-button--secondary" }) }}

@@ -1,4 +1,4 @@
-import { buildPublicationMigrationFailureCsv, publicationMigrationCy, publicationMigrationEn } from "@hmcts/migration";
+import { buildPublicationMigrationFailureCsv, publicationMigrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./failures.js";
@@ -10,7 +10,6 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", () => ({
   buildPublicationMigrationFailureCsv: vi.fn(),
-  publicationMigrationCy: { locale: "cy" },
   publicationMigrationEn: { locale: "en" }
 }));
 
@@ -45,17 +44,16 @@ describe("migration-publications-run failures CSV", () => {
     expect(res.send).toHaveBeenCalledWith("OG CaTH artefact ID\r\na-1");
   });
 
-  it("should narrow the CSV to one reason, in Welsh, naming the file after the reason", async () => {
+  it("should narrow the CSV to one reason, naming the file after the reason", async () => {
     // Arrange
     req.query = { reason: "FILE_MISSING" };
-    res.locals = { locale: "cy" };
     vi.mocked(buildPublicationMigrationFailureCsv).mockResolvedValue("csv");
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(buildPublicationMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, publicationMigrationCy, "FILE_MISSING");
+    expect(buildPublicationMigrationFailureCsv).toHaveBeenCalledWith(RUN_ID, publicationMigrationEn, "FILE_MISSING");
     expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-publications-${RUN_ID}-file_missing.csv"`);
   });
 

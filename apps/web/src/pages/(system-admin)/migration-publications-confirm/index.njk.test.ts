@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,10 +28,9 @@ function buildPublication(overrides = {}) {
   };
 }
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
+function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en = en) {
   return render(env, TEMPLATE, {
     ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
     selectionRows: rows([
       [locale.selection.publicationsSelected, "All publications"],
       [locale.selection.artefacts, "14"]
@@ -91,22 +89,5 @@ describe("migration-publications-confirm template", () => {
   it("should say the expected files list only the payload, for an individual publication only", () => {
     expect(renderPage({ ogPublication: buildPublication() }).$("#files-hint").text().trim()).toBe(en.filesHint);
     expect(renderPage().$("#files-hint")).toHaveLength(0);
-  });
-
-  it("should render Welsh content and keep the language on links", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($("h1").text().trim()).toBe(cy.pageTitle);
-    expect($("form").attr("action")).toBe("/migration-publications-confirm?lng=cy");
-    expect($('button[value="cancel"]').text().trim()).toBe("Canslo");
-    expect($('a.govuk-back-link[href="/migration-publications?lng=cy"]')).toHaveLength(1);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    const keyPaths = (value: object, prefix = ""): string[] =>
-      Object.entries(value)
-        .flatMap(([key, child]) => (typeof child === "object" && child !== null ? keyPaths(child, `${prefix}${key}.`) : [`${prefix}${key}`]))
-        .sort();
-    expect(keyPaths(cy)).toEqual(keyPaths(en));
   });
 });

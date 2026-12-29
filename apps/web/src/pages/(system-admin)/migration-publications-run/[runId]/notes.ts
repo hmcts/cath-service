@@ -1,5 +1,5 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { buildPublicationMigrationNoteCsv, publicationMigrationCy, publicationMigrationEn } from "@hmcts/migration";
+import { buildPublicationMigrationNoteCsv, publicationMigrationEn } from "@hmcts/migration";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 
@@ -12,7 +12,7 @@ const getHandler = async (req: Request, res: Response) => {
   const reason = req.query.reason || undefined;
   const csv =
     typeof kind === "string" && (reason === undefined || typeof reason === "string")
-      ? await buildPublicationMigrationNoteCsv(runId, kind, res.locals.locale === "cy" ? publicationMigrationCy : publicationMigrationEn, reason)
+      ? await buildPublicationMigrationNoteCsv(runId, kind, publicationMigrationEn, reason)
       : undefined;
 
   if (csv === undefined) {

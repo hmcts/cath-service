@@ -1,4 +1,4 @@
-import { buildPublicationMigrationNoteCsv, publicationMigrationCy, publicationMigrationEn } from "@hmcts/migration";
+import { buildPublicationMigrationNoteCsv, publicationMigrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./notes.js";
@@ -10,7 +10,6 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", () => ({
   buildPublicationMigrationNoteCsv: vi.fn(),
-  publicationMigrationCy: { locale: "cy" },
   publicationMigrationEn: { locale: "en" }
 }));
 
@@ -45,17 +44,16 @@ describe("migration-publications-run notes CSV", () => {
     expect(res.send).toHaveBeenCalledWith("OG CaTH artefact ID\r\na-6");
   });
 
-  it("should narrow the CSV to one reason, in Welsh, naming the file after the kind and reason", async () => {
+  it("should narrow the CSV to one reason, naming the file after the kind and reason", async () => {
     // Arrange
     req.query = { kind: "NOT_MIGRATED", reason: "TEST_LOCATION" };
-    res.locals = { locale: "cy" };
     vi.mocked(buildPublicationMigrationNoteCsv).mockResolvedValue("csv");
 
     // Act
     await getHandler(req as Request, res as Response, vi.fn());
 
     // Assert
-    expect(buildPublicationMigrationNoteCsv).toHaveBeenCalledWith(RUN_ID, "NOT_MIGRATED", publicationMigrationCy, "TEST_LOCATION");
+    expect(buildPublicationMigrationNoteCsv).toHaveBeenCalledWith(RUN_ID, "NOT_MIGRATED", publicationMigrationEn, "TEST_LOCATION");
     expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-publications-${RUN_ID}-not_migrated-test_location.csv"`);
   });
 

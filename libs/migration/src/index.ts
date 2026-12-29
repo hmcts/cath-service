@@ -1,5 +1,4 @@
 export { en as migrationEn } from "./locales/en.js";
-export { cy as publicationMigrationCy } from "./locales/publications/cy.js";
 export { en as publicationMigrationEn } from "./locales/publications/en.js";
 export { validatePublicationMigrationRequest } from "./publications/court-selection.js";
 export { PUBLICATION_NOTE_KIND } from "./publications/mapping.js";

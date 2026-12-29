@@ -1,7 +1,6 @@
 import { findMigratablePublicationDryRunOptions, getPublicationMigrationRun, previewPublicationMigration } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
@@ -329,44 +328,6 @@ describe("migration-publications-run page", () => {
     expect(res.render).toHaveBeenCalledWith("errors/404");
   });
 
-  it("should render Welsh content and keep the language on links", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-    givenReport();
-
-    // Act
-    await getHandler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    const view = rendered();
-    expect(view).toMatchObject({ pageTitle: cy.pageTitle, lngParam: "?lng=cy" });
-    expect(view.csvHref).toBe(`/migration-publications-run/${RUN_ID}/failures?lng=cy`);
-    expect(view.publicationsHref).toBe(`/migration-publications-run/${RUN_ID}/publications?lng=cy`);
-    expect(view.migrateAction).toBe(`/migration-publications-run/${RUN_ID}?lng=cy`);
-    expect(view.failureSections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/failures?reason=INVALID_PAYLOAD&lng=cy`);
-  });
-
-  it("should render the note sections in Welsh and keep the language on their links", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-    givenReport({
-      totalNotMigrated: 2,
-      notMigratedSections: [buildNoteSection({ reason: "TEST_LOCATION", label: "x", total: 2, totalPages: 2, page: 1 })]
-    });
-
-    // Act
-    await getHandler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    const { notMigratedGroup } = rendered();
-    expect(notMigratedGroup.countText).toBe(cy.notMigrated.count(2));
-    expect(notMigratedGroup.csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=NOT_MIGRATED&lng=cy`);
-    expect(notMigratedGroup.sections[0].csvHref).toBe(`/migration-publications-run/${RUN_ID}/notes?kind=NOT_MIGRATED&reason=TEST_LOCATION&lng=cy`);
-    expect(notMigratedGroup.sections[0].pagination.next.href).toBe(
-      `/migration-publications-run/${RUN_ID}?noteKind=NOT_MIGRATED&noteReason=TEST_LOCATION&notePage=2&lng=cy#not-migrated-test-location`
-    );
-  });
-
   describe("POST", () => {
     const postHandler = POST[POST.length - 1];
     const OPTIONS = { scope: "ALL", sourceSystems: [], includeExpired: false };
@@ -400,19 +361,6 @@ describe("migration-publications-run page", () => {
       });
       expect(req.auditMetadata).toEqual({ shouldLog: false });
       expect(res.redirect).toHaveBeenCalledWith("/migration-publications-confirm");
-    });
-
-    it("should keep the Welsh language on the way to the confirmation page", async () => {
-      // Arrange
-      res.locals = { locale: "cy" };
-      vi.mocked(findMigratablePublicationDryRunOptions).mockResolvedValue(OPTIONS as never);
-      vi.mocked(previewPublicationMigration).mockResolvedValue({ kind: "ready", counts: COUNTS });
-
-      // Act
-      await postHandler(req as Request, res as Response, vi.fn());
-
-      // Assert
-      expect(res.redirect).toHaveBeenCalledWith("/migration-publications-confirm?lng=cy");
     });
 
     it("should go back to Migration > Publications when the run cannot be migrated", async () => {

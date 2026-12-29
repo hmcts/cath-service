@@ -40,7 +40,7 @@
 {% block pageTitle %}{% if errors %}{{ errorTitlePrefix }} {% endif %}{% include "components/page-title.njk" %}{% endblock %}
 
 {% block backLink %}
-  <a href="/migration{{ lngParam }}" class="govuk-back-link">{{ back }}</a>
+  <a href="/migration" class="govuk-back-link">{{ back }}</a>
 {% endblock %}
 
 {% block page_content %}
@@ -130,7 +130,7 @@
         {% set sourceSystemCheckboxes = (sourceSystemCheckboxes.push({ value: item.value, text: item.text, checked: item.value in data.sourceSystems }), sourceSystemCheckboxes) %}
       {% endfor %}
 
-      <form method="post" action="/migration-publications{{ lngParam }}" novalidate id="migration-options">
+      <form method="post" action="/migration-publications" novalidate id="migration-options">
         {{ govukRadios({
           idPrefix: "scope",
           name: "scope",
@@ -156,7 +156,7 @@
           errorMessage: { text: fieldErrors.court.text } if fieldErrors.court else undefined,
           attributes: {
             "data-autocomplete": "true",
-            "data-locale": "cy" if lngParam else "en",
+            "data-locale": "en",
             "data-search-label": courtLabel,
             "data-no-results-message": courtNoResults,
             "data-location-id": data.courtLocationId
@@ -200,7 +200,7 @@
       <h2 class="govuk-heading-m" id="og-test-upload-heading">{{ ogTestUpload.heading }}</h2>
       <p class="govuk-body">{{ ogTestUpload.text }}</p>
       {{ govukWarningText({ text: ogTestUpload.warning, iconFallbackText: ogTestUpload.warningLabel }) }}
-      <form method="post" action="/migration-publications-og-test-upload{{ lngParam }}" novalidate id="og-test-upload-form">
+      <form method="post" action="/migration-publications-og-test-upload" novalidate id="og-test-upload-form">
         {{ govukButton({ text: ogTestUpload.button, classes: "govuk-button--secondary", preventDoubleClick: true, attributes: { id: "og-test-upload-button" } }) }}
       </form>
     </div>

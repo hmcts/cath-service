@@ -1,5 +1,5 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
-import { buildPublicationRunWorkbook, publicationMigrationCy, publicationMigrationEn } from "@hmcts/migration";
+import { buildPublicationRunWorkbook, publicationMigrationEn } from "@hmcts/migration";
 import { getParam } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 
@@ -8,7 +8,7 @@ const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreads
 // The publications the run migrated (would migrate, in a dry run), with a count per location
 const getHandler = async (req: Request, res: Response) => {
   const runId = getParam(req.params, "runId") ?? "";
-  const workbook = await buildPublicationRunWorkbook(runId, res.locals.locale === "cy" ? publicationMigrationCy : publicationMigrationEn);
+  const workbook = await buildPublicationRunWorkbook(runId, publicationMigrationEn);
 
   if (workbook === undefined) {
     return res.status(404).render("errors/404");

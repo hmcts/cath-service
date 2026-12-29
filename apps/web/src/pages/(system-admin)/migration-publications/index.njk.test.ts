@@ -1,10 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { publicationMigrationCy, publicationMigrationEn } from "@hmcts/migration";
+import { publicationMigrationEn } from "@hmcts/migration";
 import { assertErrorSummary, assertNoErrors, createTestEnvironment, render } from "@hmcts/test-support";
 import type nunjucks from "nunjucks";
 import { beforeEach, describe, expect, it } from "vitest";
-import { cy } from "./cy.js";
 import { en } from "./en.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -34,11 +33,10 @@ function buildHistoryRow(overrides = {}) {
   };
 }
 
-function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en | typeof cy = en) {
-  const p = locale === cy ? publicationMigrationCy : publicationMigrationEn;
+function renderPage(overrides: Record<string, unknown> = {}, locale: typeof en = en) {
+  const p = publicationMigrationEn;
   return render(env, TEMPLATE, {
     ...locale,
-    lngParam: locale === cy ? "?lng=cy" : "",
     isConfigured: true,
     notConfiguredText: p.notConfigured,
     countRows: [
@@ -266,17 +264,6 @@ describe("migration-publications template", () => {
     expect(cells.eq(COLUMN.details).find(".govuk-visually-hidden").text().trim()).toBe("run started at 30 November 2026 at 10:00");
   });
 
-  it("should render Welsh content and keep the language on links", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($("h1").text().trim()).toBe(cy.pageTitle);
-    expect($("h2").first().text().trim()).toBe("Crynodeb");
-    expect($('a.govuk-back-link[href="/migration?lng=cy"]').text()).toBe(cy.back);
-    expect($("#migration-options").attr("action")).toBe("/migration-publications?lng=cy");
-    expect($("#check-new-data-button").text().trim()).toBe(cy.checkNewDataButton);
-    expect($('label[for="scope"]').text().trim()).toBe(publicationMigrationCy.scopes.ALL);
-  });
-
   it("should offer an optional court search that posts the court's location ID", () => {
     const { $ } = renderPage();
 
@@ -302,13 +289,6 @@ describe("migration-publications template", () => {
     expect($("input#court").hasClass("govuk-input--error")).toBe(true);
   });
 
-  it("should render the court search in Welsh", () => {
-    const { $ } = renderPage({}, cy);
-
-    expect($('label[for="court"]').text().trim()).toBe(cy.courtLabel);
-    expect($("input#court").attr("data-locale")).toBe("cy");
-  });
-
   it("should offer the temporary OG CaTH test upload only when it is enabled", () => {
     const { $: enabled } = renderPage({ isOgTestUploadEnabled: true });
     const { $: disabled } = renderPage({ isOgTestUploadEnabled: false });
@@ -319,20 +299,5 @@ describe("migration-publications template", () => {
     expect(enabled("#og-test-upload-button").text().trim()).toBe(en.ogTestUpload.button);
     expect(enabled(".govuk-warning-text").text()).toContain(en.ogTestUpload.warning);
     expect(disabled("#og-test-upload-form")).toHaveLength(0);
-  });
-
-  it("should keep the Welsh language on the OG CaTH test upload", () => {
-    const { $ } = renderPage({ isOgTestUploadEnabled: true }, cy);
-
-    expect($("#og-test-upload-form").attr("action")).toBe("/migration-publications-og-test-upload?lng=cy");
-    expect($("#og-test-upload-button").text().trim()).toBe(cy.ogTestUpload.button);
-  });
-
-  it("should have the same content keys in English and Welsh", () => {
-    const keyPaths = (value: object, prefix = ""): string[] =>
-      Object.entries(value)
-        .flatMap(([key, child]) => (typeof child === "object" && child !== null ? keyPaths(child, `${prefix}${key}.`) : [`${prefix}${key}`]))
-        .sort();
-    expect(keyPaths(cy)).toEqual(keyPaths(en));
   });
 });

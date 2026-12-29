@@ -1,4 +1,4 @@
-import { buildPublicationRunWorkbook, publicationMigrationCy, publicationMigrationEn } from "@hmcts/migration";
+import { buildPublicationRunWorkbook, publicationMigrationEn } from "@hmcts/migration";
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./publications.js";
@@ -10,7 +10,6 @@ vi.mock("@hmcts/auth", () => ({
 
 vi.mock("@hmcts/migration", () => ({
   buildPublicationRunWorkbook: vi.fn(),
-  publicationMigrationCy: { locale: "cy" },
   publicationMigrationEn: { locale: "en" }
 }));
 
@@ -45,18 +44,6 @@ describe("migration-publications-run publications Excel", () => {
     expect(res.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="migration-publications-${RUN_ID}-publications.xlsx"`);
     expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
     expect(res.send).toHaveBeenCalledWith(workbook);
-  });
-
-  it("should build the workbook in Welsh", async () => {
-    // Arrange
-    res.locals = { locale: "cy" };
-    vi.mocked(buildPublicationRunWorkbook).mockResolvedValue(Buffer.from("xlsx"));
-
-    // Act
-    await getHandler(req as Request, res as Response, vi.fn());
-
-    // Assert
-    expect(buildPublicationRunWorkbook).toHaveBeenCalledWith(RUN_ID, publicationMigrationCy);
   });
 
   it("should return a 404 page for a run that is not a publications run", async () => {

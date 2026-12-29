@@ -1,6 +1,5 @@
 import ExcelJS from "exceljs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "../locales/publications/cy.js";
 import { en } from "../locales/publications/en.js";
 import { findRunPublications, type RunPublication } from "./run-publication-queries.js";
 import { findPublicationRun } from "./run-report.js";
@@ -96,24 +95,6 @@ describe("buildPublicationRunWorkbook", () => {
       ["Location ID", "Location name", "Publications", "List types"],
       [240, "Oxford Combined Court Centre", 2, "Civil Daily Cause List; FAMILY_DAILY_CAUSE_LIST"],
       [9001, "", 1, "Civil Daily Cause List"]
-    ]);
-  });
-
-  it("should give the sheets and headings in Welsh", async () => {
-    // Arrange
-    vi.mocked(findRunPublications).mockResolvedValue([]);
-
-    // Act
-    const buffer = await buildPublicationRunWorkbook(RUN_ID, cy);
-
-    // Assert
-    const sheets = await readWorkbook(buffer as Buffer);
-    expect(Object.keys(sheets)).toEqual([cy.workbookHeadings.sheetPublications, cy.workbookHeadings.sheetLocations]);
-    expect(sheets[cy.workbookHeadings.sheetLocations][0]).toEqual([
-      cy.workbookHeadings.locationId,
-      cy.workbookHeadings.locationName,
-      cy.workbookHeadings.publications,
-      cy.workbookHeadings.listTypes
     ]);
   });
 

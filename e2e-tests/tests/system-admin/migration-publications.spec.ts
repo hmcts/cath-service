@@ -73,13 +73,6 @@ test.describe("Migration > Publications", () => {
     await expect(page.getByLabel("PDDA")).toBeChecked();
     await expectNoAccessibilityViolations(page);
 
-    // Welsh
-    await page.goto("/migration-publications?lng=cy");
-    await expect(page.getByRole("heading", { level: 2, name: "Crynodeb" })).toBeVisible();
-    await expect(page.locator("#check-new-data-button")).toContainText("Check for new data");
-    await expectNoAccessibilityViolations(page);
-    await page.goto("/migration-publications?lng=en");
-
     // Check for new data counts what is not yet in AI CaTH without starting a run
     const historyRowsBefore = await page.locator("#run-history tbody tr").count();
     await page.getByLabel("All publications").check();
@@ -152,14 +145,6 @@ test.describe("Migration > Publications", () => {
       `${NO_MATCH_ID},OG CaTH could not match the publication to a court,location NoMatch999`,
       `${TEST_COURT_ID},Test court in OG CaTH,location 999`
     ]);
-
-    // Welsh on the run page, keeping the language on the CSV links
-    const runUrl = page.url();
-    await page.goto(`${runUrl}?lng=cy`);
-    await expect(page.locator("#not-migrated-heading")).toContainText("WELSH TRANSLATION REQUIRED");
-    await expect(page.locator("#download-not-migrated-csv")).toHaveAttribute("href", /\/notes\?kind=NOT_MIGRATED&lng=cy$/);
-    await expectNoAccessibilityViolations(page);
-    await page.goto(`${runUrl}?lng=en`);
 
     const sectionDownloadPromise = page.waitForEvent("download");
     await page.getByRole("link", { name: "Download these failures as CSV: Location does not exist in AI CaTH" }).click();
@@ -249,12 +234,6 @@ test.describe("Migration > Publications", () => {
     await expect(page.locator("#og-files tbody tr")).toHaveCount(1);
     await expect(page.locator("#og-files")).toContainText("JSON publication");
     await expectNoAccessibilityViolations(page);
-
-    // Welsh on the confirmation page
-    await page.goto("/migration-publications-confirm?lng=cy");
-    await expect(page.getByRole("button", { name: "Canslo" })).toBeVisible();
-    await expectNoAccessibilityViolations(page);
-    await page.goto("/migration-publications-confirm?lng=en");
 
     await page.getByRole("button", { name: "Confirm and start migration" }).click();
     await page.waitForURL(RUN_ID_URL);

@@ -1,6 +1,5 @@
 import Papa from "papaparse";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cy } from "../locales/publications/cy.js";
 import { en } from "../locales/publications/en.js";
 import { findFailureSections } from "../run/failure-sections.js";
 import { findNoteSections } from "../run/note-sections.js";
@@ -175,7 +174,7 @@ describe("run-report", () => {
       vi.mocked(findFailureSections).mockResolvedValue([]);
 
       // Act
-      await getPublicationMigrationRun(RUN_ID, { reason: "FILE_MISSING", page: 3, note: { kind: "NOT_MIGRATED", reason: "TEST_LOCATION", page: 2 } }, 50, cy);
+      await getPublicationMigrationRun(RUN_ID, { reason: "FILE_MISSING", page: 3, note: { kind: "NOT_MIGRATED", reason: "TEST_LOCATION", page: 2 } }, 50, en);
 
       // Assert
       expect(findFailureSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ reason: "FILE_MISSING", page: 3 }));
@@ -193,19 +192,6 @@ describe("run-report", () => {
       // Assert
       expect(findNoteSections).toHaveBeenCalledWith(RUN_ID, expect.objectContaining({ kind: "NOT_MIGRATED", page: 1 }));
       expect(vi.mocked(findNoteSections).mock.calls[0][1].reason).toBeUndefined();
-    });
-
-    it("should label the note sections in Welsh", async () => {
-      // Arrange
-      vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
-      vi.mocked(findFailureSections).mockResolvedValue([]);
-      givenNoteSections({ NOT_MIGRATED: [buildNoteSection("TEST_LOCATION")] });
-
-      // Act
-      const report = await getPublicationMigrationRun(RUN_ID, { page: 1 }, 50, cy);
-
-      // Assert
-      expect(report?.notMigratedSections[0].label).toBe(cy.skipReasons.TEST_LOCATION);
     });
 
     it.each([
@@ -239,20 +225,6 @@ describe("run-report", () => {
         ["a-3", "Artefact", "", "Payload is not valid for its list type", "'=HYPERLINK(1)"]
       ]);
       expect(findAllFailures).toHaveBeenCalledWith(RUN_ID, undefined);
-    });
-
-    it("should use Welsh headings and labels", async () => {
-      // Arrange
-      vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
-      vi.mocked(findAllFailures).mockResolvedValue([FILE_FAILURE]);
-
-      // Act
-      const csv = await buildPublicationMigrationFailureCsv(RUN_ID, cy, "FILE_MISSING");
-
-      // Assert
-      expect(csv?.split("\r\n")[0]).toContain(cy.csvHeadings.artefactId);
-      expect(csv).toContain(cy.failureReasons.FILE_MISSING);
-      expect(findAllFailures).toHaveBeenCalledWith(RUN_ID, "FILE_MISSING");
     });
 
     it("should not find a reason with no failures in the run, or a run that is not found", async () => {
@@ -290,19 +262,6 @@ describe("run-report", () => {
         ["a-7", "E2E_NEW_REASON", "'=HYPERLINK(1)"]
       ]);
       expect(findAllNotes).toHaveBeenCalledWith(RUN_ID, "NOT_MIGRATED", undefined);
-    });
-
-    it("should use Welsh headings and labels", async () => {
-      // Arrange
-      vi.mocked(findRunById).mockResolvedValue(buildRun() as never);
-      vi.mocked(findAllNotes).mockResolvedValue([EXCLUSION_NOTE]);
-
-      // Act
-      const csv = await buildPublicationMigrationNoteCsv(RUN_ID, "NOT_MIGRATED", cy);
-
-      // Assert
-      expect(csv?.split("\r\n")[0]).toContain(cy.csvHeadings.reason);
-      expect(csv).toContain(cy.skipReasons.NO_MATCH_LOCATION);
     });
 
     it.each(["FAILED", "TRANSFORMED", "not_migrated", ""])("should not find the unknown kind %j without looking up the run", async (kind) => {
@@ -441,17 +400,6 @@ describe("run-report", () => {
       [{ scope: "UNKNOWN" }, ""]
     ])("should describe %j", (options, expected) => {
       expect(describePublicationMigrationOptions(options, en)).toBe(expected);
-    });
-
-    it("should describe the options in Welsh", () => {
-      expect(describePublicationMigrationOptions({ scope: "ALL", includeExpired: true }, cy)).toContain(cy.includingExpired);
-    });
-
-    it("should name the court in Welsh with its Welsh name", () => {
-      const options = { scope: "ALL", locationId: 240, locationName: "Oxford Combined Court Centre", locationWelshName: "Llys Rhydychen" };
-
-      expect(describePublicationMigrationOptions(options, cy)).toContain(cy.courtText({ locationName: "x", locationWelshName: "Llys Rhydychen" }));
-      expect(describePublicationMigrationOptions(options, cy)).not.toContain("Oxford Combined Court Centre");
     });
   });
 });
