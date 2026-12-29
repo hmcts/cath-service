@@ -121,3 +121,4 @@ Locale: `service.ts:172` maps only `WELSH` to `cy`, so bilingual stays `en` for 
 1. **Swagger enum contents.** List both: `x-language` enum is `[ENGLISH, WELSH, BI_LINGUAL, BILINGUAL]`, with the description naming `BI_LINGUAL` as the preferred value.
 2. **`BILINGUAL` lifetime.** Supported indefinitely. Not marked deprecated.
 3. **Legacy APIM claim.** Background only; it does not affect the fix. No action.
+4. **Changed 2026-12-29: `BILINGUAL` is no longer accepted inbound.** This supersedes decisions 1 and 2. `x-language` accepts only `ENGLISH`, `WELSH` and `BI_LINGUAL`, matching old CaTH's `Language` enum. `BILINGUAL` is rejected with the existing "Unable to parse x-language" message. The parser maps `BI_LINGUAL` to the stored `Language.BILINGUAL`, so the database, the `Artefact` response and supersession are unchanged. The swagger enum is `[ENGLISH, WELSH, BI_LINGUAL]`.

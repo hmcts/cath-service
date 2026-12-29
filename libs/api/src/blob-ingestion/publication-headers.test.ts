@@ -267,7 +267,7 @@ describe("parsePublicationHeaders", () => {
     ]);
   });
 
-  it.each([["BI_LINGUAL"], ["BILINGUAL"], [" BI_LINGUAL "]])("should accept an x-language of '%s' and store it as BILINGUAL", (value) => {
+  it.each([["BI_LINGUAL"], [" BI_LINGUAL "]])("should accept an x-language of '%s' and store it as BILINGUAL", (value) => {
     // Act
     const result = parsePublicationHeaders(validHeaders({ "x-language": value }));
 
@@ -276,7 +276,7 @@ describe("parsePublicationHeaders", () => {
     expect(result.metadata?.language).toBe("BILINGUAL");
   });
 
-  it.each([["bi_lingual"], ["BI-LINGUAL"], ["toString"]])("should reject a near-miss x-language of '%s'", (value) => {
+  it.each([["BILINGUAL"], ["bi_lingual"], ["BI-LINGUAL"], ["toString"]])("should reject an x-language of '%s'", (value) => {
     // Act
     const result = parsePublicationHeaders(validHeaders({ "x-language": value }));
 

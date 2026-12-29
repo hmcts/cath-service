@@ -8,3 +8,4 @@
 - [x] Reword the `Artefact.language` description in `docs/api/openapi.yaml` (lines 1008-1010) so it no longer describes `BILINGUAL` as the inbound value
 - [x] Regenerate `infrastructure/resources/swagger/api-swagger.json` with `yarn openapi:publisher` (the plan named `yarn openapi:json`, which writes the full API document, not the publisher one) (do not edit it by hand), then confirm no drift against a fresh `/tmp/openapi.json`
 - [x] Run `yarn lint:fix` and `yarn test` from the repo root
+- [x] Decision 4 (2026-12-29): replace `LANGUAGE_ALIASES` with an `INBOUND_LANGUAGE` map of the only accepted wire values (`ENGLISH`, `WELSH`, `BI_LINGUAL`), move `BILINGUAL` into the rejection tests, drop `BILINGUAL` from the `x-language` enum and descriptions in `docs/api/openapi.yaml`, and regenerate `api-swagger.json`

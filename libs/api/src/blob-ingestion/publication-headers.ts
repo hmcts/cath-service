@@ -16,8 +16,12 @@ const HEADER = {
   sourceArtefactId: "x-source-artefact-id"
 } as const;
 
-// Old CaTH's Language enum spells bilingual BI_LINGUAL, so publishers migrating from it send that.
-const LANGUAGE_ALIASES = new Map<string, Language>([["BI_LINGUAL", Language.BILINGUAL]]);
+// The wire values match old CaTH's Language enum, which spells bilingual BI_LINGUAL. CaTH stores it as BILINGUAL.
+const INBOUND_LANGUAGE = new Map<string, Language>([
+  ["ENGLISH", Language.ENGLISH],
+  ["WELSH", Language.WELSH],
+  ["BI_LINGUAL", Language.BILINGUAL]
+]);
 
 /**
  * Converts the inbound `x-*` headers into validated publication metadata. This is the only
@@ -42,7 +46,7 @@ export function parsePublicationHeaders(headers: IncomingHttpHeaders): ParsedPub
   const contentDate = readHeader(headers, HEADER.contentDate);
   const listType = readHeader(headers, HEADER.listType);
   const rawLanguage = readHeader(headers, HEADER.language);
-  const language = rawLanguage ? (LANGUAGE_ALIASES.get(rawLanguage) ?? rawLanguage) : undefined;
+  const language = rawLanguage ? INBOUND_LANGUAGE.get(rawLanguage) : undefined;
   const rawType = readHeader(headers, HEADER.type);
   const sensitivity = readHeader(headers, HEADER.sensitivity);
   const displayFrom = readHeader(headers, HEADER.displayFrom);
@@ -52,7 +56,7 @@ export function parsePublicationHeaders(headers: IncomingHttpHeaders): ParsedPub
   requirePresent(errors, HEADER.provenance, provenance);
   requirePresent(errors, HEADER.courtId, courtId);
   requirePresent(errors, HEADER.contentDate, contentDate);
-  requirePresent(errors, HEADER.language, language);
+  requirePresent(errors, HEADER.language, rawLanguage);
   requirePresent(errors, HEADER.type, rawType);
 
   // The spec marks x-list-type required but notes "Only set when x-type is set to 'LIST'", and
@@ -66,7 +70,7 @@ export function parsePublicationHeaders(headers: IncomingHttpHeaders): ParsedPub
     errors.push({ field: HEADER.contentDate, message: unparseable(HEADER.contentDate) });
   }
 
-  if (language && !isEnumValue(Language, language)) {
+  if (rawLanguage && !language) {
     errors.push({ field: HEADER.language, message: unparseable(HEADER.language) });
   }
 
