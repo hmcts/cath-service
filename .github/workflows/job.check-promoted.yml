@@ -1,6 +1,7 @@
 name: Check Promoted Job
 
-# Decides whether the demo/perftest workflows should deploy, and which commit.
+# Decides whether the demo/ithc/perftest workflows should deploy, and which
+# commit.
 #
 # Under workflow_run, github.sha is the default branch HEAD when the event fires,
 # not the commit Main built. If another merge landed while Main was running they
