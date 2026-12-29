@@ -48,11 +48,11 @@ module "managed_redis" {
   # are off. The plan for this change must be an in-place update; never apply
   # one that replaces the instance.
   access_keys_authentication_enabled = false
-  redis_access_policy_assignments = {
+  redis_access_policy_assignments = local.redis_mi_access ? {
     "Data Owner" = {
       cath = { object_id = module.key_vault.managed_identity_objectid[0] }
     }
-  }
+  } : {}
 }
 
 # No credentials: with REDIS_MI=true the apps authenticate as cath-<env>-mi

@@ -33,13 +33,18 @@ locals {
     # Prod publishes through cft-api-mgmt-prod (#1161).
     # crime_federation_enabled reads crime-oidc-config from the app vault - see
     # tf-crime-connection-mi.tf. The secret must exist in the vault before this is true.
+    # ithc stays false: Common Platform has no ithc environment to federate from (#1067).
     # ui_baseline adds the storage for apps/ui-baseline (recorded pip baselines and check
     # results) where testers run parity checks, aat.
-    aat      = { subnet_suffix = "expanded", core_infra_subscription_id = null, environment_tag = null, apim_suffix = "stg", crime_federation_enabled = true, ui_baseline = true }
-    demo     = { subnet_suffix = null, core_infra_subscription_id = null, environment_tag = null, apim_suffix = "demo", crime_federation_enabled = true, ui_baseline = false }
-    ithc     = { subnet_suffix = null, core_infra_subscription_id = "7a4e3bd5-ae3a-4d0c-b441-2188fee3ff1c", environment_tag = null, apim_suffix = null, crime_federation_enabled = true, ui_baseline = false }
-    perftest = { subnet_suffix = null, core_infra_subscription_id = "7a4e3bd5-ae3a-4d0c-b441-2188fee3ff1c", environment_tag = "testing", apim_suffix = "test", crime_federation_enabled = true, ui_baseline = false }
-    prod     = { subnet_suffix = "expanded", core_infra_subscription_id = null, environment_tag = null, apim_suffix = "prod", crime_federation_enabled = true, ui_baseline = false }
+    # redis_mi_access grants cath-<env>-mi Data Owner on Managed Redis - see redis.tf.
+    # Leave it false for a new environment's first apply: the identity does not exist
+    # yet, so its object id is unknown at plan time and the module's for_each fails.
+    # Turn it on in a follow-up once the first apply has created the identity.
+    aat      = { subnet_suffix = "expanded", core_infra_subscription_id = null, environment_tag = null, apim_suffix = "stg", crime_federation_enabled = true, ui_baseline = true, redis_mi_access = true }
+    demo     = { subnet_suffix = null, core_infra_subscription_id = null, environment_tag = null, apim_suffix = "demo", crime_federation_enabled = true, ui_baseline = false, redis_mi_access = true }
+    ithc     = { subnet_suffix = null, core_infra_subscription_id = "7a4e3bd5-ae3a-4d0c-b441-2188fee3ff1c", environment_tag = null, apim_suffix = null, crime_federation_enabled = false, ui_baseline = false, redis_mi_access = false }
+    perftest = { subnet_suffix = null, core_infra_subscription_id = "7a4e3bd5-ae3a-4d0c-b441-2188fee3ff1c", environment_tag = "testing", apim_suffix = "test", crime_federation_enabled = true, ui_baseline = false, redis_mi_access = true }
+    prod     = { subnet_suffix = "expanded", core_infra_subscription_id = null, environment_tag = null, apim_suffix = "prod", crime_federation_enabled = true, ui_baseline = false, redis_mi_access = true }
   }
 
   # Prod-or-not facts, the same split the CNP modules make internally. Not keys
@@ -62,6 +67,8 @@ locals {
   apim_log_body_bytes = local.is_prod ? 0 : 8192
 
   crime_federation_enabled = try(local.env_config[var.env].crime_federation_enabled, false)
+
+  redis_mi_access = try(local.env_config[var.env].redis_mi_access, false)
 
   # Redis only: Postgres sizing is left to terraform-module-postgresql-flexible's
   # defaults in every environment (#1096 task 5).

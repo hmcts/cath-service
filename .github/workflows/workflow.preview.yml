@@ -50,8 +50,7 @@ jobs:
       # post-plan-to-pr in stage.infrastructure.yml.
       # prod is planned here before master applies it (#1096); workflow.main.yml
       # adds it separately, so merging this alone applies nothing to prod.
-      # ithc is parked - see the note in workflow.main.yml.
-      environments: '["aat","demo","perftest","prod"]'
+      environments: '["aat","demo","ithc","perftest","prod"]'
     secrets: inherit
 
   deploy-stage:

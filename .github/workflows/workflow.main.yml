@@ -48,13 +48,10 @@ jobs:
       # own terraform state container (mgmtstatestorecontainer{environment}) and
       # the legs are independent - fail-fast is off, so a demo or prod failure
       # cannot cancel aat. A failed leg still fails this stage, which blocks the
-      # AAT deploy below: if a prod apply breaks and can't be fixed forward the
-      # same day, revert the commit that added "prod" here (#1096 plan 3.6).
-      # ithc is parked - its cath-ithc key vault name is held by a soft-deleted
-      # vault with purge protection until 2026-12-21. Re-add it here and in
-      # workflow.preview.yml once that passes; the per-environment lookups in
-      # stage.infrastructure.yml already carry the correct values for it.
-      environments: '["aat","demo","perftest","prod"]'
+      # AAT deploy below: if a prod or ithc apply breaks and can't be fixed
+      # forward the same day, remove that environment from this list (#1096 plan
+      # 3.6, #1067).
+      environments: '["aat","demo","ithc","perftest","prod"]'
     secrets: inherit
 
   deploy-stage:
