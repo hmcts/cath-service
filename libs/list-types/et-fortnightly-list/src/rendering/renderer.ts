@@ -9,7 +9,7 @@ import {
   resolveRegionName
 } from "@hmcts/et-list-common";
 import { DateTime } from "luxon";
-import type { CauseListData, RenderOptions } from "../models/types.js";
+import type { CauseListData, CourtHouse, RenderOptions, Session, Sitting } from "../models/types.js";
 
 function formatSittingDate(isoDateTime: string, locale: string): string {
   return DateTime.fromISO(isoDateTime)
@@ -43,63 +43,6 @@ export interface FortnightlyCourt {
   days: FortnightlyDay[];
 }
 
-// Splits the reshaped ET data into courthouses, then into sitting days, mirroring
-// pip-frontend's EtListsService.reshapeEtFortnightlyListData / dataSplitterEtList.
-function splitByCourtAndDate(jsonData: CauseListData, locale: string): FortnightlyCourt[] {
-  const courts: FortnightlyCourt[] = [];
-
-  for (const courtList of jsonData.courtLists) {
-    const courtHouse = courtList.courtHouse;
-
-    let court = courts.find((c) => c.courtName === courtHouse.courtHouseName);
-    if (!court) {
-      court = {
-        courtName: courtHouse.courtHouseName,
-        addressLines: formatAddress(courtHouse.courtHouseAddress),
-        days: []
-      };
-      courts.push(court);
-    }
-
-    for (const courtRoom of courtHouse.courtRoom) {
-      for (const session of courtRoom.session) {
-        for (const sitting of session.sittings) {
-          const sittingDate = formatSittingDate(sitting.sittingStart, locale);
-          const sittingTime = sitting.sittingStart ? formatTime(sitting.sittingStart) : "";
-          const { durationAsHours, durationAsMinutes } = calculateSittingDuration(sitting);
-          const hearingPlatform = resolveHearingChannel(sitting, session);
-
-          let day = court.days.find((d) => d.sittingDate === sittingDate);
-          if (!day) {
-            day = { sittingDate, rows: [] };
-            court.days.push(day);
-          }
-
-          for (const hearing of sitting.hearing) {
-            for (const caseItem of hearing.case) {
-              day.rows.push({
-                sittingTime,
-                durationAsHours,
-                durationAsMinutes,
-                caseNumber: caseItem.caseNumber ?? "",
-                caseSequenceIndicator: caseItem.caseSequenceIndicator ?? "",
-                applicant: extractEtParty(caseItem, "APPLICANT_PETITIONER"),
-                applicantRepresentative: extractEtParty(caseItem, "APPLICANT_PETITIONER_REPRESENTATIVE"),
-                respondent: extractEtParty(caseItem, "RESPONDENT"),
-                respondentRepresentative: extractEtParty(caseItem, "RESPONDENT_REPRESENTATIVE"),
-                hearingType: hearing.hearingType ?? "",
-                hearingPlatform
-              });
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return courts;
-}
-
 export async function renderEtFortnightlyList(jsonData: CauseListData, options: RenderOptions) {
   const regionName = await resolveRegionName(options.locationId, options.locale);
 
@@ -123,4 +66,72 @@ export async function renderEtFortnightlyList(jsonData: CauseListData, options: 
     openJustice,
     courts
   };
+}
+
+// Splits the reshaped ET data into courthouses, then into sitting days, mirroring
+// pip-frontend's EtListsService.reshapeEtFortnightlyListData / dataSplitterEtList.
+function splitByCourtAndDate(jsonData: CauseListData, locale: string): FortnightlyCourt[] {
+  const courts: FortnightlyCourt[] = [];
+
+  for (const courtList of jsonData.courtLists) {
+    const court = findOrAddCourt(courts, courtList.courtHouse);
+
+    for (const courtRoom of courtList.courtHouse.courtRoom) {
+      for (const session of courtRoom.session) {
+        for (const sitting of session.sittings) {
+          addSittingRows(court, sitting, session, locale);
+        }
+      }
+    }
+  }
+
+  return courts;
+}
+
+function findOrAddCourt(courts: FortnightlyCourt[], courtHouse: CourtHouse): FortnightlyCourt {
+  const existing = courts.find((c) => c.courtName === courtHouse.courtHouseName);
+  if (existing) return existing;
+
+  const court: FortnightlyCourt = {
+    courtName: courtHouse.courtHouseName,
+    addressLines: formatAddress(courtHouse.courtHouseAddress),
+    days: []
+  };
+  courts.push(court);
+  return court;
+}
+
+function findOrAddDay(court: FortnightlyCourt, sittingDate: string): FortnightlyDay {
+  const existing = court.days.find((d) => d.sittingDate === sittingDate);
+  if (existing) return existing;
+
+  const day: FortnightlyDay = { sittingDate, rows: [] };
+  court.days.push(day);
+  return day;
+}
+
+function addSittingRows(court: FortnightlyCourt, sitting: Sitting, session: Session, locale: string): void {
+  const sittingDate = formatSittingDate(sitting.sittingStart, locale);
+  const sittingTime = sitting.sittingStart ? formatTime(sitting.sittingStart) : "";
+  const { durationAsHours, durationAsMinutes } = calculateSittingDuration(sitting);
+  const hearingPlatform = resolveHearingChannel(sitting, session);
+  const day = findOrAddDay(court, sittingDate);
+
+  for (const hearing of sitting.hearing) {
+    for (const caseItem of hearing.case) {
+      day.rows.push({
+        sittingTime,
+        durationAsHours,
+        durationAsMinutes,
+        caseNumber: caseItem.caseNumber ?? "",
+        caseSequenceIndicator: caseItem.caseSequenceIndicator ?? "",
+        applicant: extractEtParty(caseItem, "APPLICANT_PETITIONER"),
+        applicantRepresentative: extractEtParty(caseItem, "APPLICANT_PETITIONER_REPRESENTATIVE"),
+        respondent: extractEtParty(caseItem, "RESPONDENT"),
+        respondentRepresentative: extractEtParty(caseItem, "RESPONDENT_REPRESENTATIVE"),
+        hearingType: hearing.hearingType ?? "",
+        hearingPlatform
+      });
+    }
+  }
 }

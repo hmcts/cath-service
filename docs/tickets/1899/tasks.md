@@ -31,10 +31,10 @@
 - [x] Confirm all existing summary-builder tests pass unchanged
 
 ### PR 4 (S3776-B1): daily-cause-list and ET renderers/excel
-- [ ] Add characterisation tests for `et-daily-list` renderer, `et-fortnightly-list` renderer and the uncovered `daily-cause-list-common` renderer/excel branches (separate commit)
-- [ ] Refactor `daily-cause-list-common/src/rendering/renderer.ts:116, 158` and `excel/excel-generator.ts:134`
-- [ ] Refactor `cop-daily-cause-list/src/rendering/renderer.ts:15`, `et-daily-list/src/rendering/renderer.ts:13`, `et-fortnightly-list/src/rendering/renderer.ts:48`
-- [ ] Run the template tests for the affected list types
+- [x] Add characterisation tests for `et-daily-list` renderer, `et-fortnightly-list` renderer and the uncovered `daily-cause-list-common` renderer/excel branches (separate commit)
+- [x] Refactor `daily-cause-list-common/src/rendering/renderer.ts:116, 158` and `excel/excel-generator.ts:134`
+- [x] Refactor `cop-daily-cause-list/src/rendering/renderer.ts:15`, `et-daily-list/src/rendering/renderer.ts:13`, `et-fortnightly-list/src/rendering/renderer.ts:48`
+- [x] Run the template tests for the affected list types
 
 ### PR 5 (S3776-B2): crown and magistrates renderers/excel
 - [ ] Add characterisation tests for the `crown-advanced-pdda-list` renderer, `crown-firm-list` renderer, `magistrates-public-list` renderer and `magistrates-standard-list` renderer (separate commit)

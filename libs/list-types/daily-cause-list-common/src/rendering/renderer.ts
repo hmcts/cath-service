@@ -3,6 +3,15 @@ import { DateTime } from "luxon";
 import { createPartyDetails } from "../email-summary/party-extractor.js";
 import type { CauseListCase, CauseListData, RenderOptions, Session, Sitting } from "../models/types.js";
 
+const PARTY_FIELDS = ["applicant", "applicantRepresentative", "respondent", "respondentRepresentative"] as const;
+
+const PARTY_ROLE_FIELDS = new Map<string, PartyField>([
+  ["APPLICANT_PETITIONER", "applicant"],
+  ["APPLICANT_PETITIONER_REPRESENTATIVE", "applicantRepresentative"],
+  ["RESPONDENT", "respondent"],
+  ["RESPONDENT_REPRESENTATIVE", "respondentRepresentative"]
+]);
+
 function formatTime(isoDateTime: string): string {
   const dt = DateTime.fromISO(isoDateTime).setZone("Europe/London");
   const hours = dt.hour;
@@ -114,40 +123,17 @@ function formatHearingChannel(sitting: Sitting, session: Session): void {
 }
 
 function processParties(caseItem: CauseListCase): void {
-  let applicant = "";
-  let respondent = "";
-  let applicantRepresentative = "";
-  let respondentRepresentative = "";
+  const namesByField = new Map<PartyField, string[]>(PARTY_FIELDS.map((field) => [field, []]));
 
   for (const party of caseItem.party ?? []) {
+    const field = PARTY_ROLE_FIELDS.get(party.partyRole ?? "");
     const details = createPartyDetails(party).trim();
-
-    if (!details) continue;
-
-    switch (party.partyRole) {
-      case "APPLICANT_PETITIONER":
-        if (applicant.length > 0) applicant += ", ";
-        applicant += details;
-        break;
-      case "APPLICANT_PETITIONER_REPRESENTATIVE":
-        if (applicantRepresentative.length > 0) applicantRepresentative += ", ";
-        applicantRepresentative += details;
-        break;
-      case "RESPONDENT":
-        if (respondent.length > 0) respondent += ", ";
-        respondent += details;
-        break;
-      case "RESPONDENT_REPRESENTATIVE":
-        if (respondentRepresentative.length > 0) respondentRepresentative += ", ";
-        respondentRepresentative += details;
-        break;
-    }
+    if (field && details) namesByField.get(field)?.push(details);
   }
 
-  (caseItem as any).applicant = applicant.replace(/,\s*$/, "").trim();
-  (caseItem as any).applicantRepresentative = applicantRepresentative.replace(/,\s*$/, "").trim();
-  (caseItem as any).respondent = respondent.replace(/,\s*$/, "").trim();
-  (caseItem as any).respondentRepresentative = respondentRepresentative.replace(/,\s*$/, "").trim();
+  for (const field of PARTY_FIELDS) {
+    (caseItem as any)[field] = (namesByField.get(field) ?? []).join(", ").replace(/,\s*$/, "").trim();
+  }
 }
 
 function formatReportingRestrictions(caseItem: CauseListCase): void {
@@ -177,19 +163,7 @@ export async function renderCauseListData(jsonData: CauseListData, options: Rend
   for (const courtList of jsonData.courtLists) {
     for (const courtRoom of courtList.courtHouse.courtRoom) {
       for (const session of courtRoom.session) {
-        (session as any).formattedJudiciaries = formatJudiciaries(session);
-
-        for (const sitting of session.sittings) {
-          calculateDuration(sitting);
-          formatHearingChannel(sitting, session);
-
-          for (const hearing of sitting.hearing) {
-            for (const caseItem of hearing.case) {
-              processParties(caseItem);
-              formatReportingRestrictions(caseItem);
-            }
-          }
-        }
+        processSession(session);
       }
     }
   }
@@ -200,3 +174,21 @@ export async function renderCauseListData(jsonData: CauseListData, options: Rend
     listData: jsonData
   };
 }
+
+function processSession(session: Session): void {
+  (session as any).formattedJudiciaries = formatJudiciaries(session);
+
+  for (const sitting of session.sittings) {
+    calculateDuration(sitting);
+    formatHearingChannel(sitting, session);
+
+    for (const hearing of sitting.hearing) {
+      for (const caseItem of hearing.case) {
+        processParties(caseItem);
+        formatReportingRestrictions(caseItem);
+      }
+    }
+  }
+}
+
+type PartyField = (typeof PARTY_FIELDS)[number];

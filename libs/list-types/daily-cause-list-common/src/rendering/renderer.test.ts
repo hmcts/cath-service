@@ -983,3 +983,75 @@ describe("renderCauseListData", () => {
     expect((caseItem as any).respondent).toBe("");
   });
 });
+
+describe("renderCauseListData party aggregation", () => {
+  it("should join multiple parties per role in input order and skip parties with no name or an unknown role", async () => {
+    // Arrange
+    const person = (partyRole: string, individualForenames: string, individualSurname: string) => ({
+      partyRole,
+      individualDetails: { individualForenames, individualSurname }
+    });
+    const inputData = {
+      document: { publicationDate: "2025-11-12T09:00:00.000Z" },
+      venue: { venueName: "Test Court" },
+      courtLists: [
+        {
+          courtHouse: {
+            courtHouseName: "Test Court",
+            courtRoom: [
+              {
+                courtRoomName: "Room 1",
+                session: [
+                  {
+                    sittings: [
+                      {
+                        sittingStart: "2025-11-12T10:00:00.000Z",
+                        sittingEnd: "2025-11-12T11:00:00.000Z",
+                        hearing: [
+                          {
+                            case: [
+                              {
+                                caseNumber: "T-001",
+                                party: [
+                                  person("APPLICANT_PETITIONER", "Ann", "One"),
+                                  person("APPLICANT_PETITIONER_REPRESENTATIVE", "Rep", "A1"),
+                                  { partyRole: "APPLICANT_PETITIONER", individualDetails: {} },
+                                  person("APPLICANT_PETITIONER", "Ann", "Two"),
+                                  person("APPLICANT_PETITIONER_REPRESENTATIVE", "Rep", "A2"),
+                                  person("RESPONDENT", "Ron", "One"),
+                                  person("RESPONDENT_REPRESENTATIVE", "Rep", "R1"),
+                                  person("RESPONDENT_REPRESENTATIVE", "Rep", "R2"),
+                                  person("toString", "Not", "Used"),
+                                  person("WITNESS", "Not", "Used")
+                                ]
+                              },
+                              { caseNumber: "T-002" }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    };
+
+    // Act
+    const result = await renderCauseListData(inputData as never, { locationId: "240", contentDate: new Date("2025-01-01"), locale: "en" });
+
+    // Assert
+    const cases = result.listData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].case as unknown as Record<string, unknown>[];
+    expect(cases[0]).toMatchObject({
+      applicant: "Ann One, Ann Two",
+      applicantRepresentative: "Rep A1, Rep A2",
+      respondent: "Ron One",
+      respondentRepresentative: "Rep R1, Rep R2",
+      formattedReportingRestriction: ""
+    });
+    expect(cases[1]).toMatchObject({ applicant: "", applicantRepresentative: "", respondent: "", respondentRepresentative: "" });
+  });
+});
