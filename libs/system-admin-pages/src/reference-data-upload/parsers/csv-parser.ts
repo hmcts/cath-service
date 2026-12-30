@@ -1,5 +1,5 @@
 import Papa from "papaparse";
-import type { CsvRow, ParsedLocationData } from "../model.js";
+import type { CsvRow, LocationReferenceEntry, ParsedLocationData } from "../model.js";
 
 const REQUIRED_HEADERS = [
   "LOCATION_ID",
@@ -64,62 +64,65 @@ export function parseCsv(fileBuffer: Buffer): ParseResult {
 
   const parsedData: ParsedLocationData[] = [];
 
-  for (let i = 0; i < parseResult.data.length; i++) {
-    const row = parseResult.data[i];
-    const rowNumber = i + 2;
-
-    if (!row.LOCATION_ID?.trim()) {
-      errors.push(`Row ${rowNumber}: LOCATION_ID is required`);
-      continue;
+  parseResult.data.forEach((row, index) => {
+    const result = parseRow(row, index + 2);
+    if (typeof result === "string") {
+      errors.push(result);
+    } else {
+      parsedData.push(result);
     }
-
-    const locationId = Number.parseInt(row.LOCATION_ID.trim(), 10);
-    if (Number.isNaN(locationId)) {
-      errors.push(`Row ${rowNumber}: LOCATION_ID must be a valid integer`);
-      continue;
-    }
-
-    const subJurisdictionNames = row.SUB_JURISDICTION_NAME
-      ? row.SUB_JURISDICTION_NAME.split(";")
-          .map((name: string) => name.trim())
-          .filter((name: string) => name.length > 0)
-      : [];
-
-    const regionNames = row.REGION_NAME
-      ? row.REGION_NAME.split(";")
-          .map((name: string) => name.trim())
-          .filter((name: string) => name.length > 0)
-      : [];
-
-    const splitTrimmed = (value: string) => (value ? value.split(";").map((s: string) => s.trim()) : []);
-
-    const provenances = splitTrimmed(row.PROVENANCE);
-    const provenanceLocationIds = splitTrimmed(row.PROVENANCE_LOCATION_ID);
-    const provenanceLocationTypes = splitTrimmed(row.PROVENANCE_LOCATION_TYPE);
-
-    const refCount = Math.max(provenances.length, provenanceLocationIds.length, provenanceLocationTypes.length);
-
-    const locationReferences = Array.from({ length: refCount }, (_, i) => ({
-      provenance: provenances[i] ?? "",
-      provenanceLocationId: provenanceLocationIds[i] ?? "",
-      provenanceLocationType: provenanceLocationTypes[i] ?? ""
-    })).filter((ref) => ref.provenance || ref.provenanceLocationId || ref.provenanceLocationType);
-
-    parsedData.push({
-      locationId,
-      locationName: row.LOCATION_NAME ? row.LOCATION_NAME.trim() : "",
-      welshLocationName: row.WELSH_LOCATION_NAME ? row.WELSH_LOCATION_NAME.trim() : "",
-      email: row.EMAIL ? row.EMAIL.trim() : "",
-      contactNo: row.CONTACT_NO ? row.CONTACT_NO.trim() : "",
-      subJurisdictionNames,
-      regionNames,
-      locationReferences
-    });
-  }
+  });
 
   if (errors.length > 0) {
     return { success: false, data: [], errors };
   }
 
   return { success: true, data: parsedData, errors: [] };
+}
+
+function parseRow(row: CsvRow, rowNumber: number): ParsedLocationData | string {
+  if (!row.LOCATION_ID?.trim()) {
+    return `Row ${rowNumber}: LOCATION_ID is required`;
+  }
+
+  const locationId = Number.parseInt(row.LOCATION_ID.trim(), 10);
+  if (Number.isNaN(locationId)) {
+    return `Row ${rowNumber}: LOCATION_ID must be a valid integer`;
+  }
+
+  return {
+    locationId,
+    locationName: trimOrEmpty(row.LOCATION_NAME),
+    welshLocationName: trimOrEmpty(row.WELSH_LOCATION_NAME),
+    email: trimOrEmpty(row.EMAIL),
+    contactNo: trimOrEmpty(row.CONTACT_NO),
+    subJurisdictionNames: splitNonEmpty(row.SUB_JURISDICTION_NAME),
+    regionNames: splitNonEmpty(row.REGION_NAME),
+    locationReferences: parseLocationReferences(row)
+  };
+}
+
+function trimOrEmpty(value: string | undefined): string {
+  return value ? value.trim() : "";
+}
+
+function splitTrimmed(value: string | undefined): string[] {
+  return value ? value.split(";").map((part) => part.trim()) : [];
+}
+
+function splitNonEmpty(value: string | undefined): string[] {
+  return splitTrimmed(value).filter((part) => part.length > 0);
+}
+
+function parseLocationReferences(row: CsvRow): LocationReferenceEntry[] {
+  const provenances = splitTrimmed(row.PROVENANCE);
+  const provenanceLocationIds = splitTrimmed(row.PROVENANCE_LOCATION_ID);
+  const provenanceLocationTypes = splitTrimmed(row.PROVENANCE_LOCATION_TYPE);
+  const refCount = Math.max(provenances.length, provenanceLocationIds.length, provenanceLocationTypes.length);
+
+  return Array.from({ length: refCount }, (_, i) => ({
+    provenance: provenances[i] ?? "",
+    provenanceLocationId: provenanceLocationIds[i] ?? "",
+    provenanceLocationType: provenanceLocationTypes[i] ?? ""
+  })).filter((ref) => ref.provenance || ref.provenanceLocationId || ref.provenanceLocationType);
 }

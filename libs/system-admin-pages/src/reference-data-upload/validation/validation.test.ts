@@ -297,3 +297,96 @@ describe("validateLocationData", () => {
     }
   });
 });
+
+describe("validateLocationData error order across rows and checks", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should return row errors row by row, then in-file duplicates, database duplicates and missing lookups, in that order", async () => {
+    // Arrange
+    const row = (overrides: Partial<ParsedLocationData>): ParsedLocationData => ({
+      locationId: 1,
+      locationName: "Court",
+      welshLocationName: "Llys",
+      email: "",
+      contactNo: "",
+      subJurisdictionNames: ["Civil Court"],
+      regionNames: ["London"],
+      locationReferences: [{ provenance: "SNL", provenanceLocationId: "1", provenanceLocationType: "VENUE" }],
+      ...overrides
+    });
+    const data = [
+      row({
+        locationId: 1,
+        locationName: "",
+        welshLocationName: "<b>Llys</b>",
+        email: "<i>e</i>",
+        contactNo: "<p>1</p>",
+        subJurisdictionNames: [],
+        regionNames: [],
+        locationReferences: []
+      }),
+      row({
+        locationId: 2,
+        locationName: "<b>Court</b>",
+        welshLocationName: "",
+        locationReferences: [
+          { provenance: "", provenanceLocationId: "", provenanceLocationType: "" },
+          { provenance: "BAD", provenanceLocationId: "9", provenanceLocationType: "BAD" }
+        ]
+      }),
+      row({ locationId: 3, locationName: "Dup Court", welshLocationName: "Llys Dup", regionNames: ["Nowhere"] }),
+      row({
+        locationId: 4,
+        locationName: "dup court",
+        welshLocationName: "llys dup",
+        subJurisdictionNames: ["Missing SJ"],
+        locationReferences: [{ provenance: "SNL", provenanceLocationId: "1", provenanceLocationType: "VENUE" }]
+      }),
+      row({ locationId: 5, locationName: "Existing", welshLocationName: "Bodoli" }),
+      row({ locationId: 6, locationName: "EXISTING", welshLocationName: "BODOLI", subJurisdictionNames: ["Missing SJ"], regionNames: ["Nowhere"] })
+    ];
+    vi.mocked(prisma.location.findFirst).mockImplementation((async (args: { where: { name?: { equals: string }; welshName?: { equals: string } } }) => {
+      const value = args.where.name?.equals ?? args.where.welshName?.equals;
+      return value === "<b>Court</b>" || value === "Existing" ? ({ locationId: 99 } as never) : null;
+    }) as never);
+    vi.mocked(prisma.subJurisdiction.findMany).mockResolvedValue([{ name: "Civil Court" }] as never);
+    vi.mocked(prisma.region.findMany).mockResolvedValue([{ name: "London" }] as never);
+
+    // Act
+    const errors = await validateLocationData(data);
+
+    // Assert
+    expect(errors.map((e) => e.text)).toEqual([
+      "Row 1: LOCATION_NAME is required",
+      "Row 1: WELSH_LOCATION_NAME contains HTML tags which are not allowed",
+      "Row 1: EMAIL contains HTML tags which are not allowed",
+      "Row 1: CONTACT_NO contains HTML tags which are not allowed",
+      "Row 1: SUB_JURISDICTION_NAME is required",
+      "Row 1: REGION_NAME is required",
+      "Row 1: PROVENANCE, PROVENANCE_LOCATION_ID and PROVENANCE_LOCATION_TYPE are required",
+      "Row 2: LOCATION_NAME contains HTML tags which are not allowed",
+      "Row 2: WELSH_LOCATION_NAME is required",
+      "Row 2: PROVENANCE is required",
+      "Row 2: PROVENANCE_LOCATION_ID is required",
+      "Row 2: PROVENANCE_LOCATION_TYPE is required",
+      'Row 2: PROVENANCE "BAD" is invalid. Allowed values: SNL, COMMON_PLATFORM, CP_CATH, PDDA',
+      'Row 2: PROVENANCE_LOCATION_TYPE "BAD" is invalid. Allowed values: VENUE, REGION, OWNING_HEARING_LOCATION, NATIONAL',
+      'Duplicate (PROVENANCE, PROVENANCE_LOCATION_ID) combination "SNL, 1" in the file (rows 3 and 4)',
+      'Duplicate (PROVENANCE, PROVENANCE_LOCATION_ID) combination "SNL, 1" in the file (rows 3 and 5)',
+      'Duplicate (PROVENANCE, PROVENANCE_LOCATION_ID) combination "SNL, 1" in the file (rows 3 and 6)',
+      'Location name "Dup Court" appears for multiple location IDs in the file',
+      'Location name "Existing" appears for multiple location IDs in the file',
+      'Welsh location name "Llys Dup" appears for multiple location IDs in the file',
+      'Welsh location name "Bodoli" appears for multiple location IDs in the file',
+      'Row 2: Location name "<b>Court</b>" already exists in the database with a different location ID',
+      'Sub-jurisdiction "Missing SJ" not found in reference data (rows: 4, 6)',
+      'Region "Nowhere" not found in reference data (rows: 3, 6)'
+    ]);
+    expect(vi.mocked(prisma.location.findFirst).mock.calls.map(([args]) => args?.where)).toEqual([
+      { welshName: { equals: "<b>Llys</b>", mode: "insensitive" }, locationId: { not: 1 } },
+      { name: { equals: "<b>Court</b>", mode: "insensitive" }, locationId: { not: 2 } }
+    ]);
+  });
+});

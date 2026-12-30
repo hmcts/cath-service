@@ -3,6 +3,25 @@ import type { NextFunction, Request, Response } from "express";
 import type {} from "multer";
 import { type AuditLogAction, logAction } from "./logger.js";
 
+const OUTCOME_STATUS: Record<"success" | "validation_error" | "cancelled" | "other", string | undefined> = {
+  success: "Status: Completed successfully",
+  validation_error: "Status: Validation failed",
+  cancelled: "Status: Action cancelled by user",
+  other: undefined
+};
+
+const AUDIT_CONTROL_FIELDS = ["shouldLog", "action", "entityInfo"];
+
+const BODY_TEXT_FIELDS: [string, string][] = [
+  ["name", "Name"],
+  ["welshName", "Welsh Name"],
+  ["title", "Title"]
+];
+
+const BODY_ID_FIELDS = ["id", "locationId", "jurisdictionId", "regionId", "userId", "caseId", "artefactId", "subscriptionId"];
+
+const SESSION_SKIPPED_KEYS = ["cookie", "passport"];
+
 declare module "express-serve-static-core" {
   interface Request {
     auditMetadata?: {
@@ -182,157 +201,128 @@ function generateActionName(req: Request): string {
 }
 
 function generateDetails(req: Request, outcome: "success" | "validation_error" | "cancelled" | "other", context?: unknown): string | undefined {
-  const details: string[] = [];
-
-  // Extract entity identifiers first (name, ID, etc.) for better context
-  const entityInfo = extractEntityInfo(req);
-  if (entityInfo) {
-    details.push(entityInfo);
-  }
-
-  // Add outcome status
-  if (outcome === "success") {
-    details.push("Status: Completed successfully");
-  } else if (outcome === "validation_error") {
-    details.push("Status: Validation failed");
-  } else if (outcome === "cancelled") {
-    details.push("Status: Action cancelled by user");
-  }
-
-  // Add file information if present
-  if (req.file) {
-    details.push(`File uploaded: ${req.file.originalname} (${req.file.size} bytes)`);
-  }
-
-  // Add multiple files if present
-  if (req.files && Array.isArray(req.files)) {
-    const fileNames = req.files.map((f) => f.originalname).join(", ");
-    details.push(`Files uploaded: ${fileNames}`);
-  }
-
-  // Add validation error messages if available (from render context)
-  if (outcome === "validation_error" && context && typeof context === "object" && "errors" in context) {
-    const errors = context.errors as Array<{ text: string }> | { [key: string]: { text: string } };
-    if (Array.isArray(errors) && errors.length > 0) {
-      const errorMessages = errors.map((e) => e.text).join("; ");
-      details.push(`Errors: ${errorMessages}`);
-    }
-  }
-
-  // Add validation error messages from session (for redirect patterns)
-  if (outcome === "validation_error" && req.session && typeof req.session === "object") {
-    const sessionKeys = Object.keys(req.session);
-    const errorField = sessionKeys.find(
-      (key) => (key.endsWith("Errors") || key.endsWith("errors")) && Array.isArray(req.session[key]) && req.session[key].length > 0
-    );
-
-    if (errorField) {
-      const sessionErrors = req.session[errorField];
-      const errorMessages = sessionErrors.map((e: any) => (typeof e === "object" && e.text ? e.text : String(e))).join("; ");
-      details.push(`Errors: ${errorMessages}`);
-    }
-  }
+  const details = [
+    extractEntityInfo(req),
+    OUTCOME_STATUS[outcome],
+    req.file ? `File uploaded: ${req.file.originalname} (${req.file.size} bytes)` : undefined,
+    req.files && Array.isArray(req.files) ? `Files uploaded: ${req.files.map((f) => f.originalname).join(", ")}` : undefined,
+    ...(outcome === "validation_error" ? [formatContextErrors(context), formatSessionErrors(req.session)] : [])
+  ].filter((part): part is string => Boolean(part));
 
   return details.length > 0 ? details.join("; ") : undefined;
 }
 
+// Validation error messages passed to res.render
+function formatContextErrors(context: unknown): string | undefined {
+  if (!context || typeof context !== "object" || !("errors" in context)) return undefined;
+
+  const errors = context.errors as Array<{ text: string }> | { [key: string]: { text: string } };
+  if (!Array.isArray(errors) || errors.length === 0) return undefined;
+
+  return `Errors: ${errors.map((e) => e.text).join("; ")}`;
+}
+
+// Validation error messages stored in the session, for the redirect pattern
+function formatSessionErrors(session: Request["session"] | undefined): string | undefined {
+  if (!session || typeof session !== "object") return undefined;
+
+  const errorField = Object.keys(session).find(
+    (key) => (key.endsWith("Errors") || key.endsWith("errors")) && Array.isArray(session[key]) && session[key].length > 0
+  );
+  if (!errorField) return undefined;
+
+  const errorMessages = session[errorField].map((e: any) => (typeof e === "object" && e.text ? e.text : String(e))).join("; ");
+  return `Errors: ${errorMessages}`;
+}
+
+// Each layer writes into one Map keyed by a normalised name. Insertion order decides the
+// order of the details string, and later layers deliberately overwrite earlier values.
 function extractEntityInfo(req: Request): string | undefined {
-  // Layer 1: Explicit entityInfo from auditMetadata (highest priority)
   if (req.auditMetadata?.entityInfo && typeof req.auditMetadata.entityInfo === "string") {
     return req.auditMetadata.entityInfo;
   }
 
-  // Use a Map to deduplicate entity info by normalized key name
   const entityMap = new Map<string, string>();
+  addAuditMetadataEntities(entityMap, req.auditMetadata);
+  addBodyEntities(entityMap, req.body);
+  addParamEntities(entityMap, req.params);
+  addSessionEntities(entityMap, req.session);
 
-  // Layer 1.5: Other explicit audit metadata fields (excluding special flags)
-  if (req.auditMetadata && typeof req.auditMetadata === "object") {
-    for (const [key, value] of Object.entries(req.auditMetadata)) {
-      // Skip special control fields
-      if (["shouldLog", "action", "entityInfo"].includes(key)) continue;
-
-      if (value !== null && value !== undefined && value !== "") {
-        entityMap.set(key.toLowerCase(), `${key}: ${value}`);
-      }
-    }
-  }
-
-  // Layer 2: Request body pattern matching (automatic extraction of common fields)
-  if (req.body && typeof req.body === "object") {
-    // Name fields (most common entity identifier)
-    if (req.body.name && typeof req.body.name === "string" && req.body.name.trim()) {
-      entityMap.set("name", `Name: ${req.body.name.trim()}`);
-    }
-    if (req.body.welshName && typeof req.body.welshName === "string" && req.body.welshName.trim()) {
-      entityMap.set("welshname", `Welsh Name: ${req.body.welshName.trim()}`);
-    }
-    if (req.body.title && typeof req.body.title === "string" && req.body.title.trim()) {
-      entityMap.set("title", `Title: ${req.body.title.trim()}`);
-    }
-
-    // ID fields (common across many entities)
-    const idFields = ["id", "locationId", "jurisdictionId", "regionId", "userId", "caseId", "artefactId", "subscriptionId"];
-    for (const field of idFields) {
-      if (req.body[field] && (typeof req.body[field] === "string" || typeof req.body[field] === "number")) {
-        const label = field.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
-        entityMap.set(field.toLowerCase(), `${label}: ${req.body[field]}`);
-      }
-    }
-
-    // Email (useful for user-related actions)
-    if (req.body.email && typeof req.body.email === "string" && req.body.email.trim()) {
-      entityMap.set("email", `Email: ${req.body.email.trim()}`);
-    }
-  }
-
-  // Layer 3: URL parameters (captures entity identifiers in RESTful routes)
-  if (req.params && typeof req.params === "object") {
-    for (const [key, value] of Object.entries(req.params)) {
-      if (value && typeof value === "string") {
-        const label = key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
-        entityMap.set(key.toLowerCase(), `${label}: ${value}`);
-      }
-    }
-  }
-
-  // Layer 4: Session pattern matching (lowest priority - generic extraction for multi-step flows)
-  if (req.session && typeof req.session === "object") {
-    const sessionKeys = Object.keys(req.session);
-
-    // Look for session keys that might contain entity data
-    for (const key of sessionKeys) {
-      const value = req.session[key];
-      if (!value || typeof value !== "object") continue;
-
-      // Skip internal session fields
-      if (["cookie", "passport"].includes(key)) continue;
-
-      // Extract name from session objects
-      if ("name" in value && typeof value.name === "string" && value.name.trim()) {
-        const label = key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
-        const mapKey = `${key}_name`.toLowerCase();
-        entityMap.set(mapKey, `${label}: ${value.name.trim()}`);
-      }
-
-      // Extract ID fields from session objects
-      if ("id" in value && (typeof value.id === "string" || typeof value.id === "number")) {
-        const label = key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
-        const mapKey = `${key}_id`.toLowerCase();
-        entityMap.set(mapKey, `${label} ID: ${value.id}`);
-      }
-      if ("locationId" in value && (typeof value.locationId === "string" || typeof value.locationId === "number")) {
-        entityMap.set("locationid", `Location ID: ${value.locationId}`);
-      }
-
-      // Extract filename from upload sessions
-      if ("fileName" in value && typeof value.fileName === "string") {
-        const mapKey = `${key}_filename`.toLowerCase();
-        entityMap.set(mapKey, `File: ${value.fileName}`);
-      }
-    }
-  }
-
-  // Convert Map values to array and join
   const entityParts = Array.from(entityMap.values());
   return entityParts.length > 0 ? entityParts.join(", ") : undefined;
+}
+
+function addAuditMetadataEntities(entityMap: Map<string, string>, auditMetadata: Request["auditMetadata"]): void {
+  if (!auditMetadata || typeof auditMetadata !== "object") return;
+
+  for (const [key, value] of Object.entries(auditMetadata)) {
+    if (AUDIT_CONTROL_FIELDS.includes(key)) continue;
+    if (value !== null && value !== undefined && value !== "") {
+      entityMap.set(key.toLowerCase(), `${key}: ${value}`);
+    }
+  }
+}
+
+function addBodyEntities(entityMap: Map<string, string>, body: Request["body"]): void {
+  if (!body || typeof body !== "object") return;
+
+  for (const [field, label] of BODY_TEXT_FIELDS) {
+    const value = trimmedString(body[field]);
+    if (value) entityMap.set(field.toLowerCase(), `${label}: ${value}`);
+  }
+
+  for (const field of BODY_ID_FIELDS) {
+    if (body[field] && (typeof body[field] === "string" || typeof body[field] === "number")) {
+      entityMap.set(field.toLowerCase(), `${toLabel(field)}: ${body[field]}`);
+    }
+  }
+
+  const email = trimmedString(body.email);
+  if (email) entityMap.set("email", `Email: ${email}`);
+}
+
+function addParamEntities(entityMap: Map<string, string>, params: Request["params"]): void {
+  if (!params || typeof params !== "object") return;
+
+  for (const [key, value] of Object.entries(params)) {
+    if (value && typeof value === "string") {
+      entityMap.set(key.toLowerCase(), `${toLabel(key)}: ${value}`);
+    }
+  }
+}
+
+function addSessionEntities(entityMap: Map<string, string>, session: Request["session"] | undefined): void {
+  if (!session || typeof session !== "object") return;
+
+  for (const key of Object.keys(session)) {
+    const value = session[key];
+    if (!value || typeof value !== "object") continue;
+    if (SESSION_SKIPPED_KEYS.includes(key)) continue;
+
+    const name = trimmedString(value.name);
+    if ("name" in value && name) {
+      entityMap.set(`${key}_name`.toLowerCase(), `${toLabel(key)}: ${name}`);
+    }
+    if ("id" in value && isStringOrNumber(value.id)) {
+      entityMap.set(`${key}_id`.toLowerCase(), `${toLabel(key)} ID: ${value.id}`);
+    }
+    if ("locationId" in value && isStringOrNumber(value.locationId)) {
+      entityMap.set("locationid", `Location ID: ${value.locationId}`);
+    }
+    if ("fileName" in value && typeof value.fileName === "string") {
+      entityMap.set(`${key}_filename`.toLowerCase(), `File: ${value.fileName}`);
+    }
+  }
+}
+
+function trimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function isStringOrNumber(value: unknown): value is string | number {
+  return typeof value === "string" || typeof value === "number";
+}
+
+function toLabel(key: string): string {
+  return key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
 }

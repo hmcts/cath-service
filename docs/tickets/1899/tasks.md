@@ -43,10 +43,10 @@
 - [x] Refactor `magistrates-standard-list` `excel-generator.ts:22` and `renderer.ts:54, 89`
 
 ### PR 6 (S3776-C): system-admin-pages
-- [ ] Add characterisation tests for `csv-parser.ts`, for the uncovered `extractEntityInfo` branches (exact `details` string and order), and for multi-row error order in the reference-data validation (separate commit)
-- [ ] Refactor `reference-data-upload/validation/validation.ts:7` into per-field validators called per row
-- [ ] Refactor `reference-data-upload/parsers/csv-parser.ts:23`
-- [ ] Refactor `audit-log/middleware.ts:239` into per-layer extractors (Map order kept) and `:184`
+- [x] Add characterisation tests for `csv-parser.ts`, for the uncovered `extractEntityInfo` branches (exact `details` string and order), and for multi-row error order in the reference-data validation (separate commit)
+- [x] Refactor `reference-data-upload/validation/validation.ts:7` into per-field validators called per row
+- [x] Refactor `reference-data-upload/parsers/csv-parser.ts:23`
+- [x] Refactor `audit-log/middleware.ts:239` into per-layer extractors (Map order kept) and `:184`
 
 ### PR 7 (S3776-D): verified subscription pages
 - [ ] Add characterisation tests for every POST `action` and `confirm` path in `subscription-confirmation-preview`, including P2002 handling (separate commit)

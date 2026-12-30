@@ -654,3 +654,122 @@ describe("auditLogMiddleware", () => {
     });
   });
 });
+
+describe("auditLogMiddleware details string", () => {
+  let logAction: ReturnType<typeof vi.fn>;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    logAction = vi.mocked((await import("./logger.js")).logAction) as unknown as ReturnType<typeof vi.fn>;
+  });
+
+  function buildRequest(overrides: Record<string, unknown>) {
+    return {
+      method: "POST",
+      path: "/add-jurisdiction",
+      body: {},
+      session: {},
+      params: {},
+      user: { id: "user-123", email: "admin@example.com", role: "SYSTEM_ADMIN", provenance: "azure-ad" },
+      ...overrides
+    } as unknown as Request;
+  }
+
+  function buildResponse() {
+    return { redirect: vi.fn(), render: vi.fn(), json: vi.fn(), send: vi.fn() } as unknown as Response;
+  }
+
+  async function runMiddleware(req: Request) {
+    const res = buildResponse();
+    await auditLogMiddleware()(req, res, vi.fn());
+    return res;
+  }
+
+  it("should combine every entity layer in first-seen key order, letting later layers overwrite earlier values", async () => {
+    // Arrange
+    const req = buildRequest({
+      auditMetadata: { shouldLog: true, action: "custom action", Name: "Meta Name", courtId: 5, blank: "" },
+      body: {
+        name: " Body Name ",
+        welshName: " Enw ",
+        title: "T",
+        id: 7,
+        locationId: "12",
+        userId: "",
+        jurisdictionId: true,
+        email: " a@example.com "
+      },
+      params: { locationId: "99", slug: "abc" },
+      session: {
+        cookie: { name: "ignored" },
+        passport: { name: "ignored" },
+        uploadData: { name: " Up ", id: 3, locationId: 44, fileName: "f.csv" },
+        flag: "not an object"
+      },
+      file: { originalname: "a.csv", size: 10 },
+      files: [{ originalname: "b.csv" }, { originalname: "c.csv" }]
+    });
+    const res = await runMiddleware(req);
+
+    // Act
+    res.json({ ok: true });
+
+    // Assert
+    expect(logAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "CUSTOM_ACTION",
+        details:
+          "Name: Body Name, courtId: 5, Welsh Name: Enw, Title: T, Id: 7, Location ID: 44, Email: a@example.com, Slug: abc, " +
+          "Upload Data: Up, Upload Data ID: 3, File: f.csv; Status: Completed successfully; File uploaded: a.csv (10 bytes); Files uploaded: b.csv, c.csv"
+      })
+    );
+  });
+
+  it("should use explicit entityInfo alone and ignore the other layers", async () => {
+    // Arrange
+    const req = buildRequest({ auditMetadata: { entityInfo: "Explicit info" }, body: { name: "Ignored" }, params: { id: "1" } });
+    const res = await runMiddleware(req);
+
+    // Act
+    res.send("done");
+
+    // Assert
+    expect(logAction).toHaveBeenCalledWith(expect.objectContaining({ details: "Explicit info; Status: Completed successfully" }));
+  });
+
+  it("should append render errors then session errors for a validation failure", async () => {
+    // Arrange
+    const req = buildRequest({ session: { formErrors: [{ text: "S1" }, "S2"] } });
+    const res = await runMiddleware(req);
+
+    // Act
+    res.render("view", { errors: [{ text: "E1" }, { text: "E2" }] });
+
+    // Assert
+    expect(logAction).toHaveBeenCalledWith(expect.objectContaining({ details: "Status: Validation failed; Errors: E1; E2; Errors: S1; S2" }));
+  });
+
+  it("should skip error messages when the render errors are an object rather than an array", async () => {
+    // Arrange
+    const req = buildRequest({});
+    const res = await runMiddleware(req);
+
+    // Act
+    res.render("view", { errors: { name: { text: "E1" } } });
+
+    // Assert
+    expect(logAction).toHaveBeenCalledWith(expect.objectContaining({ details: "Status: Validation failed" }));
+  });
+
+  it("should record a cancellation when redirecting to the dashboard", async () => {
+    // Arrange
+    const req = buildRequest({ body: { name: "Court" } });
+    const res = await runMiddleware(req);
+
+    // Act
+    res.redirect("/system-admin-dashboard");
+
+    // Assert
+    expect(logAction).toHaveBeenCalledWith(expect.objectContaining({ action: "ADD_JURISDICTION", details: "Name: Court; Status: Action cancelled by user" }));
+  });
+});
