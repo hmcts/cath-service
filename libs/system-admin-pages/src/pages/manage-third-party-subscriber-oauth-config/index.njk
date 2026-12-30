@@ -22,8 +22,6 @@
     <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
 
     <form method="post" novalidate>
-      <input type="hidden" name="isExisting" value="{{ isExisting }}">
-
       {{ govukInput({
         id: "destinationUrl",
         name: "destinationUrl",
@@ -60,7 +58,8 @@
         id: "clientSecret",
         name: "clientSecret",
         label: { text: clientSecretLabel },
-        value: data.clientSecret,
+        hint: { text: clientSecretReenterHint if errors | default([]) | length else clientSecretHint } if hasClientSecret else none,
+        autocomplete: "new-password",
         errorMessage: errors | default([]) | selectattr("href", "==", "#clientSecret") | first | default(null)
       }) }}
 

@@ -41,9 +41,11 @@ jobs:
 
       - name: Generate registry prefix
         id: metadata
+        env:
+          APP: ${{ matrix.app }}
         run: |
           # Path to app's Helm chart
-          chart_path="apps/${{ matrix.app }}/helm/Chart.yaml"
+          chart_path="apps/${APP}/helm/Chart.yaml"
 
           if [ ! -f "$chart_path" ]; then
             echo "Error: Chart.yaml not found at ${chart_path}"
@@ -77,11 +79,15 @@ jobs:
         run: az acr login --name "${REGISTRY%.azurecr.io}"
 
       - name: Promote image to prod and latest
+        env:
+          CHANGE_ID: ${{ inputs.change-id }}
+          SHORT_SHA: ${{ inputs.short-sha }}
+          REGISTRY_PREFIX: ${{ steps.metadata.outputs.registry-prefix }}
         run: |
-          SOURCE_TAG="${{ inputs.change-id }}-${{ inputs.short-sha }}"
+          SOURCE_TAG="${CHANGE_ID}-${SHORT_SHA}"
           TIMESTAMP=$(date +%Y%m%d%H%M%S)
-          PROD_TAG="prod-${{ inputs.short-sha }}-${TIMESTAMP}"
-          IMAGE="${{ env.REGISTRY }}/${{ steps.metadata.outputs.registry-prefix }}"
+          PROD_TAG="prod-${SHORT_SHA}-${TIMESTAMP}"
+          IMAGE="${REGISTRY}/${REGISTRY_PREFIX}"
 
           echo "PROD_TAG=${PROD_TAG}" >> "$GITHUB_ENV"
           echo "Promoting ${IMAGE}:${SOURCE_TAG} to ${PROD_TAG} and latest"
@@ -93,10 +99,15 @@ jobs:
           docker push "${IMAGE}:latest"
 
       - name: Output promotion summary
+        env:
+          APP: ${{ matrix.app }}
+          CHANGE_ID: ${{ inputs.change-id }}
+          SHORT_SHA: ${{ inputs.short-sha }}
+          REGISTRY_PREFIX: ${{ steps.metadata.outputs.registry-prefix }}
         run: |
           echo "### Image Promotion Summary :rocket:" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**App:** \`${{ matrix.app }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Image:** \`${{ env.REGISTRY }}/${{ steps.metadata.outputs.registry-prefix }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Source Tag:** \`${{ inputs.change-id }}-${{ inputs.short-sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**App:** \`${APP}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Image:** \`${REGISTRY}/${REGISTRY_PREFIX}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Source Tag:** \`${CHANGE_ID}-${SHORT_SHA}\`" >> $GITHUB_STEP_SUMMARY
           echo "**Target Tags:** \`${PROD_TAG}\`, \`latest\`" >> $GITHUB_STEP_SUMMARY

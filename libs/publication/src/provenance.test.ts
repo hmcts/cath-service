@@ -10,6 +10,10 @@ describe("Provenance", () => {
     expect(PROVENANCE_LABELS[Provenance.MANUAL_UPLOAD]).toBe("Manual Upload");
   });
 
+  it("should label CP_CATH as Libra", () => {
+    expect(PROVENANCE_LABELS[Provenance.CP_CATH]).toBe("Libra");
+  });
+
   it("should have all provenance values in labels", () => {
     const provenanceValues = Object.values(Provenance);
     for (const value of provenanceValues) {

@@ -201,6 +201,21 @@ describe("crown-daily-list controller", () => {
     expect(res.render).toHaveBeenCalledWith("crown-daily-cause-list", expect.objectContaining({ dataSource: "Manual Upload" }));
   });
 
+  it("should show Libra as the data source for CP_CATH", async () => {
+    // Arrange
+    req.query = { artefactId: "test-artefact-123" };
+    vi.mocked(getArtefactById).mockResolvedValue({ ...mockArtefact, listTypeId: 999, provenance: "CP_CATH" });
+    vi.mocked(getPublicationJson).mockResolvedValue(mockJsonData);
+    vi.mocked(validateCrownDailyList).mockReturnValue({ isValid: true, errors: [] } as any);
+    vi.mocked(renderCrownDailyListData).mockResolvedValue(mockRenderedData);
+
+    // Act
+    await GET(req as Request, res as Response);
+
+    // Assert
+    expect(res.render).toHaveBeenCalledWith("crown-daily-cause-list", expect.objectContaining({ dataSource: "Libra" }));
+  });
+
   it("should return 500 on unexpected error", async () => {
     req.query = { artefactId: "test-artefact-123" };
     vi.mocked(getArtefactById).mockRejectedValue(new Error("Database error"));

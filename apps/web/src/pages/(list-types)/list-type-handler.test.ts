@@ -1,13 +1,13 @@
 import type { Request, Response } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createSimpleListTypeHandler } from "./list-type-handler.js";
+import { createSimpleListTypeHandler, resolveDataSource } from "./list-type-handler.js";
 
 vi.mock("@hmcts/publication", () => ({
   getArtefactById: vi.fn(),
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn(),
   resolveListType: vi.fn(),
-  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload" }
+  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", CP_CATH: "Libra" }
 }));
 
 import { canAccessPublicationData, getArtefactById, getPublicationJson, resolveListType } from "@hmcts/publication";
@@ -174,5 +174,45 @@ describe("createSimpleListTypeHandler — access control", () => {
     // Assert
     expect(res.status).toHaveBeenCalledWith(403);
     expect(res.render).toHaveBeenCalledWith("errors/403", expect.any(Object));
+  });
+});
+
+describe("resolveDataSource", () => {
+  it("should use the locale label when the locale defines one", () => {
+    // Arrange
+    const t = { provenanceLabels: { MANUAL_UPLOAD: "Lanlwytho â Llaw" } };
+
+    // Act
+    const result = resolveDataSource("MANUAL_UPLOAD", t);
+
+    // Assert
+    expect(result).toBe("Lanlwytho â Llaw");
+  });
+
+  it("should fall back to PROVENANCE_LABELS when no locale is given", () => {
+    // Act
+    const result = resolveDataSource("CP_CATH");
+
+    // Assert
+    expect(result).toBe("Libra");
+  });
+
+  it("should fall back to PROVENANCE_LABELS when the locale has no label for the provenance", () => {
+    // Arrange
+    const t = { provenanceLabels: { MANUAL_UPLOAD: "Manual Upload" } };
+
+    // Act
+    const result = resolveDataSource("CP_CATH", t);
+
+    // Assert
+    expect(result).toBe("Libra");
+  });
+
+  it("should return the raw code when no label exists", () => {
+    // Act
+    const result = resolveDataSource("UNKNOWN_PROVENANCE");
+
+    // Assert
+    expect(result).toBe("UNKNOWN_PROVENANCE");
   });
 });
