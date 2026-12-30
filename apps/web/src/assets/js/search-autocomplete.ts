@@ -40,7 +40,7 @@ async function fetchSearchResults(query: string, language: "en" | "cy"): Promise
 async function initAutocompleteForInput(locationInput: HTMLInputElement) {
   try {
     const inputId = locationInput.id;
-    const language = (locationInput.getAttribute("data-locale") || "en") as "en" | "cy";
+    const language = (locationInput.dataset.locale || "en") as "en" | "cy";
     const locations = await fetchLocations(language);
 
     if (locations.length === 0) {
@@ -48,10 +48,10 @@ async function initAutocompleteForInput(locationInput: HTMLInputElement) {
       return;
     }
 
-    const preselectedLocationId = locationInput.getAttribute("data-location-id");
+    const preselectedLocationId = locationInput.dataset.locationId;
     const preselectedValue = locationInput.value;
-    const searchLabel = locationInput.getAttribute("data-search-label") || "Search for a court or tribunal";
-    const noResultsMessage = locationInput.getAttribute("data-no-results-message") || "No results found";
+    const searchLabel = locationInput.dataset.searchLabel || "Search for a court or tribunal";
+    const noResultsMessage = locationInput.dataset.noResultsMessage || "No results found";
     const hasError = locationInput.classList.contains("govuk-input--error");
     const describedByIds = (locationInput.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
 
@@ -72,10 +72,10 @@ async function initAutocompleteForInput(locationInput: HTMLInputElement) {
       label.className = "govuk-label";
       label.htmlFor = inputId;
       label.textContent = searchLabel;
-      container.insertBefore(label, locationInput);
+      locationInput.before(label);
     }
 
-    container.insertBefore(wrapper, locationInput);
+    locationInput.before(wrapper);
 
     locationInput.style.display = "none";
     const originalName = locationInput.getAttribute("name");
@@ -195,23 +195,9 @@ export async function initSearchAutocomplete() {
   });
 }
 
-export async function initAllAutocompletes() {
-  // Initialize all autocomplete inputs concurrently
-  const autocompleteInputs = document.querySelectorAll('input[data-autocomplete="true"]') as NodeListOf<HTMLInputElement>;
-  const promises = Array.from(autocompleteInputs).map((input) => initAutocompleteForInput(input));
-  const results = await Promise.allSettled(promises);
-
-  // Log any failures
-  results.forEach((result, index) => {
-    if (result.status === "rejected") {
-      console.error(`Failed to initialize autocomplete for input ${autocompleteInputs[index].id}:`, result.reason);
-    }
-  });
-}
-
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => {
-    void initAllAutocompletes().catch((error) => {
+    void initSearchAutocomplete().catch((error) => {
       console.error("Error initializing autocompletes on DOMContentLoaded:", error);
     });
   });

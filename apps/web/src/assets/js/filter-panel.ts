@@ -47,8 +47,8 @@ function initCollapsibleSections() {
       const icon = target.querySelector(".filter-section-icon");
       // Icon glyphs default to −/+ but can be overridden per toggle (e.g. the SJP
       // lists use ▼/▶) via data-expanded-icon / data-collapsed-icon.
-      const expandedIcon = target.getAttribute("data-expanded-icon") || "−";
-      const collapsedIcon = target.getAttribute("data-collapsed-icon") || "+";
+      const expandedIcon = target.dataset.expandedIcon || "−";
+      const collapsedIcon = target.dataset.collapsedIcon || "+";
       const isExpanded = target.getAttribute("aria-expanded") === "true";
 
       if (isExpanded) {

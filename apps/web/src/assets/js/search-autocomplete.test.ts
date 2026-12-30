@@ -293,6 +293,59 @@ describe("search-autocomplete", () => {
       expect(labels[0].textContent).toBe("Court name");
     });
 
+    it("should use the default label text and place the label before the wrapper when no search label is set", async () => {
+      // Arrange
+      const { initSearchAutocomplete } = await import("./search-autocomplete.js");
+
+      // Act
+      await initSearchAutocomplete();
+
+      // Assert
+      const children = Array.from(container.children);
+      expect(children[0].tagName).toBe("LABEL");
+      expect(children[0].textContent).toBe("Search for a court or tribunal");
+      expect(children[1].id).toBe("location-autocomplete-wrapper");
+    });
+
+    it("should use the default no-results message when none is set", async () => {
+      // Arrange
+      const { initSearchAutocomplete } = await import("./search-autocomplete.js");
+
+      // Act
+      await initSearchAutocomplete();
+
+      // Assert
+      const config = mockAccessibleAutocomplete.mock.calls[0][0] as unknown as { tNoResults: () => string };
+      expect(config.tNoResults()).toBe("No results found");
+    });
+
+    it("should use the no-results message from the data attribute", async () => {
+      // Arrange
+      locationInput.setAttribute("data-no-results-message", "Dim canlyniadau");
+      const { initSearchAutocomplete } = await import("./search-autocomplete.js");
+
+      // Act
+      await initSearchAutocomplete();
+
+      // Assert
+      const config = mockAccessibleAutocomplete.mock.calls[0][0] as unknown as { tNoResults: () => string };
+      expect(config.tNoResults()).toBe("Dim canlyniadau");
+    });
+
+    it("should fetch locations in English and leave the hidden input empty when no locale or location id is set", async () => {
+      // Arrange
+      locationInput.removeAttribute("data-locale");
+      const { initSearchAutocomplete } = await import("./search-autocomplete.js");
+
+      // Act
+      await initSearchAutocomplete();
+
+      // Assert
+      expect(global.fetch).toHaveBeenCalledWith("/locations?language=en");
+      const hiddenInput = container.querySelector('input[type="hidden"][name="locationId"]') as HTMLInputElement;
+      expect(hiddenInput.value).toBe("");
+    });
+
     it("should apply error class to autocomplete input when original input has error", async () => {
       locationInput.classList.add("govuk-input--error");
 

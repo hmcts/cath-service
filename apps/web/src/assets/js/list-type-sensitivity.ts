@@ -4,7 +4,7 @@ export function initListTypeSensitivity() {
     return;
   }
 
-  const mappingJson = form.getAttribute("data-list-type-sensitivity");
+  const mappingJson = form.dataset.listTypeSensitivity;
   if (!mappingJson) {
     return;
   }

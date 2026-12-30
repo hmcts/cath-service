@@ -16,10 +16,10 @@
 - [x] Run `yarn test` and `yarn lint`
 
 ### PR 2: apps/web assets (`S7761`, `S7768`, `S4144`)
-- [ ] Add missing tests: custom and default toggle glyphs (`filter-panel`), default search label and no-results message (`search-autocomplete`)
-- [ ] Replace `getAttribute("data-*")` with `dataset.*` in `filter-panel.ts:50-51`, `list-type-sensitivity.ts:7`, `search-autocomplete.ts:43, 51, 53, 54`, and check no `=== null` comparisons depend on them
-- [ ] Replace `insertAdjacentElement("afterend")` with `after()` in `filter-toggle.ts:94`, and `insertBefore` with `before()` in `search-autocomplete.ts:75, 78`
-- [ ] Remove the duplicate function in `search-autocomplete.ts:198` (`S4144`)
+- [x] Add missing tests: custom and default toggle glyphs (`filter-panel`), default search label and no-results message (`search-autocomplete`)
+- [x] Replace `getAttribute("data-*")` with `dataset.*` in `filter-panel.ts:50-51`, `list-type-sensitivity.ts:7`, `search-autocomplete.ts:43, 51, 53, 54`, and check no `=== null` comparisons depend on them
+- [x] Replace `insertAdjacentElement("afterend")` with `after()` in `filter-toggle.ts:94`, and `insertBefore` with `before()` in `search-autocomplete.ts:75, 78`
+- [x] Remove the duplicate function in `search-autocomplete.ts:198` (`S4144`)
 - [ ] Mark `S7785` on `apps/web/src/assets/js/web.ts:32` Accepted (top-level await in browser bundle)
 
 ### PR 3 (S3776-A): list-types summary builders
