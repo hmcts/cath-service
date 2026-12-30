@@ -279,3 +279,83 @@ describe("generateMagistratesStandardListExcel", () => {
     expect(result.excelPath).toBeUndefined();
   });
 });
+
+describe("generateMagistratesStandardListExcel column order", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(saveExcelToStorage).mockResolvedValue({ excelPath: `${baseArtefactId}.xlsx` });
+  });
+
+  it("should write every cell of offence and no-offence rows in column order", async () => {
+    // Arrange
+    const withOffence = makeHearing([makeOffence({ convictionDate: "02/01/2025", adjournedDate: "03/01/2025" })], {
+      applicationParticulars: "Particulars",
+      applicationType: "Breach",
+      panel: "ADULT",
+      reportingRestriction: true,
+      reportingRestrictionDetails: "Section 45"
+    });
+    const withoutOffence = makeHearing([], { partyInfo: { name: "Doe, Jane", dob: "", age: "", address: "", asn: "", pncId: "" } });
+    vi.mocked(renderMagistratesStandardListData).mockResolvedValue(makeRenderedData([withOffence, withoutOffence]) as any);
+
+    // Act
+    await generateMagistratesStandardListExcel(baseOptions);
+
+    // Assert
+    const cells = vi.mocked(sanitiseCellValue).mock.calls.map(([value]) => value);
+    expect(cells).toEqual([
+      "Manchester Crown Court",
+      "Greater Manchester",
+      "Court 1",
+      "10:00am",
+      "Smith, John",
+      "Particulars",
+      "1 January 1980",
+      "45",
+      "1 Main St",
+      "CPS",
+      "In Person",
+      "URN123",
+      "Breach",
+      "ASN001",
+      "Trial",
+      "ADULT",
+      "Section 45",
+      "TH001",
+      "Theft",
+      "Stole goods",
+      "Theft Act 1968",
+      "7 years",
+      "Guilty",
+      "1 January 2025",
+      "2 January 2025",
+      "3 January 2025 - For the trial",
+      "Manchester Crown Court",
+      "Greater Manchester",
+      "Court 1",
+      "10:00am",
+      "Doe, Jane",
+      "",
+      "",
+      "",
+      "",
+      "CPS",
+      "In Person",
+      "URN123",
+      "",
+      "",
+      "Trial",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ]);
+  });
+});

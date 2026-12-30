@@ -3,6 +3,7 @@ import type {
   Application,
   Case,
   CourtList,
+  CourtRoom,
   IndividualDetails,
   Judiciary,
   MagistratesStandardList,
@@ -14,6 +15,7 @@ import type {
   RenderedOffence,
   RenderedPartyInfo,
   RenderedSitting,
+  Session,
   Sitting
 } from "../models/types.js";
 
@@ -54,36 +56,34 @@ async function buildHeader(jsonData: MagistratesStandardList, options: RenderOpt
 function processCourtLists(courtLists: CourtList[], locale: string): RenderedCourtRoom[] {
   const result: RenderedCourtRoom[] = [];
 
-  for (const courtList of courtLists) {
-    const { courtHouse } = courtList;
+  for (const { courtHouse } of courtLists) {
     for (const courtRoom of courtHouse.courtRoom) {
       for (const session of courtRoom.session) {
-        const sittings: RenderedSitting[] = [];
-        for (const sitting of session.sittings) {
-          processSitting(sitting, sittings, locale);
-        }
-
-        if (sittings.length === 0) continue;
-
-        const courtRoomName = formatCourtRoomWithJudiciary(courtRoom.courtRoomName, session.judiciary ?? []);
-        const courtHouseName = courtHouse.courtHouseName ?? "";
-        const existingIndex = result.findIndex((r) => r.courtRoomName === courtRoomName && r.courtHouseName === courtHouseName);
-
-        if (existingIndex === -1) {
-          result.push({
-            courtHouseName,
-            courtRoomName,
-            lja: courtHouse.lja ?? "",
-            sittings
-          });
-        } else {
-          result[existingIndex].sittings.push(...sittings);
-        }
+        addSessionToCourtRooms(result, courtHouse, courtRoom, session, locale);
       }
     }
   }
 
   return result;
+}
+
+function addSessionToCourtRooms(result: RenderedCourtRoom[], courtHouse: CourtHouse, courtRoom: CourtRoom, session: Session, locale: string): void {
+  const sittings: RenderedSitting[] = [];
+  for (const sitting of session.sittings) {
+    processSitting(sitting, sittings, locale);
+  }
+
+  if (sittings.length === 0) return;
+
+  const courtRoomName = formatCourtRoomWithJudiciary(courtRoom.courtRoomName, session.judiciary ?? []);
+  const courtHouseName = courtHouse.courtHouseName ?? "";
+  const existing = result.find((r) => r.courtRoomName === courtRoomName && r.courtHouseName === courtHouseName);
+
+  if (existing) {
+    existing.sittings.push(...sittings);
+  } else {
+    result.push({ courtHouseName, courtRoomName, lja: courtHouse.lja ?? "", sittings });
+  }
 }
 
 function processSitting(sitting: Sitting, sittings: RenderedSitting[], locale: string): void {
@@ -95,22 +95,26 @@ function processSitting(sitting: Sitting, sittings: RenderedSitting[], locale: s
     const panel = hearing.panel ?? "";
 
     for (const caseItem of hearing.case ?? []) {
-      const baseHearingInfo = buildCaseHearingInfo(caseItem, sittingStartTime, attendanceMethod, hearingType, panel);
-      for (const party of caseItem.party ?? []) {
-        if (party.partyRole === "DEFENDANT") {
-          addHearingToSittings(sittings, baseHearingInfo, party, locale);
-        }
-      }
+      const hearingInfo = buildCaseHearingInfo(caseItem, sittingStartTime, attendanceMethod, hearingType, panel);
+      addPartiesToSittings(sittings, hearingInfo, caseItem.party, (party) => party.partyRole === "DEFENDANT", locale);
     }
 
     for (const application of hearing.application ?? []) {
-      const baseHearingInfo = buildApplicationHearingInfo(application, sittingStartTime, attendanceMethod, hearingType, panel);
-      for (const party of application.party ?? []) {
-        if (party.subject === true) {
-          addHearingToSittings(sittings, baseHearingInfo, party, locale);
-        }
-      }
+      const hearingInfo = buildApplicationHearingInfo(application, sittingStartTime, attendanceMethod, hearingType, panel);
+      addPartiesToSittings(sittings, hearingInfo, application.party, (party) => party.subject === true, locale);
     }
+  }
+}
+
+function addPartiesToSittings(
+  sittings: RenderedSitting[],
+  hearingInfo: ReturnType<typeof buildCaseHearingInfo>,
+  parties: Party[] | undefined,
+  isListedParty: (party: Party) => boolean,
+  locale: string
+): void {
+  for (const party of (parties ?? []).filter(isListedParty)) {
+    addHearingToSittings(sittings, hearingInfo, party, locale);
   }
 }
 
@@ -298,3 +302,5 @@ function formatAmPmTime(date: Date): string {
   const raw = date.toLocaleTimeString("en-GB", options);
   return raw.replace(/\s+(am|pm)$/i, (_, s) => s.toLowerCase());
 }
+
+type CourtHouse = CourtList["courtHouse"];

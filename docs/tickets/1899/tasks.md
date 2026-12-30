@@ -37,10 +37,10 @@
 - [x] Run the template tests for the affected list types
 
 ### PR 5 (S3776-B2): crown and magistrates renderers/excel
-- [ ] Add characterisation tests for the `crown-advanced-pdda-list` renderer, `crown-firm-list` renderer, `magistrates-public-list` renderer and `magistrates-standard-list` renderer (separate commit)
-- [ ] Refactor `crown-advanced-pdda-list/src/rendering/renderer.ts:10` and `crown-firm-list/src/rendering/renderer.ts:101`
-- [ ] Refactor `magistrates-public-list` `excel-generator.ts:23` and `renderer.ts:98`
-- [ ] Refactor `magistrates-standard-list` `excel-generator.ts:22` and `renderer.ts:54, 89`
+- [x] Add characterisation tests for the `crown-advanced-pdda-list` renderer, `crown-firm-list` renderer, `magistrates-public-list` renderer and `magistrates-standard-list` renderer (separate commit)
+- [x] Refactor `crown-advanced-pdda-list/src/rendering/renderer.ts:10` and `crown-firm-list/src/rendering/renderer.ts:101`
+- [x] Refactor `magistrates-public-list` `excel-generator.ts:23` and `renderer.ts:98`
+- [x] Refactor `magistrates-standard-list` `excel-generator.ts:22` and `renderer.ts:54, 89`
 
 ### PR 6 (S3776-C): system-admin-pages
 - [ ] Add characterisation tests for `csv-parser.ts`, for the uncovered `extractEntityInfo` branches (exact `details` string and order), and for multi-row error order in the reference-data validation (separate commit)

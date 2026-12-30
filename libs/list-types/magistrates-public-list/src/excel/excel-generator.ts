@@ -45,53 +45,8 @@ export async function generateMagistratesPublicListExcel(options: ExcelGeneratio
     ]);
     headerRow.font = { bold: true };
 
-    for (const courtList of listData.courtLists) {
-      const courtHouseName = header.locationName;
-
-      for (const courtRoom of courtList.courtHouse.courtRoom) {
-        for (const session of courtRoom.session) {
-          const isUnallocated = courtRoom.courtRoomName.trim().toLowerCase() === UNALLOCATED_COURT_ROOM;
-          const courtRoomName =
-            session.formattedJudiciaries && !isUnallocated ? `${courtRoom.courtRoomName}: ${session.formattedJudiciaries}` : courtRoom.courtRoomName;
-
-          for (const sitting of session.sittings) {
-            for (const hearing of sitting.hearing) {
-              for (const caseItem of hearing.case ?? []) {
-                const offenceDetails = (caseItem.offences ?? []).join(", ");
-                const reportingRestrictions = caseItem.reportingRestriction ? t.reportingRestrictionText : "";
-
-                worksheet.addRow([
-                  sanitiseCellValue(courtHouseName),
-                  sanitiseCellValue(courtRoomName),
-                  sanitiseCellValue(sitting.time ?? ""),
-                  sanitiseCellValue(caseItem.caseUrn ?? ""),
-                  sanitiseCellValue(caseItem.defendant ?? ""),
-                  sanitiseCellValue(hearing.hearingType ?? ""),
-                  sanitiseCellValue(caseItem.prosecutingAuthority ?? ""),
-                  sanitiseCellValue(offenceDetails),
-                  sanitiseCellValue(reportingRestrictions)
-                ]);
-              }
-
-              for (const application of hearing.application ?? []) {
-                const offenceDetails = (application.offences ?? []).join(", ");
-
-                worksheet.addRow([
-                  sanitiseCellValue(courtHouseName),
-                  sanitiseCellValue(courtRoomName),
-                  sanitiseCellValue(sitting.time ?? ""),
-                  sanitiseCellValue(application.applicationReference ?? ""),
-                  sanitiseCellValue(application.defendant ?? ""),
-                  sanitiseCellValue(""),
-                  sanitiseCellValue(application.prosecutingAuthority ?? ""),
-                  sanitiseCellValue(offenceDetails),
-                  sanitiseCellValue("")
-                ]);
-              }
-            }
-          }
-        }
-      }
+    for (const row of buildRows(listData, header.locationName, t.reportingRestrictionText)) {
+      worksheet.addRow(row.map((value) => sanitiseCellValue(value)));
     }
 
     autoFitColumns(worksheet);
@@ -105,3 +60,48 @@ export async function generateMagistratesPublicListExcel(options: ExcelGeneratio
     return { success: false, error: `Failed to generate MPL Excel: ${errorMessage}` };
   }
 }
+
+function buildRows(listData: MagistratesPublicListData, courtHouseName: string, reportingRestrictionText: string): string[][] {
+  return listData.courtLists.flatMap((courtList) =>
+    courtList.courtHouse.courtRoom.flatMap((courtRoom) =>
+      courtRoom.session.flatMap((session) => {
+        const courtRoomName = formatCourtRoomName(courtRoom.courtRoomName, session.formattedJudiciaries);
+        return session.sittings.flatMap((sitting) =>
+          sitting.hearing.flatMap((hearing) => buildHearingRows(hearing, [courtHouseName, courtRoomName, sitting.time ?? ""], reportingRestrictionText))
+        );
+      })
+    )
+  );
+}
+
+function formatCourtRoomName(courtRoomName: string, formattedJudiciaries: string | undefined): string {
+  const isUnallocated = courtRoomName.trim().toLowerCase() === UNALLOCATED_COURT_ROOM;
+  return formattedJudiciaries && !isUnallocated ? `${courtRoomName}: ${formattedJudiciaries}` : courtRoomName;
+}
+
+function buildHearingRows(hearing: HearingRendered, context: string[], reportingRestrictionText: string): string[][] {
+  const caseRows = (hearing.case ?? []).map((caseItem) => [
+    ...context,
+    caseItem.caseUrn ?? "",
+    caseItem.defendant ?? "",
+    hearing.hearingType ?? "",
+    caseItem.prosecutingAuthority ?? "",
+    (caseItem.offences ?? []).join(", "),
+    caseItem.reportingRestriction ? reportingRestrictionText : ""
+  ]);
+
+  const applicationRows = (hearing.application ?? []).map((application) => [
+    ...context,
+    application.applicationReference ?? "",
+    application.defendant ?? "",
+    "",
+    application.prosecutingAuthority ?? "",
+    (application.offences ?? []).join(", "),
+    ""
+  ]);
+
+  return [...caseRows, ...applicationRows];
+}
+
+type HearingRendered =
+  MagistratesPublicListData["courtLists"][number]["courtHouse"]["courtRoom"][number]["session"][number]["sittings"][number]["hearing"][number];

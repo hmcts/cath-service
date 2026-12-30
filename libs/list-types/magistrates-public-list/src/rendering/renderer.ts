@@ -99,26 +99,34 @@ function processCourtLists(jsonData: MagistratesPublicListData): void {
   for (const courtList of jsonData.courtLists) {
     for (const courtRoom of courtList.courtHouse.courtRoom) {
       for (const session of courtRoom.session) {
-        session.formattedJudiciaries = formatJudiciaries(session.judiciary ?? []);
-        for (const sitting of session.sittings) {
-          sitting.time = formatSittingTime(sitting.sittingStart);
-          for (const hearing of sitting.hearing) {
-            for (const caseItem of hearing.case ?? []) {
-              const defendant = (caseItem.party ?? []).find((p) => p.partyRole === "DEFENDANT");
-              caseItem.defendant = buildPartyName(defendant);
-              caseItem.prosecutingAuthority = findProsecutingAuthority(caseItem.party ?? []);
-              caseItem.offences = extractOffenceTitles(defendant);
-            }
-            for (const application of hearing.application ?? []) {
-              const subject = (application.party ?? []).find((p) => p.subject === true);
-              application.defendant = buildPartyName(subject);
-              application.prosecutingAuthority = findProsecutingAuthority(application.party ?? []);
-              application.offences = extractOffenceTitles(subject);
-            }
-          }
-        }
+        processSession(session);
       }
     }
+  }
+}
+
+function processSession(session: SessionData): void {
+  session.formattedJudiciaries = formatJudiciaries(session.judiciary ?? []);
+  for (const sitting of session.sittings) {
+    sitting.time = formatSittingTime(sitting.sittingStart);
+    for (const hearing of sitting.hearing) {
+      processHearing(hearing);
+    }
+  }
+}
+
+function processHearing(hearing: HearingData): void {
+  for (const caseItem of hearing.case ?? []) {
+    const defendant = (caseItem.party ?? []).find((p) => p.partyRole === "DEFENDANT");
+    caseItem.defendant = buildPartyName(defendant);
+    caseItem.prosecutingAuthority = findProsecutingAuthority(caseItem.party ?? []);
+    caseItem.offences = extractOffenceTitles(defendant);
+  }
+  for (const application of hearing.application ?? []) {
+    const subject = (application.party ?? []).find((p) => p.subject === true);
+    application.defendant = buildPartyName(subject);
+    application.prosecutingAuthority = findProsecutingAuthority(application.party ?? []);
+    application.offences = extractOffenceTitles(subject);
   }
 }
 
