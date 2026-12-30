@@ -5,7 +5,7 @@
 - [ ] Record the ui-baseline decision (exclude) on both #1898 and #1899
 
 ### PR 0: ui-baseline decision
-- [ ] Add `apps/ui-baseline/**` to `sonar.exclusions` and `sonar.test.exclusions` in `sonar-project.properties`
+- [x] Add `apps/ui-baseline/**` to `sonar.exclusions` and `sonar.test.exclusions` in `sonar-project.properties`
 - [ ] After merge, confirm the ui-baseline issue count on master is 0
 
 ### PR 1: small high-severity fixes
