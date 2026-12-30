@@ -106,7 +106,7 @@ function extractRepresentative(defendants: PddaDefendant[]): string {
         if (solicitor.Party?.Organisation?.OrganisationName) {
           reps.push(solicitor.Party.Organisation.OrganisationName);
         } else if (solicitor.Party?.Person?.PersonalDetails?.Name) {
-          const name = formatPddaCitizenName(solicitor.Party.Person.PersonalDetails.Name);
+          const name = formatPddaDefendantName(solicitor.Party.Person.PersonalDetails);
           if (name) reps.push(name);
         }
       }

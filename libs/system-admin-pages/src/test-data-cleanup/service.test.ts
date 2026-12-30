@@ -33,7 +33,7 @@ vi.mock("@hmcts/test-data-cleanup", async (importOriginal) => {
 });
 
 vi.mock("@hmcts/publication", () => ({
-  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", CP_CATH: "CP-CaTH" }
+  PROVENANCE_LABELS: { MANUAL_UPLOAD: "Manual Upload", CP_CATH: "Libra" }
 }));
 
 vi.mock("../audit-log/logger.js", async (importOriginal) => ({
@@ -117,7 +117,7 @@ describe("test data clean-up service", () => {
 
       // Assert
       expect(options).toEqual([
-        { value: "CP_CATH", text: "CP-CaTH" },
+        { value: "CP_CATH", text: "Libra" },
         { value: "MANUAL_UPLOAD", text: "Manual Upload" },
         { value: "SOME_NEW_SYSTEM", text: "SOME_NEW_SYSTEM" }
       ]);

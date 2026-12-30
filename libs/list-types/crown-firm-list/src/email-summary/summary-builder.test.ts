@@ -34,7 +34,7 @@ describe("extractCaseSummary", () => {
                     {
                       PersonalDetails: {
                         Name: { CitizenNameForename: ["Jane"], CitizenNameSurname: "Doe" },
-                        IsMasked: "NO"
+                        IsMasked: "no"
                       }
                     }
                   ]

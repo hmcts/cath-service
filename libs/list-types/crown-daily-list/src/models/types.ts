@@ -9,7 +9,7 @@ export interface CitizenName {
 export interface PersonalDetails {
   Name: CitizenName;
   MaskedName?: string;
-  IsMasked: "YES" | "NO";
+  IsMasked: "yes" | "no";
   DateOfBirth?: string;
   Age?: number;
   Sex?: string;

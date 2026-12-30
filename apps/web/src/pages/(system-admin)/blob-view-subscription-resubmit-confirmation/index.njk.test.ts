@@ -12,7 +12,7 @@ const TEMPLATE = "(system-admin)/blob-view-subscription-resubmit-confirmation/in
 
 const metadata = {
   locationName: "Test Court",
-  publicationType: "LIST",
+  publicationType: "JSON",
   listType: "Civil Daily Cause List",
   provenance: "MANUAL_UPLOAD",
   language: "ENGLISH",
@@ -85,6 +85,14 @@ describe("blob-view-subscription-resubmit-confirmation template", () => {
       expect(tableText).toContain(metadata.listType);
       expect(tableText).toContain(metadata.provenance);
       expect(tableText).toContain(metadata.sensitivity);
+    });
+
+    it("should render the Publication Type row with the publication type value", () => {
+      const { $ } = renderPage("resubmit");
+
+      const row = $(".govuk-table__row").filter((_, el) => $(el).children().first().text().trim() === en.metadataPublicationType);
+      expect(row).toHaveLength(1);
+      expect(row.children().eq(1).text().trim()).toBe("JSON");
     });
 
     it("should render the confirm form and a cancel link back to the publication page", () => {

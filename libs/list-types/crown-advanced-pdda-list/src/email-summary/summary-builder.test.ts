@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { CrownAdvanceListData } from "../models/types.js";
 import { extractCaseSummary, formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "./summary-builder.js";
 
+const COURT_HOUSE = { CourtHouseName: "Crown Court at Birmingham" };
+
 const buildTestData = (overrides?: Partial<CrownAdvanceListData["WarnedList"]>): CrownAdvanceListData => ({
   WarnedList: {
     DocumentID: { UniqueID: "CWL-2025-001", DocumentType: "crown_warned_pdda_list" },
@@ -17,6 +19,7 @@ describe("extractCaseSummary", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithFixedDate: [
             {
               Fixture: [
@@ -30,7 +33,7 @@ describe("extractCaseSummary", () => {
                         {
                           PersonalDetails: {
                             Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Williams" },
-                            IsMasked: "NO"
+                            IsMasked: "no"
                           }
                         }
                       ]
@@ -59,6 +62,7 @@ describe("extractCaseSummary", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithoutFixedDate: [
             {
               Fixture: [
@@ -71,9 +75,9 @@ describe("extractCaseSummary", () => {
                         {
                           PersonalDetails: {
                             Name: { CitizenNameForename: ["Tom"], CitizenNameSurname: "Hardy" },
-                            IsMasked: "NO",
-                            CustodyStatus: "On remand"
-                          }
+                            IsMasked: "no"
+                          },
+                          CustodyStatus: "On remand"
                         }
                       ]
                     }
@@ -92,10 +96,47 @@ describe("extractCaseSummary", () => {
     expect(result[0].find((f) => f.label === "Fixed for")?.value).toBe("");
   });
 
-  it("should not include defendant field when no defendants", () => {
+  it("should append an asterisk to a defendant who is in custody", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
+          WithoutFixedDate: [
+            {
+              Fixture: [
+                {
+                  Cases: [
+                    {
+                      CaseNumber: "B20250004",
+                      Defendants: [
+                        {
+                          PersonalDetails: {
+                            Name: { CitizenNameForename: ["Tom"], CitizenNameSurname: "Hardy" },
+                            IsMasked: "no"
+                          },
+                          CustodyStatus: "In custody"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+
+    const result = extractCaseSummary(testData);
+
+    expect(result[0].find((f) => f.label === "Defendant Name(s)")?.value).toBe("Tom Hardy*");
+  });
+
+  it("should include an empty defendant field when there are no defendants", () => {
+    const testData = buildTestData({
+      CourtLists: [
+        {
+          CourtHouse: COURT_HOUSE,
           WithFixedDate: [
             {
               Fixture: [
@@ -116,7 +157,8 @@ describe("extractCaseSummary", () => {
 
     const result = extractCaseSummary(testData);
 
-    expect(result[0].find((f) => f.label === "Defendant Name(s)")).toBeUndefined();
+    expect(result[0].find((f) => f.label === "Defendant Name(s)")?.value).toBe("");
+    expect(formatCaseSummaryForEmail(result)).toContain("Defendant Name(s) - \n");
   });
 
   it("should return empty array when no court lists", () => {
@@ -127,6 +169,7 @@ describe("extractCaseSummary", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithFixedDate: [
             {
               Fixture: [
@@ -138,7 +181,7 @@ describe("extractCaseSummary", () => {
                         {
                           PersonalDetails: {
                             Name: { CitizenNameForename: ["Real"], CitizenNameSurname: "Name" },
-                            IsMasked: "YES",
+                            IsMasked: "yes",
                             MaskedName: "Restricted"
                           }
                         }
@@ -155,12 +198,14 @@ describe("extractCaseSummary", () => {
 
     const result = extractCaseSummary(testData);
     expect(result[0].find((f) => f.label === "Defendant Name(s)")?.value).toBe("Restricted");
+    expect(result[0].find((f) => f.label === "Defendant Name(s)")?.value).not.toContain("Real");
   });
 
-  it("should use unmasked name when IsMasked is yes but MaskedName is absent", () => {
+  it("should show an empty defendant field rather than the real name when IsMasked is yes but MaskedName is absent", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithFixedDate: [
             {
               Fixture: [
@@ -172,7 +217,7 @@ describe("extractCaseSummary", () => {
                         {
                           PersonalDetails: {
                             Name: { CitizenNameForename: ["Bob"], CitizenNameSurname: "Smith" },
-                            IsMasked: "YES"
+                            IsMasked: "yes"
                           }
                         }
                       ]
@@ -187,13 +232,15 @@ describe("extractCaseSummary", () => {
     });
 
     const result = extractCaseSummary(testData);
-    expect(result[0].find((f) => f.label === "Defendant Name(s)")?.value).toBe("Bob Smith");
+    expect(result[0].find((f) => f.label === "Defendant Name(s)")?.value).toBe("");
+    expect(formatCaseSummaryForEmail(result)).not.toContain("Bob");
   });
 
   it("should handle undefined CitizenNameForename when building defendant name", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithoutFixedDate: [
             {
               Fixture: [
@@ -205,7 +252,7 @@ describe("extractCaseSummary", () => {
                         {
                           PersonalDetails: {
                             Name: { CitizenNameSurname: "OnlyLastName" },
-                            IsMasked: "NO"
+                            IsMasked: "no"
                           }
                         }
                       ]
@@ -227,6 +274,7 @@ describe("extractCaseSummary", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithFixedDate: [
             {
               Fixture: [
@@ -254,6 +302,7 @@ describe("extractCaseSummary", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithFixedDate: [
             {
               Fixture: [
@@ -278,14 +327,14 @@ describe("extractCaseSummary", () => {
 
   it("should handle entry with no Fixture in WithFixedDate", () => {
     const testData = buildTestData({
-      CourtLists: [{ WithFixedDate: [{}] } as any]
+      CourtLists: [{ CourtHouse: COURT_HOUSE, WithFixedDate: [{}] }]
     });
     expect(extractCaseSummary(testData)).toHaveLength(0);
   });
 
   it("should handle fixture with no Cases in WithoutFixedDate", () => {
     const testData = buildTestData({
-      CourtLists: [{ WithoutFixedDate: [{ Fixture: [{}] }] } as any]
+      CourtLists: [{ CourtHouse: COURT_HOUSE, WithoutFixedDate: [{ Fixture: [{}] }] }]
     });
     expect(extractCaseSummary(testData)).toHaveLength(0);
   });
@@ -294,6 +343,7 @@ describe("extractCaseSummary", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithFixedDate: [
             {
               Fixture: [
@@ -314,6 +364,7 @@ describe("extractCaseSummary", () => {
     const testData = buildTestData({
       CourtLists: [
         {
+          CourtHouse: COURT_HOUSE,
           WithFixedDate: [
             {
               Fixture: [
@@ -327,13 +378,13 @@ describe("extractCaseSummary", () => {
                         {
                           PersonalDetails: {
                             Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "One" },
-                            IsMasked: "NO"
+                            IsMasked: "no"
                           }
                         },
                         {
                           PersonalDetails: {
                             Name: { CitizenNameForename: ["Bob"], CitizenNameSurname: "Two" },
-                            IsMasked: "NO"
+                            IsMasked: "no"
                           }
                         }
                       ]
