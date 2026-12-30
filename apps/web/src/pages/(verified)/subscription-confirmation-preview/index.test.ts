@@ -1,6 +1,8 @@
 import * as subscriptionsService from "@hmcts/subscriptions";
 import type { Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cy } from "./cy.js";
+import { en } from "./en.js";
 import { GET, POST } from "./index.js";
 
 vi.mock("@hmcts/auth", () => ({
@@ -550,6 +552,323 @@ describe("subscription-confirmation-preview", () => {
           })
         })
       );
+    });
+  });
+});
+
+describe("subscription-confirmation-preview characterisation", () => {
+  const CASE_A = { caseName: "Case A", caseNumber: "A/1", searchType: "CASE_NUMBER", searchValue: "A/1" };
+  const CASE_B = { caseName: "Case B", caseNumber: "B/1", searchType: "CASE_NUMBER", searchValue: "B/1" };
+  const listTypeRecord = (id: number, friendlyName: string | null, welshFriendlyName: string | null) => ({
+    id,
+    name: `LIST_${id}`,
+    friendlyName,
+    welshFriendlyName
+  });
+  let req: Request;
+  let res: Response;
+
+  function buildRequest(body: Record<string, unknown>, emailSubscriptions?: Record<string, unknown>) {
+    return { user: { id: "user123" }, body, path: "/subscription-confirmation-preview", session: { emailSubscriptions } } as unknown as Request;
+  }
+
+  async function post() {
+    await POST[POST.length - 1](req, res, vi.fn());
+  }
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const { getLocationById } = await import("@hmcts/location");
+    const { prisma } = await import("@hmcts/postgres-prisma");
+    vi.mocked(getLocationById).mockImplementation((async (id: number) =>
+      id === 404 ? null : { locationId: id, name: `Location ${id}`, welshName: `Lleoliad ${id}` }) as never);
+    vi.mocked(prisma.listType.findMany).mockResolvedValue([] as never);
+    vi.mocked(subscriptionsService.createCaseSubscription).mockResolvedValue(undefined as never);
+    vi.mocked(subscriptionsService.getAllSubscriptionsByUserId).mockResolvedValue([] as never);
+    vi.mocked(subscriptionsService.getAllowedListTypeIdsForLocations).mockResolvedValue([1, 2] as never);
+    res = { render: vi.fn(), redirect: vi.fn(), locals: {} } as unknown as Response;
+  });
+
+  describe("session-only actions", () => {
+    it("should create the session namespace when removing a location without one, then clear pending list types and language", async () => {
+      // Arrange
+      req = buildRequest({ action: "remove-location", locationId: "100" });
+
+      // Act
+      await post();
+
+      // Assert
+      expect(req.session.emailSubscriptions).toEqual({ confirmedLocations: [] });
+      expect(res.redirect).toHaveBeenCalledWith("/subscription-confirmation-preview");
+    });
+
+    it("should create the session namespace when removing a list type without one", async () => {
+      // Arrange
+      req = buildRequest({ action: "remove-list-type", listTypeId: "2" });
+
+      // Act
+      await post();
+
+      // Assert
+      expect(req.session.emailSubscriptions).toEqual({ pendingListTypeIds: [] });
+      expect(res.redirect).toHaveBeenCalledWith("/subscription-confirmation-preview");
+    });
+
+    it("should leave case subscriptions unchanged when the case index is not a number", async () => {
+      // Arrange
+      req = buildRequest({ action: "remove-case-subscription", caseIndex: "abc" }, { confirmedCaseSubscriptions: [CASE_A] });
+
+      // Act
+      await post();
+
+      // Assert
+      expect(req.session.emailSubscriptions).toEqual({ confirmedCaseSubscriptions: [CASE_A] });
+      expect(res.redirect).toHaveBeenCalledWith("/subscription-confirmation-preview");
+    });
+
+    it("should create an empty session namespace when removing a case subscription without one", async () => {
+      // Arrange
+      req = buildRequest({ action: "remove-case-subscription", caseIndex: "abc" });
+
+      // Act
+      await post();
+
+      // Assert
+      expect(req.session.emailSubscriptions).toEqual({});
+    });
+
+    it.each([
+      { name: "remove-location without a location id", body: { action: "remove-location" } },
+      { name: "remove-list-type without a list type id", body: { action: "remove-list-type" } },
+      { name: "an unknown action", body: { action: "something-else" } }
+    ])("should redirect back to the preview without changing the session for $name", async ({ body }) => {
+      // Arrange
+      const emailSubscriptions = { confirmedLocations: ["100"], pendingListTypeIds: [1] };
+      req = buildRequest(body, { ...emailSubscriptions });
+
+      // Act
+      await post();
+
+      // Assert
+      expect(req.session.emailSubscriptions).toEqual(emailSubscriptions);
+      expect(res.redirect).toHaveBeenCalledWith("/subscription-confirmation-preview");
+    });
+
+    it("should redirect to sign-in before handling any action when there is no user id", async () => {
+      // Arrange
+      req = buildRequest({ action: "remove-location", locationId: "100" }, { confirmedLocations: ["100"] });
+      (req as { user?: unknown }).user = {};
+
+      // Act
+      await post();
+
+      // Assert
+      expect(res.redirect).toHaveBeenCalledWith("/sign-in");
+      expect(req.session.emailSubscriptions).toEqual({ confirmedLocations: ["100"] });
+    });
+  });
+
+  describe("confirm", () => {
+    it("should stop at the first non-P2002 error for case-only confirmation and leave the session untouched", async () => {
+      // Arrange
+      const { Prisma } = await import("@hmcts/postgres-prisma");
+      req = buildRequest({ action: "confirm" }, { confirmedLocations: [], confirmedCaseSubscriptions: [CASE_A, CASE_B, CASE_A] });
+      vi.mocked(subscriptionsService.createCaseSubscription)
+        .mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError("dup", { code: "P2002" } as never))
+        .mockRejectedValueOnce(new Error("database down"));
+
+      // Act / Assert
+      await expect(post()).rejects.toThrow("database down");
+      expect(subscriptionsService.createCaseSubscription).toHaveBeenCalledTimes(2);
+      expect(req.session.emailSubscriptions?.confirmedCaseSubscriptions).toEqual([CASE_A, CASE_B, CASE_A]);
+      expect(req.session.emailSubscriptions?.confirmationComplete).toBeUndefined();
+      expect(res.redirect).not.toHaveBeenCalled();
+    });
+
+    it("should stop before replacing location subscriptions when a case subscription fails with a non-P2002 error", async () => {
+      // Arrange
+      req = buildRequest(
+        { action: "confirm" },
+        { confirmedLocations: ["100"], pendingListTypeIds: [1], pendingLanguage: "ENGLISH", confirmedCaseSubscriptions: [CASE_A] }
+      );
+      vi.mocked(subscriptionsService.createCaseSubscription).mockRejectedValueOnce(new Error("boom"));
+
+      // Act / Assert
+      await expect(post()).rejects.toThrow("boom");
+      expect(subscriptionsService.replaceUserSubscriptions).not.toHaveBeenCalled();
+      expect(subscriptionsService.createSubscriptionListTypes).not.toHaveBeenCalled();
+    });
+
+    it("should create case subscriptions one at a time, in order", async () => {
+      // Arrange
+      const order: string[] = [];
+      vi.mocked(subscriptionsService.createCaseSubscription).mockImplementation((async (_userId: string, _type: string, value: string) => {
+        order.push(`start ${value}`);
+        await Promise.resolve();
+        order.push(`end ${value}`);
+      }) as never);
+      req = buildRequest({ action: "confirm" }, { confirmedLocations: [], confirmedCaseSubscriptions: [CASE_A, CASE_B] });
+
+      // Act
+      await post();
+
+      // Assert
+      expect(order).toEqual(["start A/1", "end A/1", "start B/1", "end B/1"]);
+    });
+
+    it("should merge existing location subscriptions with resolved ones, filter list types and clear the pending session state", async () => {
+      // Arrange
+      req = buildRequest(
+        { action: "confirm" },
+        {
+          confirmedLocations: ["100", "404", "200"],
+          pendingListTypeIds: [1, 3, 2],
+          pendingLanguage: "WELSH",
+          confirmedCaseSubscriptions: [CASE_A],
+          other: "kept"
+        }
+      );
+      vi.mocked(subscriptionsService.getAllSubscriptionsByUserId).mockResolvedValue([
+        { locationId: 200 },
+        { caseNumber: "X" },
+        { locationId: 300 },
+        { locationId: "not-a-number" }
+      ] as never);
+      res.locals.navigation = { existing: true };
+
+      // Act
+      await post();
+
+      // Assert
+      expect(subscriptionsService.getAllowedListTypeIdsForLocations).toHaveBeenCalledWith([100, 200]);
+      expect(subscriptionsService.replaceUserSubscriptions).toHaveBeenCalledWith("user123", ["200", "300", "100"]);
+      expect(subscriptionsService.createSubscriptionListTypes).toHaveBeenCalledWith("user123", [1, 2], "WELSH");
+      expect(req.session.emailSubscriptions).toEqual({ confirmedLocations: ["100", "404", "200"], other: "kept", confirmationComplete: true });
+      expect(res.locals.navigation).toEqual({ existing: true, verifiedItems: [] });
+      expect(res.redirect).toHaveBeenCalledWith("/subscription-confirmed");
+    });
+
+    it("should render the no-subscription error in Welsh when no confirmed location resolves and the language is unknown", async () => {
+      // Arrange
+      const { prisma } = await import("@hmcts/postgres-prisma");
+      req = buildRequest({ action: "confirm" }, { confirmedLocations: ["404"], pendingListTypeIds: [1], pendingLanguage: "KLINGON" });
+      res.locals.locale = "cy";
+      vi.mocked(prisma.listType.findMany).mockResolvedValue([listTypeRecord(1, "Friendly", null)] as never);
+
+      // Act
+      await post();
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("subscription-confirmation-preview/index", {
+        ...cy,
+        confirmedCaseSubscriptions: [],
+        locationRows: [],
+        listTypes: [{ listTypeId: 1, name: "Friendly" }],
+        languageDisplay: cy.noLanguageSelected,
+        errors: { titleText: cy.errorSummaryTitle, errorList: [{ text: cy.errorNoSubscription, href: "#" }] }
+      });
+    });
+
+    it("should render the no-subscription error when there are no locations and no case subscriptions", async () => {
+      // Arrange
+      req = buildRequest({ action: "confirm" }, { confirmedLocations: [], pendingListTypeIds: [1], pendingLanguage: "ENGLISH" });
+
+      // Act
+      await post();
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith(
+        "subscription-confirmation-preview/index",
+        expect.objectContaining({
+          locationRows: [],
+          languageDisplay: "English",
+          errors: expect.objectContaining({ errorList: [{ text: en.errorNoSubscription, href: "#" }] })
+        })
+      );
+      expect(subscriptionsService.createCaseSubscription).not.toHaveBeenCalled();
+    });
+
+    it("should render the no-list-type error with Welsh location names and language when no pending list type is allowed", async () => {
+      // Arrange
+      req = buildRequest({ action: "confirm" }, { confirmedLocations: ["100", "404"], pendingListTypeIds: [9], pendingLanguage: "WELSH" });
+      res.locals.locale = "cy";
+
+      // Act
+      await post();
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("subscription-confirmation-preview/index", {
+        ...cy,
+        confirmedCaseSubscriptions: [],
+        locationRows: [{ locationId: "100", name: "Lleoliad 100" }],
+        listTypes: [],
+        languageDisplay: "Cymraeg",
+        errors: { titleText: cy.errorSummaryTitle, errorList: [{ text: cy.errorNoListType, href: "#select-list-types-link" }] }
+      });
+    });
+
+    it("should render the no-data error with resolved rows when the language is missing", async () => {
+      // Arrange
+      req = buildRequest({ action: "confirm" }, { confirmedLocations: ["100"], pendingListTypeIds: [1], confirmedCaseSubscriptions: [CASE_A] });
+
+      // Act
+      await post();
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("subscription-confirmation-preview/index", {
+        ...en,
+        confirmedCaseSubscriptions: [CASE_A],
+        locationRows: [{ locationId: "100", name: "Location 100" }],
+        listTypes: [],
+        languageDisplay: en.noLanguageSelected,
+        errors: { titleText: en.errorSummaryTitle, errorList: [{ text: en.errorNoData, href: "#" }] }
+      });
+      expect(subscriptionsService.createCaseSubscription).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("GET", () => {
+    it("should render Welsh names, fall back through list type names and drop unresolved locations", async () => {
+      // Arrange
+      const { prisma } = await import("@hmcts/postgres-prisma");
+      req = buildRequest({}, { confirmedLocations: ["100", "404"], pendingListTypeIds: [1, 2, 3], pendingLanguage: "ENGLISH_AND_WELSH" });
+      res.locals.locale = "cy";
+      res.locals.navigation = { existing: true };
+      vi.mocked(prisma.listType.findMany).mockResolvedValue([
+        listTypeRecord(1, "Friendly 1", "Cyfeillgar 1"),
+        listTypeRecord(2, "Friendly 2", null),
+        listTypeRecord(3, null, null)
+      ] as never);
+
+      // Act
+      await GET[GET.length - 1](req, res, vi.fn());
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("subscription-confirmation-preview/index", {
+        ...cy,
+        confirmedCaseSubscriptions: [],
+        locationRows: [{ locationId: "100", name: "Lleoliad 100" }],
+        listTypes: [
+          { listTypeId: 1, name: "Cyfeillgar 1" },
+          { listTypeId: 2, name: "Friendly 2" },
+          { listTypeId: 3, name: "LIST_3" }
+        ],
+        languageDisplay: "Saesneg a Chymraeg",
+        pendingLanguage: "ENGLISH_AND_WELSH",
+        errors: undefined
+      });
+      expect(res.locals.navigation).toEqual({ existing: true, verifiedItems: [] });
+    });
+
+    it("should show the no-language label when the pending language is unknown", async () => {
+      // Arrange
+      req = buildRequest({}, { confirmedLocations: ["100"], pendingListTypeIds: [1], pendingLanguage: "KLINGON" });
+
+      // Act
+      await GET[GET.length - 1](req, res, vi.fn());
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("subscription-confirmation-preview/index", expect.objectContaining({ languageDisplay: en.noLanguageSelected }));
     });
   });
 });

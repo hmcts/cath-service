@@ -49,10 +49,10 @@
 - [x] Refactor `audit-log/middleware.ts:239` into per-layer extractors (Map order kept) and `:184`
 
 ### PR 7 (S3776-D): verified subscription pages
-- [ ] Add characterisation tests for every POST `action` and `confirm` path in `subscription-confirmation-preview`, including P2002 handling (separate commit)
-- [ ] Add characterisation tests for the uncovered `pending-subscriptions` and `location-name-search` branches
-- [ ] Refactor `subscription-confirmation-preview/index.ts:101` into per-action private handlers, keeping case subscription creation sequential
-- [ ] Refactor `pending-subscriptions/index.ts:87` and `location-name-search/index.ts:18`
+- [x] Add characterisation tests for every POST `action` and `confirm` path in `subscription-confirmation-preview`, including P2002 handling (separate commit)
+- [x] Add characterisation tests for the uncovered `pending-subscriptions` and `location-name-search` branches
+- [x] Refactor `subscription-confirmation-preview/index.ts:101` into per-action private handlers, keeping case subscription creation sequential
+- [x] Refactor `pending-subscriptions/index.ts:87` and `location-name-search/index.ts:18`
 - [ ] Run the E2E subscription journeys
 
 ### PR 8 (S3776-E): admin and system-admin pages
