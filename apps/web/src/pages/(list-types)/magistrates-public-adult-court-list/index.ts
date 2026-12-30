@@ -5,7 +5,8 @@ import {
   renderMagistratesPublicAdultCourtListData,
   validateMagistratesPublicAdultCourtList
 } from "@hmcts/magistrates-public-adult-court-list";
-import { createListTypeHandler, resolveDataSource } from "../list-type-handler.js";
+import { getProvenanceLabel } from "@hmcts/publication";
+import { createListTypeHandler } from "../list-type-handler.js";
 
 export const ROUTES = ["/magistrates-public-adult-court-list-daily", "/magistrates-public-adult-court-list-future"];
 
@@ -22,7 +23,7 @@ export const GET = createListTypeHandler<MagistratesPublicAdultCourtListData>({
       contentDate: artefact.contentDate,
       locale
     });
-    const dataSource = resolveDataSource(artefact.provenance);
+    const dataSource = getProvenanceLabel(artefact.provenance, locale);
     res.render("magistrates-public-adult-court-list", {
       en,
       cy,

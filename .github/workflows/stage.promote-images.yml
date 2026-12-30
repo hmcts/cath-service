@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Write SHA to file
-        run: echo "${{ github.sha }}" > .last-successful-sha
+        run: echo "$GITHUB_SHA" > .last-successful-sha
 
       - name: Save SHA to cache
         uses: actions/cache/save@v5

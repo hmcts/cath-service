@@ -85,9 +85,11 @@ jobs:
         run: yarn workspace e2e-tests playwright install --with-deps chromium
 
       - name: Set deployment URLs
+        env:
+          DEPLOYMENT_URLS_B64: ${{ inputs.urls }}
         run: |
           # Decode base64-encoded URLs from deploy job
-          URLS_B64="${{ inputs.urls }}"
+          URLS_B64="${DEPLOYMENT_URLS_B64}"
           URLS_JSON=$(echo -n "${URLS_B64}" | base64 -d 2>/dev/null) || {
             echo "::error::Failed to decode base64-encoded deployment URLs"
             exit 1

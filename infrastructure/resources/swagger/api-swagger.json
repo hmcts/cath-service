@@ -98,6 +98,12 @@
                 }
               }
             }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }
@@ -272,13 +278,13 @@
         "name": "x-language",
         "in": "header",
         "required": true,
-        "description": "Publication language. Note the asymmetry with the response: `BILINGUAL` is accepted\ninbound but reported as `BI_LINGUAL` on the `Artefact` body.\n",
+        "description": "Publication language. Send `BI_LINGUAL` for a bilingual publication: it matches the\nvalue reported on the `Artefact` body.\n",
         "schema": {
           "type": "string",
           "enum": [
             "ENGLISH",
             "WELSH",
-            "BILINGUAL"
+            "BI_LINGUAL"
           ]
         },
         "example": "ENGLISH"
@@ -369,6 +375,19 @@
       }
     },
     "responses": {
+      "Error": {
+        "description": "The request failed. Specific status codes documented on an operation take precedence;\nthis covers any other client or server error, such as an unmatched route (`404`) or an\nunexpected failure (`500`).\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Internal server error"
+            }
+          }
+        }
+      },
       "PublicationCreated": {
         "description": "Created, or superseded. Also returned when `x-court-id` could not be resolved — the\nartefact is stored but PDF generation and notifications are skipped.\n",
         "content": {
@@ -627,7 +646,7 @@
               "WELSH",
               "BI_LINGUAL"
             ],
-            "description": "Note the spelling: an inbound `x-language` of `BILINGUAL` is reported here as\n`BI_LINGUAL`.\n"
+            "description": "A bilingual publication is reported as `BI_LINGUAL`, the same value sent in `x-language`.\n"
           },
           "listType": {
             "type": "string",
@@ -709,6 +728,17 @@
             "example": 401
           },
           "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
             "type": "string"
           }
         }

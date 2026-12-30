@@ -188,6 +188,22 @@ describe("crown-firm-list controller", () => {
     expect(res.render).toHaveBeenCalledWith("crown-firm-list", expect.any(Object));
   });
 
+  it("should show the Welsh data source label for a manual upload in Welsh", async () => {
+    // Arrange
+    req.query = { artefactId: "test-artefact-123" };
+    res.locals = { locale: "cy" };
+    vi.mocked(getArtefactById).mockResolvedValue({ ...mockArtefact, listTypeId: 999, provenance: "MANUAL_UPLOAD" });
+    vi.mocked(getPublicationJson).mockResolvedValue(mockJsonData);
+    vi.mocked(validateCrownFirmList).mockReturnValue({ isValid: true, errors: [] } as any);
+    vi.mocked(renderCrownFirmListData).mockResolvedValue(mockRenderedData);
+
+    // Act
+    await GET(req as Request, res as Response);
+
+    // Assert
+    expect(res.render).toHaveBeenCalledWith("crown-firm-list", expect.objectContaining({ dataSource: "Lanlwytho â Llaw" }));
+  });
+
   it("should return 500 on unexpected error", async () => {
     req.query = { artefactId: "test-artefact-123" };
     vi.mocked(getArtefactById).mockRejectedValue(new Error("Database error"));

@@ -4,13 +4,6 @@ vi.mock("@hmcts/daily-cause-list-common", () => ({
   generateDailyCauseListPdf: vi.fn()
 }));
 
-vi.mock("@hmcts/publication", () => ({
-  PROVENANCE_LABELS: {
-    MANUAL_UPLOAD: "Manual Upload",
-    CFT_IDAM: "CFT IDAM"
-  }
-}));
-
 import { generateDailyCauseListPdf } from "@hmcts/daily-cause-list-common";
 import { generateCivilDailyCauseListPdf } from "./pdf-generator.js";
 
@@ -46,6 +39,31 @@ describe("generateCivilDailyCauseListPdf", () => {
     );
     expect(result.success).toBe(true);
     expect(result.sizeBytes).toBe(1024);
+  });
+
+  it("should delegate with the Welsh provenance label for a Welsh PDF", async () => {
+    // Arrange
+    vi.mocked(generateDailyCauseListPdf).mockResolvedValue({ success: true, sizeBytes: 1024 });
+
+    const options = {
+      artefactId: "test-123",
+      contentDate: new Date("2025-01-01"),
+      locale: "cy",
+      locationId: "240",
+      jsonData: mockCauseListData,
+      provenance: "MANUAL_UPLOAD"
+    };
+
+    // Act
+    await generateCivilDailyCauseListPdf(options);
+
+    // Assert
+    expect(generateDailyCauseListPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ provenanceLabel: "Lanlwytho â Llaw" }),
+      expect.any(String),
+      expect.any(Function),
+      expect.any(Function)
+    );
   });
 
   it("should use empty provenance label when provenance is not provided", async () => {

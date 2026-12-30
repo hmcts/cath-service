@@ -5,7 +5,7 @@ import {
   renderEtFortnightlyList,
   validateEtFortnightlyPressList
 } from "@hmcts/et-fortnightly-list";
-import { PROVENANCE_LABELS } from "@hmcts/publication";
+import { getProvenanceLabel } from "@hmcts/publication";
 import { createListTypeHandler } from "../list-type-handler.js";
 
 export const GET = createListTypeHandler<CauseListData>({
@@ -21,7 +21,7 @@ export const GET = createListTypeHandler<CauseListData>({
       contentDate: artefact.contentDate,
       locale
     });
-    const dataSource = PROVENANCE_LABELS[artefact.provenance] || artefact.provenance;
+    const dataSource = getProvenanceLabel(artefact.provenance, locale);
     res.render("et-fortnightly-list", { en, cy, t, pageTitle: t.title, header, openJustice, courts, dataSource });
   }
 });

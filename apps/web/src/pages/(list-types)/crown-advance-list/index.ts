@@ -5,7 +5,7 @@ import {
   renderCrownAdvanceListData,
   validateCrownAdvanceList
 } from "@hmcts/crown-advanced-pdda-list";
-import { PROVENANCE_LABELS } from "@hmcts/publication";
+import { getProvenanceLabel } from "@hmcts/publication";
 import { createListTypeHandler } from "../list-type-handler.js";
 
 export const GET = createListTypeHandler<CrownAdvanceListData>({
@@ -21,7 +21,7 @@ export const GET = createListTypeHandler<CrownAdvanceListData>({
       contentDate: artefact.contentDate,
       locale
     });
-    const dataSource = PROVENANCE_LABELS[artefact.provenance] || artefact.provenance;
+    const dataSource = getProvenanceLabel(artefact.provenance, locale);
     res.render("crown-advance-list", { en, cy, pageTitle: t.title, header, openJustice, groupedCategories, dataSource, t });
   }
 });

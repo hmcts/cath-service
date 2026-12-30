@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CrownAdvanceListData, PddaDefendant } from "../models/types.js";
 import { renderCrownAdvanceListData, TO_BE_ALLOCATED_KEY } from "./renderer.js";
 
 vi.mock("@hmcts/location", () => ({
@@ -6,6 +7,8 @@ vi.mock("@hmcts/location", () => ({
 }));
 
 import { getLocationById } from "@hmcts/location";
+
+const COURT_HOUSE = { CourtHouseName: "Crown Court at Birmingham" };
 
 const baseInput = {
   WarnedList: {
@@ -27,6 +30,34 @@ const baseInput = {
     CourtLists: []
   }
 };
+
+const RENDER_OPTIONS = { locationId: "102", contentDate: new Date("2025-11-10"), locale: "en" };
+
+function buildDefendant(forename: string, surname: string, overrides: Partial<PddaDefendant> = {}): PddaDefendant {
+  return {
+    PersonalDetails: {
+      Name: { CitizenNameForename: [forename], CitizenNameSurname: surname },
+      IsMasked: "no" as const
+    },
+    ...overrides
+  };
+}
+
+function buildInputWithDefendants(defendants: PddaDefendant[], listKey: "WithFixedDate" | "WithoutFixedDate" = "WithFixedDate"): CrownAdvanceListData {
+  const entries = [
+    {
+      Fixture: [
+        {
+          FixedDate: listKey === "WithFixedDate" ? "2025-11-22" : undefined,
+          Cases: [{ CaseNumber: "T20250010", Hearing: [{ HearingDescription: "TestCategory" }], Defendants: defendants }]
+        }
+      ]
+    }
+  ];
+  const courtList = listKey === "WithFixedDate" ? { CourtHouse: COURT_HOUSE, WithFixedDate: entries } : { CourtHouse: COURT_HOUSE, WithoutFixedDate: entries };
+
+  return { ...baseInput, WarnedList: { ...baseInput.WarnedList, CourtLists: [courtList] } };
+}
 
 describe("renderCrownAdvanceListData", () => {
   beforeEach(() => {
@@ -73,6 +104,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithFixedDate: [
               {
                 Fixture: [
@@ -86,7 +118,7 @@ describe("renderCrownAdvanceListData", () => {
                           {
                             PersonalDetails: {
                               Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Williams" },
-                              IsMasked: "NO" as const
+                              IsMasked: "no" as const
                             }
                           }
                         ],
@@ -123,6 +155,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithFixedDate: [
               {
                 Fixture: [
@@ -163,6 +196,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithoutFixedDate: [
               {
                 Fixture: [
@@ -196,141 +230,6 @@ describe("renderCrownAdvanceListData", () => {
     expect(group?.cases[0].fixedFor).toBe("");
   });
 
-  it("should set isInCustody=true when defendant has CustodyStatus On remand", async () => {
-    const input = {
-      ...baseInput,
-      WarnedList: {
-        ...baseInput.WarnedList,
-        CourtLists: [
-          {
-            WithFixedDate: [
-              {
-                Fixture: [
-                  {
-                    FixedDate: "2025-11-22",
-                    Cases: [
-                      {
-                        CaseNumber: "T20250010",
-                        Hearing: [{ HearingDescription: "TestCategory", ListNote: "" }],
-                        Defendants: [
-                          {
-                            PersonalDetails: {
-                              Name: { CitizenNameForename: ["Tom"], CitizenNameSurname: "Hardy" },
-                              IsMasked: "NO" as const,
-                              CustodyStatus: "On remand"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    };
-
-    const result = await renderCrownAdvanceListData(input, {
-      locationId: "102",
-      contentDate: new Date("2025-11-10"),
-      locale: "en"
-    });
-
-    const group = result.groupedCategories.find((g) => g.category === "TestCategory");
-    expect(group?.cases[0].isInCustody).toBe(true);
-    expect(group?.cases[0].defendants).toBe("Tom Hardy");
-  });
-
-  it("should set isInCustody=true when defendant has CustodyStatus In custody", async () => {
-    const input = {
-      ...baseInput,
-      WarnedList: {
-        ...baseInput.WarnedList,
-        CourtLists: [
-          {
-            WithoutFixedDate: [
-              {
-                Fixture: [
-                  {
-                    Cases: [
-                      {
-                        CaseNumber: "T20250011",
-                        Defendants: [
-                          {
-                            PersonalDetails: {
-                              Name: { CitizenNameForename: ["Jane"], CitizenNameSurname: "Doe" },
-                              IsMasked: "NO" as const,
-                              CustodyStatus: "In custody"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    };
-
-    const result = await renderCrownAdvanceListData(input, {
-      locationId: "102",
-      contentDate: new Date("2025-11-10"),
-      locale: "en"
-    });
-
-    const group = result.groupedCategories.find((g) => g.category === TO_BE_ALLOCATED_KEY);
-    expect(group?.cases[0].isInCustody).toBe(true);
-  });
-
-  it("should set isInCustody=false for non-custody defendants", async () => {
-    const input = {
-      ...baseInput,
-      WarnedList: {
-        ...baseInput.WarnedList,
-        CourtLists: [
-          {
-            WithoutFixedDate: [
-              {
-                Fixture: [
-                  {
-                    Cases: [
-                      {
-                        CaseNumber: "T20250012",
-                        Defendants: [
-                          {
-                            PersonalDetails: {
-                              Name: { CitizenNameForename: ["John"], CitizenNameSurname: "Smith" },
-                              IsMasked: "NO" as const,
-                              CustodyStatus: "On bail"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    };
-
-    const result = await renderCrownAdvanceListData(input, {
-      locationId: "102",
-      contentDate: new Date("2025-11-10"),
-      locale: "en"
-    });
-
-    const group = result.groupedCategories.find((g) => g.category === TO_BE_ALLOCATED_KEY);
-    expect(group?.cases[0].isInCustody).toBe(false);
-  });
-
   it("should extract linkedCases from LinkedCases[].CaseNumber", async () => {
     const input = {
       ...baseInput,
@@ -338,6 +237,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithoutFixedDate: [
               {
                 Fixture: [
@@ -375,6 +275,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithFixedDate: [
               {
                 Fixture: [
@@ -483,51 +384,6 @@ describe("renderCrownAdvanceListData", () => {
     expect(result.header.dateRange).toBe("");
   });
 
-  it("should set isInCustody=true for In care custody status", async () => {
-    const input = {
-      ...baseInput,
-      WarnedList: {
-        ...baseInput.WarnedList,
-        CourtLists: [
-          {
-            WithFixedDate: [
-              {
-                Fixture: [
-                  {
-                    FixedDate: "2025-11-22",
-                    Cases: [
-                      {
-                        CaseNumber: "T20250050",
-                        Defendants: [
-                          {
-                            PersonalDetails: {
-                              Name: { CitizenNameForename: ["Sam"], CitizenNameSurname: "Jones" },
-                              IsMasked: "NO" as const,
-                              CustodyStatus: "In care"
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    };
-
-    const result = await renderCrownAdvanceListData(input, {
-      locationId: "102",
-      contentDate: new Date("2025-11-10"),
-      locale: "en"
-    });
-
-    const group = result.groupedCategories.find((g) => g.category === "");
-    expect(group?.cases[0].isInCustody).toBe(true);
-  });
-
   it("should handle defendant with CivizenNameTitle in name", async () => {
     const input = {
       ...baseInput,
@@ -535,6 +391,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithoutFixedDate: [
               {
                 Fixture: [
@@ -546,7 +403,7 @@ describe("renderCrownAdvanceListData", () => {
                           {
                             PersonalDetails: {
                               Name: { CitizenNameTitle: "Dr", CitizenNameForename: ["Emma"], CitizenNameSurname: "Watson" },
-                              IsMasked: "NO" as const
+                              IsMasked: "no" as const
                             }
                           }
                         ]
@@ -598,6 +455,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithoutFixedDate: [
               {
                 Fixture: [
@@ -610,7 +468,7 @@ describe("renderCrownAdvanceListData", () => {
                             PersonalDetails: {
                               Name: { CitizenNameForename: ["Real"], CitizenNameSurname: "Name" },
                               MaskedName: "Restricted",
-                              IsMasked: "YES" as const
+                              IsMasked: "yes" as const
                             }
                           }
                         ]
@@ -633,6 +491,7 @@ describe("renderCrownAdvanceListData", () => {
 
     const group = result.groupedCategories.find((g) => g.category === TO_BE_ALLOCATED_KEY);
     expect(group?.cases[0].defendants).toBe("Restricted");
+    expect(group?.cases[0].defendants).not.toContain("Real");
   });
 
   it("should use MaskedName over CitizenNameRequestedName when IsMasked is yes", async () => {
@@ -642,6 +501,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithoutFixedDate: [
               {
                 Fixture: [
@@ -658,7 +518,7 @@ describe("renderCrownAdvanceListData", () => {
                                 CitizenNameRequestedName: "TestDefendantRequestedName"
                               },
                               MaskedName: "TestMaskedName2",
-                              IsMasked: "YES" as const
+                              IsMasked: "yes" as const
                             }
                           }
                         ]
@@ -681,6 +541,7 @@ describe("renderCrownAdvanceListData", () => {
 
     const group = result.groupedCategories.find((g) => g.category === TO_BE_ALLOCATED_KEY);
     expect(group?.cases[0].defendants).toBe("TestMaskedName2");
+    expect(group?.cases[0].defendants).not.toContain("Real");
   });
 
   it("should use CitizenNameRequestedName for defendant when present", async () => {
@@ -690,6 +551,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithFixedDate: [
               {
                 Fixture: [
@@ -707,7 +569,7 @@ describe("renderCrownAdvanceListData", () => {
                                 CitizenNameSurname: "RealSurname",
                                 CitizenNameRequestedName: "RequestedName"
                               },
-                              IsMasked: "NO" as const
+                              IsMasked: "no" as const
                             }
                           }
                         ],
@@ -740,6 +602,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithFixedDate: [
               {
                 Fixture: [
@@ -778,6 +641,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithFixedDate: [
               {
                 Fixture: [
@@ -810,6 +674,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithFixedDate: [
               {
                 Fixture: [
@@ -842,6 +707,7 @@ describe("renderCrownAdvanceListData", () => {
         ...baseInput.WarnedList,
         CourtLists: [
           {
+            CourtHouse: COURT_HOUSE,
             WithFixedDate: [
               {
                 Fixture: [
@@ -871,5 +737,132 @@ describe("renderCrownAdvanceListData", () => {
 
     const group = result.groupedCategories.find((g) => g.category === "");
     expect(group?.cases[0].linkedCases).toBe("");
+  });
+
+  describe("defendant custody marker", () => {
+    it("should append an asterisk to a single defendant who is in custody", async () => {
+      // Arrange
+      const input = buildInputWithDefendants([buildDefendant("John", "Smith", { CustodyStatus: "In custody" })]);
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      expect(result.groupedCategories[0].cases[0].defendants).toBe("John Smith*");
+    });
+
+    it("should append an asterisk only to the defendants who are in custody", async () => {
+      // Arrange
+      const input = buildInputWithDefendants([
+        buildDefendant("John", "Smith", { CustodyStatus: "In custody" }),
+        buildDefendant("Jane", "Doe", { CustodyStatus: "On bail" })
+      ]);
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      expect(result.groupedCategories[0].cases[0].defendants).toBe("John Smith*, Jane Doe");
+    });
+
+    it.each(["On bail", "On remand", "In care", "Not applicable"])("should not append an asterisk when CustodyStatus is %s", async (custodyStatus) => {
+      // Arrange
+      const input = buildInputWithDefendants([buildDefendant("John", "Smith", { CustodyStatus: custodyStatus })]);
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      expect(result.groupedCategories[0].cases[0].defendants).toBe("John Smith");
+    });
+
+    it("should not append an asterisk when CustodyStatus is missing", async () => {
+      // Arrange
+      const input = buildInputWithDefendants([buildDefendant("John", "Smith")]);
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      expect(result.groupedCategories[0].cases[0].defendants).toBe("John Smith");
+    });
+
+    it("should not append an asterisk when CustodyStatus is nested under PersonalDetails", async () => {
+      // Arrange
+      // Deliberately the wrong shape: the type rejects it, but an unvalidated payload could still carry it.
+      const misNestedDefendant = {
+        PersonalDetails: {
+          Name: { CitizenNameForename: ["John"], CitizenNameSurname: "Smith" },
+          IsMasked: "no",
+          CustodyStatus: "In custody"
+        }
+      } as PddaDefendant;
+      const input = buildInputWithDefendants([misNestedDefendant]);
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      expect(result.groupedCategories[0].cases[0].defendants).toBe("John Smith");
+    });
+
+    it("should append an asterisk for a WithoutFixedDate defendant who is in custody", async () => {
+      // Arrange
+      const input = buildInputWithDefendants([buildDefendant("Jane", "Doe", { CustodyStatus: "In custody" })], "WithoutFixedDate");
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      const group = result.groupedCategories.find((g) => g.category === TO_BE_ALLOCATED_KEY);
+      expect(group?.cases[0].defendants).toBe("Jane Doe*");
+    });
+
+    it("should not render a standalone asterisk when the defendant name is empty", async () => {
+      // Arrange
+      const input = buildInputWithDefendants([{ PersonalDetails: { Name: {}, IsMasked: "no" }, CustodyStatus: "In custody" }]);
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      expect(result.groupedCategories[0].cases[0].defendants).toBe("");
+    });
+
+    it("should append an asterisk to the masked name of a masked defendant in custody", async () => {
+      // Arrange
+      const input = buildInputWithDefendants([
+        {
+          PersonalDetails: {
+            Name: { CitizenNameForename: ["Real"], CitizenNameSurname: "Name" },
+            MaskedName: "Restricted",
+            IsMasked: "yes"
+          },
+          CustodyStatus: "In custody"
+        }
+      ]);
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      expect(result.groupedCategories[0].cases[0].defendants).toBe("Restricted*");
+    });
+
+    it("should not show the real name of a masked defendant without a MaskedName", async () => {
+      // Arrange
+      const input = buildInputWithDefendants([
+        {
+          PersonalDetails: { Name: { CitizenNameForename: ["Real"], CitizenNameSurname: "Name" }, IsMasked: "yes" },
+          CustodyStatus: "In custody"
+        }
+      ]);
+
+      // Act
+      const result = await renderCrownAdvanceListData(input, RENDER_OPTIONS);
+
+      // Assert
+      expect(result.groupedCategories[0].cases[0].defendants).toBe("");
+    });
   });
 });

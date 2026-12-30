@@ -35,8 +35,8 @@ jobs:
 
       - name: Run lint for changed packages
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npx turbo lint --filter="...[origin/${{ github.base_ref }}]"
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            npx turbo lint --filter="...[origin/${GITHUB_BASE_REF}]"
           else
             npx turbo lint
           fi
@@ -67,8 +67,8 @@ jobs:
 
       - name: Run unit tests for changed packages
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npx turbo test --filter="...[origin/${{ github.base_ref }}]" -- --coverage
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            npx turbo test --filter="...[origin/${GITHUB_BASE_REF}]" -- --coverage
           else
             # Run full test suite on master pushes to ensure coverage data
             npx turbo test -- --coverage
