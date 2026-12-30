@@ -16,10 +16,10 @@ function createSjpPressListPayload(locationId: number) {
     { title: "Use a hand-held mobile telephone whilst driving", wording: "Using phone while driving on M1" }
   ];
   const names = [
-    { forenames: "John", surname: "Smith", dob: "1985-05-15", age: 40 },
-    // dd/MM/yyyy is almost certainly the format the live feed sends (as PIP assumed); "unknown" checks a value the parser cannot read is shown as sent
+    { forenames: "John", surname: "Smith", dob: "15/05/1985", age: 40 },
+    // dd/MM/yyyy is the format the live feed sends (as PIP assumed); "unknown" checks a value the parser cannot read is shown as sent
     { forenames: "Jane", surname: "Doe", dob: "22/08/1990", age: 34 },
-    { forenames: "Bob", surname: "Wilson", dob: "1982-03-10", age: 43 },
+    { forenames: "Bob", surname: "Wilson", dob: "10/03/1982", age: 43 },
     { forenames: "Alice", surname: "Brown", dob: "unknown", age: 29 }
   ];
 
@@ -124,6 +124,11 @@ function createSjpPressListPayload(locationId: number) {
 }
 
 // Helper function to upload publication via API
+// The payload's contentDate is today's UTC date, so format in UTC to match on runners west of UTC
+function formatTodayUtc(localeCode: string): string {
+  return new Date().toLocaleDateString(localeCode, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 async function uploadSjpPressListViaApi(locationId: number): Promise<string> {
   const { upload, payload } = createSjpPressListPayload(locationId);
   const { artefactId } = await uploadTestPublication({ ...upload, payload, mirrorJsonToWeb: true });
@@ -162,7 +167,13 @@ test.describe("SJP Press List @nightly", () => {
     // Check Show/Hide filters button
     await expect(page.getByRole("button", { name: /filters/ })).toBeVisible();
 
-    // Check dates of birth: ISO and dd/MM/yyyy are shown as parsed dates, an unreadable value as sent
+    // Check the list and published dates (the content date is today, see createSjpPressListPayload)
+    const englishToday = formatTodayUtc("en-GB");
+    const dateLine = page.locator("p.govuk-body").filter({ hasText: "List for" });
+    await expect(dateLine).toContainText(`List for ${englishToday}`);
+    await expect(dateLine).toContainText(`Published ${englishToday}`);
+
+    // Check dates of birth: valid dates are shown as parsed dates, an unparseable value as sent
     const caseSummary = (name: string) => page.locator(".govuk-summary-list").filter({ hasText: name }).first();
     await expect(caseSummary("John Smith")).toContainText("15 May 1985 (40)");
     await expect(caseSummary("Jane Doe")).toContainText("22 August 1990 (34)");
@@ -213,6 +224,17 @@ test.describe("SJP Press List @nightly", () => {
 
     // Check Welsh button text
     await expect(page.getByRole("button", { name: /hidlwyr/i })).toBeVisible();
+
+    // Check the list and published dates use Welsh month names (the content date is today, see createSjpPressListPayload)
+    const welshToday = formatTodayUtc("cy-GB");
+    const dateLine = page.locator("p.govuk-body").filter({ hasText: "Rhestr ar gyfer" });
+    await expect(dateLine).toContainText(`Rhestr ar gyfer ${welshToday}`);
+    await expect(dateLine).toContainText(`Cyhoeddwyd ${welshToday}`);
+
+    // Check dates of birth use Welsh month names, and an unreadable value is still shown as sent
+    const caseSummary = (name: string) => page.locator(".govuk-summary-list").filter({ hasText: name }).first();
+    await expect(caseSummary("Jane Doe")).toContainText("22 Awst 1990 (34)");
+    await expect(caseSummary("Alice Brown")).toContainText("unknown (29)");
 
     // Test accessibility in Welsh (disable region rule - known site-wide issue)
     const accessibilityScanResults = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
