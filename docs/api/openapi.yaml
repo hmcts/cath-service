@@ -694,11 +694,11 @@ components:
       in: header
       required: true
       description: |
-        Publication language. Note the asymmetry with the response: `BILINGUAL` is accepted
-        inbound but reported as `BI_LINGUAL` on the `Artefact` body.
+        Publication language. Send `BI_LINGUAL` for a bilingual publication: it matches the
+        value reported on the `Artefact` body.
       schema:
         type: string
-        enum: [ENGLISH, WELSH, BILINGUAL]
+        enum: [ENGLISH, WELSH, BI_LINGUAL]
       example: ENGLISH
     ArtefactTypeHeader:
       name: x-type
@@ -1038,8 +1038,7 @@ components:
           type: string
           enum: [ENGLISH, WELSH, BI_LINGUAL]
           description: |
-            Note the spelling: an inbound `x-language` of `BILINGUAL` is reported here as
-            `BI_LINGUAL`.
+            A bilingual publication is reported as `BI_LINGUAL`, the same value sent in `x-language`.
         listType:
           type: string
           nullable: true
