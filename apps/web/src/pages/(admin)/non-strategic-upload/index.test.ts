@@ -1053,3 +1053,118 @@ describe("non-strategic-upload page keeps a valid uploaded file across validatio
     expect(session.nonStrategicUploadPendingFile).toBeUndefined();
   });
 });
+
+describe("non-strategic-upload POST characterisation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should log a non-Error cause when the Excel file cannot be read", async () => {
+    // Arrange
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockExcelValidation(vi.fn().mockRejectedValue(new ExcelFileReadError("raw cause" as unknown as Error)));
+    const session: Record<string, any> = { save: (callback: (err?: any) => void) => callback() };
+    const res = { redirect: vi.fn() } as unknown as Response;
+
+    // Act
+    await callHandler(POST, buildExcelUploadRequest(session), res);
+
+    // Assert
+    expect(warnSpy).toHaveBeenCalledWith("[Non-Strategic Upload] Excel file could not be read", { error: "raw cause" });
+    expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload");
+    warnSpy.mockRestore();
+    vi.doUnmock("@hmcts/list-types-common");
+  });
+
+  it("should stringify a non-Error thrown during Excel validation", async () => {
+    // Arrange
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockExcelValidation(vi.fn().mockRejectedValue("plain failure"));
+    const session: Record<string, any> = { save: (callback: (err?: any) => void) => callback() };
+    const res = { redirect: vi.fn() } as unknown as Response;
+
+    // Act
+    await callHandler(POST, buildExcelUploadRequest(session), res);
+
+    // Assert
+    expect(errorSpy).toHaveBeenCalledWith("[Non-Strategic Upload] Excel validation failed", { error: "plain failure" });
+    expect(session.nonStrategicUploadErrors).toEqual([{ text: "Unable to upload publication, please verify that provided fields are correct", href: "#file" }]);
+    errorSpy.mockRestore();
+    vi.doUnmock("@hmcts/list-types-common");
+  });
+
+  it("should skip Excel validation when the list type has no converter and store the transformed form data", async () => {
+    // Arrange
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([]);
+    const validateNonStrategicExcel = vi.fn();
+    vi.doMock("@hmcts/list-types-common", async () => {
+      const actual = await vi.importActual<typeof import("@hmcts/list-types-common")>("@hmcts/list-types-common");
+      return { ...actual, hasConverterForListTypeName: vi.fn().mockReturnValue(false), validateNonStrategicExcel };
+    });
+    const session: Record<string, any> = { save: (callback: (err?: any) => void) => callback() };
+    const req = buildExcelUploadRequest(session);
+    req.file = { ...req.file, originalname: "list.xls" } as Express.Multer.File;
+    req.body = { ...req.body, "court-display": "Typed Court", "displayTo-day": "", "displayTo-month": "", "displayTo-year": "", "hearingStartDate-month": "" };
+    const res = { redirect: vi.fn() } as unknown as Response;
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    const expectedForm = {
+      locationId: "123",
+      locationName: "Typed Court",
+      listType: "9",
+      hearingStartDate: { day: "15", month: "", year: "2025" },
+      sensitivity: "PUBLIC",
+      language: "ENGLISH",
+      displayFrom: { day: "10", month: "06", year: "2025" },
+      displayTo: undefined
+    };
+    expect(validateNonStrategicExcel).not.toHaveBeenCalled();
+    expect(validateNonStrategicUploadForm).toHaveBeenCalledWith(expectedForm, req.file, expect.any(Object));
+    expect(storeNonStrategicUpload).toHaveBeenCalledWith({
+      file: req.file?.buffer,
+      fileName: "list.xls",
+      fileType: req.file?.mimetype,
+      locationId: "123",
+      listType: "9",
+      hearingStartDate: { day: "15", month: "", year: "2025" },
+      sensitivity: "PUBLIC",
+      language: "ENGLISH",
+      displayFrom: { day: "10", month: "06", year: "2025" },
+      displayTo: undefined
+    });
+    expect(session.nonStrategicUploadForm).toEqual(expectedForm);
+    expect(session.nonStrategicUploadSubmitted).toBe(true);
+    expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload-summary?uploadId=test-upload-id-123");
+    vi.doUnmock("@hmcts/list-types-common");
+  });
+
+  it("should put the file size error first and drop the file-required error when multer rejects a large file", async () => {
+    // Arrange
+    vi.mocked(validateNonStrategicUploadForm).mockResolvedValue([
+      { text: "Select a list type", href: "#listType" },
+      { text: "Please provide a file", href: "#file" },
+      { text: "Select a sensitivity", href: "#sensitivity" }
+    ] as never);
+    const session: Record<string, any> = { save: (callback: (err?: any) => void) => callback() };
+    const req = buildExcelUploadRequest(session);
+    req.file = undefined;
+    (req as unknown as { fileUploadError: { code: string } }).fileUploadError = { code: "LIMIT_FILE_SIZE" };
+    const res = { redirect: vi.fn() } as unknown as Response;
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(session.nonStrategicUploadErrors.map((e: { text: string }) => e.text)).toEqual([
+      expect.stringContaining("2MB"),
+      "Select a list type",
+      "Select a sensitivity"
+    ]);
+    expect(storeNonStrategicUpload).not.toHaveBeenCalled();
+  });
+});

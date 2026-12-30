@@ -4,61 +4,21 @@ import * as auditLogService from "@hmcts/system-admin-pages";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-interface ValidationErrors {
-  email?: { text: string; href: string };
-  userId?: { text: string; href: string };
-  date?: { text: string; href: string };
-}
-
 const getHandler = async (req: Request, res: Response) => {
-  const errors: ValidationErrors = {};
-  const filters: AuditLogFilters = {};
-
-  // Parse query parameters
   const email = req.query.email as string | undefined;
   const userId = req.query.userId as string | undefined;
   const day = req.query.day as string | undefined;
   const month = req.query.month as string | undefined;
   const year = req.query.year as string | undefined;
-  const actions = req.query.actions ? (Array.isArray(req.query.actions) ? (req.query.actions as string[]) : [req.query.actions as string]) : undefined;
+  const actions = parseActions(req.query.actions);
   const page = Number.parseInt(req.query.page as string, 10) || 1;
 
-  // Validate and apply email filter
-  if (email) {
-    if (!auditLogService.validateEmail(email)) {
-      errors.email = { text: en.invalidEmail, href: "#email" };
-    } else {
-      filters.email = email;
-    }
-  }
+  const emailFilter = validateEmailFilter(email);
+  const userIdFilter = validateUserIdFilter(userId);
+  const dateFilter = validateDateFilter(day, month, year);
 
-  // Validate and apply user ID filter
-  if (userId) {
-    if (!auditLogService.validateUserId(userId)) {
-      errors.userId = { text: en.invalidUserId, href: "#userId" };
-    } else {
-      filters.userId = userId;
-    }
-  }
-
-  // Validate and apply date filter
-  if (day || month || year) {
-    if (!day || !month || !year) {
-      errors.date = { text: en.invalidDate, href: "#date-day" };
-    } else {
-      const parsedDate = auditLogService.parseDate(day, month, year);
-      if (!parsedDate) {
-        errors.date = { text: en.invalidDate, href: "#date-day" };
-      } else {
-        filters.date = parsedDate;
-      }
-    }
-  }
-
-  // Apply actions filter
-  if (actions) {
-    filters.actions = actions;
-  }
+  const errors: ValidationErrors = { ...emailFilter.errors, ...userIdFilter.errors, ...dateFilter.errors };
+  const filters: AuditLogFilters = { ...emailFilter.filters, ...userIdFilter.filters, ...dateFilter.filters, ...(actions ? { actions } : {}) };
 
   // Get audit logs and available actions
   const result = await auditLogService.getAuditLogs(filters, page);
@@ -108,4 +68,44 @@ const getHandler = async (req: Request, res: Response) => {
   });
 };
 
+function parseActions(actions: Request["query"][string]) {
+  if (!actions) {
+    return undefined;
+  }
+  return Array.isArray(actions) ? (actions as string[]) : [actions as string];
+}
+
+function validateEmailFilter(email: string | undefined): FilterResult {
+  if (!email) {
+    return {};
+  }
+  return auditLogService.validateEmail(email) ? { filters: { email } } : { errors: { email: { text: en.invalidEmail, href: "#email" } } };
+}
+
+function validateUserIdFilter(userId: string | undefined): FilterResult {
+  if (!userId) {
+    return {};
+  }
+  return auditLogService.validateUserId(userId) ? { filters: { userId } } : { errors: { userId: { text: en.invalidUserId, href: "#userId" } } };
+}
+
+function validateDateFilter(day: string | undefined, month: string | undefined, year: string | undefined): FilterResult {
+  if (!day && !month && !year) {
+    return {};
+  }
+  const parsedDate = day && month && year ? auditLogService.parseDate(day, month, year) : null;
+  return parsedDate ? { filters: { date: parsedDate } } : { errors: { date: { text: en.invalidDate, href: "#date-day" } } };
+}
+
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
+
+interface ValidationErrors {
+  email?: { text: string; href: string };
+  userId?: { text: string; href: string };
+  date?: { text: string; href: string };
+}
+
+interface FilterResult {
+  errors?: ValidationErrors;
+  filters?: AuditLogFilters;
+}

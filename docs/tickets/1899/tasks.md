@@ -56,8 +56,8 @@
 - [ ] Run the E2E subscription journeys
 
 ### PR 8 (S3776-E): admin and system-admin pages
-- [ ] Add characterisation tests for `non-strategic-upload-summary` and `non-strategic-upload` uncovered branches, English only (separate commit)
-- [ ] Refactor `non-strategic-upload/index.ts:130`, `non-strategic-upload-summary/index.ts:70`, `audit-log-viewer/index.ts:13`
+- [x] Add characterisation tests for `non-strategic-upload-summary` and `non-strategic-upload` uncovered branches, English only (separate commit)
+- [x] Refactor `non-strategic-upload/index.ts:130`, `non-strategic-upload-summary/index.ts:70`, `audit-log-viewer/index.ts:13`
 - [ ] Run the E2E non-strategic upload and audit log journeys
 
 ### PR 9 (S3776-F and G): public-pages and backend libs
