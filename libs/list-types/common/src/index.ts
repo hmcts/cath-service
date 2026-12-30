@@ -35,6 +35,7 @@ export {
   formatCaseSummaryForEmail,
   SPECIAL_CATEGORY_DATA_WARNING
 } from "./email-summary/case-summary-formatter.js";
+export { flatMapHearings } from "./email-summary/flat-map-hearings.js";
 export { autoFitColumns, createSingleSheetExcelBuffer, sanitiseCellValue, saveExcelToStorage } from "./excel/excel-utilities.js";
 export {
   type FlatListExcelColumn,

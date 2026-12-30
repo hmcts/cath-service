@@ -131,3 +131,32 @@ describe("SPECIAL_CATEGORY_DATA_WARNING", () => {
     expect(SPECIAL_CATEGORY_DATA_WARNING).toContain("Data Protection Act 2018");
   });
 });
+
+describe("extractCaseSummary with a missing case number", () => {
+  it("should use an empty case reference and keep the other fields", () => {
+    // Arrange
+    const data = buildData([
+      {
+        courtRoomName: "Court 1",
+        session: [
+          {
+            sittings: [{ sittingStart: "", sittingEnd: "", hearing: [{ hearingType: "Directions", case: [{ caseName: "Re X", caseType: "Property" }] }] }]
+          }
+        ]
+      }
+    ]);
+
+    // Act
+    const result = extractCaseSummary(data);
+
+    // Assert
+    expect(result).toEqual([
+      [
+        { label: "Case reference", value: "" },
+        { label: "Case details", value: "Re X" },
+        { label: "Case type", value: "Property" },
+        { label: "Hearing type", value: "Directions" }
+      ]
+    ]);
+  });
+});

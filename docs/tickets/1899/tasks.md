@@ -23,12 +23,12 @@
 - [ ] Mark `S7785` on `apps/web/src/assets/js/web.ts:32` Accepted (top-level await in browser bundle)
 
 ### PR 3 (S3776-A): list-types summary builders
-- [ ] Add characterisation tests for uncovered branches in the `iac-daily-list`, `cop-daily-cause-list`, `magistrates-public-list`, `magistrates-standard-list` and `crown-advanced-pdda-list` summary builders (separate commit)
-- [ ] Add `flatMapHearings` to `libs/list-types/common/src/email-summary/`, with unit tests, and export it from `index.ts`
-- [ ] Move the identical civil/family/civil-and-family `extractCaseSummary` into `@hmcts/daily-cause-list-common` and re-export it from the three packages
-- [ ] Refactor the `cop`, `iac`, `et-list-common`, `magistrates-public` and `magistrates-standard` builders to use `flatMapHearings`, keeping field order and labels identical
-- [ ] Refactor `crown-advanced-pdda-list` `extractCaseSummary` locally (shared fixture-case collector)
-- [ ] Confirm all existing summary-builder tests pass unchanged
+- [x] Add characterisation tests for uncovered branches in the `iac-daily-list`, `cop-daily-cause-list`, `magistrates-public-list`, `magistrates-standard-list` and `crown-advanced-pdda-list` summary builders (separate commit)
+- [x] Add `flatMapHearings` to `libs/list-types/common/src/email-summary/`, with unit tests, and export it from `index.ts`
+- [x] Move the identical civil/family/civil-and-family `extractCaseSummary` into `@hmcts/daily-cause-list-common` and re-export it from the three packages
+- [x] Refactor the `cop`, `iac`, `et-list-common`, `magistrates-public` and `magistrates-standard` builders to use `flatMapHearings`, keeping field order and labels identical
+- [x] Refactor `crown-advanced-pdda-list` `extractCaseSummary` locally (shared fixture-case collector)
+- [x] Confirm all existing summary-builder tests pass unchanged
 
 ### PR 4 (S3776-B1): daily-cause-list and ET renderers/excel
 - [ ] Add characterisation tests for `et-daily-list` renderer, `et-fortnightly-list` renderer and the uncovered `daily-cause-list-common` renderer/excel branches (separate commit)

@@ -1,5 +1,5 @@
-import { type CaseSummary, formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
-import type { CauseListData } from "../models/types.js";
+import { type CaseSummary, flatMapHearings, formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
+import type { CauseListData, Hearing } from "../models/types.js";
 
 export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING };
 
@@ -9,26 +9,14 @@ export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING };
  * Case reference, Case details, Case type and Hearing type.
  */
 export function extractCaseSummary(jsonData: CauseListData): CaseSummary[] {
-  const summaries: CaseSummary[] = [];
+  return flatMapHearings(jsonData.courtLists, buildHearingSummaries);
+}
 
-  for (const courtList of jsonData.courtLists) {
-    for (const courtRoom of courtList.courtHouse.courtRoom) {
-      for (const session of courtRoom.session) {
-        for (const sitting of session.sittings) {
-          for (const hearing of sitting.hearing) {
-            for (const caseItem of hearing.case) {
-              summaries.push([
-                { label: "Case reference", value: caseItem.caseNumber || "" },
-                { label: "Case details", value: caseItem.caseName || "" },
-                { label: "Case type", value: caseItem.caseType || "" },
-                { label: "Hearing type", value: hearing.hearingType || "" }
-              ]);
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return summaries;
+function buildHearingSummaries(hearing: Hearing): CaseSummary[] {
+  return hearing.case.map((caseItem) => [
+    { label: "Case reference", value: caseItem.caseNumber || "" },
+    { label: "Case details", value: caseItem.caseName || "" },
+    { label: "Case type", value: caseItem.caseType || "" },
+    { label: "Hearing type", value: hearing.hearingType || "" }
+  ]);
 }

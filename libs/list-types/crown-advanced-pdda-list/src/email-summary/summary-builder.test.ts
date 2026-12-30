@@ -380,3 +380,31 @@ describe("SPECIAL_CATEGORY_DATA_WARNING", () => {
     expect(SPECIAL_CATEGORY_DATA_WARNING).toContain("Data Protection Act 2018");
   });
 });
+
+describe("extractCaseSummary ordering and optional arrays", () => {
+  it("should list WithFixedDate cases before WithoutFixedDate cases and handle missing Defendants and Cases", () => {
+    // Arrange
+    const testData = buildTestData({
+      CourtLists: [
+        {
+          WithFixedDate: [{ Fixture: [{ FixedDate: "2025-02-03", Cases: [{ CaseNumber: "T1" }] }, { FixedDate: "2025-02-04" }] }],
+          WithoutFixedDate: [{}, { Fixture: [{ Cases: [{ CaseNumberCaTH: "T2", Prosecution: { ProsecutingAuthority: "CPS" } }] }] }]
+        },
+        { WithFixedDate: [{ Fixture: [{ FixedDate: "2025-02-05", Cases: [{ CaseNumber: "T3" }] }] }] }
+      ] as any
+    });
+
+    // Act
+    const result = extractCaseSummary(testData);
+
+    // Assert
+    expect(result.map((fields) => fields.map((f) => f.label))).toEqual([
+      ["Fixed for", "Case Reference", "Prosecuting Authority"],
+      ["Fixed for", "Case Reference", "Prosecuting Authority"],
+      ["Fixed for", "Case Reference", "Prosecuting Authority"]
+    ]);
+    expect(result.map((fields) => fields[1].value)).toEqual(["T1", "T2", "T3"]);
+    expect(result[1][0].value).toBe("");
+    expect(result[1][2].value).toBe("CPS");
+  });
+});
