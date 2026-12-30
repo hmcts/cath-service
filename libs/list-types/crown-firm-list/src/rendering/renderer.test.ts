@@ -206,7 +206,7 @@ describe("renderCrownFirmListData", () => {
                       {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["Bob"], CitizenNameSurname: "Green" },
-                          IsMasked: "NO"
+                          IsMasked: "no"
                         }
                       }
                     ]
@@ -250,7 +250,7 @@ describe("renderCrownFirmListData", () => {
                       {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Smith" },
-                          IsMasked: "NO"
+                          IsMasked: "no"
                         },
                         Counsel: [
                           {
@@ -428,7 +428,7 @@ describe("renderCrownFirmListData", () => {
                       {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Smith" },
-                          IsMasked: "NO"
+                          IsMasked: "no"
                         },
                         Counsel: [
                           {
@@ -441,7 +441,7 @@ describe("renderCrownFirmListData", () => {
                                         CitizenNameForename: ["Jane"],
                                         CitizenNameSurname: "Counsel"
                                       },
-                                      IsMasked: "NO"
+                                      IsMasked: "no"
                                     }
                                   }
                                 }
@@ -468,6 +468,83 @@ describe("renderCrownFirmListData", () => {
 
     const caseItem = result.groupedListData[0].sittings[0].hearing[0].case[0];
     expect(caseItem.representative).toContain("Jane Counsel");
+  });
+
+  describe("masked person solicitor", () => {
+    function buildInputWithSolicitor(solicitorDetails: { MaskedName?: string; IsMasked?: "yes" | "no" }): CrownFirmListData {
+      return {
+        ...baseInput,
+        FirmList: {
+          ...baseInput.FirmList,
+          CourtLists: [
+            {
+              SittingDate: "2025-04-22",
+              CourtHouse: testCourtHouse,
+              Sittings: [
+                {
+                  CourtRoomNumber: 1,
+                  Judiciary: { Judge: {} },
+                  Hearings: [
+                    {
+                      HearingDetails: { HearingDescription: "Sentence" },
+                      CaseNumber: "M20250098",
+                      Defendants: [
+                        {
+                          PersonalDetails: {
+                            Name: { CitizenNameForename: ["Alice"], CitizenNameSurname: "Smith" },
+                            IsMasked: "no"
+                          },
+                          Counsel: [
+                            {
+                              Solicitor: [
+                                {
+                                  Party: {
+                                    Person: {
+                                      PersonalDetails: {
+                                        Name: { CitizenNameForename: ["Jane"], CitizenNameSurname: "Counsel" },
+                                        ...solicitorDetails
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      };
+    }
+
+    it("should show the MaskedName of a masked person solicitor", async () => {
+      // Arrange
+      const input = buildInputWithSolicitor({ IsMasked: "yes", MaskedName: "Restricted Solicitor" });
+
+      // Act
+      const result = await renderCrownFirmListData(input, { locationId: "101", contentDate: new Date("2025-03-15"), locale: "en" });
+
+      // Assert
+      const caseItem = result.groupedListData[0].sittings[0].hearing[0].case[0];
+      expect(caseItem.representative).toBe("Restricted Solicitor");
+    });
+
+    it("should omit a masked person solicitor without a MaskedName", async () => {
+      // Arrange
+      const input = buildInputWithSolicitor({ IsMasked: "yes" });
+
+      // Act
+      const result = await renderCrownFirmListData(input, { locationId: "101", contentDate: new Date("2025-03-15"), locale: "en" });
+
+      // Assert
+      const caseItem = result.groupedListData[0].sittings[0].hearing[0].case[0];
+      expect(caseItem.representative).toBe("");
+    });
   });
 
   it("should use HearingType when HearingDescription is absent", async () => {
@@ -602,7 +679,7 @@ describe("renderCrownFirmListData", () => {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["Real"], CitizenNameSurname: "Name" },
                           MaskedName: "Reporting Restriction Applied",
-                          IsMasked: "YES"
+                          IsMasked: "yes"
                         }
                       }
                     ]
@@ -623,6 +700,7 @@ describe("renderCrownFirmListData", () => {
 
     const caseItem = result.groupedListData[0].sittings[0].hearing[0].case[0];
     expect(caseItem.defendants).toBe("Reporting Restriction Applied");
+    expect(caseItem.defendants).not.toContain("Real");
   });
 
   it("should return empty displayHearingType when both HearingDescription and HearingType are absent", async () => {
@@ -682,7 +760,7 @@ describe("renderCrownFirmListData", () => {
                       {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["A"], CitizenNameSurname: "B" },
-                          IsMasked: "NO"
+                          IsMasked: "no"
                         },
                         Counsel: [
                           {
@@ -735,7 +813,7 @@ describe("renderCrownFirmListData", () => {
                       {
                         PersonalDetails: {
                           Name: { CitizenNameForename: ["A"], CitizenNameSurname: "B" },
-                          IsMasked: "NO"
+                          IsMasked: "no"
                         },
                         Counsel: [
                           {
@@ -745,7 +823,7 @@ describe("renderCrownFirmListData", () => {
                                   Person: {
                                     PersonalDetails: {
                                       Name: {},
-                                      IsMasked: "NO"
+                                      IsMasked: "no"
                                     }
                                   }
                                 }
@@ -843,7 +921,7 @@ describe("renderCrownFirmListData", () => {
                             CitizenNameSurname: "RealSurname",
                             CitizenNameRequestedName: "RequestedName"
                           },
-                          IsMasked: "NO"
+                          IsMasked: "no"
                         }
                       }
                     ]

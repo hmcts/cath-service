@@ -27,7 +27,7 @@ const mockMetadata = {
   artefactId: "abc-123",
   locationId: "42",
   locationName: "Test Court",
-  publicationType: "LIST",
+  publicationType: "Excel",
   listType: "Civil Daily Cause List",
   provenance: "MANUAL_UPLOAD",
   language: "ENGLISH",
@@ -90,6 +90,14 @@ describe("blob-view-publication template", () => {
       expect($(".govuk-details__summary-text").text()).toContain(en.jsonFileAccordionTitle);
 
       assertNoErrors($);
+    });
+
+    it("should render the Publication Type row with the publication type value", () => {
+      const { $ } = render(env, TEMPLATE, buildPageData());
+
+      const row = $(".govuk-summary-list__row").filter((_, el) => $(el).find(".govuk-summary-list__key").text().trim() === en.metadataPublicationType);
+      expect(row).toHaveLength(1);
+      expect(row.find(".govuk-summary-list__value").text().trim()).toBe("Excel");
     });
 
     it("should omit the template link and JSON details when they are not provided", () => {

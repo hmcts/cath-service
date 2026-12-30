@@ -28,15 +28,9 @@ vi.mock("@hmcts/sjp-press-list", async () => {
     validateSjpPressList: vi.fn()
   };
 });
-vi.mock("@hmcts/publication", () => ({
+vi.mock("@hmcts/publication", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/publication")>()),
   getPublicationJson: vi.fn(),
-  PROVENANCE_LABELS: {
-    MANUAL_UPLOAD: "Manual Upload",
-    SNL: "SNL",
-    COMMON_PLATFORM: "Common Platform",
-    CP_CATH: "CP-CaTH",
-    PDDA: "PDDA"
-  },
   canAccessPublicationData: vi.fn().mockReturnValue(true),
   resolveListType: vi.fn().mockResolvedValue({ id: 1, name: "SJP_PRESS_LIST", provenance: "PI_AAD", isNonStrategic: false }),
   getArtefactById: vi.fn()
@@ -471,6 +465,121 @@ describe("SJP Press List Controller", () => {
 
       expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ locale: "cy" }));
     });
+
+    describe("date formatting", () => {
+      const casesWithDates = [
+        { ...mockCases[0], caseId: "case-1", dateOfBirth: new Date(1990, 0, 1), rawDateOfBirth: "01/01/1990" },
+        { ...mockCases[0], caseId: "case-2", dateOfBirth: null, rawDateOfBirth: "unknown" }
+      ];
+
+      const renderForLocale = async (locale: string) => {
+        const req = mockRequest({ query: { artefactId: "test-123" } });
+        const res = mockResponse();
+        res.locals.locale = locale;
+        vi.mocked(getArtefactById).mockResolvedValue({
+          artefactId: "test-123",
+          locationId: "1",
+          contentDate: new Date(2025, 0, 20),
+          provenance: "MANUAL_UPLOAD"
+        } as never);
+        vi.mocked(getPublicationJson).mockResolvedValue({
+          ...mockJsonData,
+          document: { ...mockJsonData.document, publicationDate: "2025-02-03T12:00:00.000Z" }
+        });
+        vi.mocked(validateSjpPressList).mockReturnValue({ isValid: true, errors: [], schemaVersion: "1.0" });
+        vi.mocked(determineListType).mockReturnValue("press");
+        vi.mocked(extractPressCases).mockReturnValue(casesWithDates);
+        vi.mocked(calculatePagination).mockReturnValue({
+          currentPage: 1,
+          totalPages: 1,
+          totalItems: 2,
+          itemsPerPage: 1000,
+          hasNext: false,
+          hasPrevious: false,
+          pageNumbers: [1]
+        });
+
+        await getHandler(req, res);
+
+        return vi.mocked(res.render).mock.calls[0][1] as unknown as RenderedPressList;
+      };
+
+      it("should format the date of birth with English month names when locale is en", async () => {
+        // Act
+        const rendered = await renderForLocale("en");
+
+        // Assert
+        expect(rendered.cases[0].formattedDateOfBirth).toBe("1 January 1990");
+      });
+
+      it("should format the date of birth with Welsh month names when locale is cy", async () => {
+        // Act
+        const rendered = await renderForLocale("cy");
+
+        // Assert
+        expect(rendered.cases[0].formattedDateOfBirth).toBe("1 Ionawr 1990");
+      });
+
+      it("should set formattedDateOfBirth to null and keep the raw value when the date of birth can't be parsed", async () => {
+        // Act
+        const rendered = await renderForLocale("cy");
+
+        // Assert
+        expect(rendered.cases[1].formattedDateOfBirth).toBeNull();
+        expect(rendered.cases[1].rawDateOfBirth).toBe("unknown");
+      });
+
+      it("should format the content and published dates with English month names when locale is en", async () => {
+        // Act
+        const rendered = await renderForLocale("en");
+
+        // Assert
+        expect(rendered.list.contentDateText).toBe("20 January 2025");
+        expect(rendered.list.publishedDateText).toBe("3 February 2025");
+      });
+
+      it("should format the content and published dates with Welsh month names when locale is cy", async () => {
+        // Act
+        const rendered = await renderForLocale("cy");
+
+        // Assert
+        expect(rendered.list.contentDateText).toBe("20 Ionawr 2025");
+        expect(rendered.list.publishedDateText).toBe("3 Chwefror 2025");
+      });
+    });
+
+    it("should show the Welsh data source label for a manual upload when locale is cy", async () => {
+      // Arrange
+      const req = mockRequest({ query: { artefactId: "test-123" } });
+      const res = mockResponse();
+      res.locals.locale = "cy";
+      vi.mocked(getArtefactById).mockResolvedValue({
+        artefactId: "test-123",
+        locationId: "1",
+        listTypeId: 999,
+        contentDate: new Date("2025-01-20"),
+        provenance: "MANUAL_UPLOAD"
+      } as never);
+      vi.mocked(getPublicationJson).mockResolvedValue(mockJsonData);
+      vi.mocked(validateSjpPressList).mockReturnValue({ isValid: true, errors: [], schemaVersion: "1.0" });
+      vi.mocked(determineListType).mockReturnValue("press");
+      vi.mocked(extractPressCases).mockReturnValue(mockCases);
+      vi.mocked(calculatePagination).mockReturnValue({
+        currentPage: 1,
+        totalPages: 1,
+        totalItems: 1,
+        itemsPerPage: 1000,
+        hasNext: false,
+        hasPrevious: false,
+        pageNumbers: [1]
+      });
+
+      // Act
+      await getHandler(req, res);
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("sjp-press-list", expect.objectContaining({ dataSource: "Lanlwytho â Llaw" }));
+    });
   });
 
   describe("POST", () => {
@@ -691,3 +800,8 @@ describe("SJP Press List Controller", () => {
     });
   });
 });
+
+interface RenderedPressList {
+  cases: Array<{ formattedDateOfBirth: string | null; rawDateOfBirth: string | null }>;
+  list: { contentDateText: string; publishedDateText: string };
+}

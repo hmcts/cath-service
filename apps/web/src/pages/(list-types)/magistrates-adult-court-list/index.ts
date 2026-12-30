@@ -7,7 +7,8 @@ import {
   renderMagistratesAdultCourtList,
   validateMagistratesAdultCourtList
 } from "@hmcts/magistrates-adult-court-list";
-import { createListTypeHandler, resolveDataSource } from "../list-type-handler.js";
+import { getProvenanceLabel } from "@hmcts/publication";
+import { createListTypeHandler } from "../list-type-handler.js";
 
 export const ROUTES = ["/magistrates-adult-court-list-daily", "/magistrates-adult-court-list-future"];
 
@@ -31,7 +32,7 @@ export const GET = createListTypeHandler<MagistratesAdultCourtListData>({
       contentDate: artefact.contentDate,
       locale
     });
-    const dataSource = resolveDataSource(artefact.provenance);
+    const dataSource = getProvenanceLabel(artefact.provenance, locale);
     res.render("magistrates-adult-court-list", { en, cy, title: t.title, header, openJustice, listData, dataSource, t });
   }
 });

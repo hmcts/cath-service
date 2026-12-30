@@ -45,7 +45,6 @@ function buildRow(overrides: Record<string, unknown> = {}) {
     prosecutingAuthority: "CPS",
     linkedCases: "T20250002, T20250003",
     listingNotes: "Note A",
-    isInCustody: false,
     ...overrides
   };
 }
@@ -162,17 +161,17 @@ describe("generateCrownAdvanceListExcel", () => {
     expect(worksheet.getRow(2).getCell(1).value).toBe("To be allocated");
   });
 
-  it("should not prefix the defendant name with an asterisk even when isInCustody is true", async () => {
-    vi.mocked(renderCrownAdvanceListData).mockResolvedValue(buildRendered([{ category: "Trial", cases: [buildRow({ isInCustody: true })] }]) as any);
+  it("should write the defendant cell as rendered including the custody asterisk", async () => {
+    vi.mocked(renderCrownAdvanceListData).mockResolvedValue(buildRendered([{ category: "Trial", cases: [buildRow({ defendants: "Smith, John*" })] }]) as any);
 
     await generateCrownAdvanceListExcel(baseOptions);
     const worksheet = await readWorksheet();
 
-    expect(worksheet.getRow(2).getCell(4).value).toBe("Smith, John");
+    expect(worksheet.getRow(2).getCell(4).value).toBe("Smith, John*");
   });
 
   it("should not append a custody legend row beneath the data", async () => {
-    vi.mocked(renderCrownAdvanceListData).mockResolvedValue(buildRendered([{ category: "Trial", cases: [buildRow({ isInCustody: true })] }]) as any);
+    vi.mocked(renderCrownAdvanceListData).mockResolvedValue(buildRendered([{ category: "Trial", cases: [buildRow({ defendants: "Smith, John*" })] }]) as any);
 
     await generateCrownAdvanceListExcel(baseOptions);
     const worksheet = await readWorksheet();

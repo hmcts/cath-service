@@ -58,6 +58,25 @@ describe("generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf", ()
     expect(result.pdfPath).toContain("artefact-1.pdf");
   });
 
+  it("should render the Welsh provenance label in a Welsh PDF", async () => {
+    // Arrange
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF"), sizeBytes: 1024 });
+
+    // Act
+    await generateBusinessAndPropertyDivisionRollsBuildingDailyCauseListPdf({
+      artefactId: "artefact-1",
+      contentDate: new Date("2026-01-15"),
+      locale: "cy",
+      locationId: "26",
+      jsonData: emptyData(),
+      provenance: "MANUAL_UPLOAD"
+    });
+
+    // Assert
+    const html = vi.mocked(generatePdfFromHtml).mock.calls[0][0];
+    expect(html).toContain("Lanlwytho â Llaw");
+  });
+
   it("should return failure when PDF generation fails", async () => {
     vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: false, error: "boom" });
 

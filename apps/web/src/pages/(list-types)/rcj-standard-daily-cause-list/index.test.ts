@@ -21,15 +21,12 @@ vi.mock("@hmcts/postgres-prisma", () => ({
   }
 }));
 
-vi.mock("@hmcts/publication", () => ({
+vi.mock("@hmcts/publication", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/publication")>()),
   getArtefactById: vi.fn(),
   getPublicationJson: vi.fn(),
   canAccessPublicationData: vi.fn().mockReturnValue(true),
-  resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false }),
-  PROVENANCE_LABELS: {
-    MANUAL_UPLOAD: "Manual Upload",
-    LIST_ASSIST: "List Assist"
-  }
+  resolveListType: vi.fn().mockResolvedValue({ id: 1, provenance: "CFT_IDAM", isNonStrategic: false })
 }));
 
 vi.mock("@hmcts/rcj-standard-daily-cause-list", async (importOriginal) => {
@@ -407,7 +404,7 @@ describe("RCJ Standard Daily Cause List page controller", () => {
       );
     });
 
-    it("should use provenance label from PROVENANCE_LABELS", async () => {
+    it("should use the shared provenance label", async () => {
       const mockArtefact = {
         artefactId: "test-artefact-123",
         listTypeId: 999,
@@ -415,7 +412,7 @@ describe("RCJ Standard Daily Cause List page controller", () => {
         displayFrom: new Date("2026-01-15"),
         displayTo: new Date("2026-01-15"),
         lastReceivedDate: new Date("2026-01-14T12:00:00Z"),
-        provenance: "LIST_ASSIST"
+        provenance: "SNL"
       };
 
       const mockJsonData: object[] = [];
@@ -440,7 +437,7 @@ describe("RCJ Standard Daily Cause List page controller", () => {
 
       const renderCall = vi.mocked(res.render!).mock.calls[0]!;
       expect(renderCall[1]).toMatchObject({
-        dataSource: "List Assist"
+        dataSource: "ListAssist"
       });
     });
 

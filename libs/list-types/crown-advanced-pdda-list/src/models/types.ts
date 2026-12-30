@@ -8,8 +8,7 @@ export interface CitizenName {
 export interface PddaPersonalDetails {
   Name: CitizenName;
   MaskedName?: string;
-  IsMasked: "YES" | "NO";
-  CustodyStatus?: string;
+  IsMasked: "yes" | "no";
   DateOfBirth?: string;
   Age?: number;
   Sex?: string;
@@ -17,6 +16,7 @@ export interface PddaPersonalDetails {
 
 export interface PddaDefendant {
   PersonalDetails: PddaPersonalDetails;
+  CustodyStatus?: string;
   URN?: string;
 }
 
@@ -88,7 +88,6 @@ export interface CrownAdvanceCaseRow {
   prosecutingAuthority: string;
   linkedCases: string;
   listingNotes: string;
-  isInCustody: boolean;
 }
 
 export interface RenderOptions {
