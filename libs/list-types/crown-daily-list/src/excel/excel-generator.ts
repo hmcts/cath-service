@@ -1,7 +1,15 @@
 import { createSingleSheetExcelBuffer, saveExcelToStorage } from "@hmcts/list-types-common";
 import { cy as cyLocale } from "../locales/cy.js";
 import { en as enLocale } from "../locales/en.js";
-import type { CrownDailyListData } from "../models/types.js";
+import type {
+  CrownDailyCaseRendered,
+  CrownDailyCourtRoomRendered,
+  CrownDailyHearingRendered,
+  CrownDailyListData,
+  CrownDailyListRendered,
+  CrownDailySessionRendered,
+  CrownDailySittingRendered
+} from "../models/types.js";
 import { renderCrownDailyListData } from "../rendering/renderer.js";
 
 const SHEET_NAME = "Crown Daily List";
@@ -45,30 +53,7 @@ export async function generateCrownDailyListExcel(options: ExcelGenerationOption
     ];
 
     const rows = listData.courtLists.flatMap(({ courtHouse }) =>
-      courtHouse.courtRoom.flatMap((courtRoom) =>
-        courtRoom.session.flatMap((session) => {
-          const courtRoomLabel = session.formattedJudiciaries
-            ? `${t.court} ${courtRoom.courtRoomName}: ${session.formattedJudiciaries}`
-            : `${t.court} ${courtRoom.courtRoomName}`;
-          return session.sittings.flatMap((sitting) =>
-            sitting.hearing.flatMap((hearing) =>
-              hearing.case.map((caseItem) => [
-                courtHouse.courtHouseName ?? "",
-                courtHouse.courtHouseAddressLines.join(", "),
-                courtHouse.courtHousePhone ?? "",
-                courtRoomLabel,
-                sitting.time ?? "",
-                caseItem.timeMarkingNote ?? "",
-                caseItem.caseNumber ?? "",
-                caseItem.defendants ?? "",
-                hearing.displayHearingType ?? "",
-                caseItem.prosecutingAuthority ?? "",
-                caseItem.listingNotes ?? ""
-              ])
-            )
-          );
-        })
-      )
+      courtHouse.courtRoom.flatMap((courtRoom) => courtRoom.session.flatMap((session) => buildSessionRows(courtHouse, courtRoom, session, t.court)))
     );
 
     const buffer = await createSingleSheetExcelBuffer(SHEET_NAME, headers, rows);
@@ -79,3 +64,41 @@ export async function generateCrownDailyListExcel(options: ExcelGenerationOption
     return { success: false, error: `Failed to generate Crown Daily List Excel: ${errorMessage}` };
   }
 }
+
+function buildSessionRows(
+  courtHouse: CourtHouseRendered,
+  courtRoom: CrownDailyCourtRoomRendered,
+  session: CrownDailySessionRendered,
+  courtLabel: string
+): string[][] {
+  const courtRoomLabel = session.formattedJudiciaries
+    ? `${courtLabel} ${courtRoom.courtRoomName}: ${session.formattedJudiciaries}`
+    : `${courtLabel} ${courtRoom.courtRoomName}`;
+  return session.sittings.flatMap((sitting) =>
+    sitting.hearing.flatMap((hearing) => hearing.case.map((caseItem) => buildCaseRow(courtHouse, courtRoomLabel, sitting, hearing, caseItem)))
+  );
+}
+
+function buildCaseRow(
+  courtHouse: CourtHouseRendered,
+  courtRoomLabel: string,
+  sitting: CrownDailySittingRendered,
+  hearing: CrownDailyHearingRendered,
+  caseItem: CrownDailyCaseRendered
+): string[] {
+  return [
+    courtHouse.courtHouseName ?? "",
+    courtHouse.courtHouseAddressLines.join(", "),
+    courtHouse.courtHousePhone ?? "",
+    courtRoomLabel,
+    sitting.time ?? "",
+    caseItem.timeMarkingNote ?? "",
+    caseItem.caseNumber ?? "",
+    caseItem.defendants ?? "",
+    hearing.displayHearingType ?? "",
+    caseItem.prosecutingAuthority ?? "",
+    caseItem.listingNotes ?? ""
+  ];
+}
+
+type CourtHouseRendered = CrownDailyListRendered["courtLists"][number]["courtHouse"];

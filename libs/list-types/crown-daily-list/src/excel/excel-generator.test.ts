@@ -183,6 +183,58 @@ describe("generateCrownDailyListExcel", () => {
     expect(row.getCell(11).value).toBe("Note A");
   });
 
+  it("should write every row in tree order across multiple rooms, sessions and cases", async () => {
+    // Arrange
+    const courtHouse = { courtHouseName: "Leeds Crown Court", courtHouseAddressLines: ["1 Street"], courtHousePhone: "0113" };
+    const session = (judge: string, time: string, cases: Record<string, unknown>[]) => ({
+      formattedJudiciaries: judge,
+      sittings: [{ time, hearing: [{ displayHearingType: "Trial", case: cases.map((c) => buildCase(c)) }] }]
+    });
+    vi.mocked(renderCrownDailyListData).mockResolvedValue(
+      buildRendered([
+        {
+          courtHouse: {
+            ...courtHouse,
+            courtRoom: [
+              {
+                courtRoomName: "Court 1",
+                session: [session("HHJ A", "10:00am", [{ caseNumber: "C1" }, { caseNumber: "C2" }]), session("", "2:00pm", [{ caseNumber: "C3" }])]
+              },
+              { courtRoomName: "Court 2", session: [session("HHJ B", "11:00am", [{ caseNumber: "C4" }])] }
+            ]
+          }
+        }
+      ]) as any
+    );
+
+    // Act
+    await generateCrownDailyListExcel(baseOptions);
+    const worksheet = await readWorksheet();
+    const rows = [2, 3, 4, 5].map((n) => (worksheet.getRow(n).values as unknown[]).slice(1));
+
+    // Assert
+    const expected = (room: string, time: string, caseNumber: string) => [
+      "Leeds Crown Court",
+      "1 Street",
+      "0113",
+      room,
+      time,
+      "Not before 11am",
+      caseNumber,
+      "Smith, John",
+      "Trial",
+      "CPS",
+      "Note A"
+    ];
+    expect(worksheet.rowCount).toBe(5);
+    expect(rows).toEqual([
+      expected("COURT Court 1: HHJ A", "10:00am", "C1"),
+      expected("COURT Court 1: HHJ A", "10:00am", "C2"),
+      expected("COURT Court 1", "2:00pm", "C3"),
+      expected("COURT Court 2: HHJ B", "11:00am", "C4")
+    ]);
+  });
+
   it("should render the court room without a judge suffix when there are no judiciaries", async () => {
     vi.mocked(renderCrownDailyListData).mockResolvedValue(singleCaseTree({}, {}, { formattedJudiciaries: "" }) as any);
 

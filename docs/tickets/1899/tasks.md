@@ -9,11 +9,11 @@
 - [ ] After merge, confirm the ui-baseline issue count on master is 0
 
 ### PR 1: small high-severity fixes
-- [ ] `libs/system-admin-pages/src/jurisdiction-management/service.ts`: remove `await` before `validateJurisdictionFields` at lines 48 and 64
-- [ ] `apps/postgres/start.sh`: add a `*) ;;` default to the `case` at line 13, and merge the nested `if` at line 17 into one POSIX condition
-- [ ] Run `sh -n` and `shellcheck -s sh` on `start.sh`, then check the secret-loading loop in a temp directory (regular file, symlink, sub-directory, `..data`)
-- [ ] `libs/list-types/crown-daily-list/src/excel/excel-generator.ts`: add a full-row-order assertion to `excel-generator.test.ts` if missing, then extract private row builders to fix `S2004`. Keep the current column mapping (`sittingAt` from `sitting.time`, `hearingTime` from `timeMarkingNote`)
-- [ ] Run `yarn test` and `yarn lint`
+- [x] `libs/system-admin-pages/src/jurisdiction-management/service.ts`: remove `await` before `validateJurisdictionFields` at lines 48 and 64
+- [x] `apps/postgres/start.sh`: add a `*) ;;` default to the `case` at line 13, and merge the nested `if` at line 17 into one POSIX condition
+- [x] Run `sh -n` and `shellcheck -s sh` on `start.sh`, then check the secret-loading loop in a temp directory (regular file, symlink, sub-directory, `..data`)
+- [x] `libs/list-types/crown-daily-list/src/excel/excel-generator.ts`: add a full-row-order assertion to `excel-generator.test.ts` if missing, then extract private row builders to fix `S2004`. Keep the current column mapping (`sittingAt` from `sitting.time`, `hearingTime` from `timeMarkingNote`)
+- [x] Run `yarn test` and `yarn lint`
 
 ### PR 2: apps/web assets (`S7761`, `S7768`, `S4144`)
 - [ ] Add missing tests: custom and default toggle glyphs (`filter-panel`), default search label and no-results message (`search-autocomplete`)
