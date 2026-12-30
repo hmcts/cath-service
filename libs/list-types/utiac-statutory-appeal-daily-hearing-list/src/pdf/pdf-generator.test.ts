@@ -7,20 +7,13 @@ const { mockSavePdfToStorage, mockCreatePdfErrorResult, mockConfigureNunjucks, m
   mockLoadTranslations: vi.fn()
 }));
 
-vi.mock("@hmcts/list-types-common", () => ({
+vi.mock("@hmcts/list-types-common", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/list-types-common")>()),
   savePdfToStorage: mockSavePdfToStorage,
   createPdfErrorResult: mockCreatePdfErrorResult,
   configureNunjucks: mockConfigureNunjucks,
   loadTranslations: mockLoadTranslations,
-  PDF_BASE_STYLES: "/* base styles */",
-  provenanceLabelsEn: {
-    MANUAL_UPLOAD: "Manual Upload",
-    SNL: "SNL"
-  },
-  provenanceLabelsCy: {
-    MANUAL_UPLOAD: "Lanlwytho â llaw",
-    SNL: "SNL"
-  }
+  PDF_BASE_STYLES: "/* base styles */"
 }));
 
 vi.mock("@hmcts/pdf-generation", () => ({
@@ -102,6 +95,44 @@ describe("generateUtiacStatutoryAppealDailyHearingListPdf", () => {
     expect(result.success).toBe(true);
     expect(result.pdfPath).toContain("test-artefact-123.pdf");
     expect(result.sizeBytes).toBe(1024);
+  });
+
+  it("should use the English provenance label for an English PDF", async () => {
+    // Arrange
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF"), sizeBytes: 100 });
+    mockSavePdfToStorage.mockResolvedValue({ success: true, pdfPath: "provenance-test.pdf", sizeBytes: 100 });
+
+    // Act
+    await generateUtiacStatutoryAppealDailyHearingListPdf({
+      artefactId: "provenance-test",
+      contentDate: new Date("2025-01-15"),
+      locale: "en",
+      locationId: "240",
+      jsonData: mockHearingList,
+      provenance: "MANUAL_UPLOAD"
+    });
+
+    // Assert
+    expect(mockNunjucksEnv.render).toHaveBeenCalledWith("pdf-template.njk", expect.objectContaining({ dataSource: "Manual Upload" }));
+  });
+
+  it("should use the Welsh provenance label for a Welsh PDF", async () => {
+    // Arrange
+    vi.mocked(generatePdfFromHtml).mockResolvedValue({ success: true, pdfBuffer: Buffer.from("PDF"), sizeBytes: 100 });
+    mockSavePdfToStorage.mockResolvedValue({ success: true, pdfPath: "provenance-test.pdf", sizeBytes: 100 });
+
+    // Act
+    await generateUtiacStatutoryAppealDailyHearingListPdf({
+      artefactId: "provenance-test",
+      contentDate: new Date("2025-01-15"),
+      locale: "cy",
+      locationId: "240",
+      jsonData: mockHearingList,
+      provenance: "MANUAL_UPLOAD"
+    });
+
+    // Assert
+    expect(mockNunjucksEnv.render).toHaveBeenCalledWith("pdf-template.njk", expect.objectContaining({ dataSource: "Lanlwytho â Llaw" }));
   });
 
   it("should return error when PDF generation fails", async () => {

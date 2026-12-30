@@ -1,5 +1,5 @@
 import type { Artefact } from "@hmcts/publication";
-import { canAccessPublicationData, getArtefactById, getPublicationJson, PROVENANCE_LABELS, resolveListType } from "@hmcts/publication";
+import { canAccessPublicationData, getArtefactById, getProvenanceLabel, getPublicationJson, PROVENANCE_LABELS, resolveListType } from "@hmcts/publication";
 import type { Request, Response } from "express";
 
 export type ValidationResult = { isValid: boolean; errors: unknown[] };
@@ -230,7 +230,7 @@ export function createCauseListRender<T>(renderFn: CauseListRenderFn<T>, templat
       contentDate: artefact.contentDate,
       locale
     });
-    const dataSource = PROVENANCE_LABELS[artefact.provenance] || artefact.provenance;
+    const dataSource = getProvenanceLabel(artefact.provenance, locale);
     res.render(template, { en, cy, pageTitle: t.title, header, openJustice, listData, dataSource, t });
   };
 }
@@ -278,7 +278,7 @@ export function createMultiListGuardAndRender<T>(opts: MultiListHandlerOptions<T
       lastReceivedDate: artefact.lastReceivedDate.toISOString()
     });
 
-    const dataSource = (t as any).common?.provenanceLabels?.[artefact.provenance] || PROVENANCE_LABELS[artefact.provenance] || artefact.provenance;
+    const dataSource = (t as any).common?.provenanceLabels?.[artefact.provenance] || getProvenanceLabel(artefact.provenance, locale);
     const listContent = (t as any)[listTypeName] || {};
 
     res.render(resolveTemplate(listConfig), {

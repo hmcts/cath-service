@@ -1,5 +1,5 @@
 import { calculatePagination, determineListType, extractPressCases, type SjpJson } from "@hmcts/list-types-common";
-import { canAccessPublicationData, getArtefactById, getPublicationJson, PROVENANCE_LABELS, resolveListType } from "@hmcts/publication";
+import { canAccessPublicationData, getArtefactById, getProvenanceLabel, getPublicationJson, resolveListType } from "@hmcts/publication";
 import { sjpPressListCy as cy, sjpPressListEn as en, validateSjpPressList } from "@hmcts/sjp-press-list";
 import type { Request, RequestHandler, Response } from "express";
 import type { ParsedQs } from "qs";
@@ -77,7 +77,7 @@ const getHandler = async (req: Request, res: Response) => {
       },
       showFilter,
       errors: undefined,
-      dataSource: PROVENANCE_LABELS[artefact.provenance] || artefact.provenance,
+      dataSource: getProvenanceLabel(artefact.provenance, locale),
       downloadDisclaimerUrl
     });
   } catch (error) {

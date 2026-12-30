@@ -11,7 +11,7 @@ import {
   savePdfToStorage
 } from "@hmcts/list-types-common";
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
-import { PROVENANCE_LABELS } from "@hmcts/publication";
+import { getProvenanceLabel } from "@hmcts/publication";
 import type { CauseListData } from "../models/types.js";
 import { renderEtDailyList } from "../rendering/renderer.js";
 
@@ -24,7 +24,7 @@ interface PdfGenerationOptions extends BasePdfGenerationOptions<CauseListData> {
 
 export async function generateEtDailyListPdf(options: PdfGenerationOptions): Promise<PdfGenerationResult> {
   try {
-    const provenanceLabel = options.provenance ? PROVENANCE_LABELS[options.provenance as keyof typeof PROVENANCE_LABELS] || options.provenance : "";
+    const provenanceLabel = getProvenanceLabel(options.provenance, options.locale);
 
     const renderedData = await renderEtDailyList(options.jsonData, {
       contentDate: options.contentDate,

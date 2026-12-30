@@ -5,7 +5,8 @@ import {
   loadTranslations,
   PDF_BASE_STYLES,
   type PdfGenerationResult,
-  provenanceLabelsEn as PROVENANCE_LABELS,
+  provenanceLabelsCy,
+  provenanceLabelsEn,
   savePdfToStorage
 } from "@hmcts/list-types-common";
 import { generatePdfFromHtml } from "@hmcts/pdf-generation";
@@ -39,7 +40,8 @@ export async function generateUtiacJrLondonDailyHearingListPdf(options: PdfGener
       tableHeaders: options.locale === "cy" ? londonTableHeadersCy : londonTableHeaders
     };
 
-    const provenanceLabel = options.provenance ? PROVENANCE_LABELS[options.provenance as keyof typeof PROVENANCE_LABELS] || options.provenance : "";
+    const provenanceLabels: Record<string, string> = options.locale === "cy" ? provenanceLabelsCy : provenanceLabelsEn;
+    const provenanceLabel = options.provenance ? provenanceLabels[options.provenance] || options.provenance : "";
 
     const env = configureNunjucks(pdfTemplateDir);
     const html = env.render("pdf-template-london.njk", {

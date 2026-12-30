@@ -156,6 +156,25 @@ describe("magistrates-adult-court-list controller", () => {
       expect(renderMagistratesAdultCourtList).toHaveBeenCalledWith(expect.any(Object), expect.objectContaining({ locale: "cy" }));
       expect(res.render).toHaveBeenCalledWith("magistrates-adult-court-list", expect.any(Object));
     });
+
+    it("should show the Welsh data source label for a manual upload in Welsh", async () => {
+      // Arrange
+      req.query = { artefactId: "test-id" };
+      res.locals = { locale: "cy" };
+      vi.mocked(getArtefactById).mockResolvedValue({
+        ...buildMockArtefact("test-id", "MAGISTRATES_ADULT_COURT_LIST_DAILY", 999),
+        provenance: "MANUAL_UPLOAD"
+      });
+      vi.mocked(getPublicationJson).mockResolvedValue(buildMockJsonData());
+      vi.mocked(validateMagistratesAdultCourtList).mockReturnValue({ isValid: true, errors: [], schemaVersion: "1.0" } as any);
+      vi.mocked(renderMagistratesAdultCourtList).mockResolvedValue(buildMockRenderedData() as any);
+
+      // Act
+      await GET(req as Request, res as Response);
+
+      // Assert
+      expect(res.render).toHaveBeenCalledWith("magistrates-adult-court-list", expect.objectContaining({ dataSource: "Lanlwytho â Llaw" }));
+    });
   });
 });
 

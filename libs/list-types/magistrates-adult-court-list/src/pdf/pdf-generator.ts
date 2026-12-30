@@ -36,8 +36,8 @@ export async function generateMagistratesAdultCourtListPdf(options: PdfGeneratio
       () => import("../locales/cy.js")
     );
 
-    const { PROVENANCE_LABELS } = await import("@hmcts/publication");
-    const provenanceLabel = options.provenance ? PROVENANCE_LABELS[options.provenance as keyof typeof PROVENANCE_LABELS] || options.provenance : "";
+    const { getProvenanceLabel } = await import("@hmcts/publication");
+    const provenanceLabel = getProvenanceLabel(options.provenance, options.locale);
 
     const env = configureNunjucks(__dirname);
     const html = env.render("pdf-template.njk", {
