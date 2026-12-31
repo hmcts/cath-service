@@ -6,48 +6,24 @@ function jsonResponse(body: string, contentType = "application/json") {
 }
 
 describe("readMaskedPreview", () => {
-  it("should mask string values and keep keys, numbers, booleans and null", async () => {
+  it.each([
+    {
+      name: "mask string values and keep keys, numbers, booleans and null",
+      body: '{"name":"Jane Doe","id":12,"active":true,"notes":null}',
+      expected: '{"name":"***","id":12,"active":true,"notes":null}'
+    },
+    { name: "mask string values inside arrays", body: '["Jane Doe","John Smith"]', expected: '["***","***"]' },
+    { name: "mask values containing escaped quotes", body: '{"name":"Jane \\"JD\\" Doe"}', expected: '{"name":"***"}' },
+    { name: "collapse whitespace from pretty-printed JSON", body: '{\n  "name": "Jane Doe",\n  "id": 12\n}', expected: '{ "name": "***", "id": 12 }' }
+  ])("should $name", async ({ body, expected }) => {
     // Arrange
-    const response = jsonResponse('{"name":"Jane Doe","id":12,"active":true,"notes":null}');
+    const response = jsonResponse(body);
 
     // Act
     const result = await readMaskedPreview(response);
 
     // Assert
-    expect(result).toBe('{"name":"***","id":12,"active":true,"notes":null}');
-  });
-
-  it("should mask string values inside arrays", async () => {
-    // Arrange
-    const response = jsonResponse('["Jane Doe","John Smith"]');
-
-    // Act
-    const result = await readMaskedPreview(response);
-
-    // Assert
-    expect(result).toBe('["***","***"]');
-  });
-
-  it("should mask values containing escaped quotes", async () => {
-    // Arrange
-    const response = jsonResponse('{"name":"Jane \\"JD\\" Doe"}');
-
-    // Act
-    const result = await readMaskedPreview(response);
-
-    // Assert
-    expect(result).toBe('{"name":"***"}');
-  });
-
-  it("should collapse whitespace from pretty-printed JSON", async () => {
-    // Arrange
-    const response = jsonResponse('{\n  "name": "Jane Doe",\n  "id": 12\n}');
-
-    // Act
-    const result = await readMaskedPreview(response);
-
-    // Assert
-    expect(result).toBe('{ "name": "***", "id": 12 }');
+    expect(result).toBe(expected);
   });
 
   it("should truncate the preview to 100 characters", async () => {

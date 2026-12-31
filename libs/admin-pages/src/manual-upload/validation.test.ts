@@ -816,7 +816,11 @@ describe("validateNonStrategicUploadForm", () => {
       expect(errors.some((e) => e.text === "The selected file type is not supported")).toBe(false);
     });
 
-    it("should reject .xls file (old Excel format)", async () => {
+    it.each([
+      { name: ".xls file (old Excel format)", originalname: "test.xls" },
+      { name: ".csv file", originalname: "test.csv" },
+      { name: ".pdf file", originalname: "document.pdf" }
+    ])("should reject $name", async ({ originalname }) => {
       const body = {
         locationId: "123",
         listType: "CIVIL_DAILY_CAUSE_LIST",
@@ -827,45 +831,7 @@ describe("validateNonStrategicUploadForm", () => {
         displayTo: { day: "20", month: "06", year: "2025" }
       };
 
-      const file = createMockFile({ originalname: "test.xls" });
-      const errors = await validateNonStrategicUploadForm(body, file, mockNonStrategicTranslations);
-      expect(errors).toContainEqual({
-        text: "The selected file type is not supported",
-        href: "#file"
-      });
-    });
-
-    it("should reject .csv file", async () => {
-      const body = {
-        locationId: "123",
-        listType: "CIVIL_DAILY_CAUSE_LIST",
-        hearingStartDate: { day: "15", month: "06", year: "2025" },
-        sensitivity: "PUBLIC",
-        language: "ENGLISH",
-        displayFrom: { day: "10", month: "06", year: "2025" },
-        displayTo: { day: "20", month: "06", year: "2025" }
-      };
-
-      const file = createMockFile({ originalname: "test.csv" });
-      const errors = await validateNonStrategicUploadForm(body, file, mockNonStrategicTranslations);
-      expect(errors).toContainEqual({
-        text: "The selected file type is not supported",
-        href: "#file"
-      });
-    });
-
-    it("should reject .pdf file", async () => {
-      const body = {
-        locationId: "123",
-        listType: "CIVIL_DAILY_CAUSE_LIST",
-        hearingStartDate: { day: "15", month: "06", year: "2025" },
-        sensitivity: "PUBLIC",
-        language: "ENGLISH",
-        displayFrom: { day: "10", month: "06", year: "2025" },
-        displayTo: { day: "20", month: "06", year: "2025" }
-      };
-
-      const file = createMockFile({ originalname: "document.pdf" });
+      const file = createMockFile({ originalname });
       const errors = await validateNonStrategicUploadForm(body, file, mockNonStrategicTranslations);
       expect(errors).toContainEqual({
         text: "The selected file type is not supported",

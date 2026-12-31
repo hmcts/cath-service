@@ -53,20 +53,12 @@ describe("User Management Validation", () => {
       expect(result?.text).toBe("User ID must be 50 characters or less");
     });
 
-    it("should return error for invalid UUID format", () => {
-      const result = validateUserId("not-a-uuid");
-      expect(result).not.toBeNull();
-      expect(result?.text).toContain("UUID format");
-    });
-
-    it("should return error for alphanumeric without hyphens", () => {
-      const result = validateUserId("abc123");
-      expect(result).not.toBeNull();
-      expect(result?.text).toContain("UUID format");
-    });
-
-    it("should return error for UUID without correct format", () => {
-      const result = validateUserId("123-456-789");
+    it.each([
+      { name: "invalid UUID format", userId: "not-a-uuid" },
+      { name: "alphanumeric without hyphens", userId: "abc123" },
+      { name: "UUID without correct format", userId: "123-456-789" }
+    ])("should return error for $name", ({ userId }) => {
+      const result = validateUserId(userId);
       expect(result).not.toBeNull();
       expect(result?.text).toContain("UUID format");
     });

@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 import { validateLocationMetadataInput } from "./location-metadata-validation.js";
 
 describe("validateLocationMetadataInput", () => {
-  it("should return valid when cautionMessage is provided", () => {
+  // A bare "<" followed by a space is not how a browser opens a tag, so admins are not
+  // blocked from writing comparisons in prose.
+  it.each([
+    { name: "cautionMessage is provided", cautionMessage: "Test caution message" },
+    { name: "the message is plain text containing punctuation", cautionMessage: "Hearings start at 10am. Contact the court on 0300 123 4567 (option 2)." },
+    { name: "a message uses angle brackets as comparison operators", cautionMessage: "Hearings start at < 10am and finish > 4pm" }
+  ])("should return valid when $name", ({ cautionMessage }) => {
     const result = validateLocationMetadataInput({
       locationId: 1,
-      cautionMessage: "Test caution message"
+      cautionMessage
     });
 
     expect(result).toEqual({ valid: true });
@@ -173,26 +179,6 @@ describe("validateLocationMetadataInput", () => {
     const result = validateLocationMetadataInput({
       locationId: 1,
       cautionMessage: markup
-    });
-
-    expect(result).toEqual({ valid: true });
-  });
-
-  it("should return valid for plain text containing punctuation", () => {
-    const result = validateLocationMetadataInput({
-      locationId: 1,
-      cautionMessage: "Hearings start at 10am. Contact the court on 0300 123 4567 (option 2)."
-    });
-
-    expect(result).toEqual({ valid: true });
-  });
-
-  // A bare "<" followed by a space is not how a browser opens a tag, so admins are not
-  // blocked from writing comparisons in prose.
-  it("should return valid when a message uses angle brackets as comparison operators", () => {
-    const result = validateLocationMetadataInput({
-      locationId: 1,
-      cautionMessage: "Hearings start at < 10am and finish > 4pm"
     });
 
     expect(result).toEqual({ valid: true });

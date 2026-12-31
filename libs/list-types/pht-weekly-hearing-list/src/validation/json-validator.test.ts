@@ -73,18 +73,12 @@ describe("validatePhtWeeklyHearingList", () => {
       expect(result.isValid).toBe(true);
     });
 
-    it("should reject ISO date format", () => {
-      const result = validatePhtWeeklyHearingList([{ ...validHearing, date: "2025-01-02" }]);
-      expect(result.isValid).toBe(false);
-    });
-
-    it("should reject date without leading zeros", () => {
-      const result = validatePhtWeeklyHearingList([{ ...validHearing, date: "2/1/2025" }]);
-      expect(result.isValid).toBe(false);
-    });
-
-    it("should reject date with slashes in wrong positions", () => {
-      const result = validatePhtWeeklyHearingList([{ ...validHearing, date: "2025/01/02" }]);
+    it.each([
+      { name: "ISO date format", date: "2025-01-02" },
+      { name: "date without leading zeros", date: "2/1/2025" },
+      { name: "date with slashes in wrong positions", date: "2025/01/02" }
+    ])("should reject $name", ({ date }) => {
+      const result = validatePhtWeeklyHearingList([{ ...validHearing, date }]);
       expect(result.isValid).toBe(false);
     });
   });

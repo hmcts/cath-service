@@ -56,18 +56,12 @@ describe("canAccessPublication", () => {
       expect(canAccessPublication(user, publicArtefact, undefined)).toBe(true);
     });
 
-    it("should allow system admin", () => {
-      const user = createUser("SYSTEM_ADMIN", "SSO");
-      expect(canAccessPublication(user, publicArtefact, undefined)).toBe(true);
-    });
-
-    it("should allow local admin", () => {
-      const user = createUser("INTERNAL_ADMIN_LOCAL", "SSO");
-      expect(canAccessPublication(user, publicArtefact, undefined)).toBe(true);
-    });
-
-    it("should allow CTSC admin", () => {
-      const user = createUser("INTERNAL_ADMIN_CTSC", "SSO");
+    it.each([
+      { name: "system admin", role: "SYSTEM_ADMIN" },
+      { name: "local admin", role: "INTERNAL_ADMIN_LOCAL" },
+      { name: "CTSC admin", role: "INTERNAL_ADMIN_CTSC" }
+    ])("should allow $name", ({ role }) => {
+      const user = createUser(role, "SSO");
       expect(canAccessPublication(user, publicArtefact, undefined)).toBe(true);
     });
   });
@@ -79,18 +73,13 @@ describe("canAccessPublication", () => {
       expect(canAccessPublication(undefined, privateArtefact, undefined)).toBe(false);
     });
 
-    it("should allow B2C verified users", () => {
-      const user = createUser("VERIFIED", "PI_AAD");
-      expect(canAccessPublication(user, privateArtefact, undefined)).toBe(true);
-    });
-
-    it("should allow CFT_IDAM verified users", () => {
-      const user = createUser("VERIFIED", "CFT_IDAM");
-      expect(canAccessPublication(user, privateArtefact, undefined)).toBe(true);
-    });
-
-    it("should allow CRIME_IDAM verified users", () => {
-      const user = createUser("VERIFIED", "CRIME_IDAM");
+    it.each([
+      { name: "B2C verified users", provenance: "PI_AAD" },
+      { name: "CFT_IDAM verified users", provenance: "CFT_IDAM" },
+      { name: "CRIME_IDAM verified users", provenance: "CRIME_IDAM" },
+      { name: "PI_AAD verified users", provenance: "PI_AAD" }
+    ])("should allow $name", ({ provenance }) => {
+      const user = createUser("VERIFIED", provenance);
       expect(canAccessPublication(user, privateArtefact, undefined)).toBe(true);
     });
 
@@ -107,11 +96,6 @@ describe("canAccessPublication", () => {
     it("should deny CTSC admin (they can only see PUBLIC on public pages)", () => {
       const user = createUser("INTERNAL_ADMIN_CTSC", "SSO");
       expect(canAccessPublication(user, privateArtefact, undefined)).toBe(false);
-    });
-
-    it("should allow PI_AAD verified users", () => {
-      const user = createUser("VERIFIED", "PI_AAD");
-      expect(canAccessPublication(user, privateArtefact, undefined)).toBe(true);
     });
 
     it("should deny non-verified users", () => {
@@ -145,26 +129,13 @@ describe("canAccessPublication", () => {
       expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(true);
     });
 
-    it("should deny verified user with non-matching provenance", () => {
-      const user = createUser("VERIFIED", "PI_AAD");
-      const listType = createListType(["CFT_IDAM"]);
-      expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(false);
-    });
-
-    it("should deny local admin (they can only see PUBLIC on public pages)", () => {
-      const user = createUser("INTERNAL_ADMIN_LOCAL", "SSO");
-      const listType = createListType(["CFT_IDAM"]);
-      expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(false);
-    });
-
-    it("should deny CTSC admin (they can only see PUBLIC on public pages)", () => {
-      const user = createUser("INTERNAL_ADMIN_CTSC", "SSO");
-      const listType = createListType(["CFT_IDAM"]);
-      expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(false);
-    });
-
-    it("should deny public users", () => {
-      const user = createUser("PUBLIC", "PUBLIC");
+    it.each([
+      { name: "verified user with non-matching provenance", role: "VERIFIED", provenance: "PI_AAD" },
+      { name: "local admin (they can only see PUBLIC on public pages)", role: "INTERNAL_ADMIN_LOCAL", provenance: "SSO" },
+      { name: "CTSC admin (they can only see PUBLIC on public pages)", role: "INTERNAL_ADMIN_CTSC", provenance: "SSO" },
+      { name: "public users", role: "PUBLIC", provenance: "PUBLIC" }
+    ])("should deny $name", ({ role, provenance }) => {
+      const user = createUser(role, provenance);
       const listType = createListType(["CFT_IDAM"]);
       expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(false);
     });
@@ -181,22 +152,14 @@ describe("canAccessPublication", () => {
       expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(true);
     });
 
-    it("should allow CRIME_IDAM user when list allows CRIME_IDAM,PI_AAD", () => {
-      const user = createUser("VERIFIED", "CRIME_IDAM");
+    it.each([
+      { name: "allow CRIME_IDAM user when list allows CRIME_IDAM,PI_AAD", provenance: "CRIME_IDAM", expected: true },
+      { name: "allow PI_AAD user when list allows CRIME_IDAM,PI_AAD", provenance: "PI_AAD", expected: true },
+      { name: "deny CFT_IDAM user when list allows only CRIME_IDAM,PI_AAD", provenance: "CFT_IDAM", expected: false }
+    ])("should $name", ({ provenance, expected }) => {
+      const user = createUser("VERIFIED", provenance);
       const listType = createListType(["CRIME_IDAM", "PI_AAD"]);
-      expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(true);
-    });
-
-    it("should allow PI_AAD user when list allows CRIME_IDAM,PI_AAD", () => {
-      const user = createUser("VERIFIED", "PI_AAD");
-      const listType = createListType(["CRIME_IDAM", "PI_AAD"]);
-      expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(true);
-    });
-
-    it("should deny CFT_IDAM user when list allows only CRIME_IDAM,PI_AAD", () => {
-      const user = createUser("VERIFIED", "CFT_IDAM");
-      const listType = createListType(["CRIME_IDAM", "PI_AAD"]);
-      expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(false);
+      expect(canAccessPublication(user, classifiedArtefact, listType)).toBe(expected);
     });
   });
 

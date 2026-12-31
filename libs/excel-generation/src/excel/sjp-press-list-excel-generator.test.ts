@@ -151,37 +151,19 @@ describe("generateSjpPressListExcel", () => {
     expect(worksheet!.getRow(2).getCell(3).value).toBe("01/01/1990");
   });
 
-  it("should write a DOB that cannot be parsed as sent", async () => {
-    const json = buildSingleAccusedJson({ individualForenames: "Test", individualSurname: "Person", dateOfBirth: "not a date", age: 35 });
+  it.each([
+    { name: "write a DOB that cannot be parsed as sent", dateOfBirth: "not a date", expected: "not a date (35)" },
+    { name: "write an impossible DOB as sent instead of rolling it over", dateOfBirth: "31/02/1990", expected: "31/02/1990 (35)" },
+    { name: "neutralise a DOB that starts with a formula character", dateOfBirth: "=1+1", expected: "'=1+1 (35)" }
+  ])("should $name", async ({ dateOfBirth, expected }) => {
+    const json = buildSingleAccusedJson({ individualForenames: "Test", individualSurname: "Person", dateOfBirth, age: 35 });
 
     const buffer = await generateSjpPressListExcel(json);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer);
 
     const worksheet = workbook.getWorksheet("SJP Press List");
-    expect(worksheet!.getRow(2).getCell(3).value).toBe("not a date (35)");
-  });
-
-  it("should write an impossible DOB as sent instead of rolling it over", async () => {
-    const json = buildSingleAccusedJson({ individualForenames: "Test", individualSurname: "Person", dateOfBirth: "31/02/1990", age: 35 });
-
-    const buffer = await generateSjpPressListExcel(json);
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer);
-
-    const worksheet = workbook.getWorksheet("SJP Press List");
-    expect(worksheet!.getRow(2).getCell(3).value).toBe("31/02/1990 (35)");
-  });
-
-  it("should neutralise a DOB that starts with a formula character", async () => {
-    const json = buildSingleAccusedJson({ individualForenames: "Test", individualSurname: "Person", dateOfBirth: "=1+1", age: 35 });
-
-    const buffer = await generateSjpPressListExcel(json);
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer);
-
-    const worksheet = workbook.getWorksheet("SJP Press List");
-    expect(worksheet!.getRow(2).getCell(3).value).toBe("'=1+1 (35)");
+    expect(worksheet!.getRow(2).getCell(3).value).toBe(expected);
   });
 
   it("should write the age alone when DOB is missing", async () => {

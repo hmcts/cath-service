@@ -70,28 +70,16 @@ describe("subscription-add", () => {
       );
     });
 
-    it("should redirect to location-name-search when court or tribunal selected", async () => {
-      mockReq.body = { subscriptionMethod: "courtOrTribunal" };
+    it.each([
+      { subscriptionMethod: "courtOrTribunal", expected: "/location-name-search" },
+      { subscriptionMethod: "caseName", expected: "/case-name-search" },
+      { subscriptionMethod: "caseReference", expected: "/case-reference-number-search" }
+    ])("should redirect to $expected for the $subscriptionMethod option", async ({ subscriptionMethod, expected }) => {
+      mockReq.body = { subscriptionMethod };
 
       await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
 
-      expect(mockRes.redirect).toHaveBeenCalledWith("/location-name-search");
-    });
-
-    it("should redirect to case-name-search for case name option", async () => {
-      mockReq.body = { subscriptionMethod: "caseName" };
-
-      await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
-
-      expect(mockRes.redirect).toHaveBeenCalledWith("/case-name-search");
-    });
-
-    it("should redirect to case-reference-number-search for case reference option", async () => {
-      mockReq.body = { subscriptionMethod: "caseReference" };
-
-      await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
-
-      expect(mockRes.redirect).toHaveBeenCalledWith("/case-reference-number-search");
+      expect(mockRes.redirect).toHaveBeenCalledWith(expected);
     });
   });
 });

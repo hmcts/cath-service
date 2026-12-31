@@ -211,18 +211,12 @@ describe("searchLocations", () => {
   });
 
   describe("empty or invalid queries", () => {
-    it("should return empty array for empty string", async () => {
-      const results = await searchLocations("", "en");
-      expect(results).toEqual([]);
-    });
-
-    it("should return empty array for whitespace only", async () => {
-      const results = await searchLocations("   ", "en");
-      expect(results).toEqual([]);
-    });
-
-    it("should return empty array for no matches", async () => {
-      const results = await searchLocations("zzzzzzzzz", "en");
+    it.each([
+      { name: "empty string", query: "" },
+      { name: "whitespace only", query: "   " },
+      { name: "no matches", query: "zzzzzzzzz" }
+    ])("should return empty array for $name", async ({ query }) => {
+      const results = await searchLocations(query, "en");
       expect(results).toEqual([]);
     });
   });

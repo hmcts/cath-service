@@ -4,40 +4,16 @@ import { isWithinDisplayWindow } from "./display-window.js";
 const NOW = new Date("2026-09-14T12:00:00.000Z");
 
 describe("isWithinDisplayWindow", () => {
-  it("should return true when now falls between both dates", () => {
-    // Arrange
-    const from = new Date("2026-09-13T00:00:00.000Z");
-    const to = new Date("2026-09-15T00:00:00.000Z");
-
+  it.each([
+    { name: "return true when now falls between both dates", from: "2026-09-13T00:00:00.000Z", to: "2026-09-15T00:00:00.000Z", expected: true },
+    { name: "return false when now is before displayFrom", from: "2026-09-15T00:00:00.000Z", to: "2026-09-16T00:00:00.000Z", expected: false },
+    { name: "return false when now is after displayTo", from: "2026-09-12T00:00:00.000Z", to: "2026-09-13T00:00:00.000Z", expected: false }
+  ])("should $name", ({ from, to, expected }) => {
     // Act
-    const result = isWithinDisplayWindow(from, to, NOW);
+    const result = isWithinDisplayWindow(new Date(from), new Date(to), NOW);
 
     // Assert
-    expect(result).toBe(true);
-  });
-
-  it("should return false when now is before displayFrom", () => {
-    // Arrange
-    const from = new Date("2026-09-15T00:00:00.000Z");
-    const to = new Date("2026-09-16T00:00:00.000Z");
-
-    // Act
-    const result = isWithinDisplayWindow(from, to, NOW);
-
-    // Assert
-    expect(result).toBe(false);
-  });
-
-  it("should return false when now is after displayTo", () => {
-    // Arrange
-    const from = new Date("2026-09-12T00:00:00.000Z");
-    const to = new Date("2026-09-13T00:00:00.000Z");
-
-    // Act
-    const result = isWithinDisplayWindow(from, to, NOW);
-
-    // Assert
-    expect(result).toBe(false);
+    expect(result).toBe(expected);
   });
 
   it("should treat a null displayFrom as unbounded at the start", () => {

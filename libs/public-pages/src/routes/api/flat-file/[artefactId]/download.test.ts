@@ -81,50 +81,23 @@ describe("Flat File Download Route", () => {
       mockRequest.params = { artefactId: "550e8400-e29b-41d4-a716-446655440000" };
     });
 
-    it("should return 404 for NOT_FOUND error", async () => {
+    it.each([
+      { error: "NOT_FOUND", status: 404, message: "Artefact not found" },
+      { error: "EXPIRED", status: 410, message: "File has expired" },
+      { error: "NOT_FLAT_FILE", status: 400, message: "Not a flat file" },
+      { error: "FILE_NOT_FOUND", status: 404, message: "File not found in storage" },
+      { error: "ACCESS_DENIED", status: 403, message: "Access denied" }
+    ] as const)("should return $status for $error error", async ({ error, status, message }) => {
+      // Arrange
       const { getFileForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getFileForDownload).mockResolvedValue({ error: "NOT_FOUND" });
+      vi.mocked(getFileForDownload).mockResolvedValue({ error });
 
+      // Act
       await GET(mockRequest as Request, mockResponse as Response);
 
-      expect(statusSpy).toHaveBeenCalledWith(404);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "Artefact not found" });
-      expect(sendSpy).not.toHaveBeenCalled();
-      expect(setHeaderSpy).toHaveBeenCalledWith("Cache-Control", "private, max-age=0, no-cache, no-store, must-revalidate");
-    });
-
-    it("should return 410 for EXPIRED error", async () => {
-      const { getFileForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getFileForDownload).mockResolvedValue({ error: "EXPIRED" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(410);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "File has expired" });
-      expect(sendSpy).not.toHaveBeenCalled();
-      expect(setHeaderSpy).toHaveBeenCalledWith("Cache-Control", "private, max-age=0, no-cache, no-store, must-revalidate");
-    });
-
-    it("should return 400 for NOT_FLAT_FILE error", async () => {
-      const { getFileForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getFileForDownload).mockResolvedValue({ error: "NOT_FLAT_FILE" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(400);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "Not a flat file" });
-      expect(sendSpy).not.toHaveBeenCalled();
-      expect(setHeaderSpy).toHaveBeenCalledWith("Cache-Control", "private, max-age=0, no-cache, no-store, must-revalidate");
-    });
-
-    it("should return 404 for FILE_NOT_FOUND error", async () => {
-      const { getFileForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getFileForDownload).mockResolvedValue({ error: "FILE_NOT_FOUND" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(404);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "File not found in storage" });
+      // Assert
+      expect(statusSpy).toHaveBeenCalledWith(status);
+      expect(jsonSpy).toHaveBeenCalledWith({ error: message });
       expect(sendSpy).not.toHaveBeenCalled();
       expect(setHeaderSpy).toHaveBeenCalledWith("Cache-Control", "private, max-age=0, no-cache, no-store, must-revalidate");
     });
@@ -138,21 +111,6 @@ describe("Flat File Download Route", () => {
 
       expect(statusSpy).toHaveBeenCalledWith(404);
       expect(jsonSpy).toHaveBeenCalledWith({ error: "File not found" });
-      expect(setHeaderSpy).toHaveBeenCalledWith("Cache-Control", "private, max-age=0, no-cache, no-store, must-revalidate");
-    });
-
-    it("should return 403 with Access denied message for ACCESS_DENIED error", async () => {
-      // Arrange
-      const { getFileForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getFileForDownload).mockResolvedValue({ error: "ACCESS_DENIED" });
-
-      // Act
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      // Assert
-      expect(statusSpy).toHaveBeenCalledWith(403);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "Access denied" });
-      expect(sendSpy).not.toHaveBeenCalled();
       expect(setHeaderSpy).toHaveBeenCalledWith("Cache-Control", "private, max-age=0, no-cache, no-store, must-revalidate");
     });
   });
@@ -321,47 +279,22 @@ describe("Flat File Download Route", () => {
       expect(getFileForDownload).not.toHaveBeenCalled();
     });
 
-    it("should return 404 when excel file not found", async () => {
-      const { getExcelForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getExcelForDownload).mockResolvedValue({ error: "FILE_NOT_FOUND" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(404);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "File not found in storage" });
-    });
-
-    it("should return 404 when artefact not found for excel", async () => {
-      const { getExcelForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getExcelForDownload).mockResolvedValue({ error: "NOT_FOUND" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(404);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "Artefact not found" });
-    });
-
-    it("should return 410 when excel artefact has expired", async () => {
-      const { getExcelForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getExcelForDownload).mockResolvedValue({ error: "EXPIRED" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(410);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "File has expired" });
-    });
-
-    it("should return 403 for ACCESS_DENIED error on excel download", async () => {
+    it.each([
+      { name: "excel file not found", error: "FILE_NOT_FOUND", status: 404, message: "File not found in storage" },
+      { name: "artefact not found for excel", error: "NOT_FOUND", status: 404, message: "Artefact not found" },
+      { name: "excel artefact has expired", error: "EXPIRED", status: 410, message: "File has expired" },
+      { name: "ACCESS_DENIED on excel download", error: "ACCESS_DENIED", status: 403, message: "Access denied" }
+    ] as const)("should return $status when $name", async ({ error, status, message }) => {
       // Arrange
       const { getExcelForDownload } = await import("../../../../flat-file/flat-file-service.js");
-      vi.mocked(getExcelForDownload).mockResolvedValue({ error: "ACCESS_DENIED" });
+      vi.mocked(getExcelForDownload).mockResolvedValue({ error });
 
       // Act
       await GET(mockRequest as Request, mockResponse as Response);
 
       // Assert
-      expect(statusSpy).toHaveBeenCalledWith(403);
-      expect(jsonSpy).toHaveBeenCalledWith({ error: "Access denied" });
+      expect(statusSpy).toHaveBeenCalledWith(status);
+      expect(jsonSpy).toHaveBeenCalledWith({ error: message });
     });
 
     it("should send excel file with correct headers on success", async () => {

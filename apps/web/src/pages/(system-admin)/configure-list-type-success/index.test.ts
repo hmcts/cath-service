@@ -43,7 +43,11 @@ describe("success page", () => {
       expect(res.render).toHaveBeenCalledWith("configure-list-type-success/index", expect.objectContaining({ t: expect.any(Object) }));
     });
 
-    it("should set Cache-Control header to prevent caching", async () => {
+    it.each([
+      { header: "Cache-Control", value: "no-store, no-cache, must-revalidate, private" },
+      { header: "Pragma", value: "no-cache" },
+      { header: "Expires", value: "0" }
+    ])("should set the $header header to $value", async ({ header, value }) => {
       const req = { query: {} } as unknown as Request;
       const res = {
         render: vi.fn(),
@@ -52,31 +56,7 @@ describe("success page", () => {
 
       await callHandler(GET, req, res);
 
-      expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    });
-
-    it("should set Pragma header to no-cache", async () => {
-      const req = { query: {} } as unknown as Request;
-      const res = {
-        render: vi.fn(),
-        setHeader: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.setHeader).toHaveBeenCalledWith("Pragma", "no-cache");
-    });
-
-    it("should set Expires header to 0", async () => {
-      const req = { query: {} } as unknown as Request;
-      const res = {
-        render: vi.fn(),
-        setHeader: vi.fn()
-      } as unknown as Response;
-
-      await callHandler(GET, req, res);
-
-      expect(res.setHeader).toHaveBeenCalledWith("Expires", "0");
+      expect(res.setHeader).toHaveBeenCalledWith(header, value);
     });
 
     it("should set all cache headers correctly", async () => {

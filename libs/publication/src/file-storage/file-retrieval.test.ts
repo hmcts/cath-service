@@ -317,37 +317,19 @@ describe("file-retrieval", () => {
   });
 
   describe("getFileName", () => {
-    it("should return the sourceArtefactId directly", async () => {
+    it.each([
+      { name: "the sourceArtefactId directly", sourceArtefactId: "civil-daily-cause-list.pdf" },
+      { name: "the original file name for docx files", sourceArtefactId: "my-document.docx" },
+      { name: "upload.json for API ingested files", sourceArtefactId: "upload.json" }
+    ])("should return $name", async ({ sourceArtefactId }) => {
       // Arrange
       const { getFileName } = await import("./file-retrieval.js");
 
       // Act
-      const result = getFileName("civil-daily-cause-list.pdf");
+      const result = getFileName(sourceArtefactId);
 
       // Assert
-      expect(result).toBe("civil-daily-cause-list.pdf");
-    });
-
-    it("should return the original file name for docx files", async () => {
-      // Arrange
-      const { getFileName } = await import("./file-retrieval.js");
-
-      // Act
-      const result = getFileName("my-document.docx");
-
-      // Assert
-      expect(result).toBe("my-document.docx");
-    });
-
-    it("should return upload.json for API ingested files", async () => {
-      // Arrange
-      const { getFileName } = await import("./file-retrieval.js");
-
-      // Act
-      const result = getFileName("upload.json");
-
-      // Assert
-      expect(result).toBe("upload.json");
+      expect(result).toBe(sourceArtefactId);
     });
 
     it("should return backfilled uuid-based name for legacy artefacts", async () => {

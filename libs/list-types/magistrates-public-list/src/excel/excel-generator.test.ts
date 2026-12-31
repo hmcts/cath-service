@@ -96,24 +96,18 @@ describe("generateMagistratesPublicListExcel", () => {
     expect(buffer).toBeInstanceOf(Buffer);
   });
 
-  it("should write one row per case with comma-separated offence details", async () => {
+  it.each([
+    { name: "write one row per case with comma-separated offence details", expected: "Theft, Fraud" },
+    { name: "use header.locationName for the court house column", expected: "Manchester Crown Court" },
+    { name: "write empty reporting restriction when reportingRestriction is false", expected: "" }
+  ])("should $name", async ({ expected }) => {
     vi.mocked(renderMagistratesPublicListData).mockResolvedValue(makeRenderedData() as any);
 
     const { sanitiseCellValue } = await import("@hmcts/list-types-common");
 
     await generateMagistratesPublicListExcel(baseOptions);
 
-    expect(sanitiseCellValue).toHaveBeenCalledWith("Theft, Fraud");
-  });
-
-  it("should use header.locationName for the court house column", async () => {
-    vi.mocked(renderMagistratesPublicListData).mockResolvedValue(makeRenderedData() as any);
-
-    const { sanitiseCellValue } = await import("@hmcts/list-types-common");
-
-    await generateMagistratesPublicListExcel(baseOptions);
-
-    expect(sanitiseCellValue).toHaveBeenCalledWith("Manchester Crown Court");
+    expect(sanitiseCellValue).toHaveBeenCalledWith(expected);
   });
 
   it("should append the session judiciary to the court room column", async () => {
@@ -199,16 +193,6 @@ describe("generateMagistratesPublicListExcel", () => {
     await generateMagistratesPublicListExcel(baseOptions);
 
     expect(sanitiseCellValue).toHaveBeenCalledWith("Press/Publication restrictions apply to this case");
-  });
-
-  it("should write empty reporting restriction when reportingRestriction is false", async () => {
-    vi.mocked(renderMagistratesPublicListData).mockResolvedValue(makeRenderedData() as any);
-
-    const { sanitiseCellValue } = await import("@hmcts/list-types-common");
-
-    await generateMagistratesPublicListExcel(baseOptions);
-
-    expect(sanitiseCellValue).toHaveBeenCalledWith("");
   });
 
   it("should sanitise cell values via sanitiseCellValue", async () => {

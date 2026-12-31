@@ -92,9 +92,9 @@
 - [x] Extract the 9 nested template literals (`S4624`) into named variables
 
 ### PR 16: `S5976` parameterised tests
-- [ ] Record the test count per package before the change
-- [ ] Convert the 51 groups to `it.each` with descriptive `$name`/`%s` titles, split by package if large
-- [ ] Confirm test count and coverage are unchanged
+- [x] Record the test count per package before the change
+- [x] Convert the 51 groups to `it.each` with descriptive `$name`/`%s` titles, split by package if large
+- [x] Confirm test count and coverage are unchanged
 
 ### PR 17: `S5906` and other test rules
 - [ ] Replace the 39 non-specific assertions (`toHaveLength`, `toBeNull`, etc.) in `apps/web`, `location`, `magistrates-standard-list`, `web-core`, `list-types/common`

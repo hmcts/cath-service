@@ -58,46 +58,13 @@ describe("auditLogMiddleware", () => {
       expect(mockNext).toHaveBeenCalled();
     });
 
-    it("should log POST requests only on response", async () => {
-      mockRequest.method = "POST";
+    // No initial log is created; the entry is written when the response completes
+    it.each(["POST", "PUT", "PATCH", "DELETE"])("should log %s requests only on response", async (method) => {
+      mockRequest.method = method;
 
       const middleware = auditLogMiddleware();
       await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      // No initial log created
-      expect(logAction).not.toHaveBeenCalled();
-      expect(mockNext).toHaveBeenCalled();
-    });
-
-    it("should log PUT requests only on response", async () => {
-      mockRequest.method = "PUT";
-
-      const middleware = auditLogMiddleware();
-      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      // No initial log created
-      expect(logAction).not.toHaveBeenCalled();
-      expect(mockNext).toHaveBeenCalled();
-    });
-
-    it("should log PATCH requests only on response", async () => {
-      mockRequest.method = "PATCH";
-
-      const middleware = auditLogMiddleware();
-      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      // No initial log created
-      expect(logAction).not.toHaveBeenCalled();
-      expect(mockNext).toHaveBeenCalled();
-    });
-
-    it("should log DELETE requests only on response", async () => {
-      mockRequest.method = "DELETE";
-
-      const middleware = auditLogMiddleware();
-      await middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      // No initial log created
       expect(logAction).not.toHaveBeenCalled();
       expect(mockNext).toHaveBeenCalled();
     });

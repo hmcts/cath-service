@@ -52,58 +52,20 @@ describe("reference-data landing page", () => {
   });
 
   describe("POST", () => {
-    it("should redirect to upload page when upload-reference-data selected", async () => {
-      req.body = { action: "upload-reference-data" };
+    it.each([
+      { action: "upload-reference-data", expected: "/reference-data-upload" },
+      { action: "manage-region-data", expected: "/region-data" },
+      { action: "manage-location-jurisdiction-data", expected: "/location-jurisdiction-search" },
+      { action: "manage-location-metadata", expected: "/location-metadata-search" },
+      { action: "add-court", expected: "/add-court-details?new=true" },
+      { action: "update-court", expected: "/update-court-search" }
+    ])("should redirect to $expected when $action selected", async ({ action, expected }) => {
+      req.body = { action };
 
       const handler = POST[POST.length - 1];
       await handler(req as Request, res as Response, vi.fn());
 
-      expect(res.redirect).toHaveBeenCalledWith("/reference-data-upload");
-    });
-
-    it("should redirect to region data when manage-region-data selected", async () => {
-      req.body = { action: "manage-region-data" };
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/region-data");
-    });
-
-    it("should redirect to location jurisdiction search when manage-location-jurisdiction-data selected", async () => {
-      req.body = { action: "manage-location-jurisdiction-data" };
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-jurisdiction-search");
-    });
-
-    it("should redirect to location metadata search when manage-location-metadata selected", async () => {
-      req.body = { action: "manage-location-metadata" };
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/location-metadata-search");
-    });
-
-    it("should redirect to the add court journey when add-court selected", async () => {
-      req.body = { action: "add-court" };
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/add-court-details?new=true");
-    });
-
-    it("should redirect to the court search when update-court selected", async () => {
-      req.body = { action: "update-court" };
-
-      const handler = POST[POST.length - 1];
-      await handler(req as Request, res as Response, vi.fn());
-
-      expect(res.redirect).toHaveBeenCalledWith("/update-court-search");
+      expect(res.redirect).toHaveBeenCalledWith(expected);
     });
 
     it("should re-render with error when no selection made", async () => {

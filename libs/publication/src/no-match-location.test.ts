@@ -40,33 +40,14 @@ describe("no-match-location", () => {
       expect(result).toBe(true);
     });
 
-    it("should return false when the location id is a matched location id", () => {
+    it.each([
+      { name: "the location id is a matched location id", locationId: "123" },
+      { name: "the prefix has different casing", locationId: "nomatch123" },
+      { name: "NoMatch appears but not at the start", locationId: "123NoMatch" },
+      { name: "the location id is empty", locationId: "" }
+    ])("should return false when $name", ({ locationId }) => {
       // Act
-      const result = isNoMatchLocationId("123");
-
-      // Assert
-      expect(result).toBe(false);
-    });
-
-    it("should return false when the prefix has different casing", () => {
-      // Act
-      const result = isNoMatchLocationId("nomatch123");
-
-      // Assert
-      expect(result).toBe(false);
-    });
-
-    it("should return false when NoMatch appears but not at the start", () => {
-      // Act
-      const result = isNoMatchLocationId("123NoMatch");
-
-      // Assert
-      expect(result).toBe(false);
-    });
-
-    it("should return false when the location id is empty", () => {
-      // Act
-      const result = isNoMatchLocationId("");
+      const result = isNoMatchLocationId(locationId);
 
       // Assert
       expect(result).toBe(false);

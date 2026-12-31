@@ -25,24 +25,12 @@ describe("list-search-config service", () => {
       expect(result).toBeNull();
     });
 
-    it("should return error for field name with invalid characters", () => {
-      const result = validateFieldName("case-number", "Case number field name");
-      expect(result).toEqual({
-        field: "Case number field name",
-        message: "Case number field name must contain only letters, numbers and underscores"
-      });
-    });
-
-    it("should return error for field name with spaces", () => {
-      const result = validateFieldName("case number", "Case number field name");
-      expect(result).toEqual({
-        field: "Case number field name",
-        message: "Case number field name must contain only letters, numbers and underscores"
-      });
-    });
-
-    it("should return error for field name with special characters", () => {
-      const result = validateFieldName("case@number", "Case number field name");
+    it.each([
+      { name: "invalid characters", fieldName: "case-number" },
+      { name: "spaces", fieldName: "case number" },
+      { name: "special characters", fieldName: "case@number" }
+    ])("should return error for field name with $name", ({ fieldName }) => {
+      const result = validateFieldName(fieldName, "Case number field name");
       expect(result).toEqual({
         field: "Case number field name",
         message: "Case number field name must contain only letters, numbers and underscores"
@@ -102,31 +90,39 @@ describe("list-search-config service", () => {
       vi.clearAllMocks();
     });
 
-    it("should save config with valid field names", async () => {
+    it.each([
+      {
+        name: "valid field names",
+        caseNumber: "caseNumber",
+        caseName: "caseName",
+        expected: { caseNumberFieldName: "caseNumber", caseNameFieldName: "caseName" }
+      },
+      {
+        name: "trimmed valid field names",
+        caseNumber: "caseNumber",
+        caseName: "caseName",
+        expected: { caseNumberFieldName: "caseNumber", caseNameFieldName: "caseName" }
+      },
+      {
+        name: "only case number field (case name blank)",
+        caseNumber: "caseNumber",
+        caseName: "",
+        expected: { caseNumberFieldName: "caseNumber", caseNameFieldName: "" }
+      },
+      {
+        name: "only case name field (case number blank)",
+        caseNumber: "",
+        caseName: "caseName",
+        expected: { caseNumberFieldName: "", caseNameFieldName: "caseName" }
+      }
+    ])("should save config with $name", async ({ caseNumber, caseName, expected }) => {
       const { upsert } = await import("./queries.js");
       vi.mocked(upsert).mockResolvedValue({} as any);
 
-      const result = await saveConfig(1, "caseNumber", "caseName");
+      const result = await saveConfig(1, caseNumber, caseName);
 
       expect(result).toEqual({ success: true });
-      expect(upsert).toHaveBeenCalledWith(1, {
-        caseNumberFieldName: "caseNumber",
-        caseNameFieldName: "caseName"
-      });
-    });
-
-    it("should trim whitespace from valid field names before saving", async () => {
-      const { upsert } = await import("./queries.js");
-      vi.mocked(upsert).mockResolvedValue({} as any);
-
-      // Field names without internal spaces should work with leading/trailing spaces
-      const result = await saveConfig(1, "caseNumber", "caseName");
-
-      expect(result).toEqual({ success: true });
-      expect(upsert).toHaveBeenCalledWith(1, {
-        caseNumberFieldName: "caseNumber",
-        caseNameFieldName: "caseName"
-      });
+      expect(upsert).toHaveBeenCalledWith(1, expected);
     });
 
     it("should reject field names with spaces even with trim", async () => {
@@ -136,32 +132,6 @@ describe("list-search-config service", () => {
       expect(result.success).toBe(false);
       expect(result.errors).toHaveLength(2);
       expect(result.errors![0].message).toContain("must contain only letters, numbers and underscores");
-    });
-
-    it("should save config with only case number field (case name blank)", async () => {
-      const { upsert } = await import("./queries.js");
-      vi.mocked(upsert).mockResolvedValue({} as any);
-
-      const result = await saveConfig(1, "caseNumber", "");
-
-      expect(result).toEqual({ success: true });
-      expect(upsert).toHaveBeenCalledWith(1, {
-        caseNumberFieldName: "caseNumber",
-        caseNameFieldName: ""
-      });
-    });
-
-    it("should save config with only case name field (case number blank)", async () => {
-      const { upsert } = await import("./queries.js");
-      vi.mocked(upsert).mockResolvedValue({} as any);
-
-      const result = await saveConfig(1, "", "caseName");
-
-      expect(result).toEqual({ success: true });
-      expect(upsert).toHaveBeenCalledWith(1, {
-        caseNumberFieldName: "",
-        caseNameFieldName: "caseName"
-      });
     });
 
     it("should return error when both fields are blank", async () => {

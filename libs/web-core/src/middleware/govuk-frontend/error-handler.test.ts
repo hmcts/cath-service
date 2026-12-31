@@ -55,26 +55,8 @@ describe("Error Handler Middleware", () => {
       });
     });
 
-    it("should pass through POST requests", () => {
-      req.method = "POST";
-      const middleware = notFoundHandler();
-      middleware(req as Request, res as Response, next);
-
-      expect(next).toHaveBeenCalled();
-      expect(res.status).not.toHaveBeenCalled();
-    });
-
-    it("should pass through PUT requests", () => {
-      req.method = "PUT";
-      const middleware = notFoundHandler();
-      middleware(req as Request, res as Response, next);
-
-      expect(next).toHaveBeenCalled();
-      expect(res.status).not.toHaveBeenCalled();
-    });
-
-    it("should pass through DELETE requests", () => {
-      req.method = "DELETE";
+    it.each(["POST", "PUT", "DELETE"])("should pass through %s requests", (method) => {
+      req.method = method;
       const middleware = notFoundHandler();
       middleware(req as Request, res as Response, next);
 

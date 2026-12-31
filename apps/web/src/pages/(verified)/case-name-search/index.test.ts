@@ -67,38 +67,12 @@ describe("case-name-search", () => {
   });
 
   describe("POST", () => {
-    it("should re-render with min-length error when case name is empty", async () => {
-      mockReq.body = { caseName: "" };
-
-      await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
-
-      expect(mockRes.render).toHaveBeenCalledWith(
-        "case-name-search/index",
-        expect.objectContaining({
-          errors: expect.objectContaining({
-            errorList: expect.arrayContaining([expect.objectContaining({ text: "Please enter a minimum of 3 characters" })])
-          })
-        })
-      );
-    });
-
-    it("should re-render with min-length error when case name is whitespace only", async () => {
-      mockReq.body = { caseName: "   " };
-
-      await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
-
-      expect(mockRes.render).toHaveBeenCalledWith(
-        "case-name-search/index",
-        expect.objectContaining({
-          errors: expect.objectContaining({
-            errorList: expect.arrayContaining([expect.objectContaining({ text: "Please enter a minimum of 3 characters" })])
-          })
-        })
-      );
-    });
-
-    it("should re-render with min-length error when case name is fewer than 3 characters", async () => {
-      mockReq.body = { caseName: "AB" };
+    it.each([
+      { name: "empty", caseName: "" },
+      { name: "whitespace only", caseName: "   " },
+      { name: "fewer than 3 characters", caseName: "AB" }
+    ])("should re-render with min-length error when case name is $name", async ({ caseName }) => {
+      mockReq.body = { caseName };
 
       await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
 

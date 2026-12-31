@@ -33,48 +33,20 @@ describe("DAILY_HEARINGS_CONFIG", () => {
   });
 
   describe("time validation", () => {
-    it("should accept valid time formats with minutes", async () => {
+    it.each([
+      { name: "valid time formats with minutes", time: "10:30am" },
+      { name: "time format with dot separator", time: "10.30am" },
+      { name: "time format without minutes", time: "9am" },
+      { name: "PM times", time: "2:15pm" }
+    ])("should accept $name", async ({ time }) => {
       const data = [
         ["Venue", "Judge", "Time", "Case Number", "Case Details", "Hearing Type", "Additional Information"],
-        ["Court 71", "Lord Justice Smith", "10:30am", "CA-2025-001", "Test v Test", "Appeal", ""]
+        ["Court 71", "Lord Justice Smith", time, "CA-2025-001", "Test v Test", "Appeal", ""]
       ];
       const buffer = await createExcelBuffer(data);
       const result = await convertExcelToJson(buffer, DAILY_HEARINGS_CONFIG);
       expect(result).toHaveLength(1);
-      expect(result[0].time).toBe("10:30am");
-    });
-
-    it("should accept time format with dot separator", async () => {
-      const data = [
-        ["Venue", "Judge", "Time", "Case Number", "Case Details", "Hearing Type", "Additional Information"],
-        ["Court 71", "Lord Justice Smith", "10.30am", "CA-2025-001", "Test v Test", "Appeal", ""]
-      ];
-      const buffer = await createExcelBuffer(data);
-      const result = await convertExcelToJson(buffer, DAILY_HEARINGS_CONFIG);
-      expect(result).toHaveLength(1);
-      expect(result[0].time).toBe("10.30am");
-    });
-
-    it("should accept time format without minutes", async () => {
-      const data = [
-        ["Venue", "Judge", "Time", "Case Number", "Case Details", "Hearing Type", "Additional Information"],
-        ["Court 71", "Lord Justice Smith", "9am", "CA-2025-001", "Test v Test", "Appeal", ""]
-      ];
-      const buffer = await createExcelBuffer(data);
-      const result = await convertExcelToJson(buffer, DAILY_HEARINGS_CONFIG);
-      expect(result).toHaveLength(1);
-      expect(result[0].time).toBe("9am");
-    });
-
-    it("should accept PM times", async () => {
-      const data = [
-        ["Venue", "Judge", "Time", "Case Number", "Case Details", "Hearing Type", "Additional Information"],
-        ["Court 71", "Lord Justice Smith", "2:15pm", "CA-2025-001", "Test v Test", "Appeal", ""]
-      ];
-      const buffer = await createExcelBuffer(data);
-      const result = await convertExcelToJson(buffer, DAILY_HEARINGS_CONFIG);
-      expect(result).toHaveLength(1);
-      expect(result[0].time).toBe("2:15pm");
+      expect(result[0].time).toBe(time);
     });
 
     it("should reject invalid time format", async () => {
