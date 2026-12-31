@@ -53,7 +53,7 @@ const EMPTY_REFERENCE: ProvenanceFormInput = { provenance: "", provenanceLocatio
 export function createCourtProvenanceFormHandlers(mode: CourtJourneyMode, t: CourtStepPageContent) {
   const formPath = mode === "add" ? COURT_JOURNEY_PATHS.add.provenance : UPDATE_COURT_ADD_PROVENANCE_PATH;
 
-  const getHandler = async (req: Request, res: Response) => {
+  const getHandler = (req: Request, res: Response) => {
     const state = getJourneyState(req, mode);
     const redirect = getJourneyGuardRedirect(mode, state, "provenance");
     if (redirect || !state) {

@@ -79,8 +79,8 @@ export function formatPddaSittingTime(timeStr: string | undefined): string {
   if (!timeStr) return "";
   const parts = timeStr.split(":");
   if (parts.length < 2) return timeStr;
-  const hours = parseInt(parts[0], 10);
-  const minutes = parseInt(parts[1], 10);
+  const hours = Number.parseInt(parts[0], 10);
+  const minutes = Number.parseInt(parts[1], 10);
   if (Number.isNaN(hours) || Number.isNaN(minutes)) return timeStr;
   const ampm = hours >= 12 ? "pm" : "am";
   const displayHours = hours % 12 || 12;

@@ -1,7 +1,7 @@
 import { prisma } from "@hmcts/postgres-prisma";
 
 export async function findArtefactForFulfilment(artefactId: string): Promise<FulfilmentArtefact | null> {
-  return prisma.artefact.findUnique({
+  return await prisma.artefact.findUnique({
     where: { artefactId },
     select: {
       artefactId: true,

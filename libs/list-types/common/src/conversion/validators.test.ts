@@ -21,6 +21,56 @@ describe("validateEmailFormat", () => {
   it("should include the row number in the error", () => {
     expect(() => validateEmailFormat("not-an-email", 7)).toThrow(/row 7/);
   });
+
+  it.each(["clerk@justice.gov.uk", "a@b.c", "user.name+tag@example.com", "first.last@sub.example.co.uk"])("should accept %j", (email) => {
+    // Act
+    const validate = () => validateEmailFormat(email, 1);
+
+    // Assert
+    expect(validate).not.toThrow();
+  });
+
+  it.each(["a@b..c", "a@.b.c", "a@b.c."])("should reject %j, which has an empty domain label", (email) => {
+    // Act
+    const validate = () => validateEmailFormat(email, 1);
+
+    // Assert
+    expect(validate).toThrow(/Invalid email format/);
+  });
+
+  it.each([
+    "clerk@justice",
+    "a@.b",
+    "a@b.",
+    "a@.",
+    "@b.c",
+    "a@",
+    "a@@b.c",
+    "a@b@c.d",
+    "clerk @justice.gov.uk",
+    "clerk@justice.gov.uk ",
+    "a@b.c\n",
+    "clerk.justice.gov.uk"
+  ])("should reject %j", (email) => {
+    // Act
+    const validate = () => validateEmailFormat(email, 1);
+
+    // Assert
+    expect(validate).toThrow(/Invalid email format/);
+  });
+
+  it("should reject a long run of dots without backtracking", () => {
+    // Arrange
+    const pathological = `a@${".".repeat(50_000)}@`;
+    const start = performance.now();
+
+    // Act
+    const validate = () => validateEmailFormat(pathological, 1);
+
+    // Assert
+    expect(validate).toThrow(/Invalid email format/);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
 });
 
 describe("validateTimeFormat", () => {

@@ -71,6 +71,16 @@ describe("run-audit", () => {
       });
     });
 
+    it("should label snake case record types in sentence case", async () => {
+      // Act
+      await logRunFinished(RUN, { status: "COMPLETED" }, { LIST_SUBSCRIPTION_DETAIL: { migrated: 2, skipped: 0, failed: 0 } });
+
+      // Assert
+      expect(logAction).toHaveBeenCalledWith(
+        expect.objectContaining({ details: expect.stringContaining("List subscription detail: migrated 2, skipped 0, failed 0") })
+      );
+    });
+
     it("should include why a failed run stopped", async () => {
       // Act
       await logRunFinished(RUN, { status: "FAILED", failureReason: "INTERRUPTED" }, {});

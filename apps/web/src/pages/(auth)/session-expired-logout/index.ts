@@ -6,7 +6,7 @@ import type { Request, Response } from "express";
  * Reached when the client-side timeout warning dialog counts down to zero. Signs the user out with the
  * provenance-specific logout. If the session has already gone (another tab), uses the allow-listed redirectType.
  */
-export const GET = async (req: Request, res: Response) => {
+export const GET = (req: Request, res: Response) => {
   const locale = res.locals.locale;
 
   if (req.isAuthenticated()) {

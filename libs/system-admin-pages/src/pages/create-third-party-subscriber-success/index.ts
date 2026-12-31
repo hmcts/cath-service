@@ -11,7 +11,7 @@ interface ThirdPartyCreateSession extends Session {
   };
 }
 
-export const getHandler = async (req: Request, res: Response) => {
+export const getHandler = (req: Request, res: Response) => {
   const session = req.session as ThirdPartyCreateSession;
 
   const createdName = session.thirdPartyCreate?.createdName ?? "";

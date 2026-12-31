@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDdMmYyyyDate, formatDisplayDate, formatHHMMTime, formatLastUpdatedDateTime, normalizeTime } from "./date-formatting.js";
+import { compactMeridiem, formatDdMmYyyyDate, formatDisplayDate, formatHHMMTime, formatLastUpdatedDateTime, normalizeTime } from "./date-formatting.js";
 
 describe("date-formatting", () => {
   describe("formatDisplayDate", () => {
@@ -177,6 +177,75 @@ describe("date-formatting", () => {
     ])("should return %s unchanged", (_description, value) => {
       const result = formatDdMmYyyyDate(value, "en");
       expect(result).toBe(value);
+    });
+  });
+
+  describe("compactMeridiem", () => {
+    it.each([
+      ["9:30 am", "9:30am"],
+      ["9:30 PM", "9:30pm"],
+      ["9 am", "9am"],
+      ["9:30\u202Fam", "9:30am"],
+      ["9:30\u00A0am", "9:30am"],
+      ["9:30   am", "9:30am"],
+      ["9:30am", "9:30am"],
+      ["9:30AM", "9:30AM"],
+      ["09:30", "09:30"],
+      ["", ""],
+      [" am", "am"],
+      ["9:00 am", "9:00am"]
+    ])("should turn %j into %j by default", (raw, expected) => {
+      // Act
+      const result = compactMeridiem(raw);
+
+      // Assert
+      expect(result).toBe(expected);
+    });
+
+    it.each([
+      ["9:00 am", "9am"],
+      ["12:00 pm", "12pm"],
+      ["9:00am", "9am"],
+      ["9:00AM", "9am"],
+      ["9:00\u202Fam", "9am"],
+      ["10:00 am", "10am"],
+      ["9:30 am", "9:30am"],
+      ["9:300 am", "9:300am"],
+      ["9:30AM", "9:30AM"],
+      [" :00 am", "am"],
+      ["09:00", "09:00"]
+    ])("should turn %j into %j when dropping zero minutes", (raw, expected) => {
+      // Act
+      const result = compactMeridiem(raw, { dropZeroMinutes: true });
+
+      // Assert
+      expect(result).toBe(expected);
+    });
+
+    it("should return quickly for a long run of whitespace", () => {
+      // Arrange
+      const raw = `${" ".repeat(50_000)}x`;
+      const start = performance.now();
+
+      // Act
+      const result = compactMeridiem(raw, { dropZeroMinutes: true });
+
+      // Assert
+      expect(result).toBe(raw);
+      expect(performance.now() - start).toBeLessThan(500);
+    });
+
+    it("should return quickly for a long run of whitespace before the suffix", () => {
+      // Arrange
+      const raw = `9${" ".repeat(50_000)}am`;
+      const start = performance.now();
+
+      // Act
+      const result = compactMeridiem(raw);
+
+      // Assert
+      expect(result).toBe("9am");
+      expect(performance.now() - start).toBeLessThan(500);
     });
   });
 });

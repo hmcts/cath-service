@@ -8,7 +8,9 @@ export const MAX_PROVENANCE_LOCATION_ID_LENGTH = 255;
 
 const HTML_TAG_REGEX = /<[^<>]*>/;
 const WHOLE_NUMBER_REGEX = /^\d+$/;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Domain labels exclude "." so there is only one way to split the domain, which keeps matching linear
+// Keep in step with libs/list-types/common/src/conversion/validators.ts and libs/notification/src/report-email-config.ts.
+const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 export function validateCourtDetails(input: CourtDetailsInput, mode: CourtJourneyMode): CourtFieldError[] {
   return [

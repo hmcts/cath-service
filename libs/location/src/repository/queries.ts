@@ -132,7 +132,7 @@ export async function getLocationsByIds(ids: number[]): Promise<Location[]> {
 }
 
 export async function getAllJurisdictions(): Promise<Jurisdiction[]> {
-  return prisma.jurisdiction.findMany({
+  return await prisma.jurisdiction.findMany({
     orderBy: { jurisdictionId: "asc" },
     select: {
       jurisdictionId: true,
@@ -143,7 +143,7 @@ export async function getAllJurisdictions(): Promise<Jurisdiction[]> {
 }
 
 export async function getAllRegions(): Promise<Region[]> {
-  return prisma.region.findMany({
+  return await prisma.region.findMany({
     orderBy: { regionId: "asc" },
     select: {
       regionId: true,
@@ -154,7 +154,7 @@ export async function getAllRegions(): Promise<Region[]> {
 }
 
 export async function getAllSubJurisdictions(): Promise<SubJurisdiction[]> {
-  return prisma.subJurisdiction.findMany({
+  return await prisma.subJurisdiction.findMany({
     orderBy: { subJurisdictionId: "asc" },
     select: {
       subJurisdictionId: true,
@@ -166,7 +166,7 @@ export async function getAllSubJurisdictions(): Promise<SubJurisdiction[]> {
 }
 
 export async function getSubJurisdictionsByJurisdiction(jurisdictionId: number): Promise<SubJurisdiction[]> {
-  return prisma.subJurisdiction.findMany({
+  return await prisma.subJurisdiction.findMany({
     where: { jurisdictionId },
     orderBy: { subJurisdictionId: "asc" },
     select: {

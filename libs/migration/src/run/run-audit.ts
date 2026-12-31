@@ -43,7 +43,7 @@ export async function logRunFinished(
 function toLabel(key: string): string {
   const words = key
     .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/_/g, " ")
+    .replaceAll("_", " ")
     .toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

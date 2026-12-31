@@ -74,7 +74,9 @@ function serviceUrl(): string {
   if (!url) {
     throw new Error("CATH_SERVICE_URL is required to build the inactive account email links");
   }
-  return url.replace(/\/+$/, "");
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
 }
 
 function fullName(user: IdamUser): string {

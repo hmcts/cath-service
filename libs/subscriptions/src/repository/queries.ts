@@ -53,7 +53,7 @@ export async function searchByCaseNumber(reference: string): Promise<CaseSearchR
 }
 
 export async function createCaseSubscriptionRecord(userId: string, searchType: string, searchValue: string, caseName: string, caseNumber: string | null) {
-  return prisma.subscription.create({
+  return await prisma.subscription.create({
     data: {
       userId,
       searchType,
@@ -65,7 +65,7 @@ export async function createCaseSubscriptionRecord(userId: string, searchType: s
 }
 
 export async function findCaseSubscriptionsByUserId(userId: string) {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       userId,
       searchType: { in: ["CASE_NAME", "CASE_NUMBER"] }
@@ -75,7 +75,7 @@ export async function findCaseSubscriptionsByUserId(userId: string) {
 }
 
 export async function findSubscriptionsByUserId(userId: string) {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       userId
     },
@@ -86,7 +86,7 @@ export async function findSubscriptionsByUserId(userId: string) {
 }
 
 export async function findSubscriptionsByLocationId(locationId: number) {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       searchType: "LOCATION_ID",
       searchValue: locationId.toString()
@@ -98,7 +98,7 @@ export async function findSubscriptionsByLocationId(locationId: number) {
 }
 
 export async function findSubscriptionByUserAndLocation(userId: string, locationId: number) {
-  return prisma.subscription.findUnique({
+  return await prisma.subscription.findUnique({
     where: {
       unique_user_subscription: {
         userId,
@@ -110,7 +110,7 @@ export async function findSubscriptionByUserAndLocation(userId: string, location
 }
 
 export async function countSubscriptionsByUserId(userId: string) {
-  return prisma.subscription.count({
+  return await prisma.subscription.count({
     where: {
       userId
     }
@@ -118,7 +118,7 @@ export async function countSubscriptionsByUserId(userId: string) {
 }
 
 export async function createSubscriptionRecord(userId: string, locationId: number) {
-  return prisma.subscription.create({
+  return await prisma.subscription.create({
     data: {
       userId,
       searchType: "LOCATION_ID",
@@ -128,7 +128,7 @@ export async function createSubscriptionRecord(userId: string, locationId: numbe
 }
 
 export async function findSubscriptionById(subscriptionId: string, userId: string) {
-  return prisma.subscription.findFirst({
+  return await prisma.subscription.findFirst({
     where: { subscriptionId, userId }
   });
 }
@@ -141,7 +141,7 @@ export async function deleteSubscriptionRecord(subscriptionId: string, userId: s
 }
 
 export async function findSubscriptionsWithLocationByUserId(userId: string) {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       userId,
       searchType: "LOCATION_ID"
@@ -151,7 +151,7 @@ export async function findSubscriptionsWithLocationByUserId(userId: string) {
 }
 
 export async function findSubscriptionsWithLocationByIds(subscriptionIds: string[], userId: string) {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       subscriptionId: { in: subscriptionIds },
       userId,
@@ -162,7 +162,7 @@ export async function findSubscriptionsWithLocationByIds(subscriptionIds: string
 }
 
 export async function findSubscriptionsByIds(subscriptionIds: string[], userId: string) {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       subscriptionId: { in: subscriptionIds },
       userId
@@ -172,7 +172,7 @@ export async function findSubscriptionsByIds(subscriptionIds: string[], userId: 
 }
 
 export async function deleteSubscriptionsByIds(subscriptionIds: string[], userId: string) {
-  return prisma.$transaction(async (tx) => {
+  return await prisma.$transaction(async (tx) => {
     const deleteResult = await tx.subscription.deleteMany({
       where: {
         subscriptionId: { in: subscriptionIds },
@@ -185,7 +185,7 @@ export async function deleteSubscriptionsByIds(subscriptionIds: string[], userId
 }
 
 export async function findSubscribersByLocationIdRecord(locationId: number) {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       searchType: "LOCATION_ID",
       searchValue: locationId.toString()

@@ -1,3 +1,4 @@
+import { compactMeridiem } from "@hmcts/list-types-common";
 import { getLocationById } from "@hmcts/location";
 import type {
   Application,
@@ -296,5 +297,5 @@ function formatAmPmTime(date: Date): string {
     ...(minutes !== "0" && { minute: "2-digit" })
   };
   const raw = date.toLocaleTimeString("en-GB", options);
-  return raw.replace(/\s+(am|pm)$/i, (_, s) => s.toLowerCase());
+  return compactMeridiem(raw);
 }

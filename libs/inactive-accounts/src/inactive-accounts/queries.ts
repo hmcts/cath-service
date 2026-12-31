@@ -12,7 +12,7 @@ const PROVENANCE = {
 } as const;
 
 export async function findMediaUsersForVerification(settings: InactivitySettings, runDate: Date, afterUserId?: string): Promise<MediaUser[]> {
-  return prisma.user.findMany({
+  return await prisma.user.findMany({
     ...page(mediaWhere(exactDayCondition(settings.mediaVerificationEmailDays, runDate), settings.startDate), afterUserId),
     select: { userId: true, email: true, firstName: true }
   });
@@ -26,14 +26,14 @@ export async function findIdamUsersForSignInNotification(settings: InactivitySet
     ]
   };
 
-  return prisma.user.findMany({
+  return await prisma.user.findMany({
     ...page(where, afterUserId),
     select: { userId: true, email: true, firstName: true, surname: true, userProvenance: true, lastSignedInDate: true }
   });
 }
 
 export async function findMediaUsersForDeletion(settings: InactivitySettings, runDate: Date, afterUserId?: string): Promise<MediaUserForDeletion[]> {
-  return prisma.user.findMany({
+  return await prisma.user.findMany({
     ...page(mediaWhere(onOrBeforeCondition(settings.mediaDeletionDays, runDate), settings.startDate), afterUserId),
     select: { userId: true, email: true, firstName: true, lastVerifiedDate: true }
   });
@@ -54,7 +54,7 @@ export async function findAdminUsersForDeletion(settings: InactivitySettings, ru
     ]
   };
 
-  return prisma.user.findMany({ ...page(where, afterUserId), select: { userId: true } });
+  return await prisma.user.findMany({ ...page(where, afterUserId), select: { userId: true } });
 }
 
 export async function findIdamUsersForDeletion(settings: InactivitySettings, runDate: Date, afterUserId?: string): Promise<UserId[]> {
@@ -65,7 +65,7 @@ export async function findIdamUsersForDeletion(settings: InactivitySettings, run
     ]
   };
 
-  return prisma.user.findMany({ ...page(where, afterUserId), select: { userId: true } });
+  return await prisma.user.findMany({ ...page(where, afterUserId), select: { userId: true } });
 }
 
 function page(where: Prisma.UserWhereInput, afterUserId: string | undefined) {

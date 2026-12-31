@@ -129,7 +129,7 @@ export async function isListTypeHidden(listTypeId: number): Promise<boolean> {
 }
 
 export async function getArtefactsByLocation(locationId: string): Promise<Artefact[]> {
-  return prisma.artefact.findMany({
+  return await prisma.artefact.findMany({
     where: {
       locationId
     },
@@ -154,7 +154,7 @@ export async function getArtefactsByLocation(locationId: string): Promise<Artefa
 }
 
 export async function getArtefactsByIds(artefactIds: string[]): Promise<Artefact[]> {
-  return prisma.artefact.findMany({
+  return await prisma.artefact.findMany({
     where: {
       artefactId: {
         in: artefactIds
@@ -364,7 +364,7 @@ export async function getArtefactListTypeId(artefactId: string): Promise<number 
 }
 
 export async function findArtefactPushFields(artefactId: string): Promise<{ type: string; sourceArtefactId: string | null } | null> {
-  return prisma.artefact.findUnique({
+  return await prisma.artefact.findUnique({
     where: { artefactId },
     select: { type: true, sourceArtefactId: true }
   });

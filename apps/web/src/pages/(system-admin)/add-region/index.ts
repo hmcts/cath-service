@@ -3,7 +3,7 @@ import { AuditLogAction, createRegion, validateRegionData } from "@hmcts/system-
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   res.render("add-region/index", {
     ...en,
     data: {

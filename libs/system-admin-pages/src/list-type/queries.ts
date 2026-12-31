@@ -1,7 +1,7 @@
 import { prisma } from "@hmcts/postgres-prisma";
 
 export async function findAllListTypes() {
-  return prisma.listType.findMany({
+  return await prisma.listType.findMany({
     where: { deletedAt: null },
     orderBy: { name: "asc" },
     select: {
@@ -34,7 +34,7 @@ export async function findAllListTypes() {
 }
 
 export async function findListTypeById(id: number) {
-  return prisma.listType.findUnique({
+  return await prisma.listType.findUnique({
     where: { id },
     select: {
       id: true,
@@ -67,7 +67,7 @@ export async function findListTypeById(id: number) {
 }
 
 export async function findListTypeByName(name: string) {
-  return prisma.listType.findFirst({
+  return await prisma.listType.findFirst({
     where: { name, deletedAt: null },
     select: {
       id: true,
@@ -77,7 +77,7 @@ export async function findListTypeByName(name: string) {
 }
 
 export async function findAllSubJurisdictions() {
-  return prisma.subJurisdiction.findMany({
+  return await prisma.subJurisdiction.findMany({
     orderBy: { name: "asc" },
     select: {
       subJurisdictionId: true,
@@ -88,7 +88,7 @@ export async function findAllSubJurisdictions() {
 }
 
 export async function findSubJurisdictionsByIds(ids: number[]) {
-  return prisma.subJurisdiction.findMany({
+  return await prisma.subJurisdiction.findMany({
     where: {
       subJurisdictionId: { in: ids }
     },
@@ -154,7 +154,7 @@ export async function createListType(data: CreateListTypeData) {
 }
 
 export async function updateListType(id: number, data: UpdateListTypeData) {
-  return prisma.$transaction(async (tx) => {
+  return await prisma.$transaction(async (tx) => {
     await tx.listTypeSubJurisdiction.deleteMany({
       where: { listTypeId: id }
     });
@@ -211,7 +211,7 @@ interface UpdateListTypeData {
 }
 
 export async function findListTypesBySubJurisdictionIds(subJurisdictionIds: number[]) {
-  return prisma.listType.findMany({
+  return await prisma.listType.findMany({
     where: {
       deletedAt: null,
       subJurisdictions: {
@@ -228,7 +228,7 @@ export async function findListTypesBySubJurisdictionIds(subJurisdictionIds: numb
 }
 
 export async function findNonStrategicListTypes() {
-  return prisma.listType.findMany({
+  return await prisma.listType.findMany({
     where: { isNonStrategic: true, deletedAt: null, isHidden: false },
     orderBy: { shortenedFriendlyName: "asc" },
     select: {
@@ -242,7 +242,7 @@ export async function findNonStrategicListTypes() {
 }
 
 export async function findStrategicListTypes() {
-  return prisma.listType.findMany({
+  return await prisma.listType.findMany({
     where: { isNonStrategic: false, deletedAt: null, isHidden: false },
     orderBy: { shortenedFriendlyName: "asc" },
     select: {
@@ -256,7 +256,7 @@ export async function findStrategicListTypes() {
 }
 
 export async function softDeleteListType(id: number) {
-  return prisma.listType.update({
+  return await prisma.listType.update({
     where: { id },
     data: { deletedAt: new Date() }
   });

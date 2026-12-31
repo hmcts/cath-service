@@ -14,7 +14,7 @@ interface UserManagementSession {
   };
 }
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const session = req.session as UserManagementSession;
 
   if (session.userManagement) {

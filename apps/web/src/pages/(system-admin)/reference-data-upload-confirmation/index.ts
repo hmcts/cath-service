@@ -2,7 +2,7 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   res.render("reference-data-upload-confirmation/index", en);
 };
 

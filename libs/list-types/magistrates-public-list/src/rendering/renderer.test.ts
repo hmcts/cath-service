@@ -5,7 +5,8 @@ vi.mock("@hmcts/location", () => ({
   getLocationById: vi.fn()
 }));
 
-vi.mock("@hmcts/list-types-common", () => ({
+vi.mock("@hmcts/list-types-common", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@hmcts/list-types-common")>()),
   formatDisplayDate: vi.fn((_date: Date, locale: string) => (locale === "cy" ? "13 Medi 2020" : "13 September 2020"))
 }));
 
@@ -127,6 +128,35 @@ describe("renderMagistratesPublicListData", () => {
     const sitting = result.listData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0] as any;
     expect(sitting.time).not.toContain(":00");
     expect(sitting.time).toMatch(/(am|pm)$/i);
+  });
+
+  it.each([
+    { zone: "GMT", sittingStart: "2025-01-13T10:00:00.000Z", expected: "10am" },
+    { zone: "GMT", sittingStart: "2025-01-13T09:30:00.000Z", expected: "9:30am" },
+    { zone: "GMT", sittingStart: "2025-01-13T12:00:00.000Z", expected: "12pm" },
+    { zone: "BST", sittingStart: "2025-07-14T09:00:00.000Z", expected: "10am" },
+    { zone: "BST", sittingStart: "2025-07-14T13:45:00.000Z", expected: "2:45pm" }
+  ])("should render sitting.time as $expected for $sittingStart ($zone)", async ({ sittingStart, expected }) => {
+    // Arrange
+    const input = {
+      ...baseInput,
+      courtLists: [{ courtHouse: { courtRoom: [{ courtRoomName: "Room 1", session: [{ sittings: [{ sittingStart, hearing: [] }] }] }] } }]
+    };
+
+    // Act
+    const result = await renderMagistratesPublicListData(input, baseOptions);
+
+    // Assert
+    const sitting = result.listData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0] as any;
+    expect(sitting.time).toBe(expected);
+  });
+
+  it("should render publishedTime in compact am/pm form", async () => {
+    // Act
+    const result = await renderMagistratesPublicListData(baseInput, baseOptions);
+
+    // Assert
+    expect(result.header.publishedTime).toBe("12:30am");
   });
 
   it("should set sitting.time to empty string when sittingStart is absent", async () => {

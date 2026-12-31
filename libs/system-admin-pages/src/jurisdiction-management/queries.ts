@@ -46,7 +46,7 @@ export async function listAllJurisdictionData(filter?: { jurisdiction?: string; 
 }
 
 export async function listJurisdictionsWithSubJurisdictions() {
-  return prisma.jurisdiction.findMany({
+  return await prisma.jurisdiction.findMany({
     include: {
       subJurisdictions: {
         orderBy: { name: "asc" }
@@ -57,7 +57,7 @@ export async function listJurisdictionsWithSubJurisdictions() {
 }
 
 export async function listRegions() {
-  return prisma.region.findMany({
+  return await prisma.region.findMany({
     orderBy: { name: "asc" }
   });
 }
@@ -65,11 +65,11 @@ export async function listRegions() {
 export async function findJurisdictionDataById(id: number, type: JurisdictionDataType) {
   switch (type) {
     case "Jurisdiction":
-      return prisma.jurisdiction.findUnique({ where: { jurisdictionId: id } });
+      return await prisma.jurisdiction.findUnique({ where: { jurisdictionId: id } });
     case "Sub-Jurisdiction":
-      return prisma.subJurisdiction.findUnique({ where: { subJurisdictionId: id } });
+      return await prisma.subJurisdiction.findUnique({ where: { subJurisdictionId: id } });
     case "Region":
-      return prisma.region.findUnique({ where: { regionId: id } });
+      return await prisma.region.findUnique({ where: { regionId: id } });
   }
 }
 
@@ -159,7 +159,7 @@ export async function hardDeleteJurisdictionRecord(id: number, type: Jurisdictio
 }
 
 export async function getLocationJurisdictionData(locationId: number) {
-  return prisma.location.findUnique({
+  return await prisma.location.findUnique({
     where: { locationId },
     include: {
       locationSubJurisdictions: {
@@ -211,7 +211,7 @@ export async function deleteLocationJurisdictions(locationId: number): Promise<v
 }
 
 export async function findLocationsByRegionId(regionId: number) {
-  return prisma.location.findMany({
+  return await prisma.location.findMany({
     where: { locationRegions: { some: { regionId } } },
     select: { locationId: true, name: true },
     orderBy: { name: "asc" }

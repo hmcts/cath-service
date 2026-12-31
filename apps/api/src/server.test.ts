@@ -68,13 +68,11 @@ describe("API Server", () => {
     it("should start server on custom port from environment", async () => {
       process.env.API_PORT = "4000";
 
-      mockCreateApp.mockResolvedValue({
-        listen: vi.fn((port: number, callback: () => void) => {
-          expect(port).toBe("4000");
-          callback();
-          return mockServer;
-        })
+      const listen = vi.fn((_port: number | string, callback: () => void) => {
+        callback();
+        return mockServer;
       });
+      mockCreateApp.mockResolvedValue({ listen });
 
       vi.doMock("./app.js", () => ({
         createApp: mockCreateApp
@@ -82,6 +80,8 @@ describe("API Server", () => {
 
       await import("./server.js");
 
+      expect(listen).toHaveBeenCalledWith("4000", expect.any(Function));
+      expect(mockExit).not.toHaveBeenCalled();
       expect(mockConsoleLog).toHaveBeenCalledWith(expect.stringContaining("http://localhost:4000"));
     });
 

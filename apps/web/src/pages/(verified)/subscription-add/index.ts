@@ -4,7 +4,7 @@ import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cy : en;
 
@@ -16,7 +16,7 @@ const getHandler = async (req: Request, res: Response) => {
   res.render("subscription-add/index", { ...t });
 };
 
-const postHandler = async (req: Request, res: Response) => {
+const postHandler = (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cy : en;
 

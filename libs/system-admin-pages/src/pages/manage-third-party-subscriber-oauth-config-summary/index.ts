@@ -17,7 +17,7 @@ interface ThirdPartyOauthConfigSession {
   };
 }
 
-export const getHandler = async (req: Request, res: Response) => {
+export const getHandler = (req: Request, res: Response) => {
   const config = (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig;
   if (!config) {
     return res.redirect("/manage-third-party-subscribers");

@@ -150,12 +150,14 @@ export function addFixtureOgCathAdmin(admin: { provenanceUserId: string; email: 
 }
 
 // The shape of GET /migration-support/account (controllers/MigrationSupportController.java)
-async function readAll(): Promise<OgUser[]> {
-  return users.map(({ createdDate: _createdDate, subscriptions, subscriptionListType, ...user }) => ({
-    ...user,
-    subscriptions: subscriptions.map(({ id: _id, createdDate: _subscriptionCreated, ...rest }) => ({ ...rest, userId: user.userId })),
-    subscriptionListType: subscriptionListType ? { userId: user.userId, ...subscriptionListType } : null
-  }));
+function readAll(): Promise<OgUser[]> {
+  return Promise.resolve(
+    users.map(({ createdDate: _createdDate, subscriptions, subscriptionListType, ...user }) => ({
+      ...user,
+      subscriptions: subscriptions.map(({ id: _id, createdDate: _subscriptionCreated, ...rest }) => ({ ...rest, userId: user.userId })),
+      subscriptionListType: subscriptionListType ? { userId: user.userId, ...subscriptionListType } : null
+    }))
+  );
 }
 
 // POST /account/add/pi with one user (AccountController createUsers). Always 201 once authorised.

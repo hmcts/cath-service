@@ -7,7 +7,7 @@ import { en } from "./en.js";
 
 const MIN_SEARCH_LENGTH = 3;
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const errors = req.session.updateCourtSearchErrors;
   delete req.session.updateCourtSearchErrors;
 

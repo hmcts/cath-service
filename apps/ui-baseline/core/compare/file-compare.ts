@@ -316,7 +316,7 @@ function cellDifference(a: SheetContent, b: SheetContent, address: string, sourc
 function byCell(a: string, b: string): number {
   const parse = (address: string) => {
     const [, letters, row] = address.match(/^([A-Z]+)(\d+)$/) ?? ["", "", "0"];
-    return { row: Number(row), column: [...letters].reduce((column, letter) => column * 26 + letter.charCodeAt(0) - 64, 0) };
+    return { row: Number(row), column: [...letters].reduce((column, letter) => column * 26 + (letter.codePointAt(0) ?? 0) - 64, 0) };
   };
   const x = parse(a);
   const y = parse(b);

@@ -371,9 +371,7 @@ describe("select-all", () => {
     it("should handle no select-all checkboxes", async () => {
       document.body.innerHTML = `<div></div>`;
 
-      expect(async () => {
-        await loadSelectAllScript();
-      }).not.toThrow();
+      await expect(loadSelectAllScript()).resolves.toBeUndefined();
     });
   });
 });

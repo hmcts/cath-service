@@ -4,7 +4,7 @@ import { en } from "./en.js";
 
 const LANDING_PAGE_VARIANT: "tiles" | "radios" = "tiles";
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   const template = LANDING_PAGE_VARIANT === "tiles" ? "reference-data/index-tiles" : "reference-data/index-radios";
 
   res.render(template, {
@@ -19,7 +19,7 @@ const getHandler = async (_req: Request, res: Response) => {
   });
 };
 
-const postHandler = async (req: Request, res: Response) => {
+const postHandler = (req: Request, res: Response) => {
   const selected = req.body.action;
 
   if (!selected) {

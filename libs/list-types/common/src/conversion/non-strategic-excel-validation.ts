@@ -127,7 +127,7 @@ function toTitleCase(key: string): string {
 }
 
 function legacyMessage(issue: ValidationIssue): string {
-  const field = issue.instancePath.replace(/\//g, ".").substring(1) || "root";
+  const field = issue.instancePath.replaceAll("/", ".").substring(1) || "root";
   return `${field}: ${issue.message}`;
 }
 

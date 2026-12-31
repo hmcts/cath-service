@@ -70,7 +70,7 @@ export const getHandler = async (req: Request, res: Response) => {
   });
 };
 
-export const postHandler = async (req: Request, res: Response) => {
+export const postHandler = (req: Request, res: Response) => {
   const id = typeof req.query.userId === "string" ? req.query.userId : "";
 
   if (!id) {

@@ -177,7 +177,12 @@ async function buildMetadata(artefact: FulfilmentArtefact, logPrefix: string): P
 // ISO_LOCAL_DATE_TIME: seconds always, the fraction only when non-zero without trailing zeros, and no offset.
 // The columns are stored without a time zone and read by Prisma as UTC, so the UTC fields are the stored value.
 function toLocalDateTimeString(date: Date): string {
-  return date.toISOString().replace(/\.?0*Z$/, "");
+  const iso = date.toISOString();
+  const base = iso.slice(0, -5);
+  const millis = iso.slice(-4, -1);
+  let end = millis.length;
+  while (end > 0 && millis[end - 1] === "0") end--;
+  return end === 0 ? base : `${base}.${millis.slice(0, end)}`;
 }
 
 async function deliverToSubscriber(

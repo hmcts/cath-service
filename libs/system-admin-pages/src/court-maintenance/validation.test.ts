@@ -88,6 +88,56 @@ describe("court validation", () => {
       expect(invalid).toEqual([{ field: "email", key: "emailInvalid" }]);
       expect(valid).toEqual([]);
     });
+
+    it.each(["clerk@justice.gov.uk", "a@b.c", "user.name+tag@example.com", "first.last@sub.example.co.uk"])("should accept the email %j", (email) => {
+      // Act
+      const errors = validateCourtDetails({ ...VALID_DETAILS, email }, "add");
+
+      // Assert
+      expect(errors).toEqual([]);
+    });
+
+    it.each(["a@b..c", "a@.b.c", "a@b.c."])("should reject the email %j, which has an empty domain label", (email) => {
+      // Act
+      const errors = validateCourtDetails({ ...VALID_DETAILS, email }, "add");
+
+      // Assert
+      expect(errors).toEqual([{ field: "email", key: "emailInvalid" }]);
+    });
+
+    it.each([
+      "clerk@justice",
+      "a@.b",
+      "a@b.",
+      "a@.",
+      "@b.c",
+      "a@",
+      "a@@b.c",
+      "a@b@c.d",
+      "clerk @justice.gov.uk",
+      "clerk@justice.gov.uk ",
+      "a@b.c\n",
+      "clerk.justice.gov.uk"
+    ])("should reject the email %j", (email) => {
+      // Act
+      const errors = validateCourtDetails({ ...VALID_DETAILS, email }, "add");
+
+      // Assert
+      expect(errors).toEqual([{ field: "email", key: "emailInvalid" }]);
+    });
+
+    it("should reject a long run of dots in the email without backtracking", () => {
+      // Arrange
+      const email = `a@${".".repeat(50_000)}@`;
+      const start = performance.now();
+
+      // Act
+      const errors = validateCourtDetails({ ...VALID_DETAILS, email }, "add");
+
+      // Assert
+      expect(errors).toEqual([{ field: "email", key: "emailInvalid" }]);
+      expect(performance.now() - start).toBeLessThan(500);
+    });
   });
 
   describe("parseLocationId", () => {

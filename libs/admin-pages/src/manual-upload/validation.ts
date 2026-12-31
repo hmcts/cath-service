@@ -30,7 +30,7 @@ interface UploadContent {
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const MIN_LOCATION_NAME_LENGTH = 3;
 
-async function validateFileUpload(file: UploadedFile | undefined, errorMessages: ErrorMessages, allowedExtensions: RegExp): Promise<ValidationError[]> {
+function validateFileUpload(file: UploadedFile | undefined, errorMessages: ErrorMessages, allowedExtensions: RegExp): ValidationError[] {
   const errors: ValidationError[] = [];
 
   if (!file) {
@@ -149,7 +149,7 @@ async function validateUploadForm(
 ): Promise<ValidationError[]> {
   const errors: ValidationError[] = [];
 
-  const fileErrors = await validateFileUpload(file, errorMessages, allowedExtensions);
+  const fileErrors = validateFileUpload(file, errorMessages, allowedExtensions);
   errors.push(...fileErrors);
 
   const listTypes = body.listType ? await findAllListTypes() : [];

@@ -7,7 +7,7 @@ const PAGE_TITLE_KEY = { create: "pageTitleCreated", update: "pageTitleUpdated",
 
 // pip confirms each location metadata operation at its own URL; the pages differ only in their title
 export function createLocationMetadataConfirmedHandlers(operation: LocationMetadataOperation): { GET: RequestHandler[] } {
-  const getHandler = async (req: Request, res: Response) => {
+  const getHandler = (req: Request, res: Response) => {
     const session = req.session as LocationMetadataSession;
 
     delete session.locationMetadata;

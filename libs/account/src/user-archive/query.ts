@@ -1,7 +1,7 @@
 import { prisma } from "@hmcts/postgres-prisma";
 
 export async function findUserForArchive(userId: string): Promise<ArchivableUser | null> {
-  return prisma.user.findUnique({
+  return await prisma.user.findUnique({
     where: { userId },
     select: {
       userId: true,

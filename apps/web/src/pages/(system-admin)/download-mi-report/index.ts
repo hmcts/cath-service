@@ -5,7 +5,7 @@ import { en } from "./en.js";
 
 const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   res.render("download-mi-report/index", buildViewModel());
 };
 

@@ -11,7 +11,7 @@ interface CreateThirdPartyUserSession {
   };
 }
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const session = req.session as CreateThirdPartyUserSession;
 
   if (!session.createThirdPartyUser) {

@@ -287,6 +287,43 @@ describe("crime-idam/token-client", () => {
       expect(() => extractUserInfoFromToken(tokenResponse as any)).toThrow("No id_token or access_token found in response");
     });
 
+    it("should decode a base64url payload containing UTF-8 characters", () => {
+      // Arrange
+      const claims = {
+        uid: "user-789",
+        sub: "sian@example.com",
+        email: "sian@example.com",
+        name: "Siân Ørsted-Évans",
+        given_name: "Siân",
+        family_name: "Ørsted-Évans",
+        roles: ["caseworker"],
+        nonce: "???>>>"
+      };
+      // The nonce makes the base64url encoding contain both "-" and "_", which must be mapped back to "+" and "/"
+      const encodedPayload = Buffer.from(JSON.stringify(claims)).toString("base64url");
+      const tokenResponse = {
+        access_token: "access-token",
+        id_token: `header.${encodedPayload}.signature`,
+        token_type: "Bearer",
+        expires_in: 3600
+      };
+
+      // Act
+      const userInfo = extractUserInfoFromToken(tokenResponse);
+
+      // Assert
+      expect(encodedPayload).toMatch(/-/);
+      expect(encodedPayload).toMatch(/_/);
+      expect(userInfo).toEqual({
+        id: "user-789",
+        email: "sian@example.com",
+        displayName: "Siân Ørsted-Évans",
+        firstName: "Siân",
+        surname: "Ørsted-Évans",
+        roles: ["caseworker"]
+      });
+    });
+
     it("should throw error when JWT is malformed", () => {
       // Arrange
       const tokenResponse = {

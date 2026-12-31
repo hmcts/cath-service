@@ -14,6 +14,6 @@ const cy = {
   buttonText: "Dod o hyd i lys neu dribiwnlys"
 };
 
-export const GET = async (_req: Request, res: Response) => {
+export const GET = (_req: Request, res: Response) => {
   res.status(404).render("publication-not-found", { en, cy });
 };

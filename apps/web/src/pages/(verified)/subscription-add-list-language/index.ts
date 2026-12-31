@@ -7,7 +7,7 @@ import { en } from "./en.js";
 const LANGUAGE_VALUES = ["ENGLISH", "WELSH", "ENGLISH_AND_WELSH"] as const;
 type LanguageValue = (typeof LANGUAGE_VALUES)[number];
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cy : en;
 
@@ -21,7 +21,7 @@ const getHandler = async (req: Request, res: Response) => {
   });
 };
 
-const postHandler = async (req: Request, res: Response) => {
+const postHandler = (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cy : en;
 

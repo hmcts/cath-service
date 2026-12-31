@@ -3,21 +3,21 @@ import { replaceLocationJurisdictions } from "../jurisdiction-management/queries
 import type { CourtReferenceInput } from "./journey.js";
 
 export async function findLocationById(locationId: number) {
-  return prisma.location.findUnique({
+  return await prisma.location.findUnique({
     where: { locationId },
     select: { locationId: true, name: true, welshName: true }
   });
 }
 
 export async function findLocationByNameInsensitive(name: string, excludeLocationId?: number) {
-  return prisma.location.findFirst({
+  return await prisma.location.findFirst({
     where: { name: { equals: name, mode: "insensitive" }, ...excludeLocation(excludeLocationId) },
     select: { locationId: true, name: true }
   });
 }
 
 export async function findLocationByWelshNameInsensitive(welshName: string, excludeLocationId?: number) {
-  return prisma.location.findFirst({
+  return await prisma.location.findFirst({
     where: { welshName: { equals: welshName, mode: "insensitive" }, ...excludeLocation(excludeLocationId) },
     select: { locationId: true, welshName: true }
   });
@@ -29,14 +29,14 @@ export async function findHighestLocationId(): Promise<number | null> {
 }
 
 export async function findLocationReference(provenance: string, provenanceLocationId: string) {
-  return prisma.locationReference.findUnique({
+  return await prisma.locationReference.findUnique({
     where: { provenance_provenanceLocationId: { provenance, provenanceLocationId } },
     select: { locationReferenceId: true, locationId: true, location: { select: { name: true } } }
   });
 }
 
 export async function findCourtForUpdate(locationId: number) {
-  return prisma.location.findUnique({
+  return await prisma.location.findUnique({
     where: { locationId },
     select: {
       locationId: true,
@@ -86,7 +86,7 @@ export async function createCourtRecord(data: CourtRecordData): Promise<void> {
 
 // Removed references are deleted before the new ones are created, so a reference can be replaced with a different type in one save
 export async function updateCourtRecord(data: CourtRecordData & { removeReferenceIds: string[] }): Promise<number> {
-  return prisma.$transaction(async (tx) => {
+  return await prisma.$transaction(async (tx) => {
     const { locationId } = data;
 
     await tx.location.update({

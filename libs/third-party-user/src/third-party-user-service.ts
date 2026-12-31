@@ -4,7 +4,7 @@ import type { ThirdPartyUserStatus } from "./subscriber-status.js";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function findAllThirdPartyUsers() {
-  return prisma.thirdPartyUser.findMany({
+  return await prisma.thirdPartyUser.findMany({
     orderBy: { createdAt: "asc" },
     include: {
       _count: { select: { subscriptions: true } }
@@ -17,14 +17,14 @@ export async function findThirdPartyUserById(id: string) {
     return null;
   }
 
-  return prisma.thirdPartyUser.findUnique({
+  return await prisma.thirdPartyUser.findUnique({
     where: { id },
     include: { subscriptions: true }
   });
 }
 
 export async function findThirdPartyUserByName(name: string) {
-  return prisma.thirdPartyUser.findFirst({
+  return await prisma.thirdPartyUser.findFirst({
     where: { name: { equals: name.trim(), mode: "insensitive" } },
     select: { id: true, name: true }
   });
@@ -66,7 +66,7 @@ export async function updateThirdPartySubscriptions(userId: string, subscription
 }
 
 export async function updateThirdPartyUserStatus(id: string, status: ThirdPartyUserStatus) {
-  return prisma.thirdPartyUser.update({ where: { id }, data: { status } });
+  return await prisma.thirdPartyUser.update({ where: { id }, data: { status } });
 }
 
 export async function deleteThirdPartyUser(id: string) {

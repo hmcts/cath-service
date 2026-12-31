@@ -14,7 +14,7 @@ function saveSession(session: any): Promise<void> {
   });
 }
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const errors = req.session.uploadErrors || [];
   delete req.session.uploadErrors;
   delete req.session.uploadData;

@@ -7,7 +7,7 @@ import { en } from "./en.js";
 const isEmpty = (value: string | undefined) => !value || value.trim() === "";
 const parseLocationId = (value: string) => Number.parseInt(value.trim(), 10);
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const session = req.session as LocationMetadataSession;
 
   const errors = session.locationMetadataSearchErrors;

@@ -60,6 +60,24 @@ describe("inactive account notifications", () => {
       });
     });
 
+    it.each([
+      { serviceUrl: "https://cath.test", expectedBase: "https://cath.test" },
+      { serviceUrl: "https://cath.test/", expectedBase: "https://cath.test" },
+      { serviceUrl: "https://cath.test///", expectedBase: "https://cath.test" },
+      { serviceUrl: "https://cath.test/base/", expectedBase: "https://cath.test/base" }
+    ])("should strip only trailing slashes when CATH_SERVICE_URL is $serviceUrl", ({ serviceUrl, expectedBase }) => {
+      // Arrange
+      process.env.GOVUK_NOTIFY_API_KEY = API_KEY;
+      process.env.CATH_SERVICE_URL = serviceUrl;
+
+      // Act
+      const settings = getNotificationSettings();
+
+      // Assert
+      expect(settings.mediaVerificationPageLink).toBe(`${expectedBase}/media-verification`);
+      expect(settings.createMediaAccountLink).toBe(`${expectedBase}/create-media-account`);
+    });
+
     it("should use the link overrides without needing CATH_SERVICE_URL", () => {
       // Arrange
       process.env.GOVUK_NOTIFY_API_KEY = API_KEY;

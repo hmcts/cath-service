@@ -227,7 +227,12 @@ describe("third-party fulfilment service", () => {
       ["zero seconds", "2026-06-15T09:30:00Z", "2026-06-15T09:30:00"],
       ["non-zero seconds", "2026-06-15T09:30:15Z", "2026-06-15T09:30:15"],
       ["milliseconds", "2026-06-15T09:30:00.123Z", "2026-06-15T09:30:00.123"],
-      ["milliseconds with trailing zeros", "2026-06-15T09:30:00.120Z", "2026-06-15T09:30:00.12"]
+      ["milliseconds with trailing zeros", "2026-06-15T09:30:00.120Z", "2026-06-15T09:30:00.12"],
+      ["milliseconds with two trailing zeros", "2026-06-15T09:30:00.100Z", "2026-06-15T09:30:00.1"],
+      ["milliseconds with leading and trailing zeros", "2026-06-15T09:30:00.010Z", "2026-06-15T09:30:00.01"],
+      ["milliseconds with leading zeros", "2026-06-15T09:30:00.001Z", "2026-06-15T09:30:00.001"],
+      ["non-zero seconds with milliseconds", "2026-06-15T09:30:10.500Z", "2026-06-15T09:30:10.5"],
+      ["midnight", "2026-06-15T00:00:00.000Z", "2026-06-15T00:00:00"]
     ])("should send metadata dates as ISO local date-times without an offset for %s", async (_label, displayFrom, expected) => {
       // Arrange
       vi.mocked(findArtefactForFulfilment).mockResolvedValue(buildArtefact({ displayFrom: new Date(displayFrom) }));

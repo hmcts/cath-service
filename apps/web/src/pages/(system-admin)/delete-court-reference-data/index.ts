@@ -12,7 +12,7 @@ interface DeleteCourtSession {
   };
 }
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   res.render("delete-court-reference-data/index", {
     ...en,
     errors: undefined

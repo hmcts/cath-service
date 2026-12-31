@@ -22,7 +22,7 @@ const ERROR_KEY_BY_VALIDATION_ERROR: Record<UrlValidationError, keyof (typeof en
   "host-not-allowed": "hostNotAllowed"
 };
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   renderPage(res, { url: "" });
 };
 

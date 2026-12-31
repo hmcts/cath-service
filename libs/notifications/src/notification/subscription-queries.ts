@@ -22,7 +22,7 @@ export interface ListTypeSubscriberWithUser {
 }
 
 export async function findActiveSubscriptionsByLocation(locationId: number): Promise<SubscriptionWithUser[]> {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       searchType: "LOCATION_ID",
       searchValue: locationId.toString(),
@@ -55,7 +55,7 @@ export interface CaseSubscriberWithUser {
 }
 
 export async function findActiveSubscriptionsByCaseNumber(caseNumber: string): Promise<CaseSubscriberWithUser[]> {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       searchType: "CASE_NUMBER",
       searchValue: caseNumber
@@ -75,7 +75,7 @@ export async function findActiveSubscriptionsByCaseNumber(caseNumber: string): P
 }
 
 export async function findActiveSubscriptionsByCaseName(caseName: string): Promise<CaseSubscriberWithUser[]> {
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: {
       searchType: "CASE_NAME",
       searchValue: { equals: caseName, mode: "insensitive" }
@@ -96,14 +96,14 @@ export async function findActiveSubscriptionsByCaseName(caseName: string): Promi
 
 export async function findCaseSubscriptionsByUserIds(userIds: string[]): Promise<{ userId: string; searchValue: string }[]> {
   if (userIds.length === 0) return [];
-  return prisma.subscription.findMany({
+  return await prisma.subscription.findMany({
     where: { userId: { in: userIds }, searchType: { in: ["CASE_NUMBER", "CASE_NAME"] } },
     select: { userId: true, searchValue: true }
   });
 }
 
 export async function findListTypeSubscribersByListTypeAndLanguage(listTypeId: number, language: string): Promise<ListTypeSubscriberWithUser[]> {
-  return prisma.subscriptionListType.findMany({
+  return await prisma.subscriptionListType.findMany({
     where: {
       listTypeIds: { has: listTypeId },
       listLanguage: { has: language }

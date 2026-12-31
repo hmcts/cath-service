@@ -25,7 +25,7 @@ export function parseCsv(fileBuffer: Buffer): ParseResult {
   const errors: string[] = [];
 
   // Remove BOM if present
-  if (csvText.charCodeAt(0) === 0xfeff) {
+  if (csvText.codePointAt(0) === 0xfeff) {
     csvText = csvText.substring(1);
   }
 

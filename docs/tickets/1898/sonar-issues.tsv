@@ -1,0 +1,228 @@
+typescript:S5845	apps/api/src/server.test.ts	73	Review this equality assertion: the compared expressions have incompatible static types ("number" and "string").
+typescript:S7503	apps/web/src/pages/(admin)/media-account-rejection-reasons/index.ts	44	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(admin)/non-strategic-upload-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(admin)/remove-list-search/index.ts	7	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/cft-rejected-login/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/crime-rejected/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/logout/index.ts	8	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/password-reset-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/session-expired-logout/index.ts	9	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/session-expired/index.ts	7	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/session-keep-alive/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/session-logged-out/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(auth)/sso-rejected-login/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(core)/400/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(core)/accessibility-statement/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(core)/cookie-policy/index.ts	19	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(core)/cookie-policy/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(core)/cookie-preferences/index.ts	19	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(core)/cookie-preferences/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(core)/publishing-policy/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(core)/robots.txt/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(list-types)/sjp-press-list/index.ts	89	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(list-types)/sjp-public-list/index.ts	117	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(public)/account-request-submitted/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(public)/create-media-account/index.ts	13	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(public)/publication-not-found/index.ts	17	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/add-jurisdiction-success/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/add-jurisdiction/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/add-list-type/index.ts	12	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/add-region-success/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/add-region/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/add-sub-jurisdiction-success/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/blob-view-subscription-resubmit-confirmed/index.ts	7	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/configure-list-type-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/court-maintenance/provenance-handlers.ts	56	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/court-maintenance/success-handlers.ts	11	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/create-third-party-user-success/index.ts	13	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/create-third-party-user-summary/index.ts	14	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/create-third-party-user/index.ts	15	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/delete-court-publication-success/index.ts	13	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/delete-court-reference-data-confirmation/index.ts	70	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/delete-court-reference-data-success/index.ts	13	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/delete-court-reference-data/index.ts	15	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/delete-court-subscription-success/index.ts	13	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/delete-list-type-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/delete-third-party-user-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/delete-user-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/download-mi-report/index.ts	8	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/edit-list-type-search-config-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/jurisdiction-data-create-success/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/jurisdiction-data-delete-success/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/jurisdiction-data-update-success/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/jurisdiction-data/index.ts	10	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/jurisdiction-data/index.ts	23	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/list-type-visibility-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/location-jurisdiction-delete-success/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/location-jurisdiction-delete/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/location-jurisdiction-search/index.ts	9	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/location-jurisdiction-update-success/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/location-metadata-confirmed-shared.ts	10	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/location-metadata-delete-confirmation/index.ts	8	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/location-metadata-search/index.ts	10	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/manage-third-party-subscriptions-updated-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/migration-connection-check/index.ts	25	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/migration/index.ts	9	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/reference-data-upload-confirmation/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/reference-data-upload/index.ts	17	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/reference-data/index.ts	22	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/reference-data/index.ts	7	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/region-data-create-success/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/region-data-create/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/region-data-delete-success/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/region-data-delete/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/region-data-update-success/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/region-data-update/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/region-data/index.ts	10	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/region-data/index.ts	22	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/update-court-search/index.ts	10	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/user-management/clear-filters/index.ts	17	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(system-admin)/user-management/remove-filter/index.ts	17	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/account-home/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/bulk-unsubscribe-confirmed/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/case-name-search/index.ts	8	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/case-reference-number-search/index.ts	8	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/subscription-add-list-language/index.ts	10	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/subscription-add-list-language/index.ts	24	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/subscription-add/index.ts	19	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/subscription-add/index.ts	7	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/subscription-configure-list-confirmed/index.ts	6	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/(verified)/subscription-configure-list-language/index.ts	49	Review this async function: it has no await expression.
+typescript:S7503	apps/web/src/pages/upload-reference-data/index.ts	4	Review this async function: it has no await expression.
+typescript:S7503	libs/account/src/user-archive/query.ts	3	Review this async function: it has no await expression.
+typescript:S7503	libs/admin-pages/src/manual-upload/validation.ts	33	Review this async function: it has no await expression.
+typescript:S7503	libs/inactive-accounts/src/inactive-accounts/queries.ts	14	Review this async function: it has no await expression.
+typescript:S7503	libs/inactive-accounts/src/inactive-accounts/queries.ts	21	Review this async function: it has no await expression.
+typescript:S7503	libs/inactive-accounts/src/inactive-accounts/queries.ts	35	Review this async function: it has no await expression.
+typescript:S7503	libs/inactive-accounts/src/inactive-accounts/queries.ts	42	Review this async function: it has no await expression.
+typescript:S7503	libs/inactive-accounts/src/inactive-accounts/queries.ts	60	Review this async function: it has no await expression.
+typescript:S7503	libs/legacy-third-party-fulfilment/src/queries.ts	3	Review this async function: it has no await expression.
+typescript:S7503	libs/location/src/repository/location-metadata-queries.ts	10	Review this async function: it has no await expression.
+typescript:S7503	libs/location/src/repository/location-metadata-queries.ts	24	Review this async function: it has no await expression.
+typescript:S7503	libs/location/src/repository/location-metadata-queries.ts	38	Review this async function: it has no await expression.
+typescript:S7503	libs/location/src/repository/location-metadata-queries.ts	4	Review this async function: it has no await expression.
+typescript:S7503	libs/location/src/repository/queries.ts	134	Review this async function: it has no await expression.
+typescript:S7503	libs/location/src/repository/queries.ts	145	Review this async function: it has no await expression.
+typescript:S7503	libs/location/src/repository/queries.ts	156	Review this async function: it has no await expression.
+typescript:S7503	libs/location/src/repository/queries.ts	168	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/ai-cath-source.ts	32	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/ai-cath-source.ts	44	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/ai-cath-source.ts	55	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/ai-cath-source.ts	60	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/fixture-target.ts	153	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/fixture-target.ts	162	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/fixture-target.ts	224	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/fixture-target.ts	241	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/reverse-users/fixture-target.ts	264	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	123	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	139	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	146	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	150	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	155	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	183	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	193	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	197	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/run/run-queries.ts	201	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/users/target-queries.ts	64	Review this async function: it has no await expression.
+typescript:S7503	libs/migration/src/users/user-migration.ts	69	Review this async function: it has no await expression.
+typescript:S7503	libs/notifications/src/notification/subscription-queries.ts	105	Review this async function: it has no await expression.
+typescript:S7503	libs/notifications/src/notification/subscription-queries.ts	24	Review this async function: it has no await expression.
+typescript:S7503	libs/notifications/src/notification/subscription-queries.ts	57	Review this async function: it has no await expression.
+typescript:S7503	libs/notifications/src/notification/subscription-queries.ts	77	Review this async function: it has no await expression.
+typescript:S7503	libs/notifications/src/notification/subscription-queries.ts	97	Review this async function: it has no await expression.
+typescript:S7503	libs/publication/src/artefact-archive/queries.ts	3	Review this async function: it has no await expression.
+typescript:S7503	libs/publication/src/authorisation/middleware.ts	58	Review this async function: it has no await expression.
+typescript:S7503	libs/publication/src/no-match-reporting/queries.ts	4	Review this async function: it has no await expression.
+typescript:S7503	libs/publication/src/repository/queries.ts	131	Review this async function: it has no await expression.
+typescript:S7503	libs/publication/src/repository/queries.ts	156	Review this async function: it has no await expression.
+typescript:S7503	libs/publication/src/repository/queries.ts	366	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	100	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	112	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	120	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	130	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	143	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	153	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	164	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	174	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	187	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	55	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	67	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	77	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/queries.ts	88	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/subscription-list-type-queries.ts	18	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/subscription-list-type-queries.ts	47	Review this async function: it has no await expression.
+typescript:S7503	libs/subscriptions/src/repository/subscription-list-type-queries.ts	53	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/audit-log/middleware.ts	18	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/court-maintenance/queries.ts	12	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/court-maintenance/queries.ts	19	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/court-maintenance/queries.ts	31	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/court-maintenance/queries.ts	38	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/court-maintenance/queries.ts	5	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/court-maintenance/queries.ts	88	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/jurisdiction-management/queries.ts	161	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/jurisdiction-management/queries.ts	213	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/jurisdiction-management/queries.ts	48	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/jurisdiction-management/queries.ts	59	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/jurisdiction-management/queries.ts	65	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	156	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	213	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	230	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	244	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	258	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	3	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	36	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	69	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	79	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/list-type/queries.ts	90	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/create-third-party-subscriber-success/index.ts	14	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/create-third-party-subscriber-summary/index.ts	16	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/create-third-party-subscriber/index.ts	15	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/delete-third-party-subscriber-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/manage-third-party-subscriber-oauth-config-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/manage-third-party-subscriber-oauth-config-summary/index.ts	20	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/manage-third-party-subscriber-oauth-config/index.ts	73	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/manage-third-party-subscriber-status-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/pages/manage-third-party-subscriptions-created-success/index.ts	5	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/test-data-cleanup/queries.ts	13	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/test-data-cleanup/queries.ts	26	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/test-data-cleanup/queries.ts	38	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/test-data-cleanup/queries.ts	45	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/test-data-cleanup/queries.ts	49	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/test-data-cleanup/queries.ts	53	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/third-party-user/queries.ts	24	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/third-party-user/queries.ts	3	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/third-party-user/queries.ts	43	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/third-party-user/queries.ts	50	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/third-party-user/queries.ts	58	Review this async function: it has no await expression.
+typescript:S7503	libs/system-admin-pages/src/third-party-user/queries.ts	64	Review this async function: it has no await expression.
+typescript:S7503	libs/third-party-subscription-fulfilment/src/fulfilment/queries.ts	3	Review this async function: it has no await expression.
+typescript:S7503	libs/third-party-user/src/third-party-user-service.ts	15	Review this async function: it has no await expression.
+typescript:S7503	libs/third-party-user/src/third-party-user-service.ts	26	Review this async function: it has no await expression.
+typescript:S7503	libs/third-party-user/src/third-party-user-service.ts	6	Review this async function: it has no await expression.
+typescript:S7503	libs/third-party-user/src/third-party-user-service.ts	68	Review this async function: it has no await expression.
+typescript:S7758	libs/auth/src/cft-idam/token-client.ts	55	Prefer `String#codePointAt()` over `String#charCodeAt()`.
+typescript:S7758	libs/auth/src/crime-idam/token-client.ts	55	Prefer `String#codePointAt()` over `String#charCodeAt()`.
+typescript:S7758	libs/system-admin-pages/src/reference-data-upload/parsers/csv-parser.ts	28	Prefer `String#codePointAt()` over `String#charCodeAt()`.
+typescript:S7773	libs/list-types/common/src/rendering/crown-utilities.ts	82	Prefer `Number.parseInt` over `parseInt`.
+typescript:S7773	libs/list-types/common/src/rendering/crown-utilities.ts	83	Prefer `Number.parseInt` over `parseInt`.
+typescript:S7781	apps/postgres/prisma/generate-seed-sql.ts	112	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/auth/src/cft-idam/token-client.ts	51	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/auth/src/cft-idam/token-client.ts	51	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/auth/src/crime-idam/token-client.ts	51	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/auth/src/crime-idam/token-client.ts	51	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/list-types/common/src/conversion/non-strategic-excel-validation.ts	130	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/list-types/common/src/validation/json-validator.ts	25	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/migration/src/run/run-audit.ts	46	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/system-admin-pages/src/audit-log/middleware.ts	171	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S7781	libs/system-admin-pages/src/audit-log/middleware.ts	172	Use `replaceAll()` with a string literal instead of this global regex.
+typescript:S8786	libs/inactive-accounts/src/inactive-accounts/notifications.ts	77	Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+typescript:S8786	libs/list-types/common/src/conversion/validators.ts	13	Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+typescript:S8786	libs/list-types/magistrates-public-list/src/rendering/renderer.ts	171	Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+typescript:S8786	libs/list-types/magistrates-standard-list/src/rendering/renderer.ts	299	Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+typescript:S8786	libs/system-admin-pages/src/court-maintenance/validation.ts	11	Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+typescript:S8786	libs/third-party-subscription-fulfilment/src/fulfilment/service.ts	180	Simplify this regular expression to reduce its runtime, as it has super-linear performance due to backtracking.
+typescript:S9072	apps/web/src/assets/js/select_all.test.ts	374	This exception assertion only catches synchronous throws; use a rejection assertion for the async callback.
+typescript:S9383	libs/system-admin-pages/src/audit-log/middleware.ts	108	Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+typescript:S9383	libs/system-admin-pages/src/audit-log/middleware.ts	113	Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+typescript:S9383	libs/system-admin-pages/src/audit-log/middleware.ts	82	Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
+typescript:S9383	libs/system-admin-pages/src/audit-log/middleware.ts	95	Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator.
