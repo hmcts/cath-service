@@ -193,13 +193,14 @@ cath-crons:
         secretRef: postgres
         key: PORT
 
-# Postgres Prisma Studio service configuration
+# Postgres migration runner. Preview is the only environment that runs Prisma Studio and exposes it (#2041)
 cath-postgres:
   nodejs:
     image: "hmctsprod.azurecr.io/cath/cath-postgres:${POSTGRES_IMAGE}"
     ingressHost: "{{ .Release.Name }}-postgres.preview.platform.hmcts.net"
     environment:
       POSTGRES_DATABASE: "{{ .Release.Name }}"
+      ENABLE_PRISMA_STUDIO: "true"
     # Preview DBs are throwaway and not an SDP source, and preview would otherwise mount cath-sdp-aat. Without SDP_USER
     # and SDP_PASS, start.sh skips the SDP access step. Not "cath-sdp: null": Helm keeps a null key passed from the
     # umbrella to a subchart, and the library chart's keyVaults loop then fails to render on it.

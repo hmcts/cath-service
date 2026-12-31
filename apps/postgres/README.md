@@ -11,8 +11,8 @@ Migration and seed runner for the CaTH database. It owns the Prisma migrations; 
 | `prisma/generate-seed-sql.ts` | Emits idempotent `INSERT ... ON CONFLICT` SQL for reference data (regions, jurisdictions, sub-jurisdictions, list types) from `location-data.ts` and `list-type-data.ts`. Used on deploy. Locations are not seeded; they come from OG CaTH through System Admin > Migration > Locations. |
 | `prisma/generate-sdp-access-sql.ts` | Emits the SQL that creates the SDP login role from `SDP_USER`/`SDP_PASS` and grants it `SELECT` on the four SDP views only. Used on deploy. |
 | `prisma/seed.ts` | Local seed via Prisma upserts (`yarn db:seed`). Seeds the same reference data as the deploy path, without locations. |
-| `start.sh` | Container entrypoint: loads Key Vault secrets, starts the health server, applies migrations, applies SDP access when the SDP secrets are mounted, runs the generated seed SQL, then serves Prisma Studio. |
-| `health-server.mjs` | Answers `/health/liveness` and `/health/readiness` and proxies everything else to Prisma Studio. |
+| `start.sh` | Container entrypoint: loads Key Vault secrets, starts the health server, applies migrations, applies SDP access when the SDP secrets are mounted, runs the generated seed SQL, then starts Prisma Studio only when `ENABLE_PRISMA_STUDIO=true`. That flag is set in preview only (`helm/cath-service/values.preview.template.yaml`). |
+| `health-server.mjs` | Answers `/health/liveness` and `/health/readiness`. When `ENABLE_PRISMA_STUDIO=true` it proxies everything else to Prisma Studio; otherwise it returns 404. |
 
 ## Local commands
 
@@ -32,6 +32,8 @@ To point at a different database, export `DATABASE_URL` before running these. Pr
 ## Deployment
 
 The postgres pod runs as a single replica (`autoscaling.enabled: false` in `helm/values.yaml`) so that migrations and seeding never run concurrently. The web app does not seed.
+
+Prisma Studio is an unauthenticated read/write UI, so it runs and has an ingress in preview only. Outside preview the postgres pod has no ingress and only answers the health checks on port 5555, so it offers no database access. Ad-hoc access to those databases has to go to the Azure flexible server directly; no read-only role exists for this yet.
 
 ## SDP materialised views
 

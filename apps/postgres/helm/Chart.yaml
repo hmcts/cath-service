@@ -1,6 +1,6 @@
 apiVersion: v2
 appVersion: '1.0'
-description: Prisma Studio service with migration runner for CATH
+description: Migration and seed runner for CATH (Prisma Studio in preview only)
 name: cath-postgres
 annotations:
   team: cath

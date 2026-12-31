@@ -80,11 +80,10 @@ cath-crons:
     suspend: false
     kind: CronJob
 
-# Postgres Prisma Studio service configuration
+# Postgres migration runner. No ingress: Prisma Studio runs in preview only (#2041)
 cath-postgres:
   nodejs:
     image: "hmctsprod.azurecr.io/cath/cath-postgres:${POSTGRES_IMAGE}"
-    ingressHost: "${TEAM_NAME}-{{ .Release.Name }}-postgres.{{ .Values.global.environment }}.platform.hmcts.net"
 
 # Blob storage - DISABLED for stg/prod (managed by Terraform, accessed via Key Vault)
 blobstorage:

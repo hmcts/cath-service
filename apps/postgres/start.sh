@@ -29,7 +29,7 @@ fi
 # the old pod. DDL migrations (DROP COLUMN, DROP TABLE) need ACCESS EXCLUSIVE
 # locks — the old pod's Prisma Studio holds open connections that block those
 # locks until the old pod is gone. Starting health first breaks the deadlock.
-echo "Starting health proxy on port 5555..."
+echo "Starting health server on port 5555..."
 node health-server.mjs &
 HEALTH_PID=$!
 
@@ -116,8 +116,17 @@ echo "Seeding reference data via atomic INSERT ... ON CONFLICT SQL..."
 ../../node_modules/.bin/prisma db execute --file /tmp/seed.sql --config=./prisma.config.ts
 
 echo "Migrations completed successfully"
-echo "Starting Prisma Studio on port 5556..."
-../../node_modules/.bin/prisma studio --config=./prisma.config.ts --port 5556 --browser none &
-STUDIO_PID=$!
 
+# Prisma Studio is an unauthenticated read/write UI, so it only runs where the flag is set (preview)
+STUDIO_PID=""
+if [ "${ENABLE_PRISMA_STUDIO:-}" = "true" ]; then
+  echo "Starting Prisma Studio on port 5556..."
+  ../../node_modules/.bin/prisma studio --config=./prisma.config.ts --port 5556 --browser none &
+  STUDIO_PID=$!
+else
+  echo "Prisma Studio disabled (ENABLE_PRISMA_STUDIO is not true)"
+fi
+
+# Keeps the container alive on the health server, which the probes use, and on Studio too when it runs.
+# STUDIO_PID is unquoted so it expands to nothing when Studio is off.
 wait $HEALTH_PID $STUDIO_PID
