@@ -132,7 +132,7 @@ export function buildThirdPartyUserWhere(criteria: CleanupCriteria): Prisma.Thir
 
 // Prisma passes startsWith straight into LIKE without escaping, so an underscore would otherwise match any character
 function prefixMatch(prefix: string): { startsWith: string } {
-  return { startsWith: prefix.replace(/[\\%_]/g, "\\$&") };
+  return { startsWith: prefix.replace(/[\\%_]/g, String.raw`\$&`) };
 }
 
 function buildPrefixedUserWhere(prefix: string): Prisma.UserWhereInput {

@@ -12,7 +12,7 @@ import {
 import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { errorName, executeRun, type RunPipeline, startRun } from "../run/run-executor.js";
 import type { AcquireResult, RunMode } from "../run/run-lifecycle.js";
-import type { NewFailure, NewRunUser, RunActor } from "../run/run-queries.js";
+import type { NewFailure, RunActor, RunUserRecord } from "../run/run-queries.js";
 import { FAILURE_REASON, MIGRATED_SEARCH_TYPES, planUser, SKIP_REASON, subscriptionKey, type UserPlan } from "./mapping.js";
 import { parseUserMigrationOptions, toSourceFilter, type UserMigrationOptions } from "./options-validation.js";
 import { loadReferenceData, type ReferenceData } from "./reference-data.js";
@@ -91,7 +91,7 @@ async function migrateBatch(batch: SourceUser[], reference: ReferenceData, isDry
 
   let counts = emptyCounts();
   const failures: NewFailure[] = [];
-  const users: NewRunUser[] = [];
+  const users: RunUserRecord[] = [];
   let processed = 0;
 
   for (const [index, plan] of plans.entries()) {
@@ -195,4 +195,4 @@ interface PlanContext {
   isDryRun: boolean;
 }
 
-type PlanOutcome = UserCounts & { failures: NewFailure[]; user: NewRunUser };
+type PlanOutcome = UserCounts & { failures: NewFailure[]; user: RunUserRecord };

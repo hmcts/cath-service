@@ -2,7 +2,7 @@ import { CONTAINER, uploadBlob } from "@hmcts/azure-blob";
 import ExcelJS from "exceljs";
 
 const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const CSV_INJECTION_CHARS = ["=", "+", "-", "@"];
+const CSV_INJECTION_CHARS = new Set(["=", "+", "-", "@"]);
 
 const COLUMN_PADDING = 2;
 const MIN_COLUMN_WIDTH = 10;
@@ -10,7 +10,7 @@ const MAX_COLUMN_WIDTH = 60;
 const MAX_SHEET_NAME_LENGTH = 31;
 
 export function sanitiseCellValue(value: string): string {
-  if (CSV_INJECTION_CHARS.includes(value[0])) {
+  if (CSV_INJECTION_CHARS.has(value[0])) {
     return `'${value}`;
   }
   return value;

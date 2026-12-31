@@ -2,7 +2,7 @@
 // object. Only these two content helpers remain: they style cells inside the
 // results table, not the filter panel.
 .audit-log-layout__word-break {
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .audit-log-layout__view-header {

@@ -25,7 +25,7 @@ export async function drainBackgroundTasks(signal: AbortSignal): Promise<string[
 
   // Re-checked after each pass because a running task can register further tasks
   while (pendingTasks.size > 0 && !signal.aborted) {
-    await Promise.race([Promise.allSettled([...pendingTasks.keys()]), aborted]);
+    await Promise.race([Promise.allSettled(pendingTasks.keys()), aborted]);
   }
 
   return [...pendingTasks.values()];

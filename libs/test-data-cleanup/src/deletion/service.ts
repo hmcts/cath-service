@@ -16,7 +16,7 @@ import {
 import { type BlobFailure, deleteArtefactBlobs } from "./blob-deletion.js";
 
 // Deleting these while their artefacts remain would orphan the artefacts (location) or fail on the foreign key (list type)
-const STEPS_NEEDING_ARTEFACTS_GONE: readonly DataType[] = ["locations", "listTypes"];
+const STEPS_NEEDING_ARTEFACTS_GONE: ReadonlySet<DataType> = new Set(["locations", "listTypes"]);
 
 const DELETERS: Record<Exclude<DataType, "artefacts">, (criteria: CleanupCriteria) => Promise<number>> = {
   subscriptions: async (criteria) => deleteWhere(await buildSubscriptionWhere(criteria), (where) => prisma.subscription.deleteMany({ where })),
@@ -42,7 +42,7 @@ export async function runCleanup(criteria: CleanupCriteria): Promise<CleanupResu
   let isArtefactStepIncomplete = false;
 
   for (const step of DATA_TYPES) {
-    if (isArtefactStepIncomplete && STEPS_NEEDING_ARTEFACTS_GONE.includes(step)) {
+    if (isArtefactStepIncomplete && STEPS_NEEDING_ARTEFACTS_GONE.has(step)) {
       skippedSteps.push(step);
       continue;
     }

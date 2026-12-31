@@ -16,8 +16,7 @@ export function formatCaseSummaryForEmail(items: CaseSummary[]): string {
 
   const lines: string[] = [];
 
-  lines.push("---");
-  lines.push("");
+  lines.push("---", "");
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
@@ -26,9 +25,7 @@ export function formatCaseSummaryForEmail(items: CaseSummary[]): string {
     }
 
     if (i < items.length - 1) {
-      lines.push("");
-      lines.push("---");
-      lines.push("");
+      lines.push("", "---", "");
     }
   }
 

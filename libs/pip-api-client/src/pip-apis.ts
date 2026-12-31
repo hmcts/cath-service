@@ -27,7 +27,7 @@ export function normaliseHost(host: string): string {
 
 function readScope({ scopeVariable }: PipApi): string | undefined {
   const scope = process.env[scopeVariable]?.trim();
-  return scope ? scope : undefined;
+  return scope || undefined;
 }
 
 function findPipApi(host: string): PipApi | undefined {

@@ -106,14 +106,12 @@ export function extractPddaSittingsSummary(courtLists: Array<{ Sittings: PddaSit
       for (const hearing of sitting.Hearings ?? []) {
         const defendants = (hearing.Defendants ?? []).map((d) => formatPddaDefendantName(d.PersonalDetails)).filter((n) => n.length > 0);
         const hearingType = hearing.HearingDetails.HearingDescription || hearing.HearingDetails.HearingType || "";
-        const fields: CaseSummary = [];
-
-        fields.push({ label: "Defendant Name(s)", value: defendants.join(", ") });
-        fields.push({ label: "Prosecuting Authority", value: hearing.Prosecution?.ProsecutingAuthority || "" });
-        fields.push({ label: "Case Reference", value: hearing.CaseNumberCaTH || hearing.CaseNumber });
-        fields.push({ label: "Hearing Type", value: hearingType });
-
-        summaries.push(fields);
+        summaries.push([
+          { label: "Defendant Name(s)", value: defendants.join(", ") },
+          { label: "Prosecuting Authority", value: hearing.Prosecution?.ProsecutingAuthority || "" },
+          { label: "Case Reference", value: hearing.CaseNumberCaTH || hearing.CaseNumber },
+          { label: "Hearing Type", value: hearingType }
+        ]);
       }
     }
   }

@@ -24,7 +24,7 @@ export function mapUniqueConstraintError(error: unknown): CourtFieldError | null
 
   const meta = (error as PrismaKnownError).meta;
   const rawTarget = meta?.driverAdapterError?.cause?.constraint?.fields ?? meta?.target ?? [];
-  const target = (Array.isArray(rawTarget) ? rawTarget : [rawTarget]).map((item) => String(item));
+  const target = (Array.isArray(rawTarget) ? rawTarget : [rawTarget]).map(String);
   const candidates = meta?.modelName === "LocationReference" ? [REFERENCE_UNIQUE_CLASH] : [...LOCATION_UNIQUE_CLASHES, REFERENCE_UNIQUE_CLASH];
   const clash = candidates.find((candidate) => matchesClash(candidate, target));
 

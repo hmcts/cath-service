@@ -2,7 +2,7 @@ import { addCounts, countUser, emptyCounts, RECORD_TYPE, USER_RECORD_TYPES } fro
 import { PipUnavailableError } from "../run/pip-unavailable-error.js";
 import { type PipelineBatchResult, type RunPipeline, startRun, toStopReason } from "../run/run-executor.js";
 import { type AcquireResult, type RunMode, STOP_REASON } from "../run/run-lifecycle.js";
-import type { MigrationRunRecord, NewRunUser, RunActor } from "../run/run-queries.js";
+import type { MigrationRunRecord, RunActor, RunUserRecord } from "../run/run-queries.js";
 import { RunStoppedError } from "../run/run-stopped-error.js";
 import { type AiUser, countSelection, findAdminIdentity, findMediaSelectionPage, findSelectionPage, findUserForWrite } from "./ai-cath-source.js";
 import { REVERSE_USER_MIGRATION_AREA } from "./area.js";
@@ -79,7 +79,7 @@ async function* pages(readPage: (afterUserId: string | undefined) => Promise<AiU
     if (page.length === 0) return;
     yield page;
     if (page.length < BATCH_SIZE) return;
-    afterUserId = page[page.length - 1].userId;
+    afterUserId = page.at(-1)?.userId;
   }
 }
 
@@ -152,5 +152,5 @@ interface BatchContext {
 
 interface SettledUser {
   counts: PlanCounts;
-  user: NewRunUser;
+  user: RunUserRecord;
 }

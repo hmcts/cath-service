@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { FileValidationResult } from "../types.js";
 
-const ALLOWED_EXTENSIONS = [".htm", ".html"];
+const ALLOWED_EXTENSIONS = new Set([".htm", ".html"]);
 const UNSUPPORTED_FORMAT_MESSAGE = "File format is not supported for LCSU.";
 
 /**
@@ -18,7 +18,7 @@ export function validatePddaHtmlUpload(file: Express.Multer.File | undefined): F
   }
 
   const fileExtension = path.extname(file.originalname).toLowerCase();
-  if (!ALLOWED_EXTENSIONS.includes(fileExtension)) {
+  if (!ALLOWED_EXTENSIONS.has(fileExtension)) {
     return {
       valid: false,
       error: UNSUPPORTED_FORMAT_MESSAGE

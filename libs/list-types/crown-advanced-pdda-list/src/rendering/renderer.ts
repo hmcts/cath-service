@@ -13,7 +13,7 @@ import type {
 } from "../models/types.js";
 
 export const TO_BE_ALLOCATED_KEY = "TO_BE_ALLOCATED";
-const CUSTODY_STATUSES = ["On remand", "In custody", "In care"];
+const CUSTODY_STATUSES = new Set(["On remand", "In custody", "In care"]);
 
 export async function renderCrownAdvanceListData(jsonData: CrownAdvanceListData, options: RenderOptions) {
   const { WarnedList } = jsonData;
@@ -118,7 +118,7 @@ function formatDefendantName(defendant: PddaDefendant): string {
 }
 
 function isDefendantInCustody(defendant: PddaDefendant): boolean {
-  return CUSTODY_STATUSES.includes(defendant.PersonalDetails.CustodyStatus ?? "");
+  return CUSTODY_STATUSES.has(defendant.PersonalDetails.CustodyStatus ?? "");
 }
 
 function processCase(caseItem: PddaCase, fixedDate: string | undefined, hearing: Hearing | undefined): CrownAdvanceCaseRow {

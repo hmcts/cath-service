@@ -107,7 +107,7 @@ export async function recordFailures(runId: string, failures: NewFailure[]): Pro
 }
 
 // Conditional on the lock, so a run already marked interrupted by recoverStaleRuns is not overwritten
-export async function recordRunUsers(runId: string, users: NewRunUser[]): Promise<void> {
+export async function recordRunUsers(runId: string, users: RunUserRecord[]): Promise<void> {
   if (users.length === 0) return;
   await prisma.migrationRunUser.createMany({ data: users.map((user) => ({ ...user, runId })) });
 }
@@ -252,7 +252,6 @@ export interface RunOutcome {
 export type MigrationRunRecord = Prisma.MigrationRunGetPayload<{ select: typeof RUN_SELECT }>;
 export type FailureRecord = Prisma.MigrationFailureGetPayload<{ select: typeof FAILURE_SELECT }>;
 export type RunUserRecord = Prisma.MigrationRunUserGetPayload<{ select: typeof RUN_USER_SELECT }>;
-export type NewRunUser = RunUserRecord;
 
 interface StaleRun {
   runId: string;

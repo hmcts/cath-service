@@ -20,7 +20,7 @@ import { buildUserRunWorkbook } from "./run-workbook.js";
 import { USER_MIGRATION_AREA } from "./user-migration.js";
 
 // A dry run that stopped part way did not plan every user, so only a finished one can be migrated
-const MIGRATABLE_DRY_RUN_STATUSES: string[] = [RUN_STATUS.COMPLETED, RUN_STATUS.COMPLETED_WITH_ERRORS];
+const MIGRATABLE_DRY_RUN_STATUSES: ReadonlySet<string> = new Set([RUN_STATUS.COMPLETED, RUN_STATUS.COMPLETED_WITH_ERRORS]);
 
 export const USERS_AREA: MigrationArea = {
   code: USER_MIGRATION_AREA,
@@ -91,7 +91,7 @@ function summariseExistingUserChanges(users: RunUserRecord[]): ExistingUserChang
 }
 
 function isMigratableDryRun(run: MigrationRunRecord): boolean {
-  return run.mode === RUN_MODE.DRY_RUN && MIGRATABLE_DRY_RUN_STATUSES.includes(run.status);
+  return run.mode === RUN_MODE.DRY_RUN && MIGRATABLE_DRY_RUN_STATUSES.has(run.status);
 }
 
 export interface UserMigrationRunReport extends MigrationRunReport {

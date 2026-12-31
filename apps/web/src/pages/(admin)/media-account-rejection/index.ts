@@ -15,9 +15,7 @@ function stripHtmlTags(input: string): string {
   let result = "";
   let insideTag = false;
 
-  for (let i = 0; i < input.length; i++) {
-    const char = input[i];
-
+  for (const char of input) {
     if (char === "<") {
       insideTag = true;
     } else if (char === ">") {

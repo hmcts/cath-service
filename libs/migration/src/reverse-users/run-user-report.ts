@@ -1,5 +1,5 @@
 import { RECORD_TYPE } from "../run/batch-tally.js";
-import type { NewRunUser, SkipCounts } from "../run/run-queries.js";
+import type { RunUserRecord, SkipCounts } from "../run/run-queries.js";
 import { RUN_USER_OUTCOME } from "../users/run-user-report.js";
 import type { AiUser } from "./ai-cath-source.js";
 import { REVERSE_SKIP_REASON } from "./mapping.js";
@@ -18,7 +18,7 @@ export const REVERSE_DATE_FIELD = {
 // One row per AI CaTH user for the run's users Excel. Subscriptions and list types are never removed from OG CaTH
 // (Decision U2), so those removed columns stay empty; only a language AI CaTH's choice drops is (Decision U21). This one
 // is for a user with nothing to write
-export function reportPlannedUser(user: AiUser, plan: Exclude<ReversePlan, WritePlan>): NewRunUser {
+export function reportPlannedUser(user: AiUser, plan: Exclude<ReversePlan, WritePlan>): RunUserRecord {
   const report = emptyReport(user);
   if (plan.kind === "skip") return { ...report, reason: plan.reason, subscriptionsSkipped: plan.subscriptionCount };
   if (plan.kind === "fail") {
@@ -35,9 +35,9 @@ export function reportPlannedUser(user: AiUser, plan: Exclude<ReversePlan, Write
 }
 
 // A dry run's written counts are its prediction, so the same row says what would be created and added
-export function reportWrittenUser(user: AiUser, plan: WritePlan, written: WrittenCounts): NewRunUser {
+export function reportWrittenUser(user: AiUser, plan: WritePlan, written: WrittenCounts): RunUserRecord {
   const userFailure = written.failures.find((failure) => failure.recordType === RECORD_TYPE.USER && failure.sourceId === plan.sourceId);
-  const base: NewRunUser = {
+  const base: RunUserRecord = {
     ...emptyReport(user),
     ...splitSubscriptionSkips(written.skips.SUBSCRIPTION),
     ogUserId: written.ogUserId ?? null,
@@ -58,11 +58,11 @@ export function reportWrittenUser(user: AiUser, plan: WritePlan, written: Writte
 }
 
 // A user re-read just before writing and found gone from AI CaTH
-export function reportUserNoLongerInAiCath(user: AiUser): NewRunUser {
+export function reportUserNoLongerInAiCath(user: AiUser): RunUserRecord {
   return { ...emptyReport(user), reason: REVERSE_SKIP_REASON.NO_LONGER_IN_AI_CATH, subscriptionsSkipped: user.subscriptions.length };
 }
 
-function emptyReport(user: AiUser): NewRunUser {
+function emptyReport(user: AiUser): RunUserRecord {
   return {
     ogUserId: null,
     aiUserId: user.userId,

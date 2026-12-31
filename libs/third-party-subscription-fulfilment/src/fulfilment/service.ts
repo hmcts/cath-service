@@ -77,7 +77,7 @@ export async function sendPublicationToThirdParties(params: PublicationFulfilmen
     )
   );
 
-  return deliveries.some((isDelivered) => isDelivered) ? "sent" : "failed";
+  return deliveries.some(Boolean) ? "sent" : "failed";
 }
 
 export async function sendPublicationDeletionToThirdParties(params: PublicationDeletionParams): Promise<void> {

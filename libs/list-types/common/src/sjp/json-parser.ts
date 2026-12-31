@@ -138,7 +138,7 @@ function extractPostcode(accused: SjpParty | undefined): string | null {
  */
 function normaliseRawDateOfBirth(dateString: string | undefined): string | null {
   const trimmed = dateString?.trim();
-  return trimmed ? trimmed : null;
+  return trimmed || null;
 }
 
 /**

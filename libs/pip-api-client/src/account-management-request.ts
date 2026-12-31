@@ -64,7 +64,7 @@ function readBaseUrl(): URL | undefined {
 // URL comes from config, and the allowlist would reject http://localhost:6969 locally
 function readScope(): string | undefined {
   const scope = process.env.PIP_ACCOUNT_MANAGEMENT_SCOPE?.trim();
-  return scope ? scope : undefined;
+  return scope || undefined;
 }
 
 function buildUrl(baseUrl: URL, request: AccountManagementRequest): URL {

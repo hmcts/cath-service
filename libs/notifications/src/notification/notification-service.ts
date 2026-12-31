@@ -788,7 +788,7 @@ export async function sendLocationAndCaseSubscriptionNotifications(artefactId: s
 
   const locationIdNum = Number.parseInt(event.locationId, 10);
   if (Number.isNaN(locationIdNum)) {
-    throw new Error(`Invalid location ID: ${event.locationId}`);
+    throw new TypeError(`Invalid location ID: ${event.locationId}`);
   }
 
   const listTypeName = await findListTypeName(event.listTypeId);

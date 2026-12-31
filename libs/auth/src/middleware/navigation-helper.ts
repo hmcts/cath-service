@@ -25,22 +25,24 @@ export function buildNavigationItems(userRole: string | undefined, currentPath: 
 
   // SYSTEM_ADMIN sees both Dashboard and Admin Dashboard
   if (userRole === USER_ROLES.SYSTEM_ADMIN) {
-    items.push({
-      text: "Dashboard",
-      href: "/system-admin-dashboard",
-      current: currentPath === "/system-admin-dashboard",
-      attributes: {
-        "data-test": "system-admin-dashboard-link"
+    items.push(
+      {
+        text: "Dashboard",
+        href: "/system-admin-dashboard",
+        current: currentPath === "/system-admin-dashboard",
+        attributes: {
+          "data-test": "system-admin-dashboard-link"
+        }
+      },
+      {
+        text: "Admin Dashboard",
+        href: "/admin-dashboard",
+        current: currentPath === "/admin-dashboard",
+        attributes: {
+          "data-test": "admin-dashboard-link"
+        }
       }
-    });
-    items.push({
-      text: "Admin Dashboard",
-      href: "/admin-dashboard",
-      current: currentPath === "/admin-dashboard",
-      attributes: {
-        "data-test": "admin-dashboard-link"
-      }
-    });
+    );
   }
 
   // CTSC and Local admins see only Dashboard

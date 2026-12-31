@@ -3,7 +3,7 @@ import type { ValidationError } from "./media-application/repository/model.js";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const FULL_NAME_REGEX = /^[a-zA-Z\s\-',.]+$/;
-const ALLOWED_FILE_EXTENSIONS = [".jpg", ".jpeg", ".pdf", ".png"];
+const ALLOWED_FILE_EXTENSIONS = new Set([".jpg", ".jpeg", ".pdf", ".png"]);
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const MAX_FULL_NAME_LENGTH = 100;
 const MAX_EMPLOYER_LENGTH = 120;
@@ -91,7 +91,7 @@ function validateFile(file: Express.Multer.File | undefined, fileUploadError: Mu
     return [content.errorFileBlank];
   }
   const fileExtension = file.originalname.substring(file.originalname.lastIndexOf(".")).toLowerCase();
-  return [...(ALLOWED_FILE_EXTENSIONS.includes(fileExtension) ? [] : [content.errorFileType]), ...(file.size > MAX_FILE_SIZE ? [content.errorFileSize] : [])];
+  return [...(ALLOWED_FILE_EXTENSIONS.has(fileExtension) ? [] : [content.errorFileType]), ...(file.size > MAX_FILE_SIZE ? [content.errorFileSize] : [])];
 }
 
 function isMulterError(error: unknown): error is MulterError {

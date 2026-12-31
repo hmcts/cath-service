@@ -13,8 +13,8 @@ const MAX_DOMAIN_LENGTH = 255;
 const LOCAL_PART_ATOM = "[a-z0-9!#$%&'*+/=?^_`{|}~\\u0080-\\uFFFF-]+";
 const DOMAIN_CHARS = "[a-z\\u0080-\\uFFFF0-9!#$%&'*+/=?^_`{|}~]+";
 const DOMAIN_LABEL = `${DOMAIN_CHARS}(?:-+${DOMAIN_CHARS})*`;
-const LOCAL_PART_PATTERN = new RegExp(`^${LOCAL_PART_ATOM}(?:\\.${LOCAL_PART_ATOM})*$`, "i");
-const DOMAIN_PATTERN = new RegExp(`^${DOMAIN_LABEL}(?:\\.${DOMAIN_LABEL})*$`, "i");
+const LOCAL_PART_PATTERN = new RegExp(String.raw`^${LOCAL_PART_ATOM}(?:\.${LOCAL_PART_ATOM})*$`, "i");
+const DOMAIN_PATTERN = new RegExp(String.raw`^${DOMAIN_LABEL}(?:\.${DOMAIN_LABEL})*$`, "i");
 
 // The OTP and recipient address are never logged; the masked address only reaches the caller
 // through the rate-limit message.

@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import type {} from "multer";
 import { type AuditLogAction, logAction } from "./logger.js";
 
-const OUTCOME_STATUS: Record<"success" | "validation_error" | "cancelled" | "other", string | undefined> = {
+const OUTCOME_STATUS: Record<AuditOutcome, string | undefined> = {
   success: "Status: Completed successfully",
   validation_error: "Status: Validation failed",
   cancelled: "Status: Action cancelled by user",
@@ -62,7 +62,7 @@ export function auditLogMiddleware() {
     // Flag to ensure we only log completion once per request
     let completionLogged = false;
 
-    const logCompletionEntry = async (outcome: "success" | "validation_error" | "cancelled" | "other", context?: unknown) => {
+    const logCompletionEntry = async (outcome: AuditOutcome, context?: unknown) => {
       if (completionLogged) return;
       completionLogged = true;
 
@@ -137,7 +137,7 @@ export function auditLogMiddleware() {
   };
 }
 
-function determineRedirectOutcome(redirectUrl: string, requestPath: string, session?: any): "success" | "validation_error" | "cancelled" | "other" {
+function determineRedirectOutcome(redirectUrl: string, requestPath: string, session?: any): AuditOutcome {
   const url = redirectUrl.toLowerCase();
   const cleanUrl = url.split("?")[0]; // Remove query parameters for comparison
 
@@ -145,9 +145,11 @@ function determineRedirectOutcome(redirectUrl: string, requestPath: string, sess
   // Convention-based detection: any field ending with 'Errors' or 'errors' containing an array
   if (session && typeof session === "object") {
     const sessionKeys = Object.keys(session);
-    const errorField = sessionKeys.find((key) => (key.endsWith("Errors") || key.endsWith("errors")) && Array.isArray(session[key]) && session[key].length > 0);
+    const hasErrorField = sessionKeys.some(
+      (key) => (key.endsWith("Errors") || key.endsWith("errors")) && Array.isArray(session[key]) && session[key].length > 0
+    );
 
-    if (errorField) {
+    if (hasErrorField) {
       return "validation_error";
     }
   }
@@ -200,7 +202,7 @@ function generateActionName(req: Request): string {
   return `${method}_${pathPart}`;
 }
 
-function generateDetails(req: Request, outcome: "success" | "validation_error" | "cancelled" | "other", context?: unknown): string | undefined {
+function generateDetails(req: Request, outcome: AuditOutcome, context?: unknown): string | undefined {
   const details = [
     extractEntityInfo(req),
     OUTCOME_STATUS[outcome],
@@ -326,3 +328,5 @@ function isStringOrNumber(value: unknown): value is string | number {
 function toLabel(key: string): string {
   return key.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
 }
+
+type AuditOutcome = "success" | "validation_error" | "cancelled" | "other";

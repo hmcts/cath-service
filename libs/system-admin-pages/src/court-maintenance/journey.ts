@@ -106,8 +106,8 @@ export function buildChangeHref(mode: CourtJourneyMode, step: CourtQuestionStep)
 }
 
 export function getFirstErrorStep(errors: CourtFieldError[]): CourtJourneyStep | null {
-  const steps = errors.map((error) => FIELD_STEP[error.field]);
-  return STEP_ORDER.find((step) => steps.includes(step)) ?? null;
+  const steps = new Set(errors.map((error) => FIELD_STEP[error.field]));
+  return STEP_ORDER.find((step) => steps.has(step)) ?? null;
 }
 
 export function getStepErrors(errors: CourtFieldError[] | undefined, step: CourtJourneyStep): CourtFieldError[] {

@@ -19,10 +19,10 @@ function collectFixtureCases(entries: PddaCourtListEntry[] | undefined): CaseSum
 
 function buildCaseSummary(caseItem: PddaCase, fixedDate: string | undefined): CaseSummary {
   const defendants = (caseItem.Defendants ?? []).map((d) => formatPddaDefendantName(d.PersonalDetails)).filter((n) => n.length > 0);
-  const fields: CaseSummary = [];
-
-  fields.push({ label: "Fixed for", value: formatShortDate(fixedDate) });
-  fields.push({ label: "Case Reference", value: caseItem.CaseNumberCaTH ?? caseItem.CaseNumber ?? "" });
+  const fields: CaseSummary = [
+    { label: "Fixed for", value: formatShortDate(fixedDate) },
+    { label: "Case Reference", value: caseItem.CaseNumberCaTH ?? caseItem.CaseNumber ?? "" }
+  ];
 
   if (defendants.length > 0) {
     fields.push({ label: "Defendant Name(s)", value: defendants.join(", ") });

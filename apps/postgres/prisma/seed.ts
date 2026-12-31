@@ -8,12 +8,11 @@ async function main() {
   console.log("Seed completed successfully!");
 }
 
-main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error("Error during seed:", e);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+try {
+  await main();
+  await prisma.$disconnect();
+} catch (e) {
+  console.error("Error during seed:", e);
+  await prisma.$disconnect();
+  process.exit(1);
+}

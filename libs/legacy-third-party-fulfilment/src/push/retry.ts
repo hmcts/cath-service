@@ -2,7 +2,7 @@ import { executePush, type PushBody } from "./http-client.js";
 
 const MAX_ATTEMPTS = 3;
 const BACKOFF_DELAYS_MS = [1000, 2000];
-const SUCCESS_STATUSES = [200, 201, 202, 204];
+const SUCCESS_STATUSES = new Set([200, 201, 202, 204]);
 
 export async function pushWithRetry(
   url: string,
@@ -28,7 +28,7 @@ export async function pushWithRetry(
       lastResult = { statusCode: 0, success: false };
     }
 
-    if (SUCCESS_STATUSES.includes(lastResult.statusCode)) {
+    if (SUCCESS_STATUSES.has(lastResult.statusCode)) {
       return lastResult;
     }
 

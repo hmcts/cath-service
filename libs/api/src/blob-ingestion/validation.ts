@@ -8,7 +8,7 @@ import { formatSchemaError } from "./schema-error-message.js";
 
 export const MAX_BLOB_SIZE = 100 * 1024 * 1024; // 100MB default
 const ALLOWED_PROVENANCES = ["MANUAL_UPLOAD", "SNL", "COMMON_PLATFORM", "CP_CATH", "PDDA"];
-const EXTERNAL_PROVENANCES = ["SNL", "COMMON_PLATFORM", "CP_CATH", "PDDA"];
+const EXTERNAL_PROVENANCES = new Set(["SNL", "COMMON_PLATFORM", "CP_CATH", "PDDA"]);
 
 /**
  * Semantic checks that need the database or cross-field rules. Presence, enum and date-format
@@ -119,7 +119,7 @@ function validateDisplayDates(displayFrom: string | null, displayTo: string | nu
 // An unresolvable court id is not an error — the publication is still accepted, with the
 // submitted id carried behind the "NoMatch" prefix so downstream code can tell it apart.
 async function resolveLocation(metadata: PublicationMetadata, listTypeLocationType: string | undefined): Promise<LocationResolution> {
-  if (EXTERNAL_PROVENANCES.includes(metadata.provenance)) {
+  if (EXTERNAL_PROVENANCES.has(metadata.provenance)) {
     const location = await getLocationByProvenanceLocationId(metadata.provenance, metadata.courtId, listTypeLocationType);
     return { errors: [], resolvedLocationId: location ? location.locationId.toString() : buildNoMatchLocationId(metadata.courtId) };
   }

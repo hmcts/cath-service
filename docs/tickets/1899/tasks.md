@@ -80,8 +80,8 @@
 - [x] `S6594` (libs/auth, non-global regex only), `S3863` (2, apps/web), `S6582` (9), `S6606` (5, after confirming no falsy non-null values)
 
 ### PR 13: remaining small rules
-- [ ] Fix `S7778`, `S7776` (membership-only arrays; leave ordered arrays such as `STEP_ORDER`), `S7780`, `S4165`, `S6564`, `S6644`, `S7755`, `S7770`, `S4138`, `S4323`, `S6353`, `S6660`, `S7744`, `S7754`, `S7786`, `S7747`, `css:S1874`
-- [ ] Refactor `startPublicationProcessing` in `libs/api/src/blob-ingestion/repository/service.ts` to take one options object (`S107`), update both callers (lines 53, 90) and `service.test.ts` assertions
+- [x] Fix `S7778`, `S7776` (membership-only arrays; leave ordered arrays such as `STEP_ORDER`), `S7780`, `S4165`, `S6564`, `S6644`, `S7755`, `S7770`, `S4138`, `S4323`, `S6353`, `S6660`, `S7744`, `S7754`, `S7786`, `S7747`, `css:S1874`
+- [x] Refactor `startPublicationProcessing` in `libs/api/src/blob-ingestion/repository/service.ts` to take one options object (`S107`), update both callers (lines 53, 90) and `service.test.ts` assertions
 - [ ] Mark Accepted with reasons: `S7787` side-effect imports, intentional `S6571`, `S7785` Node entry points that cannot use top-level await
 
 ### PR 14: `S3358` in apps/web

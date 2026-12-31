@@ -50,13 +50,7 @@ export const GET = [
       return res.redirect("/login?error=db_error");
     }
 
-    // Determine default redirect based on user role
-    let defaultRedirect = "/admin-dashboard";
-    if (req.user.role === USER_ROLES.SYSTEM_ADMIN) {
-      defaultRedirect = "/system-admin-dashboard";
-    } else if (req.user.role === USER_ROLES.INTERNAL_ADMIN_CTSC || req.user.role === USER_ROLES.INTERNAL_ADMIN_LOCAL) {
-      defaultRedirect = "/admin-dashboard";
-    }
+    const defaultRedirect = req.user.role === USER_ROLES.SYSTEM_ADMIN ? "/system-admin-dashboard" : "/admin-dashboard";
 
     const returnTo = consumeReturnTo(req, defaultRedirect);
 
