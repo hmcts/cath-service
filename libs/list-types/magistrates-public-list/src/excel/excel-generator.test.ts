@@ -96,24 +96,18 @@ describe("generateMagistratesPublicListExcel", () => {
     expect(buffer).toBeInstanceOf(Buffer);
   });
 
-  it("should write one row per case with comma-separated offence details", async () => {
+  it.each([
+    { name: "write one row per case with comma-separated offence details", expected: "Theft, Fraud" },
+    { name: "use header.locationName for the court house column", expected: "Manchester Crown Court" },
+    { name: "write empty reporting restriction when reportingRestriction is false", expected: "" }
+  ])("should $name", async ({ expected }) => {
     vi.mocked(renderMagistratesPublicListData).mockResolvedValue(makeRenderedData() as any);
 
     const { sanitiseCellValue } = await import("@hmcts/list-types-common");
 
     await generateMagistratesPublicListExcel(baseOptions);
 
-    expect(sanitiseCellValue).toHaveBeenCalledWith("Theft, Fraud");
-  });
-
-  it("should use header.locationName for the court house column", async () => {
-    vi.mocked(renderMagistratesPublicListData).mockResolvedValue(makeRenderedData() as any);
-
-    const { sanitiseCellValue } = await import("@hmcts/list-types-common");
-
-    await generateMagistratesPublicListExcel(baseOptions);
-
-    expect(sanitiseCellValue).toHaveBeenCalledWith("Manchester Crown Court");
+    expect(sanitiseCellValue).toHaveBeenCalledWith(expected);
   });
 
   it("should append the session judiciary to the court room column", async () => {
@@ -201,16 +195,6 @@ describe("generateMagistratesPublicListExcel", () => {
     expect(sanitiseCellValue).toHaveBeenCalledWith("Press/Publication restrictions apply to this case");
   });
 
-  it("should write empty reporting restriction when reportingRestriction is false", async () => {
-    vi.mocked(renderMagistratesPublicListData).mockResolvedValue(makeRenderedData() as any);
-
-    const { sanitiseCellValue } = await import("@hmcts/list-types-common");
-
-    await generateMagistratesPublicListExcel(baseOptions);
-
-    expect(sanitiseCellValue).toHaveBeenCalledWith("");
-  });
-
   it("should sanitise cell values via sanitiseCellValue", async () => {
     const dataWithInjection = makeRenderedData();
     dataWithInjection.listData.courtLists[0]!.courtHouse.courtRoom[0]!.session[0]!.sittings[0]!.hearing[0]!.case[0]!.defendant = "=DANGEROUS";
@@ -284,5 +268,49 @@ describe("generateMagistratesPublicListExcel", () => {
     expect(result.success).toBe(false);
     expect(result.error).toContain("Render failed");
     expect(result.excelPath).toBeUndefined();
+  });
+});
+
+describe("generateMagistratesPublicListExcel column order", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(saveExcelToStorage).mockResolvedValue({ excelPath: `${baseArtefactId}.xlsx` });
+  });
+
+  it("should write case rows then application rows with every cell in column order", async () => {
+    // Arrange
+    const data = makeRenderedData();
+    const session = data.listData.courtLists[0]!.courtHouse.courtRoom[0]!.session[0]!;
+    session.formattedJudiciaries = "DJ Smith";
+    const hearing = session.sittings[0]!.hearing[0]! as Record<string, unknown>;
+    (hearing.case as Record<string, unknown>[])[0]!.reportingRestriction = true;
+    hearing.application = [{ applicationReference: "APP-1", defendant: "Jones, Mary", prosecutingAuthority: "TfL", offences: ["Fare evasion"] }];
+    vi.mocked(renderMagistratesPublicListData).mockResolvedValue(data as any);
+    const { sanitiseCellValue } = await import("@hmcts/list-types-common");
+
+    // Act
+    await generateMagistratesPublicListExcel(baseOptions);
+
+    // Assert
+    expect(vi.mocked(sanitiseCellValue).mock.calls.map(([value]) => value)).toEqual([
+      "Manchester Crown Court",
+      "Court 1: DJ Smith",
+      "10:00am",
+      "URN123",
+      "Smith, John",
+      "Trial",
+      "CPS",
+      "Theft, Fraud",
+      "Press/Publication restrictions apply to this case",
+      "Manchester Crown Court",
+      "Court 1: DJ Smith",
+      "10:00am",
+      "APP-1",
+      "Jones, Mary",
+      "",
+      "TfL",
+      "Fare evasion",
+      ""
+    ]);
   });
 });

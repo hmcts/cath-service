@@ -1,7 +1,7 @@
 import { blockUserAccess, buildVerifiedUserNavigation, requireAuth } from "@hmcts/auth";
 import { getLocationById } from "@hmcts/location";
 import { findSubscribableListTypesBySubJurisdictionIds } from "@hmcts/subscriptions";
-import { noStore } from "@hmcts/web-core";
+import { noStore, toArray } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -65,7 +65,7 @@ const postHandler = async (req: Request, res: Response) => {
   const t = locale === "cy" ? cy : en;
 
   const raw = req.body.selectedListTypes;
-  const selectedListTypes = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const selectedListTypes = toArray(raw);
 
   if (selectedListTypes.length === 0) {
     const confirmedLocationIds = req.session.emailSubscriptions?.confirmedLocations || [];

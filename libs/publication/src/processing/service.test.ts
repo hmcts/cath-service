@@ -3744,4 +3744,196 @@ describe("publication-processor", async () => {
       expect(deleteBlob).not.toHaveBeenCalled();
     });
   });
+
+  describe("characterisation", () => {
+    const notificationParams = {
+      artefactId: "test-artefact-id",
+      locationId: "123",
+      listTypeId: 8,
+      contentDate: new Date("2025-01-25"),
+      jsonData: { courtLists: [] }
+    };
+    const emptyResult = { totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0, errors: [] };
+
+    beforeEach(() => {
+      vi.mocked(getLocationById).mockResolvedValue({ id: 123, name: "Test Court", welshName: "Llys Prawf" } as never);
+    });
+
+    it("should use the fallback list type name and log a non-Error lookup failure as a string", async () => {
+      // Arrange
+      const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.mocked(prisma.listType.findUnique).mockRejectedValueOnce("lookup down");
+
+      // Act
+      await sendPublicationNotificationsForArtefact(notificationParams);
+
+      // Assert
+      expect(consoleWarnSpy).toHaveBeenCalledWith("[Publication] List type lookup failed, using fallback name:", { listTypeId: 8, error: "lookup down" });
+      expect(sendLocationAndCaseSubscriptionNotifications).toHaveBeenCalledWith(
+        "test-artefact-id",
+        expect.objectContaining({ hearingListName: "LIST_TYPE_8" })
+      );
+      consoleWarnSpy.mockRestore();
+    });
+
+    it("should use the fallback list type name when the list type has no friendly name", async () => {
+      // Arrange
+      vi.mocked(prisma.listType.findUnique).mockResolvedValueOnce({ friendlyName: null } as never);
+
+      // Act
+      await sendPublicationNotificationsForArtefact(notificationParams);
+
+      // Assert
+      expect(sendLocationAndCaseSubscriptionNotifications).toHaveBeenCalledWith(
+        "test-artefact-id",
+        expect.objectContaining({ hearingListName: "LIST_TYPE_8" })
+      );
+    });
+
+    it("should redact emails from both error lists, default an unknown locale to English and sum the totals", async () => {
+      // Arrange
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(sendLocationAndCaseSubscriptionNotifications).mockResolvedValueOnce({
+        totalSubscriptions: 3,
+        sent: 1,
+        failed: 1,
+        skipped: 1,
+        errors: ["User u1: failed for jane@example.com", { reason: "bounce", email: "bob@example.com" }],
+        notifiedUserIds: ["u1", "u2"]
+      } as never);
+      vi.mocked(sendListTypePublicationNotifications).mockResolvedValueOnce({
+        totalSubscriptions: 2,
+        sent: 2,
+        failed: 0,
+        skipped: 0,
+        errors: [{ to: "amy@example.com" }, "Failed for first_name.last%tag+alias@sub-domain.example.com"]
+      } as never);
+
+      // Act
+      const result = await sendPublicationNotificationsForArtefact({ ...notificationParams, locale: "fr", payloadSizeBytes: 77, logPrefix: "[Test]" });
+
+      // Assert
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[Test] Notification errors:", {
+        count: 2,
+        errors: ["User u1: failed for [REDACTED_EMAIL]", '{"reason":"bounce","email":"[REDACTED_EMAIL]"}']
+      });
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[Test] List type notification errors:", {
+        count: 2,
+        errors: ['{"to":"[REDACTED_EMAIL]"}', "Failed for [REDACTED_EMAIL]"]
+      });
+      expect(sendListTypePublicationNotifications).toHaveBeenCalledWith(
+        expect.objectContaining({ language: "ENGLISH", payloadSizeBytes: 77, hearingListName: "Civil And Family Daily Cause List" }),
+        ["u1", "u2"]
+      );
+      expect(result).toEqual({ success: true, totalSubscriptions: 5, sent: 3, failed: 1, skipped: 1 });
+      consoleErrorSpy.mockRestore();
+    });
+
+    it("should not send list type notifications when no locale is given", async () => {
+      // Act
+      const result = await sendPublicationNotificationsForArtefact(notificationParams);
+
+      // Assert
+      expect(sendListTypePublicationNotifications).not.toHaveBeenCalled();
+      expect(result).toEqual({ success: true, ...{ totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0 } });
+    });
+
+    it("should keep the location totals when list type notifications fail with a non-Error", async () => {
+      // Arrange
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(sendLocationAndCaseSubscriptionNotifications).mockResolvedValueOnce({
+        ...emptyResult,
+        totalSubscriptions: 1,
+        sent: 1,
+        notifiedUserIds: []
+      } as never);
+      vi.mocked(sendListTypePublicationNotifications).mockRejectedValueOnce("list type down");
+
+      // Act
+      const result = await sendPublicationNotificationsForArtefact({ ...notificationParams, locale: "cy" });
+
+      // Assert
+      expect(sendListTypePublicationNotifications).toHaveBeenCalledWith(expect.objectContaining({ language: "WELSH" }), []);
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[Publication] Failed to send list type notifications:", {
+        artefactId: "test-artefact-id",
+        error: "list type down"
+      });
+      expect(result).toEqual({ success: true, totalSubscriptions: 1, sent: 1, failed: 0, skipped: 0 });
+      consoleErrorSpy.mockRestore();
+    });
+
+    it("should return failure and log a non-Error when location notifications throw", async () => {
+      // Arrange
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(sendLocationAndCaseSubscriptionNotifications).mockRejectedValueOnce("notify down");
+
+      // Act
+      const result = await sendPublicationNotificationsForArtefact(notificationParams);
+
+      // Assert
+      expect(result).toEqual({ success: false });
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[Publication] Failed to send notifications:", { artefactId: "test-artefact-id", error: "notify down" });
+      consoleErrorSpy.mockRestore();
+    });
+
+    it("should look the list type up again and log a non-Error search extraction failure when the PDF is skipped and the list type is unknown", async () => {
+      // Arrange
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      vi.mocked(extractAndStoreArtefactSearch).mockRejectedValueOnce("search down");
+      vi.mocked(prisma.listType.findUnique).mockResolvedValue(null);
+
+      // Act
+      await processPublication({
+        artefactId: "test-artefact-id",
+        locationId: "123",
+        listTypeId: 8,
+        contentDate: new Date("2025-01-25"),
+        locale: "en",
+        jsonData: { courtLists: [] },
+        payloadSizeBytes: 300 * 1024 * 1024,
+        skipThirdPartyPush: true
+      });
+
+      // Assert
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[Publication] Failed to extract artefact search data:", {
+        artefactId: "test-artefact-id",
+        error: "search down"
+      });
+      expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining("PDF skipped generation"), { artefactId: "test-artefact-id" });
+      expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining("Excel skipped generation"), { artefactId: "test-artefact-id" });
+      expect(vi.mocked(prisma.listType.findUnique).mock.calls.filter(([args]) => "name" in (args as { select: object }).select)).toHaveLength(2);
+      expect(
+        consoleErrorSpy.mock.calls.filter(([message]) => message === "[Publication] List type not found, no subscription emails sent at upload:")
+      ).toHaveLength(2);
+      consoleErrorSpy.mockRestore();
+      consoleLogSpy.mockRestore();
+    });
+
+    it("should log a non-Error third-party OAuth fulfilment failure as a string", async () => {
+      // Arrange
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      mockSendPublicationToThirdParties.mockRejectedValueOnce("oauth down");
+
+      // Act
+      await processPublication({
+        artefactId: "test-artefact-id",
+        locationId: "123",
+        listTypeId: 8,
+        contentDate: new Date("2025-01-25"),
+        locale: "en",
+        skipNotifications: true
+      });
+      const fulfilment = mockTrackBackgroundTask.mock.calls.find(([, label]) => label === "thirdPartyOAuthFulfilment artefactId=test-artefact-id");
+      await fulfilment?.[0];
+
+      // Assert
+      expect(fulfilment).toBeDefined();
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[Publication] Third-party OAuth fulfilment failed:", {
+        artefactId: "test-artefact-id",
+        error: "oauth down"
+      });
+      consoleErrorSpy.mockRestore();
+    });
+  });
 });

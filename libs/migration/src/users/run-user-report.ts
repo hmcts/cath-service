@@ -1,5 +1,5 @@
 import { RECORD_TYPE, sumSkipCounts } from "../run/batch-tally.js";
-import type { NewRunUser, RunUserRecord } from "../run/run-queries.js";
+import type { RunUserRecord } from "../run/run-queries.js";
 import type { UserPlan } from "./mapping.js";
 import type { SourceUser } from "./source.js";
 import type { ExistingUserDetails, ListTypePreferences } from "./target-queries.js";
@@ -38,7 +38,7 @@ export function isExistingUserChanged(user: RunUserRecord): boolean {
   return hasDetailsUpdated(user) || hasListPreferencesChanged(user) || user.subscriptionsAdded > 0 || user.subscriptionsRemoved > 0;
 }
 
-export function reportUnmappedUser(source: SourceUser, plan: Exclude<UserPlan, { kind: "map" }>): NewRunUser {
+export function reportUnmappedUser(source: SourceUser, plan: Exclude<UserPlan, { kind: "map" }>): RunUserRecord {
   return {
     ...emptyReport(source, plan.sourceId),
     outcome: plan.kind === "skip" ? RUN_USER_OUTCOME.SKIPPED : RUN_USER_OUTCOME.FAILED,
@@ -47,7 +47,7 @@ export function reportUnmappedUser(source: SourceUser, plan: Exclude<UserPlan, {
   };
 }
 
-export function reportFailedWrite(source: SourceUser, plan: Extract<UserPlan, { kind: "map" }>, reason: string): NewRunUser {
+export function reportFailedWrite(source: SourceUser, plan: Extract<UserPlan, { kind: "map" }>, reason: string): RunUserRecord {
   return {
     ...emptyReport(source, plan.sourceId),
     outcome: RUN_USER_OUTCOME.FAILED,
@@ -56,7 +56,7 @@ export function reportFailedWrite(source: SourceUser, plan: Extract<UserPlan, { 
   };
 }
 
-export function reportMappedUser(source: SourceUser, plan: Extract<UserPlan, { kind: "map" }>, written: WrittenUser): NewRunUser {
+export function reportMappedUser(source: SourceUser, plan: Extract<UserPlan, { kind: "map" }>, written: WrittenUser): RunUserRecord {
   const preferences = written.preferences ?? { listTypeIds: [], listLanguage: [] };
   const addedListTypeIds = plan.listTypeIds.filter((id) => !preferences.listTypeIds.includes(id));
   const removedListTypeIds = preferences.listTypeIds.filter((id) => !plan.listTypeIds.includes(id));
@@ -80,7 +80,7 @@ export function reportMappedUser(source: SourceUser, plan: Extract<UserPlan, { k
   };
 }
 
-function emptyReport(source: SourceUser, ogUserId: string): NewRunUser {
+function emptyReport(source: SourceUser, ogUserId: string): RunUserRecord {
   return {
     ogUserId,
     aiUserId: null,

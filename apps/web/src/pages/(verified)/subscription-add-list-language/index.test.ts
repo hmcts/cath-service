@@ -58,30 +58,12 @@ describe("subscription-add-list-language", () => {
   });
 
   describe("POST", () => {
-    it("should store ENGLISH in session and redirect", async () => {
-      mockReq.body = { language: "ENGLISH" };
+    it.each(["ENGLISH", "WELSH", "ENGLISH_AND_WELSH"])("should store %s in session and redirect", async (language) => {
+      mockReq.body = { language };
 
       await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
 
-      expect(mockReq.session?.emailSubscriptions?.pendingLanguage).toBe("ENGLISH");
-      expect(mockRes.redirect).toHaveBeenCalledWith("/subscription-confirmation-preview");
-    });
-
-    it("should store WELSH in session and redirect", async () => {
-      mockReq.body = { language: "WELSH" };
-
-      await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
-
-      expect(mockReq.session?.emailSubscriptions?.pendingLanguage).toBe("WELSH");
-      expect(mockRes.redirect).toHaveBeenCalledWith("/subscription-confirmation-preview");
-    });
-
-    it("should store ENGLISH_AND_WELSH in session and redirect", async () => {
-      mockReq.body = { language: "ENGLISH_AND_WELSH" };
-
-      await POST[POST.length - 1](mockReq as Request, mockRes as Response, vi.fn());
-
-      expect(mockReq.session?.emailSubscriptions?.pendingLanguage).toBe("ENGLISH_AND_WELSH");
+      expect(mockReq.session?.emailSubscriptions?.pendingLanguage).toBe(language);
       expect(mockRes.redirect).toHaveBeenCalledWith("/subscription-confirmation-preview");
     });
 

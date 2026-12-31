@@ -50,7 +50,16 @@ export async function processBlobIngestion(metadata: PublicationMetadata, payloa
     await logIngestionResult({ sourceSystem: metadata.provenance, courtId: metadata.courtId, status: "SUCCESS", artefactId });
 
     if (!noMatch) {
-      startPublicationProcessing(metadata, artefactId, locationId, validation.listTypeId, isUpdate, payload as CauseListData, "[blob-ingestion]", rawBodySize);
+      startPublicationProcessing({
+        metadata,
+        artefactId,
+        locationId,
+        listTypeId: validation.listTypeId,
+        isUpdate,
+        jsonData: payload as CauseListData,
+        logPrefix: "[blob-ingestion]",
+        payloadSizeBytes: rawBodySize
+      });
     } else {
       console.log("[blob-ingestion] Skipping PDF/notifications (no_match=true):", { artefactId, courtId: metadata.courtId });
     }
@@ -87,7 +96,14 @@ export async function processFlatFileBlobIngestion(metadata: PublicationMetadata
     await logIngestionResult({ sourceSystem: metadata.provenance, courtId: metadata.courtId, status: "SUCCESS", artefactId });
 
     if (!noMatch) {
-      startPublicationProcessing(metadata, artefactId, locationId, validation.listTypeId, isUpdate, undefined, "[flat-file-ingestion]");
+      startPublicationProcessing({
+        metadata,
+        artefactId,
+        locationId,
+        listTypeId: validation.listTypeId,
+        isUpdate,
+        logPrefix: "[flat-file-ingestion]"
+      });
     }
 
     return {
@@ -154,16 +170,16 @@ function buildArtefactParams(metadata: PublicationMetadata, validation: BlobVali
   };
 }
 
-function startPublicationProcessing(
-  metadata: PublicationMetadata,
-  artefactId: string,
-  locationId: string,
-  listTypeId: number,
-  isUpdate: boolean,
-  jsonData: CauseListData | undefined,
-  logPrefix: string,
-  payloadSizeBytes?: number
-) {
+function startPublicationProcessing({
+  metadata,
+  artefactId,
+  locationId,
+  listTypeId,
+  isUpdate,
+  jsonData,
+  logPrefix,
+  payloadSizeBytes
+}: PublicationProcessingOptions) {
   const publicationProcessing = processPublication({
     artefactId,
     locationId,
@@ -191,4 +207,15 @@ function startPublicationProcessing(
 
 function toDateOrNull(value: string | null): Date | null {
   return value ? new Date(value) : null;
+}
+
+interface PublicationProcessingOptions {
+  metadata: PublicationMetadata;
+  artefactId: string;
+  locationId: string;
+  listTypeId: number;
+  isUpdate: boolean;
+  jsonData?: CauseListData;
+  logPrefix: string;
+  payloadSizeBytes?: number;
 }

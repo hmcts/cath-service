@@ -91,7 +91,11 @@ describe("generateMagistratesAdultCourtListExcel", () => {
     expect(buffer).toBeInstanceOf(Buffer);
   });
 
-  it("should use header-independent session court name for the court house column", async () => {
+  it.each([
+    { name: "use header-independent session court name for the court house column", expected: "Manchester Magistrates Court" },
+    { name: "render the sitting-at column as the courtroom label with the room number", expected: "Courtroom 5" },
+    { name: "write the date of birth in long format", expected: "1 January 1990" }
+  ])("should $name", async ({ expected }) => {
     // Arrange
     vi.mocked(renderMagistratesAdultCourtList).mockResolvedValue(makeRenderedData() as never);
     const { sanitiseCellValue } = await import("@hmcts/list-types-common");
@@ -100,31 +104,7 @@ describe("generateMagistratesAdultCourtListExcel", () => {
     await generateMagistratesAdultCourtListExcel(baseOptions);
 
     // Assert
-    expect(sanitiseCellValue).toHaveBeenCalledWith("Manchester Magistrates Court");
-  });
-
-  it("should render the sitting-at column as the courtroom label with the room number", async () => {
-    // Arrange
-    vi.mocked(renderMagistratesAdultCourtList).mockResolvedValue(makeRenderedData() as never);
-    const { sanitiseCellValue } = await import("@hmcts/list-types-common");
-
-    // Act
-    await generateMagistratesAdultCourtListExcel(baseOptions);
-
-    // Assert
-    expect(sanitiseCellValue).toHaveBeenCalledWith("Courtroom 5");
-  });
-
-  it("should write the date of birth in long format", async () => {
-    // Arrange
-    vi.mocked(renderMagistratesAdultCourtList).mockResolvedValue(makeRenderedData() as never);
-    const { sanitiseCellValue } = await import("@hmcts/list-types-common");
-
-    // Act
-    await generateMagistratesAdultCourtListExcel(baseOptions);
-
-    // Assert
-    expect(sanitiseCellValue).toHaveBeenCalledWith("1 January 1990");
+    expect(sanitiseCellValue).toHaveBeenCalledWith(expected);
   });
 
   it("should write the date of birth with a Welsh month name when locale is cy", async () => {

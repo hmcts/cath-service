@@ -32,37 +32,45 @@ export async function writeUser(plan: WritePlan, context: WriteContext): Promise
   const requesterId = isMediaCreate(plan) ? requireOgAdmin(context.requester) : undefined;
   if (context.isDryRun) return migratedCounts(plan, plan.subscriptions.length, plan.ogUserId);
 
-  const { target, pace } = context;
-  let ogUserId = plan.ogUserId as string;
-  if (plan.create) {
-    await pace();
-    const created = await target.createUser(plan.create, requesterId);
-    if (created.kind === "requester-not-found") throw new RunStoppedError(STOP_REASON.REQUESTER_NOT_OG_ADMIN);
-    if (created.kind === "rejected") return rejectedCounts(plan, created.errorMessages);
-    ogUserId = created.userId;
-  }
+  const account = plan.create ? await createOgUser(plan.create, requesterId, context) : { kind: "created" as const, userId: plan.ogUserId as string };
+  if (account.kind === "rejected") return rejectedCounts(plan, account.errorMessages);
 
+  const written = await writeUpdates(plan, account.userId, context);
+  return written.isAccountGone
+    ? accountGoneCounts(plan, written.subscriptionsCreated, account.userId)
+    : migratedCounts(plan, written.subscriptionsCreated, account.userId);
+}
+
+async function createOgUser(create: NonNullable<WritePlan["create"]>, requesterId: string | undefined, { target, pace }: WriteContext) {
+  await pace();
+  const created = await target.createUser(create, requesterId);
+  if (created.kind === "requester-not-found") throw new RunStoppedError(STOP_REASON.REQUESTER_NOT_OG_ADMIN);
+  return created;
+}
+
+// Each write waits for the one before it so the pacer holds OG CaTH to its request rate
+async function writeUpdates(plan: WritePlan, ogUserId: string, { target, pace }: WriteContext): Promise<UpdateOutcome> {
   if (plan.dates) {
     await pace();
     const updated = await target.updateDates(plan.userProvenance, plan.provenanceUserId, plan.dates);
-    if (updated.kind === "not-found") return accountGoneCounts(plan, 0, ogUserId);
+    if (updated.kind === "not-found") return { subscriptionsCreated: 0, isAccountGone: true };
   }
 
   let subscriptionsCreated = 0;
   for (const subscription of plan.subscriptions) {
     await pace();
     const written = await target.createSubscription({ ...subscription, userId: ogUserId });
-    if (written.kind === "not-found") return accountGoneCounts(plan, subscriptionsCreated, ogUserId);
+    if (written.kind === "not-found") return { subscriptionsCreated, isAccountGone: true };
     subscriptionsCreated++;
   }
 
   if (plan.listTypes) {
     await pace();
     const configured = await target.configureListTypes(ogUserId, plan.listTypes);
-    if (configured.kind === "not-found") return accountGoneCounts(plan, subscriptionsCreated, ogUserId);
+    if (configured.kind === "not-found") return { subscriptionsCreated, isAccountGone: true };
   }
 
-  return migratedCounts(plan, subscriptionsCreated, ogUserId);
+  return { subscriptionsCreated, isAccountGone: false };
 }
 
 // The check up front covers every PI_AAD create the run planned; this one catches a media user added to AI CaTH after it
@@ -123,4 +131,9 @@ export interface WriteContext {
   isDryRun: boolean;
   requester: MediaCreateRequester;
   pace: () => Promise<void>;
+}
+
+interface UpdateOutcome {
+  subscriptionsCreated: number;
+  isAccountGone: boolean;
 }

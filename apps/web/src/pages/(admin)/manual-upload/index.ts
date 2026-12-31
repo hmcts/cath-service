@@ -105,7 +105,7 @@ const postHandler = async (req: Request, res: Response) => {
   let errors = await validateManualUploadForm(formData, file, en);
 
   // If multer threw a file size error, replace the "fileRequired" error with the file size error
-  if (fileUploadError && fileUploadError.code === "LIMIT_FILE_SIZE") {
+  if (fileUploadError?.code === "LIMIT_FILE_SIZE") {
     errors = errors.filter((e) => e.text !== en.errorMessages.fileRequired);
     errors = [{ text: en.errorMessages.fileSize, href: "#file" }, ...errors];
   }

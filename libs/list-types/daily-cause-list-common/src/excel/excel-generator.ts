@@ -144,35 +144,13 @@ export async function generateCauseListExcel(options: CauseListExcelOptions): Pr
     const headerRow = worksheet.addRow([contextHeaders.courtHouse, contextHeaders.courtRoom, contextHeaders.judge, ...columns.map((c) => c.header)]);
     headerRow.font = { bold: true };
 
-    for (const courtList of listData.courtLists) {
-      const courtHouse = courtList.courtHouse;
-      for (const courtRoom of courtHouse.courtRoom) {
-        for (const session of courtRoom.session as RenderedSession[]) {
-          for (const sitting of session.sittings ?? []) {
-            const duration = formatDuration(sitting.durationAsHours, sitting.durationAsMinutes);
-            for (const hearing of sitting.hearing ?? []) {
-              for (const caseItem of hearing.case ?? []) {
-                const context: RenderRowContext = {
-                  courtHouseName: courtHouse.courtHouseName,
-                  courtRoomName: courtRoom.courtRoomName,
-                  judge: session.formattedJudiciaries ?? "",
-                  hearingType: hearing.hearingType ?? "",
-                  duration,
-                  sitting,
-                  caseItem
-                };
-
-                worksheet.addRow([
-                  sanitiseCellValue(courtHouse.courtHouseName),
-                  sanitiseCellValue(courtRoom.courtRoomName),
-                  sanitiseCellValue(session.formattedJudiciaries ?? ""),
-                  ...columns.map((column) => sanitiseCellValue(column.accessor(context)))
-                ]);
-              }
-            }
-          }
-        }
-      }
+    for (const context of buildRowContexts(listData)) {
+      worksheet.addRow([
+        sanitiseCellValue(context.courtHouseName),
+        sanitiseCellValue(context.courtRoomName),
+        sanitiseCellValue(context.judge),
+        ...columns.map((column) => sanitiseCellValue(column.accessor(context)))
+      ]);
     }
 
     autoFitColumns(worksheet);
@@ -185,4 +163,31 @@ export async function generateCauseListExcel(options: CauseListExcelOptions): Pr
     const errorMessage = error instanceof Error ? error.message : String(error);
     return { success: false, error: `Failed to generate cause list Excel: ${errorMessage}` };
   }
+}
+
+function buildRowContexts(listData: CauseListData): RenderRowContext[] {
+  return listData.courtLists.flatMap(({ courtHouse }) =>
+    courtHouse.courtRoom.flatMap((courtRoom) =>
+      (courtRoom.session as RenderedSession[]).flatMap((session) =>
+        (session.sittings ?? []).flatMap((sitting) => buildSittingContexts(courtHouse.courtHouseName, courtRoom.courtRoomName, session, sitting))
+      )
+    )
+  );
+}
+
+function buildSittingContexts(courtHouseName: string, courtRoomName: string, session: RenderedSession, sitting: RenderedSitting): RenderRowContext[] {
+  const duration = formatDuration(sitting.durationAsHours, sitting.durationAsMinutes);
+  const judge = session.formattedJudiciaries ?? "";
+
+  return (sitting.hearing ?? []).flatMap((hearing) =>
+    (hearing.case ?? []).map((caseItem) => ({
+      courtHouseName,
+      courtRoomName,
+      judge,
+      hearingType: hearing.hearingType ?? "",
+      duration,
+      sitting,
+      caseItem
+    }))
+  );
 }

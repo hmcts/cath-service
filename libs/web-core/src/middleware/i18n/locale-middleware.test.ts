@@ -300,50 +300,12 @@ describe("translationMiddleware", () => {
     expect(next).toHaveBeenCalled();
   });
 
-  it("should not set language toggle for SYSTEM_ADMIN users", () => {
+  it.each(["SYSTEM_ADMIN", "INTERNAL_ADMIN_CTSC", "INTERNAL_ADMIN_LOCAL"])("should not set language toggle for %s users", (role) => {
     const middleware = translationMiddleware(translations);
     const req = {
       query: {},
       isAuthenticated: () => true,
-      user: { role: "SYSTEM_ADMIN" }
-    } as unknown as Request;
-    const res = {
-      locals: { locale: "en" }
-    } as unknown as Response;
-    const next = vi.fn();
-
-    middleware(req, res, next);
-
-    expect(res.locals.welcome).toBe("Welcome");
-    expect(res.locals.languageToggle).toBeUndefined();
-    expect(next).toHaveBeenCalled();
-  });
-
-  it("should not set language toggle for INTERNAL_ADMIN_CTSC users", () => {
-    const middleware = translationMiddleware(translations);
-    const req = {
-      query: {},
-      isAuthenticated: () => true,
-      user: { role: "INTERNAL_ADMIN_CTSC" }
-    } as unknown as Request;
-    const res = {
-      locals: { locale: "en" }
-    } as unknown as Response;
-    const next = vi.fn();
-
-    middleware(req, res, next);
-
-    expect(res.locals.welcome).toBe("Welcome");
-    expect(res.locals.languageToggle).toBeUndefined();
-    expect(next).toHaveBeenCalled();
-  });
-
-  it("should not set language toggle for INTERNAL_ADMIN_LOCAL users", () => {
-    const middleware = translationMiddleware(translations);
-    const req = {
-      query: {},
-      isAuthenticated: () => true,
-      user: { role: "INTERNAL_ADMIN_LOCAL" }
+      user: { role }
     } as unknown as Request;
     const res = {
       locals: { locale: "en" }

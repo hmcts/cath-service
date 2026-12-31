@@ -405,6 +405,7 @@ describe("authenticateApi", () => {
     const req = mockRequest("Bearer token-with-bad-signature");
     const res = mockResponse();
     const middleware = authenticateApi();
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await middleware(req, res, mockNext);
 
@@ -414,6 +415,9 @@ describe("authenticateApi", () => {
       message: "Access denied due to invalid OAuth information"
     });
     expect(mockNext).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).toHaveBeenCalledWith("API authentication error:", "Token verification failed: Token signature verification failed");
+    expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain("token-with-bad-signature");
+    consoleErrorSpy.mockRestore();
   });
 
   it("should handle roles as undefined and reject", async () => {

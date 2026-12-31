@@ -33,7 +33,8 @@ export async function sendAccountManagementRequest(request: AccountManagementReq
   for (let attempt = 1; ; attempt++) {
     const token = await getCachedAccessToken({ ...credentials, scope: toClientCredentialsScope(scope) });
     if (token.kind !== "token") {
-      log(request, url, `token-${token.kind === "http-status" ? `http-status-${token.status}` : token.kind}`);
+      const tokenFailure = token.kind === "http-status" ? `http-status-${token.status}` : token.kind;
+      log(request, url, `token-${tokenFailure}`);
       return { kind: "unavailable", reason: "token-failure" };
     }
 
@@ -64,7 +65,7 @@ function readBaseUrl(): URL | undefined {
 // URL comes from config, and the allowlist would reject http://localhost:6969 locally
 function readScope(): string | undefined {
   const scope = process.env.PIP_ACCOUNT_MANAGEMENT_SCOPE?.trim();
-  return scope ? scope : undefined;
+  return scope || undefined;
 }
 
 function buildUrl(baseUrl: URL, request: AccountManagementRequest): URL {

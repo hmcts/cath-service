@@ -69,7 +69,7 @@ async function findStaleRunPrefixes(olderThan: Date): Promise<string[]> {
 
 // Prisma passes startsWith straight into LIKE without escaping, so the underscores in E2E_{timestamp}_ would match any character
 function escapeLikePattern(prefix: string): string {
-  return prefix.replace(/[\\%_]/g, "\\$&");
+  return prefix.replace(/[\\%_]/g, String.raw`\$&`);
 }
 
 export interface RunCleanupResult extends PrefixCleanupResult {

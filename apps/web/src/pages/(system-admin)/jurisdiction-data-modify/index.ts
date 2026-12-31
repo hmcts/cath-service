@@ -3,13 +3,13 @@ import { findJurisdictionDataById, type JurisdictionDataSession, type Jurisdicti
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-const VALID_TYPES: JurisdictionDataType[] = ["Jurisdiction", "Sub-Jurisdiction", "Region"];
+const VALID_TYPES = new Set<JurisdictionDataType>(["Jurisdiction", "Sub-Jurisdiction", "Region"]);
 
 const getHandler = async (req: Request, res: Response) => {
   const id = Number.parseInt(req.query.id as string, 10);
   const type = req.query.type as JurisdictionDataType;
 
-  if (Number.isNaN(id) || !VALID_TYPES.includes(type)) {
+  if (Number.isNaN(id) || !VALID_TYPES.has(type)) {
     return res.redirect("/jurisdiction-data-list");
   }
 

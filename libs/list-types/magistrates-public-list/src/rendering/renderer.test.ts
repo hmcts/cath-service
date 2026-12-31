@@ -447,3 +447,79 @@ function extractFirstCase(result: { listData: any }): any {
 function extractFirstApplication(result: { listData: any }): any {
   return result.listData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].application[0];
 }
+
+describe("renderMagistratesPublicListData computed fields across the tree", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getLocationById as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+  });
+
+  it("should compute fields for every session, case and application and tolerate missing party, case and application arrays", async () => {
+    // Arrange
+    const input = {
+      ...baseInput,
+      courtLists: [
+        {
+          courtHouse: {
+            courtRoom: [
+              {
+                courtRoomName: "Room 1",
+                session: [
+                  {
+                    judiciary: [{ johKnownAs: "" }, { johKnownAs: "Judge A" }, {}],
+                    sittings: [
+                      {
+                        sittingStart: "2020-09-14T09:00:00Z",
+                        hearing: [
+                          { hearingType: "Empty" },
+                          {
+                            case: [
+                              { caseUrn: "U1" },
+                              {
+                                caseUrn: "U2",
+                                party: [{ partyRole: "PROSECUTING_AUTHORITY", individualDetails: { individualForenames: "Only" } }, { partyRole: "DEFENDANT" }]
+                              }
+                            ],
+                            application: [
+                              { applicationReference: "A1" },
+                              {
+                                applicationReference: "A2",
+                                party: [{ subject: true, offence: [{}, { offenceTitle: "Theft" }] }, { partyRole: "PROSECUTING_AUTHORITY" }]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              { courtRoomName: "Room 2", session: [{ sittings: [{ hearing: [] }] }] }
+            ]
+          }
+        }
+      ]
+    };
+
+    // Act
+    const result = await renderMagistratesPublicListData(input as never, baseOptions);
+
+    // Assert
+    const rooms = result.listData.courtLists[0].courtHouse.courtRoom;
+    const session = rooms[0].session[0];
+    const hearing = session.sittings[0].hearing[1];
+    expect(session.formattedJudiciaries).toBe("Judge A");
+    expect(session.sittings[0].time).toBe("10am");
+    expect(rooms[1].session[0].formattedJudiciaries).toBe("");
+    expect(rooms[1].session[0].sittings[0].time).toBe("");
+    expect(session.sittings[0].hearing[0]).toEqual({ hearingType: "Empty" });
+    expect(hearing.case?.map((c) => [c.defendant, c.prosecutingAuthority, c.offences])).toEqual([
+      ["", "", []],
+      ["", "Only", []]
+    ]);
+    expect(hearing.application?.map((a) => [a.defendant, a.prosecutingAuthority, a.offences])).toEqual([
+      ["", "", []],
+      ["", "", ["Theft"]]
+    ]);
+  });
+});

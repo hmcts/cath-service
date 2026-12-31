@@ -4,7 +4,7 @@ import type { ActiveRun, MigrationRunRecord } from "./run-queries.js";
 import type { FailureSectionReport, RunView } from "./run-report.js";
 import { toAreaRunView } from "./run-report.js";
 
-const ATTENTION_STATUSES = ["FAILED", "COMPLETED_WITH_ERRORS"];
+const ATTENTION_STATUSES = new Set(["FAILED", "COMPLETED_WITH_ERRORS"]);
 
 // View models shared by every area's page and run page, so their controllers stay thin
 
@@ -32,7 +32,7 @@ export function toActiveRunView(activeRun: ActiveRun | null, m: MigrationLocale)
 
 // #1483 Decision 3: the page alerts on the latest run when it failed or completed with errors
 export function toLatestRunBanner(area: MigrationArea, run: MigrationRunRecord | undefined, m: MigrationLocale): LatestRunBanner | undefined {
-  if (!run || !ATTENTION_STATUSES.includes(run.status)) return undefined;
+  if (!run || !ATTENTION_STATUSES.has(run.status)) return undefined;
   const view = toAreaRunView(area, run, m);
   return {
     title: m.history.latestRunProblem,

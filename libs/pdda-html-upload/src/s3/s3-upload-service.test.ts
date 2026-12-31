@@ -1,3 +1,4 @@
+import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uploadHtmlToS3 } from "./s3-upload-service.js";
 
@@ -100,5 +101,90 @@ describe("uploadHtmlToS3", () => {
     const result = await uploadHtmlToS3(fileBuffer, "document.HTM");
 
     expect(result.s3Key).toMatch(/\.htm$/i);
+  });
+
+  describe("characterisation", () => {
+    it("should send a text/html PutObjectCommand with metadata and an empty correlation id by default", async () => {
+      // Arrange
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-01-02T03:04:05.000Z"));
+      const fileBuffer = Buffer.from("<html></html>");
+
+      // Act
+      await uploadHtmlToS3(fileBuffer, "list.html");
+      vi.useRealTimers();
+
+      // Assert
+      expect(PutObjectCommand).toHaveBeenCalledWith({
+        Bucket: "test-bucket",
+        Key: "test-prefix/list.html",
+        Body: fileBuffer,
+        ContentType: "text/html",
+        Metadata: { originalFilename: "list.html", correlationId: "", uploadTimestamp: "2026-01-02T03:04:05.000Z" }
+      });
+    });
+
+    it("should log every available AWS error detail when the upload fails", async () => {
+      // Arrange
+      const awsError = Object.assign(new Error("Access Denied"), {
+        $response: { statusCode: 403, headers: { "x-amz-id-2": "abc" } },
+        $metadata: { httpStatusCode: 403, attempts: 1 },
+        Code: "AccessDenied",
+        RequestId: "request-1"
+      });
+      mockS3Send.mockRejectedValueOnce(awsError);
+      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      // Act
+      const upload = uploadHtmlToS3(Buffer.from("<html></html>"), "list.html", "correlation-1");
+
+      // Assert
+      await expect(upload).rejects.toThrow("The file could not be uploaded to storage. Try again.");
+      expect(consoleSpy).toHaveBeenCalledWith("S3 upload failed:", {
+        error: "Access Denied",
+        bucketName: "test-bucket",
+        s3Key: "test-prefix/list.html",
+        correlationId: "correlation-1",
+        statusCode: 403,
+        headers: { "x-amz-id-2": "abc" },
+        metadata: { httpStatusCode: 403, attempts: 1 },
+        awsErrorCode: "AccessDenied",
+        requestId: "request-1"
+      });
+      consoleSpy.mockRestore();
+    });
+
+    it("should log only the basic details when the failure is not an object", async () => {
+      // Arrange
+      mockS3Send.mockRejectedValueOnce("connection reset");
+      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      // Act
+      const upload = uploadHtmlToS3(Buffer.from("<html></html>"), "list.html");
+
+      // Assert
+      await expect(upload).rejects.toThrow("The file could not be uploaded to storage. Try again.");
+      expect(consoleSpy).toHaveBeenCalledWith("S3 upload failed:", {
+        error: "Unknown error",
+        bucketName: "test-bucket",
+        s3Key: "test-prefix/list.html",
+        correlationId: undefined
+      });
+      consoleSpy.mockRestore();
+    });
+
+    it("should not add AWS detail keys for an object error without them", async () => {
+      // Arrange
+      mockS3Send.mockRejectedValueOnce({ message: "plain object" });
+      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      // Act
+      const upload = uploadHtmlToS3(Buffer.from("<html></html>"), "list.html", "correlation-2");
+
+      // Assert
+      await expect(upload).rejects.toThrow("The file could not be uploaded to storage. Try again.");
+      expect(Object.keys(consoleSpy.mock.calls[0][1] as object)).toEqual(["error", "bucketName", "s3Key", "correlationId"]);
+      consoleSpy.mockRestore();
+    });
   });
 });

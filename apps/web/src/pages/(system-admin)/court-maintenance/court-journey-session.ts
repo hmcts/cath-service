@@ -46,7 +46,7 @@ export function takeFormErrors<T>(req: Request, path: string): CourtFormErrors<T
   const formData = req.session.courtFormData;
   delete req.session.courtFormErrors;
   delete req.session.courtFormData;
-  if (!errors || !formData || formData.path !== path) {
+  if (!errors || formData?.path !== path) {
     return undefined;
   }
   return { data: formData.data as T, errors };

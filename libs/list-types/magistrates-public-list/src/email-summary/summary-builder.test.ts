@@ -315,3 +315,32 @@ describe("formatCaseSummaryForEmail", () => {
     expect(result).toContain("Doe, Jane");
   });
 });
+
+describe("extractCaseSummary without party arrays", () => {
+  it("should use empty names for a case and an application that have no party array, in case-then-application order", () => {
+    // Arrange
+    const data = buildMinimalData({
+      courtLists: [
+        buildCourtList([{ hearingType: "Trial", case: [{ caseUrn: "URN1" }], application: [{ applicationReference: "APP1" }] }])
+      ] as MagistratesPublicListData["courtLists"]
+    });
+
+    // Act
+    const result = extractCaseSummary(data);
+
+    // Assert
+    expect(result).toEqual([
+      [
+        { label: "Name", value: "" },
+        { label: "Prosecuting authority", value: "" },
+        { label: "URN", value: "URN1" },
+        { label: "Hearing type", value: "Trial" }
+      ],
+      [
+        { label: "Name", value: "" },
+        { label: "Prosecuting authority", value: "" },
+        { label: "URN", value: "APP1" }
+      ]
+    ]);
+  });
+});

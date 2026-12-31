@@ -686,3 +686,95 @@ describe("renderMagistratesStandardListData", () => {
     expect(result.header.publishedDate).toMatch(/^13 /);
   });
 });
+
+describe("renderMagistratesStandardListData grouping across sessions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getLocationById).mockResolvedValue(undefined);
+  });
+
+  it("should merge sessions into the same room, skip sessions with no parties and default missing names and times", async () => {
+    // Arrange
+    const json = {
+      ...MINIMAL_JSON,
+      courtLists: [
+        {
+          courtHouse: {
+            courtRoom: [
+              {
+                courtRoomName: "Court 1",
+                session: [
+                  {
+                    judiciary: [{ johKnownAs: "DJ A" }],
+                    sittings: [
+                      {
+                        sittingStart: "2025-01-13T10:00:00.000Z",
+                        hearing: [
+                          {
+                            case: [
+                              {
+                                caseUrn: "U1",
+                                caseSequenceIndicator: "2 of 3",
+                                party: [{ partyRole: "DEFENDANT", organisationDetails: { organisationName: "Org" } }]
+                              },
+                              { caseUrn: "U0" }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  { sittings: [{ sittingStart: "2025-01-13T11:00:00.000Z", hearing: [{ case: [{ caseUrn: "U2" }] }] }] },
+                  {
+                    judiciary: [{ johKnownAs: "DJ A" }],
+                    sittings: [
+                      {
+                        sittingStart: "2025-01-13T10:00:00.000Z",
+                        hearing: [
+                          {
+                            application: [
+                              {
+                                applicationReference: "A1",
+                                party: [{ subject: true }, { partyRole: "PROSECUTING_AUTHORITY", organisationDetails: { organisationName: "CPS" } }]
+                              },
+                              { applicationReference: "A2" }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              { courtRoomName: "Court 2", session: [{ sittings: [{ hearing: [{ case: [{ caseUrn: "U3", party: [{ partyRole: "DEFENDANT" }] }] }] }] }] }
+            ]
+          }
+        }
+      ]
+    } as never;
+
+    // Act
+    const result = await renderMagistratesStandardListData(json, { locale: "en", locationId: "1", contentDate: new Date("2025-01-13") });
+
+    // Assert
+    expect(
+      result.listData.map((room) => [
+        room.courtHouseName,
+        room.courtRoomName,
+        room.lja,
+        room.sittings.map((s) => [s.sittingHeading, s.hearings.map((h) => [h.reference, h.partyInfo.name, h.prosecutingAuthority, h.applicationType])])
+      ])
+    ).toEqual([
+      [
+        "",
+        "Court 1: DJ A",
+        "",
+        [
+          ["10am [2 of 3]", [["U1", "Org", "", ""]]],
+          ["10am", [["A1", "", "CPS", ""]]]
+        ]
+      ],
+      ["", "Court 2", "", [["Invalid Date", [["U3", "", "", ""]]]]]
+    ]);
+  });
+});

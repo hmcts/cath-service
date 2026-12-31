@@ -181,7 +181,7 @@ describe("table-search", () => {
       searchInput.dispatchEvent(new Event("input"));
 
       const highlights = document.querySelectorAll("mark.search-highlight");
-      expect(highlights.length).toBe(1);
+      expect(highlights).toHaveLength(1);
       expect(highlights[0].textContent).toBe("Case");
     });
 
@@ -204,7 +204,7 @@ describe("table-search", () => {
       searchInput.dispatchEvent(new Event("input"));
 
       const highlights = document.querySelectorAll("mark.search-highlight");
-      expect(highlights.length).toBe(2);
+      expect(highlights).toHaveLength(2);
     });
 
     it("should remove highlights when search query is cleared", () => {
@@ -225,12 +225,12 @@ describe("table-search", () => {
       searchInput.value = "Case";
       searchInput.dispatchEvent(new Event("input"));
 
-      expect(document.querySelectorAll("mark.search-highlight").length).toBe(1);
+      expect(document.querySelectorAll("mark.search-highlight")).toHaveLength(1);
 
       searchInput.value = "";
       searchInput.dispatchEvent(new Event("input"));
 
-      expect(document.querySelectorAll("mark.search-highlight").length).toBe(0);
+      expect(document.querySelectorAll("mark.search-highlight")).toHaveLength(0);
     });
 
     it("should escape regex special characters in search term", () => {
@@ -274,7 +274,7 @@ describe("table-search", () => {
       searchInput.dispatchEvent(new Event("input"));
 
       const highlights = document.querySelectorAll("mark.search-highlight");
-      expect(highlights.length).toBe(1);
+      expect(highlights).toHaveLength(1);
     });
 
     it("should use court-lists-container as fallback container", () => {
@@ -296,7 +296,7 @@ describe("table-search", () => {
       searchInput.dispatchEvent(new Event("input"));
 
       const highlights = document.querySelectorAll("mark.search-highlight");
-      expect(highlights.length).toBe(1);
+      expect(highlights).toHaveLength(1);
     });
 
     it("should not highlight text inside script tags", () => {
@@ -319,7 +319,7 @@ describe("table-search", () => {
       searchInput.dispatchEvent(new Event("input"));
 
       const highlights = document.querySelectorAll("mark.search-highlight");
-      expect(highlights.length).toBe(0);
+      expect(highlights).toHaveLength(0);
     });
 
     it("should not highlight text inside style tags", () => {
@@ -342,7 +342,7 @@ describe("table-search", () => {
       searchInput.dispatchEvent(new Event("input"));
 
       const highlights = document.querySelectorAll("mark.search-highlight");
-      expect(highlights.length).toBe(0);
+      expect(highlights).toHaveLength(0);
     });
 
     it("should replace old highlights when search term changes", () => {
@@ -363,12 +363,12 @@ describe("table-search", () => {
 
       searchInput.value = "Case";
       searchInput.dispatchEvent(new Event("input"));
-      expect(document.querySelectorAll("mark.search-highlight").length).toBe(1);
+      expect(document.querySelectorAll("mark.search-highlight")).toHaveLength(1);
       expect(document.querySelector("mark.search-highlight")?.textContent).toBe("Case");
 
       searchInput.value = "matter";
       searchInput.dispatchEvent(new Event("input"));
-      expect(document.querySelectorAll("mark.search-highlight").length).toBe(1);
+      expect(document.querySelectorAll("mark.search-highlight")).toHaveLength(1);
       expect(document.querySelector("mark.search-highlight")?.textContent).toBe("matter");
     });
   });

@@ -51,7 +51,7 @@ export async function generateSjpPressListExcel(json: SjpJson, locale: "en" | "c
     for (let i = 0; i < maxOffences; i++) {
       const offence = sjpCase.offences[i];
       const idx = i + 1;
-      rowData[`offence${idx}Restriction`] = offence ? (offence.reportingRestriction ? "Active" : "None") : "";
+      rowData[`offence${idx}Restriction`] = formatRestriction(offence);
       rowData[`offence${idx}Title`] = offence?.offenceTitle ?? "";
       rowData[`offence${idx}Wording`] = offence?.offenceWording ?? "";
     }
@@ -66,4 +66,9 @@ export async function generateSjpPressListExcel(json: SjpJson, locale: "en" | "c
 
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
+}
+
+function formatRestriction(offence: { reportingRestriction: boolean } | undefined): string {
+  if (!offence) return "";
+  return offence.reportingRestriction ? "Active" : "None";
 }

@@ -56,7 +56,7 @@ function highlightText(searchTerm: string, container: HTMLElement) {
     return;
   }
 
-  const regex = new RegExp(searchTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+  const regex = new RegExp(searchTerm.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`), "gi");
 
   function highlightNode(node: Node) {
     if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {

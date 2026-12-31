@@ -290,6 +290,7 @@ describe("media-account-review image download", () => {
     it("should return 500 when database query fails", async () => {
       // Arrange
       vi.mocked(getApplicationById).mockRejectedValue(new Error("Database error"));
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
       // Act
       const handler = GET[1];
@@ -298,6 +299,8 @@ describe("media-account-review image download", () => {
       // Assert
       expect(statusSpy).toHaveBeenCalledWith(500);
       expect(sendSpy).toHaveBeenCalledWith("Error loading file");
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load media application proof of ID:", "Database error");
+      consoleErrorSpy.mockRestore();
     });
 
     it("should return 400 when applicantId is missing", async () => {

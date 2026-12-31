@@ -88,6 +88,7 @@ describe("media-applications list page", () => {
 
     it("should render error page when database query fails", async () => {
       vi.mocked(getPendingApplications).mockRejectedValue(new Error("Database error"));
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
       const handler = GET[1];
       await handler(mockRequest as Request, mockResponse as Response, vi.fn());
@@ -97,6 +98,8 @@ describe("media-applications list page", () => {
         error: "Unable to load applications. Please try again later.",
         applications: []
       });
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load pending media applications:", "Database error");
+      consoleErrorSpy.mockRestore();
     });
 
     it("should use requireRole middleware with INTERNAL_ADMIN_CTSC role", () => {

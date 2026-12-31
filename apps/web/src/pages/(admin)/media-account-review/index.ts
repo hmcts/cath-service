@@ -40,7 +40,8 @@ const getHandler = async (req: Request, res: Response) => {
       application,
       proofOfIdFilename: application.proofOfIdOriginalName
     });
-  } catch (_error) {
+  } catch (error) {
+    console.error("Failed to load media application for review:", error instanceof Error ? error.message : "unknown error");
     res.render("media-account-review/index", {
       pageTitle: en.pageTitle,
       error: en.errorMessages.loadFailed,

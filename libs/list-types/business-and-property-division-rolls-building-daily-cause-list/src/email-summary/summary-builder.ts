@@ -1,8 +1,8 @@
-import { type CaseSummary, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
+import type { CaseSummary } from "@hmcts/list-types-common";
 import type { BusinessAndPropertyRollsData, ChdKbHearing } from "../models/types.js";
 import { SECTIONS } from "../sections.js";
 
-export { SPECIAL_CATEGORY_DATA_WARNING };
+export { SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
 
 // Shown for a section that has no hearings, mirroring the on-screen "no hearings" message.
 const NO_HEARINGS_MESSAGE = "No hearings scheduled for this day.";

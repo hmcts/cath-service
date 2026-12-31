@@ -84,7 +84,7 @@ export function toAreaRunView(area: MigrationArea, run: MigrationRunRecord, t: M
 export async function findAreaRun(area: MigrationArea, runId: string): Promise<MigrationRunRecord | undefined> {
   if (!UUID.test(runId)) return undefined;
   const run = await findRunById(runId);
-  return run && run.area === area.code ? run : undefined;
+  return run?.area === area.code ? run : undefined;
 }
 
 // One row per reason with a skipped user or subscription, in the area's order; a code with no label sorts last

@@ -539,6 +539,22 @@ describe("processFlatFileBlobIngestion", async () => {
     expect(result.outcome).toBe("CONFLICT");
   });
 
+  it("should start processing without JSON data or a payload size for a flat file", async () => {
+    // Act
+    await processFlatFileBlobIngestion(metadata(), fileBuffer, fileBuffer.length);
+
+    // Assert
+    expect(processPublication).toHaveBeenCalledWith(
+      expect.objectContaining({
+        artefactId: "flat-artefact-id",
+        listTypeId: 8,
+        jsonData: undefined,
+        payloadSizeBytes: undefined,
+        logPrefix: "[flat-file-ingestion]"
+      })
+    );
+  });
+
   it("should use the Welsh locale when the language is WELSH", async () => {
     // Act
     await processFlatFileBlobIngestion(metadata({ language: "WELSH" }), fileBuffer, fileBuffer.length);

@@ -129,17 +129,8 @@ const getHandler = async (req: Request, res: Response) => {
 
 const postHandler = async (req: Request, res: Response) => {
   const formData = transformDateFields(req.body);
-
-  // Check for multer errors (e.g., file too large)
-  const fileUploadError = req.fileUploadError;
   const file = req.file;
-  let errors = await validateNonStrategicUploadForm(formData, file, en);
-
-  // If multer threw a file size error, replace the "fileRequired" error with the file size error
-  if (fileUploadError && fileUploadError.code === "LIMIT_FILE_SIZE") {
-    errors = errors.filter((e) => e.text !== en.errorMessages.fileRequired);
-    errors = [{ text: en.errorMessages.fileSize, href: "#file" }, ...errors];
-  }
+  const errors = await collectFormErrors(formData, file, req.fileUploadError);
 
   if (errors.length > 0) {
     req.session.nonStrategicUploadPendingFile = await retainPendingFile(PENDING_FILE_PREFIX, req.session.nonStrategicUploadPendingFile, req.file, errors);
@@ -149,33 +140,9 @@ const postHandler = async (req: Request, res: Response) => {
     return res.redirect("/non-strategic-upload");
   }
 
-  // Validate Excel file for non-strategic lists that require validation
-  const listTypeId = formData.listType ? Number.parseInt(formData.listType, 10) : null;
-  const selectedListType = listTypeId ? await findListTypeById(listTypeId) : null;
-  const isExcelFile = file!.originalname?.endsWith(".xlsx") || file!.originalname?.endsWith(".xls");
-
-  if (selectedListType?.isNonStrategic && isExcelFile) {
-    const { hasConverterForListTypeName, isExcelFileReadError, isExcelValidationError, validateNonStrategicExcel } = await import("@hmcts/list-types-common");
-    try {
-      const listTypeName = selectedListType.name;
-
-      if (listTypeName && hasConverterForListTypeName(listTypeName)) {
-        await validateNonStrategicExcel(listTypeName, file!.buffer);
-      }
-    } catch (error) {
-      await discardPendingFile(req);
-      if (isExcelValidationError(error)) {
-        return redirectWithErrors(req, res, formatExcelValidationErrors(error.issues), formData);
-      }
-      if (isExcelFileReadError(error)) {
-        console.warn("[Non-Strategic Upload] Excel file could not be read", {
-          error: error.cause instanceof Error ? error.cause.message : String(error.cause)
-        });
-        return redirectWithErrors(req, res, [{ text: en.errorMessages.uploadFailed, href: "#file" }], formData);
-      }
-      console.error("[Non-Strategic Upload] Excel validation failed", { error: error instanceof Error ? error.message : String(error) });
-      return redirectWithErrors(req, res, [{ text: en.errorMessages.uploadFailed, href: "#file" }], formData);
-    }
+  const excelErrors = await validateExcelUpload(req, formData, file!);
+  if (excelErrors) {
+    return redirectWithErrors(req, res, excelErrors, formData);
   }
 
   const uploadId = await storeNonStrategicUpload({
@@ -198,6 +165,52 @@ const postHandler = async (req: Request, res: Response) => {
 
   res.redirect(`/non-strategic-upload-summary?uploadId=${uploadId}`);
 };
+
+async function collectFormErrors(formData: UploadFormData, file: Express.Multer.File | undefined, fileUploadError: Request["fileUploadError"]) {
+  const errors = await validateNonStrategicUploadForm(formData, file, en);
+
+  // A multer file size error replaces the "fileRequired" error, because multer drops the oversized file
+  if (fileUploadError?.code !== "LIMIT_FILE_SIZE") {
+    return errors;
+  }
+  return [{ text: en.errorMessages.fileSize, href: "#file" }, ...errors.filter((e) => e.text !== en.errorMessages.fileRequired)];
+}
+
+async function validateExcelUpload(req: Request, formData: UploadFormData, file: Express.Multer.File): Promise<ValidationError[] | undefined> {
+  const listTypeId = formData.listType ? Number.parseInt(formData.listType, 10) : null;
+  const selectedListType = listTypeId ? await findListTypeById(listTypeId) : null;
+  const isExcelFile = file.originalname?.endsWith(".xlsx") || file.originalname?.endsWith(".xls");
+
+  if (!selectedListType?.isNonStrategic || !isExcelFile) {
+    return undefined;
+  }
+
+  const listTypesCommon = await import("@hmcts/list-types-common");
+  try {
+    const listTypeName = selectedListType.name;
+    if (listTypeName && listTypesCommon.hasConverterForListTypeName(listTypeName)) {
+      await listTypesCommon.validateNonStrategicExcel(listTypeName, file.buffer);
+    }
+    return undefined;
+  } catch (error) {
+    await discardPendingFile(req);
+    return toExcelUploadErrors(error, listTypesCommon);
+  }
+}
+
+function toExcelUploadErrors(error: unknown, listTypesCommon: typeof import("@hmcts/list-types-common")): ValidationError[] {
+  if (listTypesCommon.isExcelValidationError(error)) {
+    return formatExcelValidationErrors(error.issues);
+  }
+  if (listTypesCommon.isExcelFileReadError(error)) {
+    console.warn("[Non-Strategic Upload] Excel file could not be read", {
+      error: error.cause instanceof Error ? error.cause.message : String(error.cause)
+    });
+  } else {
+    console.error("[Non-Strategic Upload] Excel validation failed", { error: error instanceof Error ? error.message : String(error) });
+  }
+  return [{ text: en.errorMessages.uploadFailed, href: "#file" }];
+}
 
 async function discardPendingFile(req: Request) {
   const reference = req.session.nonStrategicUploadPendingFile;

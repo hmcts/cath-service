@@ -145,40 +145,30 @@ describe("web.ts", () => {
       await import("./web.js");
     });
 
-    it("hides the banner when restored from bfcache with cookie_policy set", () => {
-      vi.spyOn(document, "cookie", "get").mockReturnValue("cookie_policy=%7B%22analytics%22%3Atrue%7D");
+    it.each([
+      {
+        name: "hides the banner when restored from bfcache with cookie_policy set",
+        cookie: "cookie_policy=%7B%22analytics%22%3Atrue%7D",
+        persisted: true,
+        hidden: true
+      },
+      {
+        name: "does not hide the banner on a normal page load (not bfcache)",
+        cookie: "cookie_policy=%7B%22analytics%22%3Atrue%7D",
+        persisted: false,
+        hidden: false
+      },
+      { name: "does not hide the banner when cookie_policy is not set", cookie: "", persisted: true, hidden: false }
+    ])("$name", ({ cookie, persisted, hidden }) => {
+      vi.spyOn(document, "cookie", "get").mockReturnValue(cookie);
 
       const banner = document.createElement("div");
       banner.className = "govuk-cookie-banner";
       document.body.appendChild(banner);
 
-      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
 
-      expect(banner.hidden).toBe(true);
-    });
-
-    it("does not hide the banner on a normal page load (not bfcache)", () => {
-      vi.spyOn(document, "cookie", "get").mockReturnValue("cookie_policy=%7B%22analytics%22%3Atrue%7D");
-
-      const banner = document.createElement("div");
-      banner.className = "govuk-cookie-banner";
-      document.body.appendChild(banner);
-
-      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false }));
-
-      expect(banner.hidden).toBe(false);
-    });
-
-    it("does not hide the banner when cookie_policy is not set", () => {
-      vi.spyOn(document, "cookie", "get").mockReturnValue("");
-
-      const banner = document.createElement("div");
-      banner.className = "govuk-cookie-banner";
-      document.body.appendChild(banner);
-
-      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-
-      expect(banner.hidden).toBe(false);
+      expect(banner.hidden).toBe(hidden);
     });
 
     it("does not throw when no banner element exists during bfcache restore", () => {

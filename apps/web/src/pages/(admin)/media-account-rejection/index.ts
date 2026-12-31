@@ -15,9 +15,7 @@ function stripHtmlTags(input: string): string {
   let result = "";
   let insideTag = false;
 
-  for (let i = 0; i < input.length; i++) {
-    const char = input[i];
-
+  for (const char of input) {
     if (char === "<") {
       insideTag = true;
     } else if (char === ">") {
@@ -64,7 +62,8 @@ const getHandler = async (req: Request, res: Response) => {
       application,
       reasonsList
     });
-  } catch (_error) {
+  } catch (error) {
+    console.error("Failed to load media application for rejection:", error instanceof Error ? error.message : "unknown error");
     res.render("media-account-rejection/index", {
       pageTitle: en.pageTitle,
       error: en.errorMessages.loadFailed,
@@ -143,7 +142,8 @@ const postHandler = async (req: Request, res: Response) => {
     }
 
     res.redirect(`/media-account-rejection-confirmation?applicantId=${encodeURIComponent(id)}`);
-  } catch (_error) {
+  } catch (error) {
+    console.error("Failed to reject media application:", error instanceof Error ? error.message : "unknown error");
     res.render("media-account-rejection/index", {
       pageTitle: en.pageTitle,
       error: en.errorMessages.loadFailed,

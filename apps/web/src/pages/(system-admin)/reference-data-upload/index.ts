@@ -41,11 +41,8 @@ const postHandler = async (req: Request, res: Response) => {
     }
   } else if (!req.file) {
     errors.push({ text: en.errorMessages.fileRequired, href: "#file" });
-  } else {
-    // Validate file type - req.file is guaranteed to exist here
-    if (req.file.originalname && !req.file.originalname.toLowerCase().endsWith(".csv")) {
-      errors.push({ text: en.errorMessages.fileType, href: "#file" });
-    }
+  } else if (req.file.originalname && !req.file.originalname.toLowerCase().endsWith(".csv")) {
+    errors.push({ text: en.errorMessages.fileType, href: "#file" });
   }
 
   if (errors.length > 0) {

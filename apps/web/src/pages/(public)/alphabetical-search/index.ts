@@ -9,6 +9,7 @@ import {
   getSubJurisdictionsForJurisdiction,
   resolveFilterValues
 } from "@hmcts/location";
+import { toArray } from "@hmcts/web-core";
 import type { Request, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -127,7 +128,7 @@ export const GET = async (req: Request, res: Response) => {
     }
 
     const queryString = params.toString();
-    return `/alphabetical-search${queryString ? `?${queryString}` : ""}`;
+    return queryString ? `/alphabetical-search?${queryString}` : "/alphabetical-search";
   };
 
   const jurisdictionRemoveUrls = selectedJurisdictions.map((_, i) => buildRemoveUrl("jurisdiction", i));
@@ -171,8 +172,9 @@ export const GET = async (req: Request, res: Response) => {
 };
 
 function toIds(param: unknown): number[] {
-  const values = Array.isArray(param) ? param : param ? [param] : [];
-  return values.map(Number).filter((id) => Number.isInteger(id));
+  return toArray(param)
+    .map(Number)
+    .filter((id) => Number.isInteger(id));
 }
 
 function mergeIds(ids: number[], extraIds: number[]): number[] {

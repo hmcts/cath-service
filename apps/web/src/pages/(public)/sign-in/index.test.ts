@@ -86,60 +86,30 @@ describe("select-account page", () => {
 
   describe("POST", () => {
     describe("valid selections", () => {
-      it("should redirect to CFT login for hmcts account", async () => {
-        req.body = { accountType: "hmcts" };
+      it.each([
+        { accountType: "hmcts", expected: "/cft-login?lng=en" },
+        { accountType: "common-platform", expected: "/crime-login?lng=en" },
+        { accountType: "cath", expected: "/b2c-login?lng=en" }
+      ])("should redirect a $accountType account to $expected", async ({ accountType, expected }) => {
+        req.body = { accountType };
 
         await POST(req as Request, res as Response);
 
-        expect(res.redirect).toHaveBeenCalledWith("/cft-login?lng=en");
+        expect(res.redirect).toHaveBeenCalledWith(expected);
         expect(res.redirect).toHaveBeenCalledTimes(1);
       });
 
-      it("should redirect to CFT login with Welsh locale", async () => {
-        req.body = { accountType: "hmcts" };
+      it.each([
+        { accountType: "hmcts", expected: "/cft-login?lng=cy" },
+        { accountType: "common-platform", expected: "/crime-login?lng=cy" },
+        { accountType: "cath", expected: "/b2c-login?lng=cy" }
+      ])("should redirect a $accountType account to $expected with Welsh locale", async ({ accountType, expected }) => {
+        req.body = { accountType };
         res.locals = { locale: "cy" };
 
         await POST(req as Request, res as Response);
 
-        expect(res.redirect).toHaveBeenCalledWith("/cft-login?lng=cy");
-        expect(res.redirect).toHaveBeenCalledTimes(1);
-      });
-
-      it("should redirect to Crime IDAM login for common-platform account", async () => {
-        req.body = { accountType: "common-platform" };
-
-        await POST(req as Request, res as Response);
-
-        expect(res.redirect).toHaveBeenCalledWith("/crime-login?lng=en");
-        expect(res.redirect).toHaveBeenCalledTimes(1);
-      });
-
-      it("should redirect to Crime IDAM login for common-platform account with Welsh locale", async () => {
-        req.body = { accountType: "common-platform" };
-        res.locals = { locale: "cy" };
-
-        await POST(req as Request, res as Response);
-
-        expect(res.redirect).toHaveBeenCalledWith("/crime-login?lng=cy");
-        expect(res.redirect).toHaveBeenCalledTimes(1);
-      });
-
-      it("should redirect to B2C login for cath account", async () => {
-        req.body = { accountType: "cath" };
-
-        await POST(req as Request, res as Response);
-
-        expect(res.redirect).toHaveBeenCalledWith("/b2c-login?lng=en");
-        expect(res.redirect).toHaveBeenCalledTimes(1);
-      });
-
-      it("should redirect to B2C login with Welsh locale for cath account", async () => {
-        req.body = { accountType: "cath" };
-        res.locals = { locale: "cy" };
-
-        await POST(req as Request, res as Response);
-
-        expect(res.redirect).toHaveBeenCalledWith("/b2c-login?lng=cy");
+        expect(res.redirect).toHaveBeenCalledWith(expected);
         expect(res.redirect).toHaveBeenCalledTimes(1);
       });
     });

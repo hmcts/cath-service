@@ -49,36 +49,12 @@ describe("executePush", () => {
     vi.clearAllMocks();
   });
 
-  it("returns statusCode 200 and success true for a successful POST", async () => {
-    setupResponseMock(200);
+  it.each([200, 201, 202, 204])("returns statusCode %i and success true for a successful POST", async (statusCode) => {
+    setupResponseMock(statusCode);
 
     const result = await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY);
 
-    expect(result).toEqual({ statusCode: 200, success: true });
-  });
-
-  it("returns success true for status 201", async () => {
-    setupResponseMock(201);
-
-    const result = await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY);
-
-    expect(result).toEqual({ statusCode: 201, success: true });
-  });
-
-  it("returns success true for status 202", async () => {
-    setupResponseMock(202);
-
-    const result = await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY);
-
-    expect(result).toEqual({ statusCode: 202, success: true });
-  });
-
-  it("returns success true for status 204", async () => {
-    setupResponseMock(204);
-
-    const result = await executePush(TEST_URL, TEST_CERT, TEST_HEADERS, TEST_BODY);
-
-    expect(result).toEqual({ statusCode: 204, success: true });
+    expect(result).toEqual({ statusCode, success: true });
   });
 
   it("returns success false for status 400", async () => {

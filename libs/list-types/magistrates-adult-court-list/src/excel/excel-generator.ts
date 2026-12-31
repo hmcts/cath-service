@@ -28,7 +28,8 @@ export async function generateMagistratesAdultCourtListExcel(options: ExcelGener
 
   try {
     const isFuture = listTypeName === "MAGISTRATES_ADULT_COURT_LIST_FUTURE";
-    const t = locale === "cy" ? (isFuture ? cyFuture : cyDaily) : isFuture ? enFuture : enDaily;
+    const [welsh, english] = isFuture ? [cyFuture, enFuture] : [cyDaily, enDaily];
+    const t = locale === "cy" ? welsh : english;
     const cols = t.excelColumns;
 
     const { listData } = await renderMagistratesAdultCourtList(jsonData, { locationId, contentDate, locale });

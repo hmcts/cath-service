@@ -1,7 +1,7 @@
-import { type CaseSummary, formatCaseSummaryForEmail } from "@hmcts/list-types-common";
+import type { CaseSummary } from "@hmcts/list-types-common";
 import type { MagistratesPublicAdultCourtListData } from "../rendering/renderer.js";
 
-export { formatCaseSummaryForEmail };
+export { formatCaseSummaryForEmail } from "@hmcts/list-types-common";
 
 export function extractCaseSummary(jsonData: MagistratesPublicAdultCourtListData): CaseSummary[] {
   const summaries: CaseSummary[] = [];

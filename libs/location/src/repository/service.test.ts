@@ -211,18 +211,12 @@ describe("searchLocations", () => {
   });
 
   describe("empty or invalid queries", () => {
-    it("should return empty array for empty string", async () => {
-      const results = await searchLocations("", "en");
-      expect(results).toEqual([]);
-    });
-
-    it("should return empty array for whitespace only", async () => {
-      const results = await searchLocations("   ", "en");
-      expect(results).toEqual([]);
-    });
-
-    it("should return empty array for no matches", async () => {
-      const results = await searchLocations("zzzzzzzzz", "en");
+    it.each([
+      { name: "empty string", query: "" },
+      { name: "whitespace only", query: "   " },
+      { name: "no matches", query: "zzzzzzzzz" }
+    ])("should return empty array for $name", async ({ query }) => {
+      const results = await searchLocations(query, "en");
       expect(results).toEqual([]);
     });
   });
@@ -242,7 +236,7 @@ describe("searchLocations", () => {
 
     it("should not match English names when searching in Welsh", async () => {
       const results = await searchLocations("oxford", "cy");
-      expect(results.length).toBe(0);
+      expect(results).toHaveLength(0);
     });
   });
 
@@ -290,7 +284,7 @@ describe("getLocationsGroupedByLetter", () => {
 
     for (const letter in grouped) {
       expect(letter).toBe(letter.toUpperCase());
-      expect(letter.length).toBe(1);
+      expect(letter).toHaveLength(1);
     }
   });
 
@@ -387,7 +381,7 @@ describe("getLocationsGroupedByLetter", () => {
 
     it("should return empty object when no locations match filters", async () => {
       const grouped = await getLocationsGroupedByLetter("en", { regions: [999] });
-      expect(Object.keys(grouped).length).toBe(0);
+      expect(Object.keys(grouped)).toHaveLength(0);
     });
 
     it("should return all locations when no filters provided", async () => {

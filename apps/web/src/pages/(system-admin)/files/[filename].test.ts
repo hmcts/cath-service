@@ -79,38 +79,13 @@ describe("files route", () => {
     expect(mockResponse.send).toHaveBeenCalledWith("Invalid filename");
   });
 
-  it("should return 400 for invalid filename with path traversal", async () => {
-    mockRequest.params = { filename: "../etc/passwd" };
-
-    const handler = GET[1];
-    await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-    expect(mockResponse.status).toHaveBeenCalledWith(400);
-    expect(mockResponse.send).toHaveBeenCalledWith("Invalid filename");
-  });
-
-  it("should return 400 for filename with forward slash", async () => {
-    mockRequest.params = { filename: "subdir/file.pdf" };
-
-    const handler = GET[1];
-    await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-    expect(mockResponse.status).toHaveBeenCalledWith(400);
-    expect(mockResponse.send).toHaveBeenCalledWith("Invalid filename");
-  });
-
-  it("should return 400 for filename with backslash", async () => {
-    mockRequest.params = { filename: "subdir\\file.pdf" };
-
-    const handler = GET[1];
-    await handler(mockRequest as Request, mockResponse as Response, vi.fn());
-
-    expect(mockResponse.status).toHaveBeenCalledWith(400);
-    expect(mockResponse.send).toHaveBeenCalledWith("Invalid filename");
-  });
-
-  it("should return 400 for filename without extension", async () => {
-    mockRequest.params = { filename: "noextension" };
+  it.each([
+    { name: "invalid filename with path traversal", filename: "../etc/passwd" },
+    { name: "filename with forward slash", filename: "subdir/file.pdf" },
+    { name: "filename with backslash", filename: "subdir\\file.pdf" },
+    { name: "filename without extension", filename: "noextension" }
+  ])("should return 400 for $name", async ({ filename }) => {
+    mockRequest.params = { filename };
 
     const handler = GET[1];
     await handler(mockRequest as Request, mockResponse as Response, vi.fn());
@@ -127,6 +102,20 @@ describe("files route", () => {
 
     expect(mockResponse.status).toHaveBeenCalledWith(404);
     expect(mockResponse.send).toHaveBeenCalledWith("File not found");
+  });
+
+  it("should return 404 and log only the error message when retrieval fails", async () => {
+    mockDownloadBlob.mockRejectedValue(new Error("Storage unavailable"));
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const handler = GET[1];
+    await handler(mockRequest as Request, mockResponse as Response, vi.fn());
+
+    expect(mockResponse.status).toHaveBeenCalledWith(404);
+    expect(mockResponse.send).toHaveBeenCalledWith("File not found");
+    expect(consoleErrorSpy).toHaveBeenCalledWith("Error serving file:", "Storage unavailable");
+    expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain("test-artefact.pdf");
+    consoleErrorSpy.mockRestore();
   });
 
   it("should use application/octet-stream for unknown file types", async () => {

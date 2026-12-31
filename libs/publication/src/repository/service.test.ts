@@ -66,29 +66,13 @@ describe("Publication Service", () => {
       expect(result).toBeNull();
     });
 
-    it("should reject path traversal attempts with ../", async () => {
-      const result = await getJsonContent("../../etc/passwd");
-
-      expect(result).toBeNull();
-      expect(fileRetrieval.getFileBuffer).not.toHaveBeenCalled();
-    });
-
-    it("should reject artefactId with directory separators", async () => {
-      const result = await getJsonContent("subdir/malicious");
-
-      expect(result).toBeNull();
-      expect(fileRetrieval.getFileBuffer).not.toHaveBeenCalled();
-    });
-
-    it("should reject artefactId with backslashes", async () => {
-      const result = await getJsonContent("..\\..\\windows\\system32");
-
-      expect(result).toBeNull();
-      expect(fileRetrieval.getFileBuffer).not.toHaveBeenCalled();
-    });
-
-    it("should reject artefactId with null bytes", async () => {
-      const result = await getJsonContent("test\x00malicious");
+    it.each([
+      { name: "path traversal attempts with ../", artefactId: "../../etc/passwd" },
+      { name: "artefactId with directory separators", artefactId: "subdir/malicious" },
+      { name: "artefactId with backslashes", artefactId: "..\\..\\windows\\system32" },
+      { name: "artefactId with null bytes", artefactId: "test\x00malicious" }
+    ])("should reject $name", async ({ artefactId }) => {
+      const result = await getJsonContent(artefactId);
 
       expect(result).toBeNull();
       expect(fileRetrieval.getFileBuffer).not.toHaveBeenCalled();
@@ -170,52 +154,21 @@ describe("Publication Service", () => {
       expect(result).toBe("/family-daily-cause-list?artefactId=test-artefact-id-2");
     });
 
-    it("should URL-encode artefactId with special characters", async () => {
+    it.each([
+      { name: "special characters", artefactId: "test&id=malicious", expected: "/civil-daily-cause-list?artefactId=test%26id%3Dmalicious" },
+      { name: "question marks", artefactId: "test?query=param", expected: "/civil-daily-cause-list?artefactId=test%3Fquery%3Dparam" },
+      { name: "spaces", artefactId: "test artefact id", expected: "/civil-daily-cause-list?artefactId=test%20artefact%20id" },
+      { name: "ampersands", artefactId: "test&param=value&other=data", expected: "/civil-daily-cause-list?artefactId=test%26param%3Dvalue%26other%3Ddata" }
+    ])("should URL-encode artefactId with $name", async ({ artefactId, expected }) => {
       vi.mocked(queries.getArtefactListTypeId).mockResolvedValue(1);
       vi.mocked(prisma.listType.findUnique).mockResolvedValue({
         id: 1,
         url: "civil-daily-cause-list"
       } as any);
 
-      const result = await getRenderedTemplateUrl("test&id=malicious");
+      const result = await getRenderedTemplateUrl(artefactId);
 
-      expect(result).toBe("/civil-daily-cause-list?artefactId=test%26id%3Dmalicious");
-    });
-
-    it("should URL-encode artefactId with question marks", async () => {
-      vi.mocked(queries.getArtefactListTypeId).mockResolvedValue(1);
-      vi.mocked(prisma.listType.findUnique).mockResolvedValue({
-        id: 1,
-        url: "civil-daily-cause-list"
-      } as any);
-
-      const result = await getRenderedTemplateUrl("test?query=param");
-
-      expect(result).toBe("/civil-daily-cause-list?artefactId=test%3Fquery%3Dparam");
-    });
-
-    it("should URL-encode artefactId with spaces", async () => {
-      vi.mocked(queries.getArtefactListTypeId).mockResolvedValue(1);
-      vi.mocked(prisma.listType.findUnique).mockResolvedValue({
-        id: 1,
-        url: "civil-daily-cause-list"
-      } as any);
-
-      const result = await getRenderedTemplateUrl("test artefact id");
-
-      expect(result).toBe("/civil-daily-cause-list?artefactId=test%20artefact%20id");
-    });
-
-    it("should URL-encode artefactId with ampersands", async () => {
-      vi.mocked(queries.getArtefactListTypeId).mockResolvedValue(1);
-      vi.mocked(prisma.listType.findUnique).mockResolvedValue({
-        id: 1,
-        url: "civil-daily-cause-list"
-      } as any);
-
-      const result = await getRenderedTemplateUrl("test&param=value&other=data");
-
-      expect(result).toBe("/civil-daily-cause-list?artefactId=test%26param%3Dvalue%26other%3Ddata");
+      expect(result).toBe(expected);
     });
   });
 

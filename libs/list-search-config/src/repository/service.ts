@@ -1,6 +1,6 @@
 import * as repository from "./queries.js";
 
-const FIELD_NAME_PATTERN = /^[a-zA-Z0-9_]+$/;
+const FIELD_NAME_PATTERN = /^\w+$/;
 
 export interface ValidationError {
   field: string;

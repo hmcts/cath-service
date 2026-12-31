@@ -1,7 +1,7 @@
-import { type CaseSummary, formatCaseSummaryForEmail } from "@hmcts/list-types-common";
+import type { CaseSummary } from "@hmcts/list-types-common";
 import type { SscsDailyHearingList } from "../models/types.js";
 
-export { formatCaseSummaryForEmail };
+export { formatCaseSummaryForEmail } from "@hmcts/list-types-common";
 
 export function extractCaseSummary(jsonData: SscsDailyHearingList): CaseSummary[] {
   return jsonData.map((hearing) => [

@@ -12,9 +12,6 @@ export type UtiacJrLeedsHearingList = UtiacJrLeedsHearing[];
 
 export type UtiacJrHearing = UtiacJrLeedsHearing;
 export type UtiacJrHearingList = UtiacJrLeedsHearingList;
-export type UtiacJrBirminghamHearingList = UtiacJrHearingList;
-export type UtiacJrCardiffHearingList = UtiacJrHearingList;
-export type UtiacJrManchesterHearingList = UtiacJrHearingList;
 
 export interface UtiacJrLondonHearing {
   hearingTime: string;

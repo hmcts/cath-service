@@ -125,7 +125,7 @@ import { generateWpafccWeeklyHearingListPdf, reformatWpafccWeeklyHearingListExce
 import { extractAndStoreArtefactSearch } from "../artefact-search-extractor.js";
 import { getFileBuffer } from "../file-storage/file-retrieval.js";
 import { findArtefactPushFields, isListTypeHidden } from "../repository/queries.js";
-import { getUploadSubscriptionDecision } from "../subscription-schedule/upload-decision.js";
+import { getUploadSubscriptionDecision, type UploadSubscriptionDecision } from "../subscription-schedule/upload-decision.js";
 import { MAX_EXCEL_PAYLOAD_BYTES, MAX_PDF_PAYLOAD_BYTES, payloadSizeBytes } from "./payload-limits.js";
 
 const LOCALE_TO_LANGUAGE: Record<string, string> = {
@@ -212,7 +212,8 @@ const sscsGeneratorForListType =
   (listTypeName: string): PdfGenerator =>
   (p) => {
     const names = SSCS_FRIENDLY_NAMES[listTypeName];
-    const friendlyName = names ? (p.locale === "cy" ? names.cy : names.en) : listTypeName;
+    const localisedName = p.locale === "cy" ? names?.cy : names?.en;
+    const friendlyName = localisedName ?? listTypeName;
     return generateSscsDailyHearingListPdf({
       ...p,
       jsonData: p.jsonData as SscsDailyHearingList,
@@ -437,7 +438,7 @@ function createUploadedExcelGenerator(reformat: (buffer: Buffer, locale: string)
   return async (params) => {
     const result = await generate(params).catch((error: unknown) => ({
       success: false,
-      error: error instanceof Error ? error.message : String(error)
+      error: toErrorMessage(error)
     }));
 
     // The artefactId is reused when the same list is republished, so an earlier Excel must not outlive a publication that has none
@@ -572,7 +573,7 @@ export async function generatePublicationExcel(params: GenerateExcelParams): Pro
 
     return {};
   } catch (error) {
-    console.error(`${logPrefix} Excel generation error:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
+    console.error(`${logPrefix} Excel generation error:`, { artefactId, error: toErrorMessage(error) });
     return {};
   }
 }
@@ -601,7 +602,7 @@ export async function generatePublicationPdf(params: GeneratePdfParams): Promise
     console.warn(`${logPrefix} PDF generation failed:`, { artefactId, error: pdfResult.error });
     return { listTypeName };
   } catch (error) {
-    console.error(`${logPrefix} PDF generation error:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
+    console.error(`${logPrefix} PDF generation error:`, { artefactId, error: toErrorMessage(error) });
     return {};
   }
 }
@@ -650,20 +651,8 @@ export async function sendPublicationNotificationsForArtefact(params: SendNotifi
     }
     const flatFile = flatFileResult.status === "found" ? flatFileResult.flatFile : undefined;
 
-    let listTypeFriendlyName = `LIST_TYPE_${listTypeId}`;
-    try {
-      const listType = await prisma.listType.findUnique({ where: { id: listTypeId }, select: { friendlyName: true } });
-      if (listType?.friendlyName) {
-        listTypeFriendlyName = listType.friendlyName;
-      }
-    } catch (error) {
-      console.warn(`${logPrefix} List type lookup failed, using fallback name:`, {
-        listTypeId,
-        error: error instanceof Error ? error.message : String(error)
-      });
-    }
-
-    const result = await sendLocationAndCaseSubscriptionNotifications(artefactId, {
+    const listTypeFriendlyName = await findListTypeFriendlyName(listTypeId, logPrefix);
+    const event = {
       publicationId: artefactId,
       locationId,
       locationName: location.name,
@@ -672,63 +661,70 @@ export async function sendPublicationNotificationsForArtefact(params: SendNotifi
       listTypeId,
       jsonData,
       payloadSizeBytes: params.payloadSizeBytes,
-      pdfFilePath,
-      excelPath,
-      flatFile
-    });
+      pdfFilePath
+    };
 
-    if (result.errors.length > 0) {
-      const sanitizedErrors = result.errors.map((error) => {
-        const errorStr = typeof error === "string" ? error : JSON.stringify(error);
-        return errorStr.replace(/\b[\w._%+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]");
-      });
-      console.error(`${logPrefix} Notification errors:`, { count: result.errors.length, errors: sanitizedErrors });
-    }
+    const result = await sendLocationAndCaseSubscriptionNotifications(artefactId, { ...event, excelPath, flatFile });
+    logNotificationErrors(`${logPrefix} Notification errors:`, result.errors);
 
     const totals = { totalSubscriptions: result.totalSubscriptions, sent: result.sent, failed: result.failed, skipped: result.skipped };
+    const listTypeTotals = locale
+      ? await sendListTypeNotifications({ ...event, language: LOCALE_TO_LANGUAGE[locale] ?? "ENGLISH", flatFile }, result.notifiedUserIds, logPrefix)
+      : undefined;
 
-    if (locale) {
-      const language = LOCALE_TO_LANGUAGE[locale] ?? "ENGLISH";
-      try {
-        const listTypeResult = await sendListTypePublicationNotifications(
-          {
-            publicationId: artefactId,
-            locationId,
-            locationName: location.name,
-            hearingListName: listTypeFriendlyName,
-            publicationDate: contentDate,
-            listTypeId,
-            language,
-            jsonData,
-            payloadSizeBytes: params.payloadSizeBytes,
-            pdfFilePath,
-            flatFile
-          },
-          result.notifiedUserIds
-        );
-
-        if (listTypeResult.errors.length > 0) {
-          const sanitizedErrors = listTypeResult.errors.map((error) => {
-            const errorStr = typeof error === "string" ? error : JSON.stringify(error);
-            return errorStr.replace(/\b[\w._%+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]");
-          });
-          console.error(`${logPrefix} List type notification errors:`, { count: listTypeResult.errors.length, errors: sanitizedErrors });
-        }
-
-        totals.totalSubscriptions += listTypeResult.totalSubscriptions;
-        totals.sent += listTypeResult.sent;
-        totals.failed += listTypeResult.failed;
-        totals.skipped += listTypeResult.skipped;
-      } catch (error) {
-        console.error(`${logPrefix} Failed to send list type notifications:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
-      }
+    if (listTypeTotals) {
+      totals.totalSubscriptions += listTypeTotals.totalSubscriptions;
+      totals.sent += listTypeTotals.sent;
+      totals.failed += listTypeTotals.failed;
+      totals.skipped += listTypeTotals.skipped;
     }
 
     return { success: true, ...totals };
   } catch (error) {
-    console.error(`${logPrefix} Failed to send notifications:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
+    console.error(`${logPrefix} Failed to send notifications:`, { artefactId, error: toErrorMessage(error) });
     return { success: false };
   }
+}
+
+async function findListTypeFriendlyName(listTypeId: number, logPrefix: string): Promise<string> {
+  const fallbackName = `LIST_TYPE_${listTypeId}`;
+  try {
+    const listType = await prisma.listType.findUnique({ where: { id: listTypeId }, select: { friendlyName: true } });
+    return listType?.friendlyName || fallbackName;
+  } catch (error) {
+    console.warn(`${logPrefix} List type lookup failed, using fallback name:`, { listTypeId, error: toErrorMessage(error) });
+    return fallbackName;
+  }
+}
+
+function logNotificationErrors(message: string, errors: unknown[]) {
+  if (errors.length === 0) {
+    return;
+  }
+  const sanitizedErrors = errors.map((error) => {
+    const errorStr = typeof error === "string" ? error : JSON.stringify(error);
+    return errorStr.replace(/\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]");
+  });
+  console.error(message, { count: errors.length, errors: sanitizedErrors });
+}
+
+async function sendListTypeNotifications(
+  event: Parameters<typeof sendListTypePublicationNotifications>[0],
+  notifiedUserIds: string[],
+  logPrefix: string
+): Promise<NotificationTotals | undefined> {
+  try {
+    const listTypeResult = await sendListTypePublicationNotifications(event, notifiedUserIds);
+    logNotificationErrors(`${logPrefix} List type notification errors:`, listTypeResult.errors);
+    return listTypeResult;
+  } catch (error) {
+    console.error(`${logPrefix} Failed to send list type notifications:`, { artefactId: event.publicationId, error: toErrorMessage(error) });
+    return undefined;
+  }
+}
+
+function toErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 // Flat files are emailed as the uploaded document, so it is loaded once here and
@@ -754,7 +750,7 @@ async function findFlatFileArtefact(artefactId: string, logPrefix: string) {
   } catch (error) {
     console.error(`${logPrefix} Artefact lookup failed, treating publication as not a flat file:`, {
       artefactId,
-      error: error instanceof Error ? error.message : String(error)
+      error: toErrorMessage(error)
     });
     return null;
   }
@@ -765,6 +761,13 @@ async function findFlatFileArtefact(artefactId: string, logPrefix: string) {
 // from the file contents, as legacy PIP always did.
 function getNotifyFileName(sourceArtefactId: string | null): string | undefined {
   return sourceArtefactId && path.extname(sourceArtefactId) ? sourceArtefactId : undefined;
+}
+
+interface NotificationTotals {
+  totalSubscriptions: number;
+  sent: number;
+  failed: number;
+  skipped: number;
 }
 
 type FlatFileLoadResult = { status: "not-flat-file" } | { status: "missing" } | { status: "found"; flatFile: FlatFileAttachment };
@@ -796,6 +799,13 @@ export interface ThirdPartyPublicationParams extends Omit<ThirdPartyPushParams, 
   pdfBlobName?: string;
 }
 
+interface GeneratedFiles {
+  pdfPath?: string;
+  pdfSizeBytes?: number;
+  excelPath?: string;
+  listTypeName?: string;
+}
+
 interface ProcessPublicationResult {
   pdfPath?: string;
   pdfSizeBytes?: number;
@@ -819,7 +829,6 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     sensitivity = "",
     language = "",
     isUpdate = false,
-    uploadedExcel,
     skipNotifications = false,
     skipThirdPartyPush = false,
     logPrefix = "[Publication]"
@@ -835,60 +844,9 @@ export async function processPublication(params: ProcessPublicationParams): Prom
   }
 
   if (jsonData) {
-    try {
-      await extractAndStoreArtefactSearch(artefactId, listTypeId, jsonData);
-    } catch (error) {
-      console.error(`${logPrefix} Failed to extract artefact search data:`, {
-        artefactId,
-        error: error instanceof Error ? error.message : String(error)
-      });
-    }
-
-    const payloadBytes = receivedPayloadBytes ?? payloadSizeBytes(jsonData);
-
-    let listTypeName = "";
-
-    if (payloadBytes < MAX_PDF_PAYLOAD_BYTES) {
-      const pdfResult = await generatePublicationPdf({
-        artefactId,
-        listTypeId,
-        contentDate,
-        locale,
-        locationId,
-        jsonData,
-        provenance,
-        displayFrom,
-        displayTo,
-        logPrefix
-      });
-
-      result.pdfPath = pdfResult.pdfPath;
-      result.pdfSizeBytes = pdfResult.sizeBytes;
-      listTypeName = pdfResult.listTypeName ?? "";
-    } else {
-      console.log(`${logPrefix} PDF skipped generation: source payload ${payloadBytes} bytes exceeds limit ${MAX_PDF_PAYLOAD_BYTES}`, { artefactId });
-      listTypeName = (await resolveListTypeName(artefactId, listTypeId, undefined, logPrefix)) ?? "";
-    }
-    knownListTypeName = listTypeName || undefined;
-
-    if (payloadBytes < MAX_EXCEL_PAYLOAD_BYTES) {
-      const excelResult = await generatePublicationExcel({
-        artefactId,
-        listTypeName,
-        contentDate,
-        locale,
-        locationId,
-        jsonData,
-        uploadedExcel,
-        logPrefix
-      });
-
-      if (excelResult.hasExcel) {
-        result.excelPath = `${artefactId}.xlsx`;
-      }
-    } else {
-      console.log(`${logPrefix} Excel skipped generation: source payload ${payloadBytes} bytes exceeds limit ${MAX_EXCEL_PAYLOAD_BYTES}`, { artefactId });
-    }
+    const { listTypeName, ...outputs } = await generatePublicationFiles({ ...params, jsonData, logPrefix });
+    Object.assign(result, outputs);
+    knownListTypeName = listTypeName;
   }
 
   // Hidden list types must not leak by email or to third parties; the publication is still stored
@@ -901,15 +859,7 @@ export async function processPublication(params: ProcessPublicationParams): Prom
   const resolvedListTypeName = await resolveListTypeName(artefactId, listTypeId, knownListTypeName, logPrefix);
   const decision = getUploadSubscriptionDecision({ displayFrom, displayTo, listTypeName: resolvedListTypeName }, decisionTime);
 
-  if (!decision.notifyEmail || !decision.pushThirdParty) {
-    console.info(`${logPrefix} Subscription notifications not sent at upload:`, {
-      artefactId,
-      listTypeName: resolvedListTypeName,
-      reason: decision.reason,
-      email: decision.notifyEmail,
-      thirdParty: decision.pushThirdParty
-    });
-  }
+  logDeferredSubscriptions(decision, artefactId, resolvedListTypeName, logPrefix);
 
   if (!skipNotifications && !isHidden && decision.notifyEmail) {
     const notificationResult = await sendPublicationNotificationsForArtefact({
@@ -929,35 +879,104 @@ export async function processPublication(params: ProcessPublicationParams): Prom
     result.notificationsFailed = notificationResult.failed;
   }
 
-  if (!skipThirdPartyPush && !isHidden && decision.pushThirdParty) {
-    const thirdPartyPush = pushPublicationToThirdParties({
+  if (!skipThirdPartyPush && !isHidden) {
+    startThirdPartyDelivery(
+      {
+        artefactId,
+        locationId,
+        listTypeId,
+        contentDate,
+        sensitivity,
+        language,
+        displayFrom,
+        displayTo,
+        provenance: provenance ?? "",
+        isUpdate,
+        jsonData,
+        pdfBlobName: result.pdfPath,
+        logPrefix
+      },
+      decision.pushThirdParty
+    );
+  }
+
+  return result;
+}
+
+async function generatePublicationFiles(params: ProcessPublicationParams & { jsonData: unknown; logPrefix: string }): Promise<GeneratedFiles> {
+  const { artefactId, locationId, listTypeId, contentDate, locale, jsonData, provenance, displayFrom, displayTo, uploadedExcel, logPrefix } = params;
+
+  try {
+    await extractAndStoreArtefactSearch(artefactId, listTypeId, jsonData);
+  } catch (error) {
+    console.error(`${logPrefix} Failed to extract artefact search data:`, { artefactId, error: toErrorMessage(error) });
+  }
+
+  const payloadBytes = params.payloadSizeBytes ?? payloadSizeBytes(jsonData);
+  const files: GeneratedFiles = {};
+  let listTypeName = "";
+
+  if (payloadBytes < MAX_PDF_PAYLOAD_BYTES) {
+    const pdfResult = await generatePublicationPdf({
       artefactId,
-      locationId,
       listTypeId,
       contentDate,
-      sensitivity,
-      language,
+      locale,
+      locationId,
+      jsonData,
+      provenance,
       displayFrom,
       displayTo,
-      provenance: provenance ?? "",
-      isUpdate,
-      jsonData,
-      pdfBlobName: result.pdfPath,
       logPrefix
-    }).catch((error) => {
+    });
+    files.pdfPath = pdfResult.pdfPath;
+    files.pdfSizeBytes = pdfResult.sizeBytes;
+    listTypeName = pdfResult.listTypeName ?? "";
+  } else {
+    console.log(`${logPrefix} PDF skipped generation: source payload ${payloadBytes} bytes exceeds limit ${MAX_PDF_PAYLOAD_BYTES}`, { artefactId });
+    listTypeName = (await resolveListTypeName(artefactId, listTypeId, undefined, logPrefix)) ?? "";
+  }
+  files.listTypeName = listTypeName || undefined;
+
+  if (payloadBytes >= MAX_EXCEL_PAYLOAD_BYTES) {
+    console.log(`${logPrefix} Excel skipped generation: source payload ${payloadBytes} bytes exceeds limit ${MAX_EXCEL_PAYLOAD_BYTES}`, { artefactId });
+    return files;
+  }
+
+  const excelResult = await generatePublicationExcel({ artefactId, listTypeName, contentDate, locale, locationId, jsonData, uploadedExcel, logPrefix });
+  if (excelResult.hasExcel) {
+    files.excelPath = `${artefactId}.xlsx`;
+  }
+  return files;
+}
+
+function logDeferredSubscriptions(decision: UploadSubscriptionDecision, artefactId: string, listTypeName: string | undefined, logPrefix: string) {
+  if (decision.notifyEmail && decision.pushThirdParty) {
+    return;
+  }
+  console.info(`${logPrefix} Subscription notifications not sent at upload:`, {
+    artefactId,
+    listTypeName,
+    reason: decision.reason,
+    email: decision.notifyEmail,
+    thirdParty: decision.pushThirdParty
+  });
+}
+
+function startThirdPartyDelivery(params: ThirdPartyPublicationParams & { logPrefix: string }, shouldPushLegacy: boolean) {
+  const { artefactId, isUpdate, jsonData, logPrefix } = params;
+
+  if (shouldPushLegacy) {
+    const thirdPartyPush = pushPublicationToThirdParties(params).catch((error) => {
       console.error(`${logPrefix} Third-party push failed:`, error);
     });
     trackBackgroundTask(thirdPartyPush, `thirdPartyPush artefactId=${artefactId}`);
   }
 
-  if (!skipThirdPartyPush && !isHidden) {
-    const thirdPartyFulfilment = sendPublicationToThirdParties({ artefactId, isUpdate, jsonData, logPrefix }).catch((error) => {
-      console.error(`${logPrefix} Third-party OAuth fulfilment failed:`, { artefactId, error: error instanceof Error ? error.message : String(error) });
-    });
-    trackBackgroundTask(thirdPartyFulfilment, `thirdPartyOAuthFulfilment artefactId=${artefactId}`);
-  }
-
-  return result;
+  const thirdPartyFulfilment = sendPublicationToThirdParties({ artefactId, isUpdate, jsonData, logPrefix }).catch((error) => {
+    console.error(`${logPrefix} Third-party OAuth fulfilment failed:`, { artefactId, error: toErrorMessage(error) });
+  });
+  trackBackgroundTask(thirdPartyFulfilment, `thirdPartyOAuthFulfilment artefactId=${artefactId}`);
 }
 
 async function resolveListTypeName(artefactId: string, listTypeId: number, known: string | undefined, logPrefix: string): Promise<string | undefined> {
@@ -975,7 +994,7 @@ async function resolveListTypeName(artefactId: string, listTypeId: number, known
     console.error(`${logPrefix} List type lookup failed, no subscription emails sent at upload:`, {
       artefactId,
       listTypeId,
-      error: error instanceof Error ? error.message : String(error)
+      error: toErrorMessage(error)
     });
     return undefined;
   }
@@ -1018,7 +1037,7 @@ async function deletePreviousPublicationFiles(artefactId: string, logPrefix: str
         console.error(`${logPrefix} Failed to delete previous publication file:`, {
           artefactId,
           blobName,
-          error: error instanceof Error ? error.message : String(error)
+          error: toErrorMessage(error)
         });
       }
     })

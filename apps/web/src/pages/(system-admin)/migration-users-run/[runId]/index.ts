@@ -10,7 +10,8 @@ const PAGE_SIZE = 50;
 const getHandler = async (req: Request, res: Response) => {
   const runId = getParam(req.params, "runId") ?? "";
   const reason = typeof req.query.reason === "string" ? req.query.reason : undefined;
-  const requestedPage = Number.parseInt(String(req.query.page ?? "1"), 10);
+  const pageParam = Array.isArray(req.query.page) ? req.query.page[0] : req.query.page;
+  const requestedPage = Number.parseInt(typeof pageParam === "string" ? pageParam : "1", 10);
   const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
   const report = await getUserMigrationRun(runId, { reason, page }, PAGE_SIZE, migrationEn);

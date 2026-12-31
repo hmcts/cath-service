@@ -278,7 +278,8 @@ function describeCriteria(criteria: CleanupCriteria): string {
 }
 
 function describeCounts(counts: CleanupCounts): string {
-  return `${DATA_TYPES.map((type) => `${type}=${counts[type]}`).join(", ")} (total ${totalCount(counts)})`;
+  const perType = DATA_TYPES.map((type) => `${type}=${counts[type]}`).join(", ");
+  return `${perType} (total ${totalCount(counts)})`;
 }
 
 function describeFailures(failures: CleanupFailure[], blobFailures: BlobFailure[], skippedSteps: DataType[]): string {

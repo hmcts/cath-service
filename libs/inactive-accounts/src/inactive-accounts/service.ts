@@ -120,7 +120,7 @@ async function runStep<T extends UserId>(
         console.error("Inactive accounts: failed to process user", { step, userId: user.userId, ...describeError(error) });
       }
     }
-    afterUserId = batch[batch.length - 1].userId;
+    afterUserId = batch.at(-1)?.userId;
   }
 
   return result;

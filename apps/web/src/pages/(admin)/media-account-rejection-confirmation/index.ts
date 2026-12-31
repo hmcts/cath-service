@@ -36,7 +36,8 @@ const getHandler = async (req: Request, res: Response) => {
       application,
       reasonsList
     });
-  } catch (_error) {
+  } catch (error) {
+    console.error("Failed to load media application for rejection confirmation:", error instanceof Error ? error.message : "unknown error");
     res.render("media-account-rejection-confirmation/index", {
       pageTitle: en.pageTitle,
       error: en.errorMessages.loadFailed,

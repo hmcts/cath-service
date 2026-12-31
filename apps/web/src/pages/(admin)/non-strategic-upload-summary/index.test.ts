@@ -719,3 +719,183 @@ describe("non-strategic-upload-summary page", () => {
     });
   });
 });
+
+describe("non-strategic-upload-summary characterisation", () => {
+  const buildUploadData = (overrides = {}) => ({
+    file: Buffer.from("not json"),
+    fileName: "upload.json",
+    fileType: "application/json",
+    locationId: "999",
+    listType: "2",
+    hearingStartDate: { day: "23", month: "10", year: "2025" },
+    sensitivity: "UNKNOWN_SENSITIVITY",
+    language: "UNKNOWN_LANGUAGE",
+    displayFrom: { day: "20", month: "10", year: "2025" },
+    displayTo: { day: "30", month: "10", year: "2025" },
+    ...overrides
+  });
+  const buildRequest = () =>
+    ({ query: { uploadId: "test-upload-id" }, session: { save: (callback: (err?: unknown) => void) => callback() } }) as unknown as Request;
+  const buildResponse = () => ({ render: vi.fn(), redirect: vi.fn(), status: vi.fn().mockReturnThis(), send: vi.fn() }) as unknown as Response;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(createArtefact).mockResolvedValue({ artefactId: "artefact-id-123", isUpdate: true });
+    vi.mocked(processPublication).mockResolvedValue({} as never);
+  });
+
+  it("should fall back to raw ids and values in GET when location, list type and labels are unknown", async () => {
+    // Arrange
+    vi.mocked(getNonStrategicUpload).mockResolvedValue(buildUploadData());
+    const res = buildResponse();
+
+    // Act
+    await callHandler(GET, buildRequest(), res);
+
+    // Assert
+    expect(res.render).toHaveBeenCalledWith(
+      "non-strategic-upload-summary/index",
+      expect.objectContaining({
+        data: {
+          courtName: "999",
+          file: "upload.json",
+          listType: "2",
+          hearingStartDate: "23 Month 2025",
+          sensitivity: "UNKNOWN_SENSITIVITY",
+          language: "UNKNOWN_LANGUAGE",
+          displayFileDates: "20 Month 2025 to 30 Month 2025"
+        }
+      })
+    );
+  });
+
+  it("should pass undefined jsonData and fall back to raw ids in the audit entity info for an unparseable non-Excel upload", async () => {
+    // Arrange
+    vi.mocked(getNonStrategicUpload).mockResolvedValue(buildUploadData());
+    const req = buildRequest();
+    const res = buildResponse();
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(saveUploadedFile).toHaveBeenCalledWith("artefact-id-123", "upload.json", expect.any(Buffer));
+    expect(updateSourceArtefactId).toHaveBeenCalledWith("artefact-id-123", "upload.json");
+    expect(processPublication).toHaveBeenCalledWith(expect.objectContaining({ jsonData: undefined, uploadedExcel: undefined, isUpdate: true, locale: "en" }));
+    expect(req.session.nonStrategicUploadConfirmed).toBe(true);
+    expect(req.auditMetadata).toEqual({
+      shouldLog: true,
+      action: "Non strategic upload",
+      entityInfo: "Court: 999, List Type: 2, File: upload.json"
+    });
+    expect(res.redirect).toHaveBeenCalledWith("/non-strategic-upload-success");
+  });
+
+  it("should pass parsed jsonData and use the court and list type names in the audit entity info for a JSON upload", async () => {
+    // Arrange
+    vi.mocked(getNonStrategicUpload).mockResolvedValue(buildUploadData({ file: Buffer.from('{"a":1}'), locationId: "123", listType: "1" }));
+    const req = buildRequest();
+    const res = buildResponse();
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(processPublication).toHaveBeenCalledWith(expect.objectContaining({ jsonData: { a: 1 } }));
+    expect(req.auditMetadata?.entityInfo).toBe("Court: Test Crown Court, List Type: Test List Type, File: upload.json");
+  });
+
+  it("should render the error summary without creating an artefact when a date cannot be parsed", async () => {
+    // Arrange
+    const { parseDate } = await import("@hmcts/web-core");
+    vi.mocked(parseDate).mockReturnValueOnce(null as never);
+    vi.mocked(getNonStrategicUpload).mockResolvedValue(buildUploadData());
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = buildResponse();
+
+    // Act
+    await callHandler(POST, buildRequest(), res);
+
+    // Assert
+    expect(createArtefact).not.toHaveBeenCalled();
+    expect(consoleSpy).toHaveBeenCalledWith("Upload processing error:", new Error("Invalid date format"));
+    expect(getNonStrategicUpload).toHaveBeenCalledTimes(2);
+    expect(res.render).toHaveBeenCalledWith(
+      "non-strategic-upload-summary/index",
+      expect.objectContaining({
+        pageTitle: expect.any(String),
+        confirmButton: expect.any(String),
+        data: expect.objectContaining({ courtName: "999", listType: "2", sensitivity: "UNKNOWN_SENSITIVITY" }),
+        errors: [{ text: "Unable to upload publication, please verify that provided fields are correct", href: "#" }]
+      })
+    );
+    consoleSpy.mockRestore();
+  });
+
+  it("should return 500 when the upload data has gone by the time the error is handled", async () => {
+    // Arrange
+    vi.mocked(getNonStrategicUpload)
+      .mockResolvedValueOnce(buildUploadData())
+      .mockResolvedValueOnce(null as never);
+    vi.mocked(createArtefact).mockRejectedValueOnce(new Error("Database error"));
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = buildResponse();
+
+    // Act
+    await callHandler(POST, buildRequest(), res);
+
+    // Assert
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.send).toHaveBeenCalledWith("Error processing upload");
+    expect(res.render).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it("should log a non-Error search extraction failure as a string and keep the converted Excel", async () => {
+    // Arrange
+    const { hasConverterForListTypeName, convertExcelForListTypeName } = await import("@hmcts/list-types-common");
+    const excel = Buffer.from("excel content");
+    vi.mocked(getNonStrategicUpload).mockResolvedValue(buildUploadData({ file: excel, fileName: "cic.xlsx", locationId: "123", listType: "7" }));
+    vi.mocked(hasConverterForListTypeName).mockReturnValue(true);
+    vi.mocked(convertExcelForListTypeName).mockResolvedValue({ cases: [1] });
+    vi.mocked(extractAndStoreArtefactSearch).mockRejectedValueOnce("plain failure");
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const req = buildRequest();
+    const res = buildResponse();
+
+    // Act
+    await callHandler(POST, req, res);
+
+    // Assert
+    expect(saveUploadedFile).toHaveBeenCalledWith("artefact-id-123", "artefact-id-123", Buffer.from(JSON.stringify({ cases: [1] })));
+    expect(updateSourceArtefactId).toHaveBeenCalledWith("artefact-id-123", "cic.xlsx");
+    expect(extractAndStoreArtefactSearch).toHaveBeenCalledWith("artefact-id-123", 7, { cases: [1] });
+    expect(consoleSpy).toHaveBeenCalledWith("[Non-Strategic Upload] Failed to extract artefact search data from converted Excel", {
+      artefactId: "artefact-id-123",
+      error: "plain failure"
+    });
+    expect(processPublication).toHaveBeenCalledWith(expect.objectContaining({ jsonData: { cases: [1] }, uploadedExcel: excel }));
+    expect(req.auditMetadata?.entityInfo).toBe("Court: Test Crown Court, List Type: CIC Weekly Hearing List, File: cic.xlsx");
+    consoleSpy.mockRestore();
+  });
+
+  it("should log a non-Error background processing failure as a string", async () => {
+    // Arrange
+    vi.mocked(getNonStrategicUpload).mockResolvedValue(buildUploadData({ language: "WELSH" }));
+    vi.mocked(processPublication).mockRejectedValueOnce("background failure");
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = buildResponse();
+
+    // Act
+    await callHandler(POST, buildRequest(), res);
+    await vi.mocked(trackBackgroundTask).mock.calls[0][0];
+
+    // Assert
+    expect(processPublication).toHaveBeenCalledWith(expect.objectContaining({ locale: "cy" }));
+    expect(consoleSpy).toHaveBeenCalledWith("[Non-Strategic Upload] Background publication processing failed:", {
+      artefactId: "artefact-id-123",
+      error: "background failure"
+    });
+    consoleSpy.mockRestore();
+  });
+});

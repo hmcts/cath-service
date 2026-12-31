@@ -114,6 +114,18 @@ describe("migration-reverse-users-run page", () => {
     expect(vi.mocked(getAreaRunReport).mock.calls[0][2]).toEqual({ reason: "REJECTED_BY_OG_CATH", page: 1 });
   });
 
+  it("should use the first page when the page parameter is repeated", async () => {
+    // Arrange
+    req.query = { page: ["3", "4"] };
+    vi.mocked(getAreaRunReport).mockResolvedValue(buildReport() as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(vi.mocked(getAreaRunReport).mock.calls[0][2]).toEqual({ reason: undefined, page: 3 });
+  });
+
   it("should 404 a run of another area or an unknown run", async () => {
     // Arrange
     vi.mocked(getAreaRunReport).mockResolvedValue(undefined);

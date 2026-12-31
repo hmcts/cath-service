@@ -99,6 +99,7 @@ describe("media-application rejected page", () => {
 
     it("should render error page when database query fails", async () => {
       vi.mocked(getApplicationById).mockRejectedValue(new Error("Database error"));
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
       const handler = GET[1];
       await handler(mockRequest as Request, mockResponse as Response, vi.fn());
@@ -111,6 +112,8 @@ describe("media-application rejected page", () => {
           application: null
         })
       );
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load media application for rejection confirmation:", "Database error");
+      consoleErrorSpy.mockRestore();
     });
   });
 

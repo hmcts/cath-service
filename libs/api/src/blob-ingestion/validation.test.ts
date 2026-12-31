@@ -268,12 +268,15 @@ describe("validateBlobRequest", () => {
     // Arrange
     const { validateListTypeJson } = await import("@hmcts/list-types-common");
     vi.mocked(validateListTypeJson).mockRejectedValue(new Error("schema unavailable"));
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     // Act
     const result = await validateBlobRequest(metadata(), PAYLOAD, 1000);
 
     // Assert
     expect(result.errors).toContainEqual({ field: "body", message: "Failed to validate the publication payload against the schema" });
+    expect(consoleErrorSpy).toHaveBeenCalledWith("Schema validation of the publication payload failed:", "schema unavailable");
+    consoleErrorSpy.mockRestore();
   });
 
   it("should skip schema validation when the metadata is already invalid", async () => {
@@ -322,5 +325,64 @@ describe("validateFlatFileRequest", () => {
     // Assert
     expect(result.isValid).toBe(false);
     expect(result.errors).toContainEqual({ field: "body", message: "Payload too large. Maximum size is 100MB" });
+  });
+});
+
+describe("validatePublicationMetadata characterisation", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await stubLocations();
+  });
+
+  it("should report every metadata error in check order", async () => {
+    // Arrange
+    const input = metadata({ provenance: "UNKNOWN", listType: "NOT_A_LIST", displayFrom: "2025-02-02", displayTo: "2025-02-01", courtId: "abc" });
+
+    // Act
+    const result = await validatePublicationMetadata(input, 100 * 1024 * 1024 + 1);
+
+    // Assert
+    expect(result).toEqual({
+      isValid: false,
+      errors: [
+        { field: "body", message: "Payload too large. Maximum size is 100MB" },
+        { field: "x-provenance", message: "Invalid x-provenance. Allowed values: MANUAL_UPLOAD, SNL, COMMON_PLATFORM, CP_CATH, PDDA" },
+        { field: "x-list-type", message: "Invalid x-list-type. Allowed values: CIVIL_AND_FAMILY_DAILY_CAUSE_LIST" },
+        { field: "x-display-to", message: "x-display-to must be after x-display-from" },
+        { field: "x-court-id", message: "x-court-id must be a valid number" }
+      ],
+      listTypeId: undefined,
+      resolvedLocationId: undefined
+    });
+  });
+
+  it("should pass an undefined location type to the external lookup when the list type has none", async () => {
+    // Arrange
+    const { findAllListTypes } = await import("@hmcts/system-admin-pages");
+    const { getLocationByProvenanceLocationId } = await import("@hmcts/location");
+    vi.mocked(findAllListTypes).mockResolvedValueOnce([{ id: 7, name: "CIVIL_AND_FAMILY_DAILY_CAUSE_LIST", locationType: null }] as never);
+    vi.mocked(getLocationByProvenanceLocationId).mockResolvedValueOnce({ locationId: 456 } as never);
+
+    // Act
+    const result = await validatePublicationMetadata(metadata({ provenance: "SNL", courtId: "SNL-1" }), 10);
+
+    // Assert
+    expect(getLocationByProvenanceLocationId).toHaveBeenCalledWith("SNL", "SNL-1", undefined);
+    expect(result).toEqual({ isValid: true, errors: [], listTypeId: 7, resolvedLocationId: "456" });
+  });
+
+  it("should not look up list types and pass an undefined location type when the list type is absent", async () => {
+    // Arrange
+    const { findAllListTypes } = await import("@hmcts/system-admin-pages");
+    const { getLocationByProvenanceLocationId } = await import("@hmcts/location");
+
+    // Act
+    const result = await validatePublicationMetadata(metadata({ provenance: "PDDA", courtId: "X1", listType: null }), 10);
+
+    // Assert
+    expect(findAllListTypes).not.toHaveBeenCalled();
+    expect(getLocationByProvenanceLocationId).toHaveBeenCalledWith("PDDA", "X1", undefined);
+    expect(result.listTypeId).toBeUndefined();
+    expect(result.resolvedLocationId).toMatch(/X1/);
   });
 });

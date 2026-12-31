@@ -100,53 +100,19 @@ describe("parseDate", () => {
   });
 
   describe("Invalid dates", () => {
-    it("should return null for invalid day", () => {
-      const result = parseDate({ day: "32", month: "1", year: "2025" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for invalid month", () => {
-      const result = parseDate({ day: "15", month: "13", year: "2025" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for February 29 in non-leap year", () => {
-      const result = parseDate({ day: "29", month: "2", year: "2025" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for invalid day in month", () => {
-      const result = parseDate({ day: "31", month: "4", year: "2025" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for non-numeric day", () => {
-      const result = parseDate({ day: "abc", month: "1", year: "2025" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for non-numeric month", () => {
-      const result = parseDate({ day: "15", month: "abc", year: "2025" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for non-numeric year", () => {
-      const result = parseDate({ day: "15", month: "1", year: "abc" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for negative day", () => {
-      const result = parseDate({ day: "-1", month: "1", year: "2025" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for zero day", () => {
-      const result = parseDate({ day: "0", month: "1", year: "2025" });
-      expect(result).toBeNull();
-    });
-
-    it("should return null for zero month", () => {
-      const result = parseDate({ day: "15", month: "0", year: "2025" });
+    it.each([
+      { name: "invalid day", input: { day: "32", month: "1", year: "2025" } },
+      { name: "invalid month", input: { day: "15", month: "13", year: "2025" } },
+      { name: "February 29 in non-leap year", input: { day: "29", month: "2", year: "2025" } },
+      { name: "invalid day in month", input: { day: "31", month: "4", year: "2025" } },
+      { name: "non-numeric day", input: { day: "abc", month: "1", year: "2025" } },
+      { name: "non-numeric month", input: { day: "15", month: "abc", year: "2025" } },
+      { name: "non-numeric year", input: { day: "15", month: "1", year: "abc" } },
+      { name: "negative day", input: { day: "-1", month: "1", year: "2025" } },
+      { name: "zero day", input: { day: "0", month: "1", year: "2025" } },
+      { name: "zero month", input: { day: "15", month: "0", year: "2025" } }
+    ])("should return null for $name", ({ input }) => {
+      const result = parseDate(input);
       expect(result).toBeNull();
     });
   });

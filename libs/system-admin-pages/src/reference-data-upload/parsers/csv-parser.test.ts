@@ -169,3 +169,75 @@ describe("parseCsv", () => {
     expect(result.data[0].locationReferences[0].provenanceLocationType).toBe("OWNING_HEARING_LOCATION");
   });
 });
+
+describe("parseCsv error and fallback paths", () => {
+  it("should return a parsing error with the row number when a row has too few fields", () => {
+    // Arrange
+    const buffer = Buffer.from(`${VALID_HEADERS}\n${VALID_ROW}\n2,Short Row`);
+
+    // Act
+    const result = parseCsv(buffer);
+
+    // Assert
+    expect(result).toEqual({
+      success: false,
+      data: [],
+      errors: ["CSV parsing error at row 1: Too few fields: expected 10 fields but parsed 2"]
+    });
+  });
+
+  it("should report every missing header when the file is empty", () => {
+    // Act
+    const result = parseCsv(Buffer.from(""));
+
+    // Assert
+    expect(result.success).toBe(false);
+    expect(result.errors).toEqual([
+      "Missing required columns: LOCATION_ID, LOCATION_NAME, WELSH_LOCATION_NAME, EMAIL, CONTACT_NO, SUB_JURISDICTION_NAME, REGION_NAME, PROVENANCE, PROVENANCE_LOCATION_ID, PROVENANCE_LOCATION_TYPE"
+    ]);
+  });
+
+  it("should collect row errors for every invalid row in order and return no data", () => {
+    // Arrange
+    const buffer = Buffer.from(`${VALID_HEADERS}\n,No Id,Dim,,,,,,,\n${VALID_ROW}\nabc,Bad Id,Drwg,,,,,,,`);
+
+    // Act
+    const result = parseCsv(buffer);
+
+    // Assert
+    expect(result).toEqual({
+      success: false,
+      data: [],
+      errors: ["Row 2: LOCATION_ID is required", "Row 4: LOCATION_ID must be a valid integer"]
+    });
+  });
+
+  it("should default empty columns and pad mismatched provenance lists", () => {
+    // Arrange
+    const buffer = Buffer.from(`${VALID_HEADERS}\n7,,,,,;;,,SNL,id-1;id-2;;,VENUE;;;`);
+
+    // Act
+    const result = parseCsv(buffer);
+
+    // Assert
+    expect(result).toEqual({
+      success: true,
+      errors: [],
+      data: [
+        {
+          locationId: 7,
+          locationName: "",
+          welshLocationName: "",
+          email: "",
+          contactNo: "",
+          subJurisdictionNames: [],
+          regionNames: [],
+          locationReferences: [
+            { provenance: "SNL", provenanceLocationId: "id-1", provenanceLocationType: "VENUE" },
+            { provenance: "", provenanceLocationId: "id-2", provenanceLocationType: "" }
+          ]
+        }
+      ]
+    });
+  });
+});

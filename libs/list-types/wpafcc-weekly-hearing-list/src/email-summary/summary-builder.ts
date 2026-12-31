@@ -1,7 +1,7 @@
-import { type CaseSummary, formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
+import type { CaseSummary } from "@hmcts/list-types-common";
 import type { WpafccWeeklyHearingList } from "../models/types.js";
 
-export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING };
+export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
 
 export function extractCaseSummary(jsonData: WpafccWeeklyHearingList): CaseSummary[] {
   return jsonData.map((hearing) => [

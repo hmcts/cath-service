@@ -51,7 +51,7 @@ export async function loadTranslations(localesPath: string): Promise<Translation
       try {
         const fileUrl = pathToFileURL(filePath).href;
         const langContent = await import(/* @vite-ignore */ fileUrl);
-        translations[locale] = { ...translations[locale], ...(langContent[locale] || langContent.content || langContent.default || {}) };
+        translations[locale] = { ...translations[locale], ...(langContent[locale] || langContent.content || langContent.default) };
       } catch (error) {
         console.error(`Failed to load translations for ${locale}:`, error);
       }

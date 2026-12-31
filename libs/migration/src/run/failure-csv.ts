@@ -13,7 +13,7 @@ export function toFailureRow(failure: FailureRecord, t: MigrationLocale, reasonL
     ogUserId: failure.parentSourceId ?? failure.sourceId,
     recordType: t.recordTypes[failure.recordType as keyof MigrationLocale["recordTypes"]] ?? failure.recordType,
     searchType: hasSearchType ? failure.sourceId.slice(0, separator) : "",
-    searchValue: hasSearchType ? failure.sourceId.slice(separator + 1) : failure.parentSourceId ? failure.sourceId : "",
+    searchValue: toSearchValue(failure, hasSearchType, separator),
     reason: reasonLabels[failure.reason] ?? failure.reason,
     detail: failure.detail ?? ""
   };
@@ -30,6 +30,12 @@ export function buildFailureCsv(failures: FailureRecord[], t: MigrationLocale, l
     { fields: [headings.ogUserId, headings.recordType, headings.searchType, headings.searchValue, headings.reason, headings.detail], data: rows },
     { escapeFormulae: true }
   );
+}
+
+// A subscription failure's value follows its search type; any other failure under a user carries its own source ID
+function toSearchValue(failure: FailureRecord, hasSearchType: boolean, separator: number): string {
+  if (hasSearchType) return failure.sourceId.slice(separator + 1);
+  return failure.parentSourceId ? failure.sourceId : "";
 }
 
 function defaultCsvLabels(t: MigrationLocale): CsvLabels {

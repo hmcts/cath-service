@@ -97,3 +97,45 @@ describe("formatCaseSummaryForEmail", () => {
     expect(result).toBe("No cases scheduled.");
   });
 });
+
+describe("extractCaseSummary with missing optional arrays", () => {
+  it.each([
+    { level: "courtLists", strip: (list: IacDailyList) => delete (list as Partial<IacDailyList>).courtLists },
+    { level: "courtRoom", strip: (list: IacDailyList) => delete (list.courtLists[0].courtHouse as { courtRoom?: unknown }).courtRoom },
+    { level: "session", strip: (list: IacDailyList) => delete (list.courtLists[0].courtHouse.courtRoom[0] as { session?: unknown }).session },
+    {
+      level: "sittings",
+      strip: (list: IacDailyList) => delete (list.courtLists[0].courtHouse.courtRoom[0].session[0] as { sittings?: unknown }).sittings
+    },
+    {
+      level: "hearing",
+      strip: (list: IacDailyList) => delete (list.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0] as { hearing?: unknown }).hearing
+    },
+    {
+      level: "case",
+      strip: (list: IacDailyList) => delete (list.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0] as { case?: unknown }).case
+    }
+  ])("should return an empty array when $level is missing", ({ strip }) => {
+    // Arrange
+    const list = buildList();
+    strip(list);
+
+    // Act
+    const result = extractCaseSummary(list);
+
+    // Assert
+    expect(result).toEqual([]);
+  });
+
+  it("should use an empty case reference when caseNumber is missing", () => {
+    // Arrange
+    const list = buildList();
+    delete (list.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].hearing[0].case[0] as { caseNumber?: string }).caseNumber;
+
+    // Act
+    const result = extractCaseSummary(list);
+
+    // Assert
+    expect(result[0][2]).toEqual({ label: "Case reference", value: "" });
+  });
+});

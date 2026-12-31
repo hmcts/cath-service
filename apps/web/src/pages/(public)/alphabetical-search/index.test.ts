@@ -234,7 +234,7 @@ describe("alphabetical-search", () => {
       const renderCall = (mockResponse.render as any).mock.calls[0][1];
       const jurisdictionItems = renderCall.jurisdictionItems;
 
-      expect(jurisdictionItems.length).toBe(4);
+      expect(jurisdictionItems).toHaveLength(4);
       for (let i = 0; i < jurisdictionItems.length - 1; i++) {
         expect(jurisdictionItems[i].text.localeCompare(jurisdictionItems[i + 1].text)).toBeLessThanOrEqual(0);
       }
@@ -247,7 +247,7 @@ describe("alphabetical-search", () => {
       const renderCall = (mockResponse.render as any).mock.calls[0][1];
       const regionItems = renderCall.regionItems;
 
-      expect(regionItems.length).toBe(5);
+      expect(regionItems).toHaveLength(5);
       for (let i = 0; i < regionItems.length - 1; i++) {
         expect(regionItems[i].text.localeCompare(regionItems[i + 1].text)).toBeLessThanOrEqual(0);
       }

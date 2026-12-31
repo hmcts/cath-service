@@ -43,9 +43,7 @@ function getClient(): Promise<LDClient | null> {
     return Promise.resolve(null);
   }
 
-  if (!clientPromise) {
-    clientPromise = initialiseClient(sdkKey);
-  }
+  clientPromise ??= initialiseClient(sdkKey);
   return clientPromise;
 }
 

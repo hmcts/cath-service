@@ -329,3 +329,66 @@ describe("formatDuration", () => {
     expect(formatDuration(0, 0)).toBe("");
   });
 });
+
+describe("generateCauseListExcel with optional fields missing", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("should blank the judge and hearing type when they are missing and keep rows in room order", async () => {
+    // Arrange
+    const columns: CauseListExcelColumn[] = [
+      { header: "Case ref", accessor: (c) => c.caseItem.caseNumber ?? "" },
+      { header: "Hearing type", accessor: (c) => c.hearingType },
+      { header: "Judge", accessor: (c) => c.judge },
+      { header: "Room", accessor: (c) => `${c.courtHouseName}/${c.courtRoomName}` }
+    ];
+    const jsonData = {
+      document: { publicationDate: "2025-01-13T10:00:00Z" },
+      venue: { venueName: "Test Court" },
+      courtLists: [
+        {
+          courtHouse: {
+            courtHouseName: "House A",
+            courtRoom: [
+              {
+                courtRoomName: "Court 1",
+                session: [{ sittings: [{ sittingStart: "2025-01-13T10:00:00Z", hearing: [{ case: [buildCase({ caseNumber: "X1" })] }] }] }]
+              },
+              {
+                courtRoomName: "Court 2",
+                session: [
+                  {
+                    judiciary: [{ johKnownAs: "Judge B" }],
+                    sittings: [{ hearing: [{ hearingType: "Trial", case: [buildCase({ caseNumber: "X2" })] }] }]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    } as never;
+
+    // Act
+    const result = await generateCauseListExcel({ ...baseOptions, columns, jsonData });
+    const worksheet = await readWorkbook();
+
+    // Assert
+    expect(result.success).toBe(true);
+    expect(worksheet.rowCount).toBe(3);
+    expect(rowValues(worksheet, 2)).toEqual(["House A", "Court 1", "", "X1", "", "", "House A/Court 1"]);
+    expect(rowValues(worksheet, 3)).toEqual(["House A", "Court 2", "Judge B", "X2", "Trial", "Judge B", "House A/Court 2"]);
+  });
+
+  it("should stringify a non-Error rejection in the failure message", async () => {
+    // Arrange
+    vi.mocked(uploadBlob).mockRejectedValueOnce("plain failure");
+
+    // Act
+    const result = await generateCauseListExcel({ ...baseOptions, jsonData: buildJsonData([buildCase()]) });
+
+    // Assert
+    expect(result).toEqual({ success: false, error: "Failed to generate cause list Excel: plain failure" });
+  });
+});

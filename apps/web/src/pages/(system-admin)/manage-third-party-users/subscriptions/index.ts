@@ -1,5 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { AuditLogAction, findAllListTypes, findThirdPartyUserById, updateThirdPartySubscriptions } from "@hmcts/system-admin-pages";
+import { toArray } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
@@ -52,7 +53,7 @@ const postHandler = async (req: Request, res: Response) => {
     return res.redirect("/manage-third-party-users");
   }
 
-  const listTypeIds = Array.isArray(req.body.listTypes) ? req.body.listTypes.map(Number) : req.body.listTypes ? [Number(req.body.listTypes)] : [];
+  const listTypeIds = toArray(req.body.listTypes).map(Number);
 
   const subscriptions = listTypeIds.map((listTypeId: number) => ({ listTypeId }));
 

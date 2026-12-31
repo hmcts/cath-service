@@ -47,11 +47,11 @@ async function migrateSubscriptions() {
   console.log(`Verification: ${verifyCount} subscriptions now have searchType='LOCATION_ID'`);
 }
 
-migrateSubscriptions()
-  .catch((error) => {
-    console.error("Migration failed:", error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+try {
+  await migrateSubscriptions();
+} catch (error) {
+  console.error("Migration failed:", error);
+  process.exit(1);
+} finally {
+  await prisma.$disconnect();
+}

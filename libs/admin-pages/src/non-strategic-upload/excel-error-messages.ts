@@ -45,6 +45,7 @@ function formatIssue(issue: ExcelValidationIssue): string {
 
 function formatLocation({ sheetName, rowNumber, columnHeader }: ExcelValidationIssue): string {
   const sheet = sheetName ? `Sheet '${sheetName}'` : "";
-  const row = rowNumber === undefined ? "" : `Row ${rowNumber}${columnHeader ? ` of '${columnHeader}' column` : ""}`;
+  const column = columnHeader ? ` of '${columnHeader}' column` : "";
+  const row = rowNumber === undefined ? "" : `Row ${rowNumber}${column}`;
   return [sheet, row].filter(Boolean).join(" - ");
 }

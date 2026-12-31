@@ -156,3 +156,40 @@ describe("renderEtDailyList", () => {
     expect(result.header.regionName).toBe("");
   });
 });
+
+describe("renderEtDailyList fallbacks", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getLocationWithDetails).mockResolvedValue({
+      locationId: 1,
+      name: "Leeds Employment Tribunal",
+      welshName: "",
+      regions: [{ name: "North East", welshName: "Gogledd Ddwyrain" }],
+      subJurisdictions: []
+    });
+  });
+
+  it("should leave time unset when sittingStart is missing and default the open justice contact details", async () => {
+    // Arrange
+    const jsonData = structuredClone(baseJsonData);
+    delete (jsonData.venue as { venueContact?: unknown }).venueContact;
+    const firstSitting = jsonData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0];
+    jsonData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings.push({
+      ...structuredClone(firstSitting),
+      sittingStart: "",
+      sittingEnd: "",
+      channel: ["TELEPHONE"]
+    });
+
+    // Act
+    const result = await renderEtDailyList(jsonData, { locationId: "1", contentDate: new Date("2025-01-13"), locale: "en" });
+
+    // Assert
+    const sittings = result.listData.courtLists[0].courtHouse.courtRoom[0].session[0].sittings as unknown as Record<string, unknown>[];
+    expect(result.openJustice).toEqual({ venueName: "Leeds Employment Tribunal", email: "", phone: "" });
+    expect(sittings[0]).toMatchObject({ time: "9am", durationAsHours: 1, durationAsMinutes: 30, caseHearingChannel: "VIDEO HEARING" });
+    expect(sittings[1]).not.toHaveProperty("time");
+    expect(sittings[1]).toMatchObject({ durationAsHours: 0, durationAsMinutes: 0, caseHearingChannel: "TELEPHONE" });
+    expect((sittings[1].hearing as { case: Record<string, unknown>[] }[])[0].case[0]).toMatchObject({ applicant: "Mr J. Smith", respondent: "Acme Ltd" });
+  });
+});

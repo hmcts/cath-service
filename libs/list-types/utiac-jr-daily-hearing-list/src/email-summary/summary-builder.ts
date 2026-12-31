@@ -1,6 +1,6 @@
-import { type CaseSummary, formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
+import type { CaseSummary } from "@hmcts/list-types-common";
 
-export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING };
+export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
 
 export function extractCaseSummary(jsonData: Array<{ hearingTime: string; caseReferenceNumber: string }>): CaseSummary[] {
   return jsonData.map((hearing) => [

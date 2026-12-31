@@ -2,8 +2,10 @@ import { autoFitColumns, formatDdMmYyyyDate, sanitiseCellValue, saveExcelToStora
 import ExcelJS from "exceljs";
 import { cy as cyLocale } from "../locales/cy.js";
 import { en as enLocale } from "../locales/en.js";
-import type { MagistratesStandardList } from "../models/types.js";
+import type { MagistratesStandardList, RenderedCourtRoom, RenderedHearing, RenderedOffence } from "../models/types.js";
 import { renderMagistratesStandardListData } from "../rendering/renderer.js";
+
+const EMPTY_OFFENCE_COLUMNS = ["", "", "", "", "", "", "", "", ""];
 
 interface ExcelGenerationOptions {
   artefactId: string;
@@ -62,74 +64,8 @@ export async function generateMagistratesStandardListExcel(options: ExcelGenerat
     ]);
     headerRow.font = { bold: true };
 
-    for (const courtRoom of listData) {
-      for (const sitting of courtRoom.sittings) {
-        for (const hearing of sitting.hearings) {
-          const reportingRestrictions = hearing.reportingRestriction ? hearing.reportingRestrictionDetails : "";
-
-          if (hearing.offences.length === 0) {
-            worksheet.addRow([
-              sanitiseCellValue(courtRoom.courtHouseName),
-              sanitiseCellValue(courtRoom.lja),
-              sanitiseCellValue(courtRoom.courtRoomName),
-              sanitiseCellValue(sitting.sittingHeading),
-              sanitiseCellValue(hearing.partyInfo.name),
-              sanitiseCellValue(hearing.applicationParticulars),
-              sanitiseCellValue(formatDate(hearing.partyInfo.dob)),
-              sanitiseCellValue(hearing.partyInfo.age),
-              sanitiseCellValue(hearing.partyInfo.address),
-              sanitiseCellValue(hearing.prosecutingAuthority),
-              sanitiseCellValue(hearing.attendanceMethod),
-              sanitiseCellValue(hearing.reference),
-              sanitiseCellValue(hearing.applicationType),
-              sanitiseCellValue(hearing.partyInfo.asn),
-              sanitiseCellValue(hearing.hearingType),
-              sanitiseCellValue(hearing.panel),
-              sanitiseCellValue(reportingRestrictions),
-              sanitiseCellValue(""),
-              sanitiseCellValue(""),
-              sanitiseCellValue(""),
-              sanitiseCellValue(""),
-              sanitiseCellValue(""),
-              sanitiseCellValue(""),
-              sanitiseCellValue(""),
-              sanitiseCellValue(""),
-              sanitiseCellValue("")
-            ]);
-          } else {
-            for (const offence of hearing.offences) {
-              worksheet.addRow([
-                sanitiseCellValue(courtRoom.courtHouseName),
-                sanitiseCellValue(courtRoom.lja),
-                sanitiseCellValue(courtRoom.courtRoomName),
-                sanitiseCellValue(sitting.sittingHeading),
-                sanitiseCellValue(hearing.partyInfo.name),
-                sanitiseCellValue(hearing.applicationParticulars),
-                sanitiseCellValue(formatDate(hearing.partyInfo.dob)),
-                sanitiseCellValue(hearing.partyInfo.age),
-                sanitiseCellValue(hearing.partyInfo.address),
-                sanitiseCellValue(hearing.prosecutingAuthority),
-                sanitiseCellValue(hearing.attendanceMethod),
-                sanitiseCellValue(hearing.reference),
-                sanitiseCellValue(hearing.applicationType),
-                sanitiseCellValue(hearing.partyInfo.asn),
-                sanitiseCellValue(hearing.hearingType),
-                sanitiseCellValue(hearing.panel),
-                sanitiseCellValue(reportingRestrictions),
-                sanitiseCellValue(offence.offenceCode),
-                sanitiseCellValue(offence.offenceTitle),
-                sanitiseCellValue(offence.offenceWording),
-                sanitiseCellValue(offence.offenceLegislation),
-                sanitiseCellValue(offence.offenceMaxPenalty),
-                sanitiseCellValue(offence.plea),
-                sanitiseCellValue(formatDate(offence.pleaDate)),
-                sanitiseCellValue(formatDate(offence.convictionDate)),
-                sanitiseCellValue(offence.adjournedDate ? `${formatDate(offence.adjournedDate)} - ${t.adjournedText}` : "")
-              ]);
-            }
-          }
-        }
-      }
+    for (const row of buildRows(listData, formatDate, t.adjournedText)) {
+      worksheet.addRow(row.map((value) => sanitiseCellValue(value)));
     }
 
     autoFitColumns(worksheet);
@@ -142,4 +78,57 @@ export async function generateMagistratesStandardListExcel(options: ExcelGenerat
     const errorMessage = error instanceof Error ? error.message : String(error);
     return { success: false, error: `Failed to generate MSL Excel: ${errorMessage}` };
   }
+}
+
+function buildRows(listData: RenderedCourtRoom[], formatDate: (date: string) => string, adjournedText: string): string[][] {
+  return listData.flatMap((courtRoom) =>
+    courtRoom.sittings.flatMap((sitting) =>
+      sitting.hearings.flatMap((hearing) => {
+        const hearingColumns = [
+          courtRoom.courtHouseName,
+          courtRoom.lja,
+          courtRoom.courtRoomName,
+          sitting.sittingHeading,
+          ...buildHearingColumns(hearing, formatDate)
+        ];
+
+        if (hearing.offences.length === 0) {
+          return [[...hearingColumns, ...EMPTY_OFFENCE_COLUMNS]];
+        }
+        return hearing.offences.map((offence) => [...hearingColumns, ...buildOffenceColumns(offence, formatDate, adjournedText)]);
+      })
+    )
+  );
+}
+
+function buildHearingColumns(hearing: RenderedHearing, formatDate: (date: string) => string): string[] {
+  return [
+    hearing.partyInfo.name,
+    hearing.applicationParticulars,
+    formatDate(hearing.partyInfo.dob),
+    hearing.partyInfo.age,
+    hearing.partyInfo.address,
+    hearing.prosecutingAuthority,
+    hearing.attendanceMethod,
+    hearing.reference,
+    hearing.applicationType,
+    hearing.partyInfo.asn,
+    hearing.hearingType,
+    hearing.panel,
+    hearing.reportingRestriction ? hearing.reportingRestrictionDetails : ""
+  ];
+}
+
+function buildOffenceColumns(offence: RenderedOffence, formatDate: (date: string) => string, adjournedText: string): string[] {
+  return [
+    offence.offenceCode,
+    offence.offenceTitle,
+    offence.offenceWording,
+    offence.offenceLegislation,
+    offence.offenceMaxPenalty,
+    offence.plea,
+    formatDate(offence.pleaDate),
+    formatDate(offence.convictionDate),
+    offence.adjournedDate ? `${formatDate(offence.adjournedDate)} - ${adjournedText}` : ""
+  ];
 }

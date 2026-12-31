@@ -35,31 +35,20 @@ describe("date-formatting", () => {
   });
 
   describe("formatLastUpdatedDateTime", () => {
-    it("should format ISO datetime with minutes", () => {
-      const isoDateTime = "2026-01-15T14:30:00Z";
+    it.each([
+      { name: "format ISO datetime with minutes", isoDateTime: "2026-01-15T14:30:00Z", time: "2:30pm" },
+      { name: "format ISO datetime without minutes", isoDateTime: "2026-01-15T14:00:00Z", time: "2pm" },
+      { name: "handle morning times", isoDateTime: "2026-01-15T09:45:00Z", time: "9:45am" }
+    ])("should $name", ({ isoDateTime, time }) => {
       const result = formatLastUpdatedDateTime(isoDateTime, "en");
       expect(result.date).toBe("15 January 2026");
-      expect(result.time).toBe("2:30pm");
-    });
-
-    it("should format ISO datetime without minutes", () => {
-      const isoDateTime = "2026-01-15T14:00:00Z";
-      const result = formatLastUpdatedDateTime(isoDateTime, "en");
-      expect(result.date).toBe("15 January 2026");
-      expect(result.time).toBe("2pm");
+      expect(result.time).toBe(time);
     });
 
     it("should not pad single-digit day", () => {
       const isoDateTime = "2026-07-01T14:30:00Z";
       const result = formatLastUpdatedDateTime(isoDateTime, "en");
       expect(result.date).toBe("1 July 2026");
-    });
-
-    it("should handle morning times", () => {
-      const isoDateTime = "2026-01-15T09:45:00Z";
-      const result = formatLastUpdatedDateTime(isoDateTime, "en");
-      expect(result.date).toBe("15 January 2026");
-      expect(result.time).toBe("9:45am");
     });
 
     it("should handle midnight", () => {

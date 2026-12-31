@@ -12,10 +12,10 @@ export const CLIENT_CLOCK_MARGIN_MS = 10 * 1000;
 // lets a background fetch (e.g. autocomplete) save a stale copy over data a concurrent form POST just
 // stored, such as validation errors. Kept below CLIENT_CLOCK_MARGIN_MS so the server never expires first.
 const ACTIVITY_REFRESH_INTERVAL_MS = 5 * 1000;
-const ADMIN_ROLES: readonly string[] = [USER_ROLES.SYSTEM_ADMIN, USER_ROLES.INTERNAL_ADMIN_CTSC, USER_ROLES.INTERNAL_ADMIN_LOCAL];
+const ADMIN_ROLES: ReadonlySet<string> = new Set([USER_ROLES.SYSTEM_ADMIN, USER_ROLES.INTERNAL_ADMIN_CTSC, USER_ROLES.INTERNAL_ADMIN_LOCAL]);
 
 export function getSessionTimeoutMs(role: string | undefined): number {
-  return role && ADMIN_ROLES.includes(role) ? ADMIN_SESSION_TIMEOUT_MS : SESSION_TIMEOUT_MS;
+  return role && ADMIN_ROLES.has(role) ? ADMIN_SESSION_TIMEOUT_MS : SESSION_TIMEOUT_MS;
 }
 
 export function getSessionIdleMs(role: string | undefined): number {

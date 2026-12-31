@@ -873,3 +873,84 @@ describe("renderCrownAdvanceListData", () => {
     expect(group?.cases[0].linkedCases).toBe("");
   });
 });
+
+describe("renderCrownAdvanceListData category order, sorting and fallbacks", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getLocationById as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+  });
+
+  it("should keep first-seen category order, sort each category by fixed date and expand cases per hearing", async () => {
+    // Arrange
+    const input = {
+      WarnedList: {
+        DocumentID: { UniqueID: "X", DocumentType: "crown_warned_pdda_list" },
+        ListHeader: {},
+        CrownCourt: { CourtHouseName: "Crown Court at Leeds", CourtHouseAddress: { Line: ["", "1 Street"], PostCode: "" } },
+        CourtLists: [
+          {
+            WithoutFixedDate: [
+              {},
+              {
+                Fixture: [
+                  { Cases: [{ CaseNumber: "W1", Hearing: [{ HearingDescription: "Ignored", ListNote: "Note W1a" }, { ListNote: "Note W1b" }] }] },
+                  { FixedDate: "2025-11-20" }
+                ]
+              }
+            ]
+          },
+          {
+            WithFixedDate: [
+              {},
+              {
+                Fixture: [
+                  { FixedDate: "2025-12-05", Cases: [{ CaseNumber: "F2", Hearing: [{ HearingDescription: "Trial" }] }] },
+                  { FixedDate: "2025-11-25", Cases: [{ CaseNumber: "F1", Hearing: [{ HearingDescription: "Trial" }] }, { CaseNumber: "F3" }] },
+                  { Cases: [{ CaseNumber: "F0", Hearing: [{ HearingDescription: "Trial" }] }] }
+                ]
+              }
+            ]
+          },
+          { WithoutFixedDate: [{ Fixture: [{ Cases: [{ CaseNumber: "W2" }] }] }] }
+        ]
+      }
+    } as never;
+
+    // Act
+    const result = await renderCrownAdvanceListData(input, { locationId: "1", contentDate: new Date("2025-11-10"), locale: "en" });
+
+    // Assert
+    expect(result.header).toEqual({ locationName: "Crown Court at Leeds", addressLines: ["1 Street"], dateRange: "", lastUpdated: "", version: "" });
+    expect(result.openJustice).toEqual({ venueName: "Crown Court at Leeds", email: "", phone: "" });
+    expect(result.groupedCategories.map((g) => [g.category, g.cases.map((c) => `${c.caseNumber}|${c.fixedFor}|${c.listingNotes}`)])).toEqual([
+      [TO_BE_ALLOCATED_KEY, ["W1||Note W1a", "W1||Note W1b", "W2||"]],
+      ["Trial", ["F0||", "F1|25/11/2025|", "F2|05/12/2025|"]],
+      ["", ["F3|25/11/2025|"]]
+    ]);
+  });
+
+  it("should drop a to-be-allocated category that has no cases", async () => {
+    // Arrange
+    const input = { WarnedList: { ...baseInput.WarnedList, CourtLists: [{ WithoutFixedDate: [{ Fixture: [{}] }] }] } } as never;
+
+    // Act
+    const result = await renderCrownAdvanceListData(input, { locationId: "1", contentDate: new Date("2025-11-10"), locale: "en" });
+
+    // Assert
+    expect(result.groupedCategories).toEqual([]);
+  });
+
+  it("should fall back to the start or end date alone and keep an invalid date string as is", async () => {
+    // Arrange
+    const endOnly = { WarnedList: { ...baseInput.WarnedList, ListHeader: { EndDate: "2025-11-11" } } } as never;
+    const invalidStart = { WarnedList: { ...baseInput.WarnedList, ListHeader: { StartDate: "not-a-date" } } } as never;
+
+    // Act
+    const endOnlyResult = await renderCrownAdvanceListData(endOnly, { locationId: "1", contentDate: new Date("2025-11-10"), locale: "en" });
+    const invalidResult = await renderCrownAdvanceListData(invalidStart, { locationId: "1", contentDate: new Date("2025-11-10"), locale: "en" });
+
+    // Assert
+    expect(endOnlyResult.header.dateRange).toBe("11 November 2025");
+    expect(invalidResult.header.dateRange).toBe("not-a-date");
+  });
+});

@@ -866,3 +866,58 @@ describe("renderCrownFirmListData", () => {
     expect(caseItem.defendants).toBe("RequestedName");
   });
 });
+
+describe("renderCrownFirmListData representatives", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (getLocationById as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+  });
+
+  it("should join representatives across defendants, counsel and solicitors in order, preferring organisation names", async () => {
+    // Arrange
+    const defendant = (Counsel: unknown[]) => ({ PersonalDetails: { Name: { CitizenNameSurname: "Doe" }, IsMasked: "NO" }, Counsel });
+    const input = {
+      ...baseInput,
+      FirmList: {
+        ...baseInput.FirmList,
+        CourtLists: [
+          {
+            SittingDate: "2025-04-22",
+            CourtHouse: testCourtHouse,
+            Sittings: [
+              {
+                CourtRoomNumber: 1,
+                Judiciary: { Judge: {} },
+                Hearings: [
+                  {
+                    HearingDetails: { HearingDescription: "Trial" },
+                    CaseNumber: "M1",
+                    Defendants: [
+                      defendant([
+                        {
+                          Solicitor: [
+                            { Party: { Organisation: { OrganisationName: "Org A" }, Person: { PersonalDetails: { Name: { CitizenNameSurname: "Hidden" } } } } },
+                            { Party: { Person: { PersonalDetails: { Name: { CitizenNameForename: ["Pat"], CitizenNameSurname: "Lee" } } } } }
+                          ]
+                        },
+                        {}
+                      ]),
+                      { PersonalDetails: { Name: { CitizenNameSurname: "Roe" }, IsMasked: "NO" } },
+                      defendant([{ Solicitor: [{}, { Party: { Organisation: { OrganisationName: "Org B" } } }] }])
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    } as CrownFirmListData;
+
+    // Act
+    const result = await renderCrownFirmListData(input, { locationId: "101", contentDate: new Date("2025-03-15"), locale: "en" });
+
+    // Assert
+    expect(result.groupedListData[0].sittings[0].hearing[0].case[0].representative).toBe("Org A, Pat Lee, Org B");
+  });
+});

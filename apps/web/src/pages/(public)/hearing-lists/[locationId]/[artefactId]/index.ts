@@ -39,14 +39,10 @@ export const GET = async (req: Request, res: Response) => {
     let statusCode = 404;
     let errorMessage = t.errorNotFound;
 
-    if (result.error === "NOT_FOUND" || result.error === "LOCATION_MISMATCH") {
-      statusCode = 404;
-      errorMessage = t.errorNotFound;
-    } else if (result.error === "EXPIRED") {
+    if (result.error === "EXPIRED") {
       statusCode = 410;
       errorMessage = t.errorExpired;
     } else if (result.error === "FILE_NOT_FOUND") {
-      statusCode = 404;
       errorMessage = t.errorFileNotFound;
     } else if (result.error === "NOT_FLAT_FILE") {
       statusCode = 400;

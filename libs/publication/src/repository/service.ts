@@ -64,7 +64,7 @@ export async function getFlatFileUrl(artefactId: string): Promise<string | null>
       return null;
     }
 
-    return `/files/${encodeURIComponent(`${artefactId}${extension}`)}`;
+    return `/files/${encodeURIComponent(artefactId + extension)}`;
   } catch {
     return null;
   }

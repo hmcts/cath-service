@@ -1,6 +1,8 @@
 import { validateEmail } from "@hmcts/system-admin-pages";
-import { type DateMessages, type DatePart, validateDateRange } from "../run/date-range-validation.js";
+import { type DateMessages, validateDateRange } from "../run/date-range-validation.js";
 import type { UserSourceFilter } from "./source.js";
+
+export type { DateMessages, DatePart } from "../run/date-range-validation.js";
 
 export const USER_MIGRATION_SCOPES = ["ALL", "DATE_RANGE", "INDIVIDUAL"] as const;
 
@@ -77,8 +79,6 @@ export type UserMigrationOptions =
   | { scope: "ALL" }
   | { scope: "DATE_RANGE"; lastSignedInFrom: string; lastSignedInTo: string }
   | { scope: "INDIVIDUAL"; query: string };
-
-export type { DateMessages, DatePart };
 
 export interface OptionsValidationMessages {
   scopeRequired: string;

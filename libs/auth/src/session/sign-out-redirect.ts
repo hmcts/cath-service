@@ -33,7 +33,7 @@ export function buildSignOutRedirectUrl({ provenance, locale, origin, returnPath
 }
 
 function extractTenantId(issuerUrl: string): string | null {
-  const match = issuerUrl.match(/\/([a-f0-9-]+)\/v2\.0(?:\/|$)/);
+  const match = /\/([a-f0-9-]+)\/v2\.0(?:\/|$)/.exec(issuerUrl);
   return match ? match[1] : null;
 }
 

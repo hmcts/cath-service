@@ -125,9 +125,7 @@ const postHandler = async (req: Request, res: Response) => {
     }
   }
 
-  if (!req.session.bulkUnsubscribe) {
-    req.session.bulkUnsubscribe = {};
-  }
+  req.session.bulkUnsubscribe ??= {};
   req.session.bulkUnsubscribe.selectedIds = selectedIds;
 
   req.session.save((err?: any) => {

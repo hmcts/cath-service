@@ -42,7 +42,6 @@ export const GET = async (req: Request, res: Response) => {
 
       switch (result.error) {
         case "NOT_FOUND":
-          statusCode = 404;
           errorMessage = "Artefact not found";
           break;
         case "EXPIRED":
@@ -50,7 +49,6 @@ export const GET = async (req: Request, res: Response) => {
           errorMessage = "File has expired";
           break;
         case "FILE_NOT_FOUND":
-          statusCode = 404;
           errorMessage = "File not found in storage";
           break;
       }
@@ -78,7 +76,6 @@ export const GET = async (req: Request, res: Response) => {
 
     switch (result.error) {
       case "NOT_FOUND":
-        statusCode = 404;
         errorMessage = "Artefact not found";
         break;
       case "EXPIRED":
@@ -90,7 +87,6 @@ export const GET = async (req: Request, res: Response) => {
         errorMessage = "Not a flat file";
         break;
       case "FILE_NOT_FOUND":
-        statusCode = 404;
         errorMessage = "File not found in storage";
         break;
     }

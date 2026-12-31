@@ -1,5 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { listJurisdictionData } from "@hmcts/system-admin-pages";
+import { toArray } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
@@ -8,11 +9,7 @@ type RecordType = (typeof ALL_TYPES)[number];
 
 const getHandler = async (req: Request, res: Response) => {
   const typeParam = req.query.type;
-  const selectedTypes: RecordType[] = Array.isArray(typeParam)
-    ? (typeParam.filter((v) => ALL_TYPES.includes(v as RecordType)) as RecordType[])
-    : typeParam && ALL_TYPES.includes(typeParam as RecordType)
-      ? [typeParam as RecordType]
-      : [];
+  const selectedTypes = toArray(typeParam).filter((v) => ALL_TYPES.includes(v as RecordType)) as RecordType[];
 
   const data = await listJurisdictionData();
 
@@ -40,7 +37,7 @@ const getHandler = async (req: Request, res: Response) => {
     const params = new URLSearchParams();
     for (const type of remaining) params.append("type", type);
     const qs = params.toString();
-    return `/jurisdiction-data-list${qs ? `?${qs}` : ""}`;
+    return qs ? `/jurisdiction-data-list?${qs}` : "/jurisdiction-data-list";
   };
 
   const typeRemoveUrls = selectedTypes.map((_, i) => buildRemoveUrl(i));

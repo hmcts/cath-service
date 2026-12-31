@@ -99,20 +99,20 @@ function formatDefendantName(defendant: PddaDefendant): string {
 }
 
 function extractRepresentative(defendants: PddaDefendant[]): string {
-  const reps: string[] = [];
-  for (const defendant of defendants) {
-    for (const counsel of defendant.Counsel ?? []) {
-      for (const solicitor of counsel.Solicitor ?? []) {
-        if (solicitor.Party?.Organisation?.OrganisationName) {
-          reps.push(solicitor.Party.Organisation.OrganisationName);
-        } else if (solicitor.Party?.Person?.PersonalDetails?.Name) {
-          const name = formatPddaCitizenName(solicitor.Party.Person.PersonalDetails.Name);
-          if (name) reps.push(name);
-        }
-      }
-    }
-  }
-  return reps.join(", ");
+  return defendants
+    .flatMap((defendant) => defendant.Counsel ?? [])
+    .flatMap((counsel) => counsel.Solicitor ?? [])
+    .map(formatSolicitorName)
+    .filter(Boolean)
+    .join(", ");
+}
+
+function formatSolicitorName(solicitor: Solicitor): string {
+  const organisationName = solicitor.Party?.Organisation?.OrganisationName;
+  if (organisationName) return organisationName;
+
+  const personName = solicitor.Party?.Person?.PersonalDetails?.Name;
+  return personName ? formatPddaCitizenName(personName) : "";
 }
 
 function renderHearing(hearing: NonNullable<CrownFirmListData["FirmList"]["CourtLists"][0]["Sittings"][0]["Hearings"]>[0]): CrownFirmHearingRendered {
@@ -159,3 +159,5 @@ function buildGroupedListData(jsonData: CrownFirmListData, locale: string): Crow
 
   return Array.from(dayMap.entries()).map(([day, data]) => ({ day, courtHouseInfo: data.courtHouseInfo, sittings: data.sittings }));
 }
+
+type Solicitor = NonNullable<NonNullable<PddaDefendant["Counsel"]>[number]["Solicitor"]>[number];

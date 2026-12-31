@@ -2,8 +2,8 @@ const _ALPHANUMERIC_REGEX = /^[a-zA-Z0-9]+$/;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROVENANCE_ID_REGEX = /^[a-zA-Z0-9\-_@.]+$/;
 
-const VALID_ROLES = ["VERIFIED", "INTERNAL_ADMIN_CTSC", "INTERNAL_ADMIN_LOCAL", "SYSTEM_ADMIN"];
-const VALID_PROVENANCES = ["CFT_IDAM", "SSO", "PI_AAD", "CRIME_IDAM"];
+const VALID_ROLES = new Set(["VERIFIED", "INTERNAL_ADMIN_CTSC", "INTERNAL_ADMIN_LOCAL", "SYSTEM_ADMIN"]);
+const VALID_PROVENANCES = new Set(["CFT_IDAM", "SSO", "PI_AAD", "CRIME_IDAM"]);
 
 export interface ValidationError {
   text: string;
@@ -75,7 +75,7 @@ export function validateRoles(roles: string[] | undefined): ValidationError | nu
     return null; // Roles are optional for search
   }
 
-  const invalidRoles = roles.filter((role) => !VALID_ROLES.includes(role));
+  const invalidRoles = roles.filter((role) => !VALID_ROLES.has(role));
 
   if (invalidRoles.length > 0) {
     return {
@@ -92,7 +92,7 @@ export function validateProvenances(provenances: string[] | undefined): Validati
     return null; // Provenances are optional for search
   }
 
-  const invalidProvenances = provenances.filter((prov) => !VALID_PROVENANCES.includes(prov));
+  const invalidProvenances = provenances.filter((prov) => !VALID_PROVENANCES.has(prov));
 
   if (invalidProvenances.length > 0) {
     return {

@@ -107,98 +107,24 @@ describe("Hearing Lists Page Controller", () => {
       mockRequest.params = { locationId: "9", artefactId: "test-artefact-id" };
     });
 
-    it("should return 404 for NOT_FOUND error", async () => {
+    it.each([
+      { error: "NOT_FOUND", status: 404, message: "not available or has expired" },
+      { error: "LOCATION_MISMATCH", status: 404, message: "not available or has expired" },
+      { error: "EXPIRED", status: 410, message: "not available or has expired" },
+      { error: "FILE_NOT_FOUND", status: 404, message: "could not load the hearing list file" },
+      { error: "NOT_FLAT_FILE", status: 400, message: "not available as a file" }
+    ] as const)("should return $status for $error error", async ({ error, status, message }) => {
       const { getFlatFileForDisplay } = await import("@hmcts/public-pages");
-      vi.mocked(getFlatFileForDisplay).mockResolvedValue({ error: "NOT_FOUND" });
+      vi.mocked(getFlatFileForDisplay).mockResolvedValue({ error });
 
       await GET(mockRequest as Request, mockResponse as Response);
 
-      expect(statusSpy).toHaveBeenCalledWith(404);
+      expect(statusSpy).toHaveBeenCalledWith(status);
       expect(renderSpy).toHaveBeenCalledWith("hearing-lists/[locationId]/[artefactId]/index", {
         en: expect.any(Object),
         cy: expect.any(Object),
         isError: true,
-        error: expect.stringContaining("not available or has expired"),
-        title: expect.any(String),
-        backMessage: expect.any(String),
-        backButton: expect.any(String),
-        locale: expect.any(String),
-        locationId: "9"
-      });
-    });
-
-    it("should return 404 for LOCATION_MISMATCH error", async () => {
-      const { getFlatFileForDisplay } = await import("@hmcts/public-pages");
-      vi.mocked(getFlatFileForDisplay).mockResolvedValue({ error: "LOCATION_MISMATCH" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(404);
-      expect(renderSpy).toHaveBeenCalledWith("hearing-lists/[locationId]/[artefactId]/index", {
-        en: expect.any(Object),
-        cy: expect.any(Object),
-        isError: true,
-        error: expect.stringContaining("not available or has expired"),
-        title: expect.any(String),
-        backMessage: expect.any(String),
-        backButton: expect.any(String),
-        locale: expect.any(String),
-        locationId: "9"
-      });
-    });
-
-    it("should return 410 for EXPIRED error", async () => {
-      const { getFlatFileForDisplay } = await import("@hmcts/public-pages");
-      vi.mocked(getFlatFileForDisplay).mockResolvedValue({ error: "EXPIRED" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(410);
-      expect(renderSpy).toHaveBeenCalledWith("hearing-lists/[locationId]/[artefactId]/index", {
-        en: expect.any(Object),
-        cy: expect.any(Object),
-        isError: true,
-        error: expect.stringContaining("not available or has expired"),
-        title: expect.any(String),
-        backMessage: expect.any(String),
-        backButton: expect.any(String),
-        locale: expect.any(String),
-        locationId: "9"
-      });
-    });
-
-    it("should return 404 for FILE_NOT_FOUND error", async () => {
-      const { getFlatFileForDisplay } = await import("@hmcts/public-pages");
-      vi.mocked(getFlatFileForDisplay).mockResolvedValue({ error: "FILE_NOT_FOUND" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(404);
-      expect(renderSpy).toHaveBeenCalledWith("hearing-lists/[locationId]/[artefactId]/index", {
-        en: expect.any(Object),
-        cy: expect.any(Object),
-        isError: true,
-        error: expect.stringContaining("could not load the hearing list file"),
-        title: expect.any(String),
-        backMessage: expect.any(String),
-        backButton: expect.any(String),
-        locale: expect.any(String),
-        locationId: "9"
-      });
-    });
-
-    it("should return 400 for NOT_FLAT_FILE error", async () => {
-      const { getFlatFileForDisplay } = await import("@hmcts/public-pages");
-      vi.mocked(getFlatFileForDisplay).mockResolvedValue({ error: "NOT_FLAT_FILE" });
-
-      await GET(mockRequest as Request, mockResponse as Response);
-
-      expect(statusSpy).toHaveBeenCalledWith(400);
-      expect(renderSpy).toHaveBeenCalledWith("hearing-lists/[locationId]/[artefactId]/index", {
-        en: expect.any(Object),
-        cy: expect.any(Object),
-        isError: true,
-        error: expect.stringContaining("not available as a file"),
+        error: expect.stringContaining(message),
         title: expect.any(String),
         backMessage: expect.any(String),
         backButton: expect.any(String),

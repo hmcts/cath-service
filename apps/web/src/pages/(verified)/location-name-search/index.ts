@@ -11,6 +11,7 @@ import {
   type Location
 } from "@hmcts/location";
 import { savePendingSubscriptions } from "@hmcts/subscriptions";
+import { toArray } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -19,162 +20,56 @@ const getHandler = async (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const content = locale === "cy" ? cy : en;
 
-  const jurisdictionParam = req.query.jurisdiction;
-  const regionParam = req.query.region;
-  const subJurisdictionParam = req.query.subJurisdiction;
-
-  const selectedJurisdictions = Array.isArray(jurisdictionParam)
-    ? jurisdictionParam.map(Number).filter(Number.isFinite)
-    : jurisdictionParam && Number.isFinite(Number(jurisdictionParam))
-      ? [Number(jurisdictionParam)]
-      : [];
-
-  const selectedRegions = Array.isArray(regionParam)
-    ? regionParam.map(Number).filter(Number.isFinite)
-    : regionParam && Number.isFinite(Number(regionParam))
-      ? [Number(regionParam)]
-      : [];
-
-  const selectedSubJurisdictions = Array.isArray(subJurisdictionParam)
-    ? subJurisdictionParam.map(Number).filter(Number.isFinite)
-    : subJurisdictionParam && Number.isFinite(Number(subJurisdictionParam))
-      ? [Number(subJurisdictionParam)]
-      : [];
+  const filters: SelectedFilters = {
+    jurisdictions: parseIdFilter(req.query.jurisdiction),
+    regions: parseIdFilter(req.query.region),
+    subJurisdictions: parseIdFilter(req.query.subJurisdiction)
+  };
 
   const allJurisdictions = await getAllJurisdictions();
   const allRegions = await getAllRegions();
   const allSubJurisdictions = await getAllSubJurisdictions();
 
-  // If jurisdictions are selected but no sub-jurisdictions, include all sub-jurisdictions from selected jurisdictions
-  const effectiveSubJurisdictions = [...selectedSubJurisdictions];
-  if (selectedJurisdictions.length > 0 && selectedSubJurisdictions.length === 0) {
-    for (const jurisdictionId of selectedJurisdictions) {
-      const subJuris = await getSubJurisdictionsForJurisdiction(jurisdictionId);
-      effectiveSubJurisdictions.push(...subJuris);
-    }
-  }
+  const effectiveSubJurisdictions = await expandSubJurisdictions(filters);
 
   if (!res.locals.navigation) {
     res.locals.navigation = {};
   }
   res.locals.navigation.verifiedItems = buildVerifiedUserNavigation(req.path, locale);
 
-  // Recalculate grouped locations with effective filters
   const filteredGroupedLocations: Record<string, Location[]> = await getLocationsGroupedByLetter(locale, {
-    regions: selectedRegions.length > 0 ? selectedRegions : undefined,
+    regions: filters.regions.length > 0 ? filters.regions : undefined,
     subJurisdictions: effectiveSubJurisdictions.length > 0 ? effectiveSubJurisdictions : undefined
   });
 
-  // Build jurisdiction items
-  const jurisdictionItems = await buildJurisdictionItems(selectedJurisdictions, locale, content.subJurisdictionLabels);
+  const jurisdictionItems = await buildJurisdictionItems(filters.jurisdictions, locale, content.subJurisdictionLabels);
+  const regionItems = await buildRegionItems(filters.regions, locale);
+  const subJurisdictionItemsByJurisdiction = await buildSubJurisdictionItemsByJurisdiction(filters.subJurisdictions, locale);
 
-  // Build region items
-  const regionItems = await buildRegionItems(selectedRegions, locale);
+  const jurisdictionMap = buildNameMap(allJurisdictions, (j) => j.jurisdictionId, locale);
+  const regionMap = buildNameMap(allRegions, (r) => r.regionId, locale);
+  const subJurisdictionMap = buildNameMap(allSubJurisdictions, (sj) => sj.subJurisdictionId, locale);
+  const subJurisdictionToJurisdiction = new Map(allSubJurisdictions.map((sj) => [sj.subJurisdictionId, sj.jurisdictionId]));
 
-  // Build sub-jurisdiction items grouped by jurisdiction
-  const subJurisdictionItemsByJurisdiction = await buildSubJurisdictionItemsByJurisdiction(selectedSubJurisdictions, locale);
-
-  // Build display name maps
-  const jurisdictionMap: Record<number, string> = {};
-  allJurisdictions.forEach((j) => {
-    jurisdictionMap[j.jurisdictionId] = locale === "cy" ? j.welshName : j.name;
-  });
-
-  const regionMap: Record<number, string> = {};
-  allRegions.forEach((r) => {
-    regionMap[r.regionId] = locale === "cy" ? r.welshName : r.name;
-  });
-
-  const subJurisdictionMap: Record<number, string> = {};
-  const subJurisdictionToJurisdiction: Record<number, number> = {};
-  allSubJurisdictions.forEach((s) => {
-    subJurisdictionMap[s.subJurisdictionId] = locale === "cy" ? s.welshName : s.name;
-    subJurisdictionToJurisdiction[s.subJurisdictionId] = s.jurisdictionId;
-  });
-
-  // Map selected values to display names
-  const selectedJurisdictionsDisplay = selectedJurisdictions.map((j) => jurisdictionMap[j] || j.toString());
-  const selectedRegionsDisplay = selectedRegions.map((r) => regionMap[r] || r.toString());
-  const selectedSubJurisdictionsDisplay = selectedSubJurisdictions.map((s) => subJurisdictionMap[s] || s.toString());
-
-  // Build remove URLs for each filter
-  const buildRemoveUrl = (type: string, index: number) => {
-    const params = new URLSearchParams();
-
-    let removedJurisdiction: number | null = null;
-
-    if (type === "jurisdiction") {
-      selectedJurisdictions.forEach((j, i) => {
-        if (i !== index) {
-          params.append("jurisdiction", j.toString());
-        } else {
-          removedJurisdiction = j;
-        }
-      });
-    } else {
-      selectedJurisdictions.forEach((j) => {
-        params.append("jurisdiction", j.toString());
-      });
-    }
-
-    if (type === "subJurisdiction") {
-      selectedSubJurisdictions.forEach((s, i) => {
-        if (i !== index) {
-          params.append("subJurisdiction", s.toString());
-        }
-      });
-    } else {
-      selectedSubJurisdictions.forEach((s) => {
-        // If we're removing a jurisdiction, also remove its associated sub-jurisdictions
-        if (removedJurisdiction && subJurisdictionToJurisdiction[s] === removedJurisdiction) {
-          return;
-        }
-        params.append("subJurisdiction", s.toString());
-      });
-    }
-
-    if (type === "region") {
-      selectedRegions.forEach((r, i) => {
-        if (i !== index) {
-          params.append("region", r.toString());
-        }
-      });
-    } else {
-      selectedRegions.forEach((r) => {
-        params.append("region", r.toString());
-      });
-    }
-
-    const queryString = params.toString();
-    return `/location-name-search${queryString ? `?${queryString}` : ""}`;
-  };
-
-  const jurisdictionRemoveUrls = selectedJurisdictions.map((_, i) => buildRemoveUrl("jurisdiction", i));
-  const subJurisdictionRemoveUrls = selectedSubJurisdictions.map((_, i) => buildRemoveUrl("subJurisdiction", i));
-  const regionRemoveUrls = selectedRegions.map((_, i) => buildRemoveUrl("region", i));
-
-  // Get available letters
-  const availableLetters = Object.keys(filteredGroupedLocations);
-
-  const locationGroups: LocationGroup[] = Object.entries(filteredGroupedLocations).map(([letter, locations]) => ({ letter, locations }));
+  const removeUrl = (type: FilterType, index: number) => buildRemoveUrl(filters, subJurisdictionToJurisdiction, type, index);
 
   res.render("location-name-search/index", {
     ...content,
     locale,
-    selectedJurisdictions,
-    selectedRegions,
-    selectedSubJurisdictions,
-    selectedJurisdictionsDisplay,
-    selectedRegionsDisplay,
-    selectedSubJurisdictionsDisplay,
-    jurisdictionRemoveUrls,
-    subJurisdictionRemoveUrls,
-    regionRemoveUrls,
+    selectedJurisdictions: filters.jurisdictions,
+    selectedRegions: filters.regions,
+    selectedSubJurisdictions: filters.subJurisdictions,
+    selectedJurisdictionsDisplay: filters.jurisdictions.map((j) => jurisdictionMap.get(j) || j.toString()),
+    selectedRegionsDisplay: filters.regions.map((r) => regionMap.get(r) || r.toString()),
+    selectedSubJurisdictionsDisplay: filters.subJurisdictions.map((sj) => subJurisdictionMap.get(sj) || sj.toString()),
+    jurisdictionRemoveUrls: filters.jurisdictions.map((_, i) => removeUrl("jurisdiction", i)),
+    subJurisdictionRemoveUrls: filters.subJurisdictions.map((_, i) => removeUrl("subJurisdiction", i)),
+    regionRemoveUrls: filters.regions.map((_, i) => removeUrl("region", i)),
     jurisdictionItems,
     regionItems,
     subJurisdictionItemsByJurisdiction,
-    availableLetters,
-    locationGroups,
+    availableLetters: Object.keys(filteredGroupedLocations),
+    locationGroups: Object.entries(filteredGroupedLocations).map(([letter, locations]): LocationGroup => ({ letter, locations })),
     csrfToken: (req as any).csrfToken?.() || ""
   });
 };
@@ -182,8 +77,7 @@ const getHandler = async (req: Request, res: Response) => {
 const postHandler = async (req: Request, res: Response) => {
   const locationIds = req.body.locationIds;
 
-  // Handle both single and multiple selections
-  const selectedLocationIds = Array.isArray(locationIds) ? locationIds : locationIds ? [locationIds] : [];
+  const selectedLocationIds = toArray(locationIds);
 
   if (!req.session.emailSubscriptions) {
     req.session.emailSubscriptions = {};
@@ -211,6 +105,48 @@ const postHandler = async (req: Request, res: Response) => {
   });
 };
 
+function parseIdFilter(param: unknown): number[] {
+  if (Array.isArray(param)) return param.map(Number).filter(Number.isFinite);
+  if (param && Number.isFinite(Number(param))) return [Number(param)];
+  return [];
+}
+
+// With jurisdictions selected but no sub-jurisdictions, filter by every sub-jurisdiction of
+// the selected jurisdictions.
+async function expandSubJurisdictions(filters: SelectedFilters): Promise<number[]> {
+  const effective = [...filters.subJurisdictions];
+  if (filters.jurisdictions.length === 0 || filters.subJurisdictions.length > 0) return effective;
+
+  for (const jurisdictionId of filters.jurisdictions) {
+    effective.push(...(await getSubJurisdictionsForJurisdiction(jurisdictionId)));
+  }
+  return effective;
+}
+
+function buildNameMap<T extends { name: string; welshName: string }>(items: T[], getId: (item: T) => number, locale: string): Map<number, string> {
+  return new Map(items.map((item) => [getId(item), locale === "cy" ? item.welshName : item.name]));
+}
+
+// Removing a jurisdiction also removes the selected sub-jurisdictions that belong to it.
+function buildRemoveUrl(filters: SelectedFilters, subJurisdictionToJurisdiction: Map<number, number>, type: FilterType, index: number): string {
+  const removedJurisdiction = type === "jurisdiction" ? filters.jurisdictions[index] : undefined;
+  const keep = (filterType: FilterType) => (_: number, i: number) => type !== filterType || i !== index;
+
+  const jurisdictions = filters.jurisdictions.filter(keep("jurisdiction"));
+  const subJurisdictions = filters.subJurisdictions
+    .filter(keep("subJurisdiction"))
+    .filter((sj) => !removedJurisdiction || subJurisdictionToJurisdiction.get(sj) !== removedJurisdiction);
+  const regions = filters.regions.filter(keep("region"));
+
+  const params = new URLSearchParams();
+  for (const j of jurisdictions) params.append("jurisdiction", j.toString());
+  for (const sj of subJurisdictions) params.append("subJurisdiction", sj.toString());
+  for (const r of regions) params.append("region", r.toString());
+
+  const queryString = params.toString();
+  return queryString ? `/location-name-search?${queryString}` : "/location-name-search";
+}
+
 export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), getHandler];
 export const POST: RequestHandler[] = [requireAuth(), blockUserAccess(), postHandler];
 
@@ -218,3 +154,11 @@ interface LocationGroup {
   letter: string;
   locations: Location[];
 }
+
+interface SelectedFilters {
+  jurisdictions: number[];
+  regions: number[];
+  subJurisdictions: number[];
+}
+
+type FilterType = "jurisdiction" | "subJurisdiction" | "region";

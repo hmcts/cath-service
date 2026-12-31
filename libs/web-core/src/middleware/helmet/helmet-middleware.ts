@@ -29,7 +29,8 @@ export function configureHelmet(options: SecurityOptions = {}) {
   } = options;
 
   // Use custom domain if provided, otherwise fall back to b2clogin.com
-  const b2cUrl = b2cCustomDomain ? `https://${b2cCustomDomain}` : b2cTenantName ? `https://${b2cTenantName}.b2clogin.com` : undefined;
+  const b2cHost = b2cCustomDomain || (b2cTenantName ? `${b2cTenantName}.b2clogin.com` : undefined);
+  const b2cUrl = b2cHost ? `https://${b2cHost}` : undefined;
 
   const scriptSources = [
     "'self'",

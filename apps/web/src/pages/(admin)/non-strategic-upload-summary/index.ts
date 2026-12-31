@@ -16,6 +16,8 @@ import { formatDate, formatDateRange, parseDate, saveSession, trackBackgroundTas
 import "@hmcts/rcj-standard-daily-cause-list"; // Register RCJ standard converters (10-17)
 import type { Request, RequestHandler, Response } from "express";
 
+const SUMMARY_TEMPLATE = "non-strategic-upload-summary/index";
+
 async function resolveUploadDisplayNames(uploadData: { locationId: string; listType?: string }) {
   const location = await getLocationById(Number.parseInt(uploadData.locationId, 10));
   const courtName = location ? location.name : uploadData.locationId;
@@ -40,9 +42,45 @@ const getHandler = async (req: Request, res: Response) => {
     return res.status(404).send("Upload not found");
   }
 
+  res.render(SUMMARY_TEMPLATE, await buildSummaryViewModel(uploadData));
+};
+
+const postHandler = async (req: Request, res: Response) => {
+  const uploadId = req.query.uploadId as string;
+
+  if (!uploadId) {
+    return res.status(400).send("Missing uploadId");
+  }
+
+  try {
+    const uploadData = await getNonStrategicUpload(uploadId);
+
+    if (!uploadData) {
+      return res.status(404).send("Upload not found");
+    }
+
+    await publishUpload(req, uploadData);
+    res.redirect("/non-strategic-upload-success");
+  } catch (error) {
+    console.error("Upload processing error:", error);
+
+    // Keep session data and render error on the same page
+    const uploadData = await getNonStrategicUpload(uploadId);
+    if (!uploadData) {
+      return res.status(500).send("Error processing upload");
+    }
+
+    return res.render(SUMMARY_TEMPLATE, {
+      ...(await buildSummaryViewModel(uploadData)),
+      errors: [{ text: en.uploadFailed, href: "#" }]
+    });
+  }
+};
+
+async function buildSummaryViewModel(uploadData: UploadData) {
   const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData);
 
-  res.render("non-strategic-upload-summary/index", {
+  return {
     pageTitle: en.pageTitle,
     heading: en.heading,
     subHeading: en.subHeading,
@@ -64,183 +102,137 @@ const getHandler = async (req: Request, res: Response) => {
       language: LANGUAGE_LABELS[uploadData.language] || uploadData.language,
       displayFileDates: formatDateRange(uploadData.displayFrom, uploadData.displayTo)
     }
-  });
-};
+  };
+}
 
-const postHandler = async (req: Request, res: Response) => {
-  const uploadId = req.query.uploadId as string;
+async function publishUpload(req: Request, uploadData: UploadData) {
+  const contentDate = parseDate(uploadData.hearingStartDate);
+  const displayFrom = parseDate(uploadData.displayFrom);
+  const displayTo = parseDate(uploadData.displayTo);
 
-  if (!uploadId) {
-    return res.status(400).send("Missing uploadId");
+  if (!contentDate || !displayFrom || !displayTo) {
+    throw new Error("Invalid date format");
   }
+
+  const listTypeId = Number.parseInt(uploadData.listType, 10);
+
+  const { artefactId, isUpdate } = await createArtefact({
+    artefactId: randomUUID(),
+    type: "LIST",
+    locationId: uploadData.locationId,
+    listTypeId,
+    contentDate,
+    sensitivity: uploadData.sensitivity,
+    language: uploadData.language,
+    displayFrom,
+    displayTo,
+    lastReceivedDate: new Date(),
+    // Non-strategic publications are never flat files
+    isFlatFile: false,
+    provenance: Provenance.MANUAL_UPLOAD
+  });
+
+  const { jsonData, uploadedExcel } = await storeUploadedContent(artefactId, listTypeId, uploadData);
+
+  // Generate PDF and send notifications in the background so the admin is not
+  // blocked on Chromium PDF rendering + subscriber emails (which was causing
+  // request timeouts / 502s). The artefact metadata, blob file and search data
+  // are already persisted synchronously above, so the upload is complete from
+  // the user's perspective before this runs. The work is tracked so the pod
+  // waits for it on shutdown instead of dropping it.
+  const publicationProcessing = processPublication({
+    artefactId,
+    locationId: uploadData.locationId,
+    listTypeId,
+    contentDate,
+    locale: uploadData.language === "WELSH" ? "cy" : "en",
+    jsonData,
+    uploadedExcel,
+    provenance: Provenance.MANUAL_UPLOAD,
+    sensitivity: uploadData.sensitivity,
+    language: uploadData.language,
+    displayFrom,
+    displayTo,
+    isUpdate,
+    logPrefix: "[Non-Strategic Upload]"
+  }).catch((error) => {
+    console.error("[Non-Strategic Upload] Background publication processing failed:", {
+      artefactId,
+      error: errorMessage(error)
+    });
+  });
+  trackBackgroundTask(publicationProcessing, `processPublication artefactId=${artefactId}`);
+
+  delete req.session.nonStrategicUploadForm;
+  delete req.session.nonStrategicUploadSubmitted;
+  req.session.nonStrategicUploadConfirmed = true;
+  await saveSession(req.session);
+
+  const location = await getLocationById(Number(uploadData.locationId));
+  const listType = await findListTypeById(listTypeId);
+
+  req.auditMetadata = {
+    shouldLog: true,
+    action: AuditLogAction.NON_STRATEGIC_UPLOAD,
+    entityInfo: `Court: ${location?.name || uploadData.locationId}, List Type: ${listType?.friendlyName || listTypeId}, File: ${uploadData.fileName}`
+  };
+}
+
+async function storeUploadedContent(artefactId: string, listTypeId: number, uploadData: UploadData): Promise<StoredContent> {
+  const isExcelFile = !uploadData.fileName?.endsWith(".json");
+  const selectedListType = await findListTypeById(listTypeId);
+
+  if (!isExcelFile || !selectedListType?.isNonStrategic) {
+    await saveUploadedFile(artefactId, uploadData.fileName, uploadData.file);
+    await updateSourceArtefactId(artefactId, uploadData.fileName);
+    return { jsonData: parseJson(uploadData.file), uploadedExcel: undefined };
+  }
+
+  const { convertExcelForListTypeName, hasConverterForListTypeName } = await import("@hmcts/list-types-common");
+  const listTypeName = selectedListType.name;
+
+  if (!listTypeName || !hasConverterForListTypeName(listTypeName)) {
+    return { jsonData: undefined, uploadedExcel: undefined };
+  }
+
+  // Validation already happened on the upload page
+  const jsonData = await convertExcelForListTypeName(listTypeName, uploadData.file);
+  // The converted JSON is the stored source of the publication
+  await saveUploadedFile(artefactId, artefactId, Buffer.from(JSON.stringify(jsonData)));
+  // Track the original uploaded Excel file name, not the synthetic JSON blob name
+  await updateSourceArtefactId(artefactId, uploadData.fileName);
 
   try {
-    // Retrieve upload data from Redis
-    const uploadData = await getNonStrategicUpload(uploadId);
-
-    if (!uploadData) {
-      return res.status(404).send("Upload not found");
-    }
-
-    // Parse date inputs to Date objects
-    const contentDate = parseDate(uploadData.hearingStartDate);
-    const displayFrom = parseDate(uploadData.displayFrom);
-    const displayTo = parseDate(uploadData.displayTo);
-
-    if (!contentDate || !displayFrom || !displayTo) {
-      throw new Error("Invalid date format");
-    }
-
-    // Non-strategic publications should always have isFlatFile set to false
-    const listTypeId = Number.parseInt(uploadData.listType, 10);
-    const isFlatFile = false;
-
-    // Determine if the uploaded file needs conversion (Excel files need conversion to JSON)
-    const isExcelFile = !uploadData.fileName?.endsWith(".json");
-
-    // Store metadata in database (creates new or updates existing)
-    const { artefactId, isUpdate } = await createArtefact({
-      artefactId: randomUUID(),
-      type: "LIST",
-      locationId: uploadData.locationId,
-      listTypeId,
-      contentDate,
-      sensitivity: uploadData.sensitivity,
-      language: uploadData.language,
-      displayFrom,
-      displayTo,
-      lastReceivedDate: new Date(),
-      isFlatFile,
-      provenance: Provenance.MANUAL_UPLOAD
-    });
-
-    // If this is a non-strategic list and it's an Excel file,
-    // convert it to JSON (validation already done on upload page)
-    const selectedListType = await findListTypeById(listTypeId);
-    let jsonData: unknown;
-    let uploadedExcel: Buffer | undefined;
-
-    if (isExcelFile && selectedListType?.isNonStrategic) {
-      const { convertExcelForListTypeName, hasConverterForListTypeName } = await import("@hmcts/list-types-common");
-
-      const listTypeName = selectedListType.name;
-
-      if (listTypeName && hasConverterForListTypeName(listTypeName)) {
-        jsonData = await convertExcelForListTypeName(listTypeName, uploadData.file);
-        // Kept for list types that offer the reformatted upload as their Excel download
-        uploadedExcel = uploadData.file;
-        // The converted JSON is the stored source of the publication
-        await saveUploadedFile(artefactId, artefactId, Buffer.from(JSON.stringify(jsonData)));
-        // Track the original uploaded Excel file name, not the synthetic JSON blob name
-        await updateSourceArtefactId(artefactId, uploadData.fileName);
-
-        // Extract and store artefact search data from converted JSON
-        try {
-          await extractAndStoreArtefactSearch(artefactId, listTypeId, jsonData);
-        } catch (error) {
-          console.error("[Non-Strategic Upload] Failed to extract artefact search data from converted Excel", {
-            artefactId,
-            error: error instanceof Error ? error.message : String(error)
-          });
-        }
-      }
-    } else {
-      await saveUploadedFile(artefactId, uploadData.fileName, uploadData.file);
-      await updateSourceArtefactId(artefactId, uploadData.fileName);
-      try {
-        jsonData = JSON.parse(uploadData.file.toString("utf8"));
-      } catch {
-        // Not valid JSON
-      }
-    }
-
-    // Generate PDF and send notifications in the background so the admin is not
-    // blocked on Chromium PDF rendering + subscriber emails (which was causing
-    // request timeouts / 502s). The artefact metadata, blob file and search data
-    // are already persisted synchronously above, so the upload is complete from
-    // the user's perspective before this runs. The work is tracked so the pod
-    // waits for it on shutdown instead of dropping it.
-    const publicationProcessing = processPublication({
-      artefactId,
-      locationId: uploadData.locationId,
-      listTypeId,
-      contentDate,
-      locale: uploadData.language === "WELSH" ? "cy" : "en",
-      jsonData,
-      uploadedExcel,
-      provenance: Provenance.MANUAL_UPLOAD,
-      sensitivity: uploadData.sensitivity,
-      language: uploadData.language,
-      displayFrom,
-      displayTo,
-      isUpdate,
-      logPrefix: "[Non-Strategic Upload]"
-    }).catch((error) => {
-      console.error("[Non-Strategic Upload] Background publication processing failed:", {
-        artefactId,
-        error: error instanceof Error ? error.message : String(error)
-      });
-    });
-    trackBackgroundTask(publicationProcessing, `processPublication artefactId=${artefactId}`);
-
-    // Clear session data
-    delete req.session.nonStrategicUploadForm;
-    delete req.session.nonStrategicUploadSubmitted;
-
-    // Set success flag for success page validation
-    req.session.nonStrategicUploadConfirmed = true;
-
-    await saveSession(req.session);
-
-    // Get location and list type for audit log
-    const location = await getLocationById(Number(uploadData.locationId));
-    const listType = await findListTypeById(listTypeId);
-
-    // Set audit log flag
-    req.auditMetadata = {
-      shouldLog: true,
-      action: AuditLogAction.NON_STRATEGIC_UPLOAD,
-      entityInfo: `Court: ${location?.name || uploadData.locationId}, List Type: ${listType?.friendlyName || listTypeId}, File: ${uploadData.fileName}`
-    };
-
-    res.redirect("/non-strategic-upload-success");
+    await extractAndStoreArtefactSearch(artefactId, listTypeId, jsonData);
   } catch (error) {
-    console.error("Upload processing error:", error);
-
-    // Keep session data and render error on the same page
-    const uploadData = await getNonStrategicUpload(uploadId);
-    if (!uploadData) {
-      return res.status(500).send("Error processing upload");
-    }
-
-    const { courtName, listTypeName } = await resolveUploadDisplayNames(uploadData);
-
-    return res.render("non-strategic-upload-summary/index", {
-      pageTitle: en.pageTitle,
-      heading: en.heading,
-      subHeading: en.subHeading,
-      courtName: en.courtName,
-      file: en.file,
-      listType: en.listType,
-      hearingStartDate: en.hearingStartDate,
-      sensitivity: en.sensitivity,
-      language: en.language,
-      displayFileDates: en.displayFileDates,
-      change: en.change,
-      confirmButton: en.confirmButton,
-      data: {
-        courtName,
-        file: uploadData.fileName,
-        listType: listTypeName,
-        hearingStartDate: formatDate(uploadData.hearingStartDate),
-        sensitivity: SENSITIVITY_LABELS[uploadData.sensitivity] || uploadData.sensitivity,
-        language: LANGUAGE_LABELS[uploadData.language] || uploadData.language,
-        displayFileDates: formatDateRange(uploadData.displayFrom, uploadData.displayTo)
-      },
-      errors: [{ text: en.uploadFailed, href: "#" }]
+    console.error("[Non-Strategic Upload] Failed to extract artefact search data from converted Excel", {
+      artefactId,
+      error: errorMessage(error)
     });
   }
-};
+
+  // The original upload is kept for list types that offer the reformatted upload as their Excel download
+  return { jsonData, uploadedExcel: uploadData.file };
+}
+
+function parseJson(file: Buffer): unknown {
+  try {
+    return JSON.parse(file.toString("utf8"));
+  } catch {
+    return undefined;
+  }
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN, USER_ROLES.INTERNAL_ADMIN_CTSC, USER_ROLES.INTERNAL_ADMIN_LOCAL]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN, USER_ROLES.INTERNAL_ADMIN_CTSC, USER_ROLES.INTERNAL_ADMIN_LOCAL]), postHandler];
+
+type UploadData = NonNullable<Awaited<ReturnType<typeof getNonStrategicUpload>>>;
+
+interface StoredContent {
+  jsonData: unknown;
+  uploadedExcel: Buffer | undefined;
+}

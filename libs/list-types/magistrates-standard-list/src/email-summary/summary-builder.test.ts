@@ -344,3 +344,118 @@ describe("extractCaseSummary", () => {
     expect(result[0].find((f) => f.label === "Hearing type")?.value).toBe("Restraining order");
   });
 });
+
+describe("extractCaseSummary field order and optional parties", () => {
+  it("should produce the full field list in order for a case and an application in the same hearing", () => {
+    // Arrange
+    const json = makeJson([
+      {
+        hearingType: "Trial",
+        case: [
+          {
+            caseUrn: "URN1",
+            party: [
+              { partyRole: "DEFENDANT", individualDetails: { individualForenames: "Ann", individualSurname: "Lee" }, offence: [{ offenceTitle: "Theft" }] },
+              { partyRole: "PROSECUTING_AUTHORITY", organisationDetails: { organisationName: "CPS" } }
+            ]
+          }
+        ],
+        application: [
+          {
+            applicationReference: "APP1",
+            party: [
+              { subject: true, organisationDetails: { organisationName: "Acme Ltd" }, offence: [{ offenceTitle: "Fraud" }] },
+              { partyRole: "PROSECUTING_AUTHORITY", organisationDetails: { organisationName: "TfL" } }
+            ]
+          }
+        ]
+      }
+    ] as never);
+
+    // Act
+    const result = extractCaseSummary(json);
+
+    // Assert
+    expect(result).toEqual([
+      [
+        { label: "Name", value: "Lee, Ann" },
+        { label: "Prosecuting authority", value: "CPS" },
+        { label: "Reference", value: "URN1" },
+        { label: "Hearing type", value: "Trial" },
+        { label: "Offence", value: "Theft" }
+      ],
+      [
+        { label: "Name", value: "Acme Ltd" },
+        { label: "Prosecuting authority", value: "TfL" },
+        { label: "Reference", value: "APP1" },
+        { label: "Hearing type", value: "Trial" },
+        { label: "Offence", value: "Fraud" }
+      ]
+    ]);
+  });
+
+  it("should omit Name and Offence when a case has no defendant party", () => {
+    // Arrange
+    const json = makeJson([
+      { case: [{ caseUrn: "URN2", party: [{ partyRole: "PROSECUTING_AUTHORITY", organisationDetails: { organisationName: "CPS" } }] }] }
+    ] as never);
+
+    // Act
+    const result = extractCaseSummary(json);
+
+    // Assert
+    expect(result).toEqual([
+      [
+        { label: "Prosecuting authority", value: "CPS" },
+        { label: "Reference", value: "URN2" }
+      ]
+    ]);
+  });
+
+  it("should omit Name and Offence when an application has no subject party or no party array", () => {
+    // Arrange
+    const json = makeJson([{ application: [{ applicationReference: "APP2" }, { applicationReference: "APP3", party: [{ partyRole: "OTHER" }] }] }] as never);
+
+    // Act
+    const result = extractCaseSummary(json);
+
+    // Assert
+    expect(result).toEqual([
+      [
+        { label: "Prosecuting authority", value: "" },
+        { label: "Reference", value: "APP2" }
+      ],
+      [
+        { label: "Prosecuting authority", value: "" },
+        { label: "Reference", value: "APP3" }
+      ]
+    ]);
+  });
+
+  it("should omit Name when the subject party has no name", () => {
+    // Arrange
+    const json = makeJson([{ application: [{ applicationReference: "APP4", party: [{ subject: true, individualDetails: {} }] }] }] as never);
+
+    // Act
+    const result = extractCaseSummary(json);
+
+    // Assert
+    expect(result).toEqual([
+      [
+        { label: "Prosecuting authority", value: "" },
+        { label: "Reference", value: "APP4" }
+      ]
+    ]);
+  });
+
+  it("should return an empty array when a hearing has neither cases nor applications", () => {
+    // Arrange
+    const json = makeJson([{ hearingType: "Trial" }] as never);
+
+    // Act
+    const result = extractCaseSummary(json);
+
+    // Assert
+    expect(result).toEqual([]);
+  });
+});

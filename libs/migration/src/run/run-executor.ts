@@ -109,11 +109,9 @@ export async function executeRun<T>(runId: string, pipeline: RunPipeline<T>): Pr
 export function toStopReason(error: unknown): StopReason {
   if (error instanceof RunStoppedError) return error.stopReason;
   if (error instanceof PipUnavailableError) {
-    return error.reason === "not-authorised"
-      ? STOP_REASON.SOURCE_UNAUTHORISED
-      : error.reason === "unexpected-response"
-        ? STOP_REASON.UNEXPECTED_ERROR
-        : STOP_REASON.SOURCE_UNAVAILABLE;
+    if (error.reason === "not-authorised") return STOP_REASON.SOURCE_UNAUTHORISED;
+    if (error.reason === "unexpected-response") return STOP_REASON.UNEXPECTED_ERROR;
+    return STOP_REASON.SOURCE_UNAVAILABLE;
   }
   return STOP_REASON.UNEXPECTED_ERROR;
 }

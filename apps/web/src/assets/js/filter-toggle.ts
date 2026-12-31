@@ -91,7 +91,7 @@ function ensureHideContainer(filter: HTMLElement): string {
   if (!container) {
     container = document.createElement("div");
     container.className = HIDE_CONTAINER_CLASS;
-    applyButton.insertAdjacentElement("afterend", container);
+    applyButton.after(container);
   }
   return `.${HIDE_CONTAINER_CLASS}`;
 }

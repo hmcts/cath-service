@@ -40,34 +40,16 @@ describe("sanitiseHtml", () => {
     expect(result).toBe(markup);
   });
 
-  // The four payloads recorded on VIBE-522.
-  it("should discard a script tag along with its contents", () => {
+  // The first four payloads are the ones recorded on VIBE-522.
+  it.each([
+    { name: "discard a script tag along with its contents", html: "Court closed<script>alert(1)</script>" },
+    { name: "discard a meta refresh element", html: '<meta http-equiv="refresh" content="0;url=https://evil.example">Court closed' },
+    { name: "discard an svg element carrying an onload handler", html: '<svg onload="alert(1)"></svg>Court closed' },
+    { name: "discard an image carrying an onerror handler", html: '<img src="x" onerror="alert(1)">Court closed' },
+    { name: "keep the text of a disallowed tag while dropping the tag itself", html: "<div>Court closed</div>" }
+  ])("should $name", ({ html }) => {
     // Act
-    const result = sanitiseHtml("Court closed<script>alert(1)</script>");
-
-    // Assert
-    expect(result).toBe("Court closed");
-  });
-
-  it("should discard a meta refresh element", () => {
-    // Act
-    const result = sanitiseHtml('<meta http-equiv="refresh" content="0;url=https://evil.example">Court closed');
-
-    // Assert
-    expect(result).toBe("Court closed");
-  });
-
-  it("should discard an svg element carrying an onload handler", () => {
-    // Act
-    const result = sanitiseHtml('<svg onload="alert(1)"></svg>Court closed');
-
-    // Assert
-    expect(result).toBe("Court closed");
-  });
-
-  it("should discard an image carrying an onerror handler", () => {
-    // Act
-    const result = sanitiseHtml('<img src="x" onerror="alert(1)">Court closed');
+    const result = sanitiseHtml(html);
 
     // Assert
     expect(result).toBe("Court closed");
@@ -105,14 +87,6 @@ describe("sanitiseHtml", () => {
     expect(result).toBe("<p>Court closed</p>");
   });
 
-  it("should keep the text of a disallowed tag while dropping the tag itself", () => {
-    // Act
-    const result = sanitiseHtml("<div>Court closed</div>");
-
-    // Assert
-    expect(result).toBe("Court closed");
-  });
-
   it("should leave plain text containing comparison operators untouched", () => {
     // Arrange
     const text = "Hearings start > 10am and finish < 4pm";
@@ -127,25 +101,13 @@ describe("sanitiseHtml", () => {
 });
 
 describe("findDisallowedHtmlTags", () => {
-  it("should return no tags for plain text", () => {
+  it.each([
+    { name: "plain text", text: "Hearings start at 10am. Call 0300 123 4567 (option 2)." },
+    { name: "only allowed markup", text: '<p><strong>Closed</strong></p><ul><li><a href="https://www.gov.uk">Guidance</a></li></ul>' },
+    { name: "comparison operators followed by a word", text: "Applies when fewer < ten cases are listed" }
+  ])("should return no tags for $name", ({ text }) => {
     // Act
-    const result = findDisallowedHtmlTags("Hearings start at 10am. Call 0300 123 4567 (option 2).");
-
-    // Assert
-    expect(result).toEqual([]);
-  });
-
-  it("should return no tags when only allowed markup is used", () => {
-    // Act
-    const result = findDisallowedHtmlTags('<p><strong>Closed</strong></p><ul><li><a href="https://www.gov.uk">Guidance</a></li></ul>');
-
-    // Assert
-    expect(result).toEqual([]);
-  });
-
-  it("should return no tags for comparison operators followed by a word", () => {
-    // Act
-    const result = findDisallowedHtmlTags("Applies when fewer < ten cases are listed");
+    const result = findDisallowedHtmlTags(text);
 
     // Assert
     expect(result).toEqual([]);

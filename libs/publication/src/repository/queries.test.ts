@@ -1957,41 +1957,19 @@ describe("findArtefactSearchByArtefactId", () => {
 });
 
 describe("deleteArtefactSearchByArtefactId", () => {
-  it("should delete all artefact search entries for given artefact ID", async () => {
-    const mockDeleteResult = { count: 3 };
+  it.each([
+    { name: "delete all artefact search entries for given artefact ID", artefactId: "artefact-123", count: 3 },
+    { name: "delete single artefact search entry", artefactId: "artefact-456", count: 1 },
+    { name: "return zero count when no entries exist for artefact ID", artefactId: "non-existent-artefact", count: 0 }
+  ])("should $name", async ({ artefactId, count }) => {
+    const mockDeleteResult = { count };
 
     vi.mocked(prisma.artefactSearch.deleteMany).mockResolvedValue(mockDeleteResult);
 
-    const result = await deleteArtefactSearchByArtefactId("artefact-123");
+    const result = await deleteArtefactSearchByArtefactId(artefactId);
 
     expect(prisma.artefactSearch.deleteMany).toHaveBeenCalledWith({
-      where: { artefactId: "artefact-123" }
-    });
-    expect(result).toEqual(mockDeleteResult);
-  });
-
-  it("should delete single artefact search entry", async () => {
-    const mockDeleteResult = { count: 1 };
-
-    vi.mocked(prisma.artefactSearch.deleteMany).mockResolvedValue(mockDeleteResult);
-
-    const result = await deleteArtefactSearchByArtefactId("artefact-456");
-
-    expect(prisma.artefactSearch.deleteMany).toHaveBeenCalledWith({
-      where: { artefactId: "artefact-456" }
-    });
-    expect(result).toEqual(mockDeleteResult);
-  });
-
-  it("should return zero count when no entries exist for artefact ID", async () => {
-    const mockDeleteResult = { count: 0 };
-
-    vi.mocked(prisma.artefactSearch.deleteMany).mockResolvedValue(mockDeleteResult);
-
-    const result = await deleteArtefactSearchByArtefactId("non-existent-artefact");
-
-    expect(prisma.artefactSearch.deleteMany).toHaveBeenCalledWith({
-      where: { artefactId: "non-existent-artefact" }
+      where: { artefactId }
     });
     expect(result).toEqual(mockDeleteResult);
   });

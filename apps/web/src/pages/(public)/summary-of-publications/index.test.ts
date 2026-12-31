@@ -343,7 +343,7 @@ describe("Summary of Publications - GET handler", () => {
       const publications = renderCall.publications;
 
       // Should only have 1 publication (the latest one)
-      expect(publications.length).toBe(1);
+      expect(publications).toHaveLength(1);
       expect(publications[0].id).toBe("latest-id");
     });
 
@@ -388,7 +388,7 @@ describe("Summary of Publications - GET handler", () => {
       const publications = renderCall.publications;
 
       // Should have both publications
-      expect(publications.length).toBe(2);
+      expect(publications).toHaveLength(2);
     });
 
     it("should keep publications with different languages", async () => {
@@ -432,7 +432,7 @@ describe("Summary of Publications - GET handler", () => {
       const publications = renderCall.publications;
 
       // Should have both publications
-      expect(publications.length).toBe(2);
+      expect(publications).toHaveLength(2);
     });
 
     it("should keep publications with different list types", async () => {
@@ -476,7 +476,7 @@ describe("Summary of Publications - GET handler", () => {
       const publications = renderCall.publications;
 
       // Should have both publications
-      expect(publications.length).toBe(2);
+      expect(publications).toHaveLength(2);
     });
   });
 
@@ -611,7 +611,7 @@ describe("Summary of Publications - GET handler", () => {
       const renderCall = renderSpy.mock.calls[0][1];
       const publications = renderCall.publications;
 
-      expect(publications.length).toBe(1);
+      expect(publications).toHaveLength(1);
       expect(publications[0].displayName).toContain("for week commencing");
     });
   });

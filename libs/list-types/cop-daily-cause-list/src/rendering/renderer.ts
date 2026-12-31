@@ -1,4 +1,5 @@
 import { renderCauseListData as renderCommonCauseListData } from "@hmcts/daily-cause-list-common";
+import { flatMapHearings } from "@hmcts/list-types-common";
 import type { CauseListData, RenderOptions } from "../models/types.js";
 
 interface CopLocationDetails {
@@ -13,20 +14,10 @@ interface CopLocationDetails {
 // array). Map the COP field onto the shared shape so restrictions render correctly
 // without duplicating the rest of the shared transform.
 function mapReportingRestrictions(jsonData: CauseListData): CauseListData {
-  for (const courtList of jsonData.courtLists) {
-    for (const courtRoom of courtList.courtHouse.courtRoom) {
-      for (const session of courtRoom.session) {
-        for (const sitting of session.sittings) {
-          for (const hearing of sitting.hearing) {
-            for (const caseItem of hearing.case) {
-              const restriction = (caseItem as { reportingRestrictions?: string }).reportingRestrictions;
-              if (restriction && !caseItem.reportingRestrictionDetail) {
-                caseItem.reportingRestrictionDetail = [restriction];
-              }
-            }
-          }
-        }
-      }
+  for (const caseItem of flatMapHearings(jsonData.courtLists, (hearing) => hearing.case)) {
+    const restriction = (caseItem as { reportingRestrictions?: string }).reportingRestrictions;
+    if (restriction && !caseItem.reportingRestrictionDetail) {
+      caseItem.reportingRestrictionDetail = [restriction];
     }
   }
 

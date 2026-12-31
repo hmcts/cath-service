@@ -135,8 +135,8 @@ function findWorksheetByName(workbook: ExcelJSPkg.Workbook, worksheetName: strin
 
   // PIP keys each tab by its camelCased name, so it accepts a tab whose case or spacing differs
   // from the template (e.g. "Commercial court" or "Commercial Court "). Match the same way.
-  const candidateKeys = candidates.map(toSheetKey);
-  return workbook.worksheets.find((worksheet) => worksheet && candidateKeys.includes(toSheetKey(worksheet.name)));
+  const candidateKeys = new Set(candidates.map(toSheetKey));
+  return workbook.worksheets.find((worksheet) => worksheet && candidateKeys.has(toSheetKey(worksheet.name)));
 }
 
 // Mirrors Apache Commons CaseUtils.toCamelCase(name, false, ' '), which PIP uses to key each tab

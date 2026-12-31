@@ -33,7 +33,8 @@ function renderUtiacJr({ artefact, jsonData, locale, res }: { artefact: Artefact
   const pageTitle = pageTitleMap[listTypeName] ?? listTypeName;
 
   const t = locale === "cy" ? cy : en;
-  const tableHeaders = isLondon ? (locale === "cy" ? londonTableHeadersCy : londonTableHeaders) : t.tableHeaders;
+  const londonHeaders = locale === "cy" ? londonTableHeadersCy : londonTableHeaders;
+  const tableHeaders = isLondon ? londonHeaders : t.tableHeaders;
 
   if (isLondon) {
     const { header, hearings } = renderUtiacJrLondonDailyHearingListData(jsonData as UtiacJrLondonHearingList, {

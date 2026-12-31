@@ -6,6 +6,7 @@ import {
   listRegions,
   updateLocationJurisdictionData
 } from "@hmcts/system-admin-pages";
+import { toArray } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
@@ -76,22 +77,19 @@ const postHandler = async (req: Request, res: Response) => {
     userProvenance: req.user?.provenance || "azure-ad"
   };
 
-  const subJurisdictionIds = Array.isArray(req.body.subJurisdictionIds)
-    ? req.body.subJurisdictionIds.map(Number).filter((n: number) => !Number.isNaN(n))
-    : req.body.subJurisdictionIds
-      ? [Number(req.body.subJurisdictionIds)].filter((n) => !Number.isNaN(n))
-      : [];
-
-  const regionIds = Array.isArray(req.body.regionIds)
-    ? req.body.regionIds.map(Number).filter((n: number) => !Number.isNaN(n))
-    : req.body.regionIds
-      ? [Number(req.body.regionIds)].filter((n) => !Number.isNaN(n))
-      : [];
+  const subJurisdictionIds = toNumberIds(req.body.subJurisdictionIds);
+  const regionIds = toNumberIds(req.body.regionIds);
 
   await updateLocationJurisdictionData(locationId, { subJurisdictionIds, regionIds }, user);
 
   res.redirect("/location-jurisdiction-update-success");
 };
+
+function toNumberIds(value: unknown): number[] {
+  return toArray(value)
+    .map(Number)
+    .filter((n) => !Number.isNaN(n));
+}
 
 export const GET: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), getHandler];
 export const POST: RequestHandler[] = [requireRole([USER_ROLES.SYSTEM_ADMIN]), postHandler];

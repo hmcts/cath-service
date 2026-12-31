@@ -2,9 +2,22 @@ import type { CourtJourneyMode } from "./journey.js";
 import { parseLocationId } from "./validation.js";
 
 export function normaliseText(value: unknown): string {
-  return String(value ?? "")
-    .trim()
-    .replace(/\s+/g, " ");
+  return toFormText(value).trim().replace(/\s+/g, " ");
+}
+
+// A posted value is a string, or an array when a field is repeated. A nested object (only from a tampered
+// request) is treated as missing rather than stringified to "[object Object]"
+export function toFormText(value: unknown): string {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(toFormText).join(",");
+  }
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+    return String(value);
+  }
+  return "";
 }
 
 // A non-numeric or out-of-range ID is kept as NaN so validation rejects the tampered value instead of silently dropping

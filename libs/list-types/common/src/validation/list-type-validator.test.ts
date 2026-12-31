@@ -322,8 +322,12 @@ describe("list-type-validator", () => {
       expect(result.isValid).toBe(true);
     });
 
-    it("should validate CROWN_ADVANCE_PDDA_LIST using its own package without an alias", async () => {
-      const result = await validateListTypeJson("102", { test: "data" }, testListTypes);
+    it.each([
+      { id: "102", name: "CROWN_ADVANCE_PDDA_LIST using its own package without an alias" },
+      { id: "57", name: "MAGISTRATES_ADULT_COURT_LIST_DAILY using the magistrates-adult-court-list package alias" },
+      { id: "58", name: "MAGISTRATES_ADULT_COURT_LIST_FUTURE using the magistrates-adult-court-list package alias" }
+    ])("should validate $name", async ({ id }) => {
+      const result = await validateListTypeJson(id, { test: "data" }, testListTypes);
 
       expect(result.isValid).toBe(true);
     });
@@ -345,18 +349,6 @@ describe("list-type-validator", () => {
       // Assert
       expect(result.isValid).toBe(true);
       expect(result.schemaVersion).toBe(packageName);
-    });
-
-    it("should validate MAGISTRATES_ADULT_COURT_LIST_DAILY using the magistrates-adult-court-list package alias", async () => {
-      const result = await validateListTypeJson("57", { test: "data" }, testListTypes);
-
-      expect(result.isValid).toBe(true);
-    });
-
-    it("should validate MAGISTRATES_ADULT_COURT_LIST_FUTURE using the magistrates-adult-court-list package alias", async () => {
-      const result = await validateListTypeJson("58", { test: "data" }, testListTypes);
-
-      expect(result.isValid).toBe(true);
     });
   });
 });

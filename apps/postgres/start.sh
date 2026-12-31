@@ -12,13 +12,12 @@ if [ -d "/mnt/secrets" ]; then
         name=$(basename "$secret")
         case "$name" in
           ..*) continue ;;
+          *) ;;
         esac
-        if [ -f "$secret" ] || [ -L "$secret" ]; then
-          if [ ! -d "$secret" ]; then
-            value=$(cat "$secret")
-            export "$name"="$value"
-            echo "  Loaded: $name"
-          fi
+        if { [ -f "$secret" ] || [ -L "$secret" ]; } && [ ! -d "$secret" ]; then
+          value=$(cat "$secret")
+          export "$name"="$value"
+          echo "  Loaded: $name"
         fi
       done
     fi
