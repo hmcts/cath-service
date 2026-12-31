@@ -11,13 +11,13 @@ describe("initListTypeSensitivity", () => {
 
   it("should do nothing if form element not found", () => {
     initListTypeSensitivity();
-    expect(document.querySelectorAll("select").length).toBe(0);
+    expect(document.querySelectorAll("select")).toHaveLength(0);
   });
 
   it("should do nothing if data-list-type-sensitivity attribute is missing", () => {
     document.body.innerHTML = '<form id="test-form"></form>';
     initListTypeSensitivity();
-    expect(document.querySelectorAll("select").length).toBe(0);
+    expect(document.querySelectorAll("select")).toHaveLength(0);
   });
 
   it("should do nothing if JSON parsing fails", () => {

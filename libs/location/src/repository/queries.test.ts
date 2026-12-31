@@ -188,7 +188,7 @@ beforeEach(() => {
 describe("getAllLocations", () => {
   it("should return all locations", async () => {
     const results = await getAllLocations("en");
-    expect(results.length).toBe(13);
+    expect(results).toHaveLength(13);
   });
 
   it("should return locations sorted alphabetically by name", async () => {
@@ -248,7 +248,7 @@ describe("getLocationById", () => {
 describe("getAllJurisdictions", () => {
   it("should return all jurisdictions", async () => {
     const jurisdictions = await getAllJurisdictions();
-    expect(jurisdictions.length).toBe(6);
+    expect(jurisdictions).toHaveLength(6);
   });
 
   it("should have correct structure", async () => {
@@ -271,7 +271,7 @@ describe("getAllJurisdictions", () => {
 describe("getAllRegions", () => {
   it("should return all regions", async () => {
     const regions = await getAllRegions();
-    expect(regions.length).toBe(6);
+    expect(regions).toHaveLength(6);
   });
 
   it("should have correct structure", async () => {
@@ -294,7 +294,7 @@ describe("getAllRegions", () => {
 describe("getAllSubJurisdictions", () => {
   it("should return all sub-jurisdictions", async () => {
     const subJurisdictions = await getAllSubJurisdictions();
-    expect(subJurisdictions.length).toBe(10);
+    expect(subJurisdictions).toHaveLength(10);
   });
 
   it("should have correct structure", async () => {
@@ -551,7 +551,7 @@ describe("searchLocationsByName", () => {
     const { searchLocationsByName } = await import("./queries.js");
     const results = await searchLocationsByName("Oxford", "en");
 
-    expect(results.length).toBe(2);
+    expect(results).toHaveLength(2);
     expect(prisma.location.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -587,7 +587,7 @@ describe("searchLocationsByName", () => {
     const { searchLocationsByName } = await import("./queries.js");
     const results = await searchLocationsByName("Caerdydd", "cy");
 
-    expect(results.length).toBe(2);
+    expect(results).toHaveLength(2);
     expect(prisma.location.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -646,7 +646,7 @@ describe("getLocationsByIds", () => {
     const { getLocationsByIds } = await import("./queries.js");
     const results = await getLocationsByIds([1, 2, 3]);
 
-    expect(results.length).toBe(3);
+    expect(results).toHaveLength(3);
     expect(results[0].locationId).toBe(1);
     expect(results[1].locationId).toBe(2);
     expect(results[2].locationId).toBe(3);

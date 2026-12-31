@@ -236,7 +236,7 @@ describe("searchLocations", () => {
 
     it("should not match English names when searching in Welsh", async () => {
       const results = await searchLocations("oxford", "cy");
-      expect(results.length).toBe(0);
+      expect(results).toHaveLength(0);
     });
   });
 
@@ -284,7 +284,7 @@ describe("getLocationsGroupedByLetter", () => {
 
     for (const letter in grouped) {
       expect(letter).toBe(letter.toUpperCase());
-      expect(letter.length).toBe(1);
+      expect(letter).toHaveLength(1);
     }
   });
 
@@ -381,7 +381,7 @@ describe("getLocationsGroupedByLetter", () => {
 
     it("should return empty object when no locations match filters", async () => {
       const grouped = await getLocationsGroupedByLetter("en", { regions: [999] });
-      expect(Object.keys(grouped).length).toBe(0);
+      expect(Object.keys(grouped)).toHaveLength(0);
     });
 
     it("should return all locations when no filters provided", async () => {

@@ -192,6 +192,11 @@ describe("prepareNotifyFileUpload", () => {
 });
 
 describe("sendNotifyEmailWithRetry", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockValidateEmailRateLimit.mockResolvedValue(undefined);
+  });
+
   it("should consume the rate limit once even when sending is retried", async () => {
     const { sendNotifyEmailWithRetry } = await import("./notify-client.js");
     mockSendEmail.mockRejectedValueOnce(new Error("Temporary failure")).mockResolvedValueOnce({ data: { id: "notification-123" } });
@@ -230,11 +235,6 @@ describe("sendNotifyEmailWithRetry", () => {
     ).rejects.toThrow("Rate limit has been exceeded");
 
     expect(mockSendEmail).not.toHaveBeenCalled();
-  });
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockValidateEmailRateLimit.mockResolvedValue(undefined);
   });
 
   it("should retry on failure and succeed", async () => {

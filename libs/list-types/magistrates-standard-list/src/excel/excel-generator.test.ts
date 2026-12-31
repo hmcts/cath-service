@@ -113,7 +113,7 @@ describe("generateMagistratesStandardListExcel", () => {
 
     // sanitiseCellValue called for name on each offence row (2 times)
     const nameCalls = vi.mocked(sanitiseCellValue).mock.calls.filter(([v]) => v === "Smith, John");
-    expect(nameCalls.length).toBe(2);
+    expect(nameCalls).toHaveLength(2);
   });
 
   it("should produce one row with empty offence columns when hearing has no offences", async () => {
@@ -125,7 +125,7 @@ describe("generateMagistratesStandardListExcel", () => {
 
     // sanitiseCellValue is called once for name (single row)
     const nameCalls = vi.mocked(sanitiseCellValue).mock.calls.filter(([v]) => v === "Smith, John");
-    expect(nameCalls.length).toBe(1);
+    expect(nameCalls).toHaveLength(1);
   });
 
   it("should write the reporting restriction details when reportingRestriction is true", async () => {

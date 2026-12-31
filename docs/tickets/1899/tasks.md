@@ -97,12 +97,12 @@
 - [x] Confirm test count and coverage are unchanged
 
 ### PR 17: `S5906` and other test rules
-- [ ] Replace the 39 non-specific assertions (`toHaveLength`, `toBeNull`, etc.) in `apps/web`, `location`, `magistrates-standard-list`, `web-core`, `list-types/common`
-- [ ] Fix `S1607` (`pending-subscriptions/index.controller.test.ts:356`) and `S8782` (`govuk-notify/src/notify-client.test.ts:235`)
+- [x] Replace the 39 non-specific assertions (`toHaveLength`, `toBeNull`, etc.) in `apps/web`, `location`, `magistrates-standard-list`, `web-core`, `list-types/common`
+- [x] Fix `S1607` (`pending-subscriptions/index.controller.test.ts:356`) and `S8782` (`govuk-notify/src/notify-client.test.ts:235`)
 
 ### Coordination and close-out
-- [ ] Leave `S7503`, `S7781`, `S9072`, `S7758` and `S7773` to #1898 (not picked up here)
-- [ ] Re-check that `S9382` still has 0 open issues on master (closed by SonarCloud, not the team)
+- [x] Leave `S7503`, `S7781`, `S9072`, `S7758` and `S7773` to #1898 (not picked up here)
+- [x] Re-check that `S9382` still has 0 open issues on master (closed by SonarCloud, not the team)
 - [ ] Re-run the Sonar maintainability query and fix or Accept, with a reason, every remaining open issue
 - [ ] Confirm the Maintainability rating on master is A
 - [ ] Confirm `yarn test`, `yarn lint` and the E2E suite pass on master

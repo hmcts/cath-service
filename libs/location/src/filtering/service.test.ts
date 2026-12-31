@@ -61,7 +61,7 @@ describe("buildJurisdictionItems", () => {
     const checkedItems = items.filter((item) => item.checked);
     const uncheckedItems = items.filter((item) => !item.checked);
 
-    expect(checkedItems.length).toBe(2);
+    expect(checkedItems).toHaveLength(2);
     expect(checkedItems.every((item) => [1, 2].includes(item.jurisdictionId))).toBe(true);
     expect(uncheckedItems.every((item) => ![1, 2].includes(item.jurisdictionId))).toBe(true);
   });
@@ -105,7 +105,7 @@ describe("buildJurisdictionItems", () => {
     const items = await buildJurisdictionItems([1], "en");
 
     const checkedItems = items.filter((item) => item.checked);
-    expect(checkedItems.length).toBe(1);
+    expect(checkedItems).toHaveLength(1);
     expect(checkedItems[0].jurisdictionId).toBe(1);
   });
 
@@ -149,7 +149,7 @@ describe("buildJurisdictionItems", () => {
     const items = await buildJurisdictionItems([1, 2, 3], "en");
 
     const checkedItems = items.filter((item) => item.checked);
-    expect(checkedItems.length).toBe(3);
+    expect(checkedItems).toHaveLength(3);
     expect(checkedItems.map((item) => item.jurisdictionId).sort()).toEqual([1, 2, 3]);
   });
 });
@@ -170,7 +170,7 @@ describe("buildRegionItems", () => {
     const checkedItems = items.filter((item) => item.checked);
     const uncheckedItems = items.filter((item) => !item.checked);
 
-    expect(checkedItems.length).toBe(2);
+    expect(checkedItems).toHaveLength(2);
     expect(uncheckedItems.length).toBeGreaterThan(0);
   });
 
@@ -204,7 +204,7 @@ describe("buildRegionItems", () => {
     const items = await buildRegionItems([1], "en");
 
     const checkedItems = items.filter((item) => item.checked);
-    expect(checkedItems.length).toBe(1);
+    expect(checkedItems).toHaveLength(1);
   });
 
   it("should sort Welsh items correctly", async () => {
@@ -219,7 +219,7 @@ describe("buildRegionItems", () => {
     const items = await buildRegionItems([1, 2, 3], "en");
 
     const checkedItems = items.filter((item) => item.checked);
-    expect(checkedItems.length).toBe(3);
+    expect(checkedItems).toHaveLength(3);
   });
 });
 

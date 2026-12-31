@@ -90,7 +90,7 @@ describe("json-validator", () => {
       const result = validator({});
 
       expect(result.isValid).toBe(false);
-      expect(result.errors.length).toBe(2);
+      expect(result.errors).toHaveLength(2);
       expect(result.errors).toContain("root: must have required property 'name'");
       expect(result.errors).toContain("root: must have required property 'age'");
     });
