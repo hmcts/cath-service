@@ -1387,3 +1387,161 @@ describe("subscription emails outbound channel gate", () => {
     });
   });
 });
+
+describe("sendLocationAndCaseSubscriptionNotifications characterisation", () => {
+  const baseEvent = {
+    publicationId: "pub-1",
+    locationId: "1",
+    locationName: "Test Court",
+    hearingListName: "Daily Cause List",
+    publicationDate: new Date("2025-01-01"),
+    listTypeId: 1
+  };
+
+  function buildSubscriber(userId: string, firstName: string) {
+    return { subscriptionId: `sub-${userId}`, userId, user: { email: `${userId}@example.com`, firstName, surname: "Test" } };
+  }
+
+  async function caseValuesByUserName() {
+    const { buildTemplateParameters } = await import("../notify-templates/template-config.js");
+    return Object.fromEntries(
+      vi.mocked(buildTemplateParameters).mock.calls.map(([params]) => [(params as { userName: string }).userName, (params as { caseValue?: string }).caseValue])
+    );
+  }
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    vi.mocked(sendEmail).mockResolvedValue({ success: true, notificationId: "notif-1" });
+    const { createNotificationAuditLog } = await import("./notification-queries.js");
+    vi.mocked(createNotificationAuditLog).mockResolvedValue({ notificationId: "notif-1" } as never);
+    const { prisma } = await import("@hmcts/postgres-prisma");
+    vi.mocked(prisma.listType.findUnique).mockResolvedValue(null);
+    vi.mocked(prisma.artefactSearch.findMany).mockResolvedValue([]);
+    const { canSendOnChannel } = await import("@hmcts/feature-flags");
+    vi.mocked(canSendOnChannel).mockResolvedValue(true);
+    const { findActiveSubscriptionsByLocation, findCaseSubscriptionsByUserIds, findActiveSubscriptionsByCaseNumber, findActiveSubscriptionsByCaseName } =
+      await import("./subscription-queries.js");
+    vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue([]);
+    vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([]);
+    vi.mocked(findActiveSubscriptionsByCaseNumber).mockResolvedValue([]);
+    vi.mocked(findActiveSubscriptionsByCaseName).mockResolvedValue([]);
+  });
+
+  it("should throw listing every validation error when the event is invalid", async () => {
+    // Arrange
+    const event = { ...baseEvent, publicationId: "", locationName: "" };
+
+    // Act
+    const send = sendLocationAndCaseSubscriptionNotifications("artefact-1", event);
+
+    // Assert
+    await expect(send).rejects.toThrow("Invalid publication event: Publication ID is required, Location name is required");
+  });
+
+  it("should throw when the location id is not numeric", async () => {
+    // Arrange
+    const event = { ...baseEvent, locationId: "abc" };
+
+    // Act
+    const send = sendLocationAndCaseSubscriptionNotifications("artefact-1", event);
+
+    // Assert
+    await expect(send).rejects.toThrow("Invalid location ID: abc");
+  });
+
+  it("should not look up the list type when the event has no list type id", async () => {
+    // Arrange
+    const { prisma } = await import("@hmcts/postgres-prisma");
+    const event = { ...baseEvent, listTypeId: undefined };
+
+    // Act
+    const result = await sendLocationAndCaseSubscriptionNotifications("artefact-1", event);
+
+    // Assert
+    expect(prisma.listType.findUnique).not.toHaveBeenCalled();
+    expect(result).toEqual({ totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0, errors: [], notifiedUserIds: [] });
+  });
+
+  it("should carry on when the list type lookup fails", async () => {
+    // Arrange
+    const { prisma } = await import("@hmcts/postgres-prisma");
+    const { findActiveSubscriptionsByLocation } = await import("./subscription-queries.js");
+    vi.mocked(prisma.listType.findUnique).mockRejectedValue(new Error("db down"));
+    vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue([buildSubscriber("user-1", "One")] as never);
+
+    // Act
+    const result = await sendLocationAndCaseSubscriptionNotifications("artefact-1", baseEvent);
+
+    // Assert
+    expect(result.sent).toBe(1);
+  });
+
+  it("should merge location, case number and case name subscribers keeping the first case value per user", async () => {
+    // Arrange
+    const { prisma } = await import("@hmcts/postgres-prisma");
+    const { findActiveSubscriptionsByLocation, findCaseSubscriptionsByUserIds, findActiveSubscriptionsByCaseNumber, findActiveSubscriptionsByCaseName } =
+      await import("./subscription-queries.js");
+    vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue([buildSubscriber("user-1", "One"), buildSubscriber("user-4", "Four")] as never);
+    vi.mocked(findCaseSubscriptionsByUserIds).mockResolvedValue([
+      { userId: "user-1", searchValue: "OWN-CASE" },
+      { userId: "user-1", searchValue: "SECOND-CASE" }
+    ] as never);
+    vi.mocked(prisma.artefactSearch.findMany).mockResolvedValue([
+      { caseNumber: "AB-1", caseName: null },
+      { caseNumber: null, caseName: "Smith v Jones" },
+      { caseNumber: null, caseName: null }
+    ] as never);
+    vi.mocked(findActiveSubscriptionsByCaseNumber).mockResolvedValue([
+      buildSubscriber("user-1", "One"),
+      buildSubscriber("user-2", "Two"),
+      buildSubscriber("user-4", "Four")
+    ] as never);
+    vi.mocked(findActiveSubscriptionsByCaseName).mockResolvedValue([buildSubscriber("user-2", "Two"), buildSubscriber("user-3", "Three")] as never);
+
+    // Act
+    const result = await sendLocationAndCaseSubscriptionNotifications("artefact-1", baseEvent);
+
+    // Assert
+    expect(findCaseSubscriptionsByUserIds).toHaveBeenCalledWith(["user-1", "user-4"]);
+    expect(vi.mocked(findActiveSubscriptionsByCaseNumber).mock.calls).toEqual([["AB-1"]]);
+    expect(vi.mocked(findActiveSubscriptionsByCaseName).mock.calls).toEqual([["Smith v Jones"]]);
+    expect(result.notifiedUserIds).toEqual(["user-1", "user-4", "user-2", "user-3"]);
+    expect(result.totalSubscriptions).toBe(4);
+    expect(result.sent).toBe(4);
+    expect(await caseValuesByUserName()).toEqual({
+      "One Test": "OWN-CASE",
+      "Four Test": "AB-1",
+      "Two Test": "AB-1",
+      "Three Test": "Smith v Jones"
+    });
+  });
+
+  it("should not look up case subscriptions for location subscribers when there are none", async () => {
+    // Arrange
+    const { findCaseSubscriptionsByUserIds } = await import("./subscription-queries.js");
+
+    // Act
+    await sendLocationAndCaseSubscriptionNotifications("artefact-1", baseEvent);
+
+    // Assert
+    expect(findCaseSubscriptionsByUserIds).not.toHaveBeenCalled();
+  });
+
+  it("should return a suppressed result when the outbound channel is disabled", async () => {
+    // Arrange
+    const { canSendOnChannel } = await import("@hmcts/feature-flags");
+    const { findActiveSubscriptionsByLocation } = await import("./subscription-queries.js");
+    const { sendEmail } = await import("../notify-templates/send-email.js");
+    vi.mocked(canSendOnChannel).mockResolvedValue(false);
+    vi.mocked(findActiveSubscriptionsByLocation).mockResolvedValue([buildSubscriber("user-1", "One"), buildSubscriber("user-2", "Two")] as never);
+
+    // Act
+    const result = await sendLocationAndCaseSubscriptionNotifications("artefact-1", baseEvent);
+
+    // Assert
+    expect(canSendOnChannel).toHaveBeenCalledWith("cath-send-subscription-emails", { operation: "publish", artefactId: "artefact-1", recipientCount: 2 });
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(result).toEqual({ totalSubscriptions: 2, sent: 0, failed: 0, skipped: 2, errors: [], notifiedUserIds: [] });
+  });
+});

@@ -61,10 +61,10 @@
 - [ ] Run the E2E non-strategic upload and audit log journeys
 
 ### PR 9 (S3776-F and G): public-pages and backend libs
-- [ ] Create `libs/public-pages/src/validation.test.ts` covering every `validateForm` error branch and its order, plus valid input (separate commit)
-- [ ] Refactor `validateForm` into per-field validators and fix `S1871` at line 72
-- [ ] Add characterisation tests for `s3-upload-service.ts`, `notification-service.ts:783` and the uncovered branches in `publication/processing/service.ts:630, 807` (separate commit)
-- [ ] Refactor `publication/processing/service.ts:630, 807`, `notification-service.ts:783`, `api/blob-ingestion/validation.ts:19`, `migration/reverse-users/planning.ts:29`, `writer.ts:31` (keep writes sequential), `pdda-html-upload/s3/s3-upload-service.ts:5`, `test-support/routes/test-support/list-types.ts:36`
+- [x] Create `libs/public-pages/src/validation.test.ts` covering every `validateForm` error branch and its order, plus valid input (separate commit)
+- [x] Refactor `validateForm` into per-field validators and fix `S1871` at line 72
+- [x] Add characterisation tests for `s3-upload-service.ts`, `notification-service.ts:783` and the uncovered branches in `publication/processing/service.ts:630, 807` (separate commit)
+- [x] Refactor `publication/processing/service.ts:630, 807`, `notification-service.ts:783`, `api/blob-ingestion/validation.ts:19`, `migration/reverse-users/planning.ts:29`, `writer.ts:31` (keep writes sequential), `pdda-html-upload/s3/s3-upload-service.ts:5`, `test-support/routes/test-support/list-types.ts:36`
 - [ ] Confirm no high-severity maintainability issues remain outside ui-baseline
 
 ### PR 10: issues that can hide bugs (`S2486`, `S6551`, `S5869`)

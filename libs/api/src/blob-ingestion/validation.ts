@@ -17,77 +17,22 @@ const EXTERNAL_PROVENANCES = ["SNL", "COMMON_PLATFORM", "CP_CATH", "PDDA"];
  * is meaningful to a publisher.
  */
 export async function validatePublicationMetadata(metadata: PublicationMetadata, payloadSize: number): Promise<BlobValidationResult> {
-  const errors: ValidationError[] = [];
+  const listType = await resolveListType(metadata.listType);
+  const location = await resolveLocation(metadata, listType.locationType);
 
-  if (payloadSize > MAX_BLOB_SIZE) {
-    errors.push({
-      field: "body",
-      message: `Payload too large. Maximum size is ${MAX_BLOB_SIZE / 1024 / 1024}MB`
-    });
-  }
-
-  if (!ALLOWED_PROVENANCES.includes(metadata.provenance)) {
-    errors.push({
-      field: "x-provenance",
-      message: `Invalid x-provenance. Allowed values: ${ALLOWED_PROVENANCES.join(", ")}`
-    });
-  }
-
-  let listTypeId: number | undefined;
-  let listTypeLocationType: string | undefined;
-
-  // LCSU carries no x-list-type (see parsePublicationHeaders), so there is nothing to resolve.
-  if (metadata.listType !== null) {
-    const listTypes = await findAllListTypes();
-    const listType = listTypes.find((lt) => lt.name === metadata.listType);
-
-    if (!listType) {
-      errors.push({
-        field: "x-list-type",
-        message: `Invalid x-list-type. Allowed values: ${listTypes.map((lt) => lt.name).join(", ")}`
-      });
-    } else {
-      listTypeId = listType.id;
-      listTypeLocationType = listType.locationType ?? undefined;
-    }
-  }
-
-  // Only applies when both dates are supplied — either may be omitted.
-  if (metadata.displayFrom && metadata.displayTo) {
-    const fromDate = new Date(metadata.displayFrom);
-    const toDate = new Date(metadata.displayTo);
-
-    if (toDate < fromDate) {
-      errors.push({
-        field: "x-display-to",
-        message: "x-display-to must be after x-display-from"
-      });
-    }
-  }
-
-  // An unresolvable court id is not an error — the publication is still accepted, with the
-  // submitted id carried behind the "NoMatch" prefix so downstream code can tell it apart.
-  let resolvedLocationId: string | undefined;
-
-  if (EXTERNAL_PROVENANCES.includes(metadata.provenance)) {
-    const location = await getLocationByProvenanceLocationId(metadata.provenance, metadata.courtId, listTypeLocationType);
-    resolvedLocationId = location ? location.locationId.toString() : buildNoMatchLocationId(metadata.courtId);
-  } else {
-    const locationId = Number.parseInt(metadata.courtId, 10);
-    if (Number.isNaN(locationId)) {
-      errors.push({ field: "x-court-id", message: "x-court-id must be a valid number" });
-    } else {
-      // MANUAL_UPLOAD is never NoMatch-prefixed, even when the location doesn't exist
-      await getLocationById(locationId);
-      resolvedLocationId = locationId.toString();
-    }
-  }
+  const errors: ValidationError[] = [
+    ...validatePayloadSize(payloadSize),
+    ...validateProvenance(metadata.provenance),
+    ...listType.errors,
+    ...validateDisplayDates(metadata.displayFrom, metadata.displayTo),
+    ...location.errors
+  ];
 
   return {
     isValid: errors.length === 0,
     errors,
-    listTypeId,
-    resolvedLocationId
+    listTypeId: listType.listTypeId,
+    resolvedLocationId: location.resolvedLocationId
   };
 }
 
@@ -138,6 +83,55 @@ export async function validateFlatFileRequest(metadata: PublicationMetadata, fil
   return validatePublicationMetadata(metadata, fileSize);
 }
 
+function validatePayloadSize(payloadSize: number): ValidationError[] {
+  return payloadSize > MAX_BLOB_SIZE ? [{ field: "body", message: `Payload too large. Maximum size is ${MAX_BLOB_SIZE / 1024 / 1024}MB` }] : [];
+}
+
+function validateProvenance(provenance: string): ValidationError[] {
+  return ALLOWED_PROVENANCES.includes(provenance)
+    ? []
+    : [{ field: "x-provenance", message: `Invalid x-provenance. Allowed values: ${ALLOWED_PROVENANCES.join(", ")}` }];
+}
+
+async function resolveListType(listTypeName: string | null): Promise<ListTypeResolution> {
+  // LCSU carries no x-list-type (see parsePublicationHeaders), so there is nothing to resolve.
+  if (listTypeName === null) {
+    return { errors: [] };
+  }
+
+  const listTypes = await findAllListTypes();
+  const listType = listTypes.find((lt) => lt.name === listTypeName);
+  if (!listType) {
+    return { errors: [{ field: "x-list-type", message: `Invalid x-list-type. Allowed values: ${listTypes.map((lt) => lt.name).join(", ")}` }] };
+  }
+  return { errors: [], listTypeId: listType.id, locationType: listType.locationType ?? undefined };
+}
+
+function validateDisplayDates(displayFrom: string | null, displayTo: string | null): ValidationError[] {
+  // Only applies when both dates are supplied — either may be omitted.
+  if (!displayFrom || !displayTo) {
+    return [];
+  }
+  return new Date(displayTo) < new Date(displayFrom) ? [{ field: "x-display-to", message: "x-display-to must be after x-display-from" }] : [];
+}
+
+// An unresolvable court id is not an error — the publication is still accepted, with the
+// submitted id carried behind the "NoMatch" prefix so downstream code can tell it apart.
+async function resolveLocation(metadata: PublicationMetadata, listTypeLocationType: string | undefined): Promise<LocationResolution> {
+  if (EXTERNAL_PROVENANCES.includes(metadata.provenance)) {
+    const location = await getLocationByProvenanceLocationId(metadata.provenance, metadata.courtId, listTypeLocationType);
+    return { errors: [], resolvedLocationId: location ? location.locationId.toString() : buildNoMatchLocationId(metadata.courtId) };
+  }
+
+  const locationId = Number.parseInt(metadata.courtId, 10);
+  if (Number.isNaN(locationId)) {
+    return { errors: [{ field: "x-court-id", message: "x-court-id must be a valid number" }] };
+  }
+  // MANUAL_UPLOAD is never NoMatch-prefixed, even when the location doesn't exist
+  await getLocationById(locationId);
+  return { errors: [], resolvedLocationId: locationId.toString() };
+}
+
 function isEmptyPayload(payload: unknown): boolean {
   if (payload === null || payload === undefined) {
     return true;
@@ -152,4 +146,15 @@ function isEmptyPayload(payload: unknown): boolean {
   }
 
   return false;
+}
+
+interface ListTypeResolution {
+  errors: ValidationError[];
+  listTypeId?: number;
+  locationType?: string;
+}
+
+interface LocationResolution {
+  errors: ValidationError[];
+  resolvedLocationId?: string;
 }

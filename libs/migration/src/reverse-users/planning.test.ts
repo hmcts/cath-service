@@ -360,3 +360,33 @@ describe("planReverseUser", () => {
     });
   });
 });
+
+describe("planReverseUser characterisation", () => {
+  it("should fail an unmapped identity before looking at OG CaTH", () => {
+    // Arrange
+    const user = buildAiUser({ role: "SOMETHING_ELSE", subscriptions: [subscription("LOCATION_ID", "1"), subscription("LOCATION_ID", "2")] });
+
+    // Act
+    const result = plan(user, [ogUser(), ogUser({ userId: "og-2" })]);
+
+    // Assert
+    expect(result).toEqual({
+      kind: "fail",
+      sourceId: AI_USER_ID,
+      subscriptionCount: 2,
+      failure: { recordType: "USER", sourceId: AI_USER_ID, reason: expect.any(String), detail: "role SOMETHING_ELSE" }
+    });
+  });
+
+  it("should fail with the missing provenance user ID detail", () => {
+    // Arrange
+    const user = buildAiUser({ userProvenanceId: "  " });
+
+    // Act
+    const result = plan(user);
+
+    // Assert
+    expect(result.kind).toBe("fail");
+    expect(result.kind === "fail" && result.failure.detail).toBe("missing provenance user ID");
+  });
+});

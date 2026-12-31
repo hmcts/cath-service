@@ -791,59 +791,9 @@ export async function sendLocationAndCaseSubscriptionNotifications(artefactId: s
     throw new Error(`Invalid location ID: ${event.locationId}`);
   }
 
-  const listTypeName = event.listTypeId
-    ? (await prisma.listType.findUnique({ where: { id: event.listTypeId }, select: { name: true } }).catch(() => null))?.name
-    : undefined;
-
-  const subscriberMap = new Map<string, CombinedSubscriberEntry>();
-
-  // Add location subscribers first
-  const locationSubs = await findActiveSubscriptionsByLocation(locationIdNum);
-  for (const sub of locationSubs) {
-    subscriberMap.set(sub.userId, { subscriber: sub });
-  }
-
-  // Enrich location subscribers with their case subscription values
-  if (locationSubs.length > 0) {
-    const locationCaseValues = await buildCaseValueMapFromSubscriptions(locationSubs.map((s) => s.userId));
-    for (const [userId, entry] of subscriberMap) {
-      entry.caseValue ??= locationCaseValues.get(userId);
-    }
-  }
-
-  // Merge in case-only subscribers via artefact search
-  const artefactSearches = await prisma.artefactSearch.findMany({
-    where: { artefactId },
-    select: { caseNumber: true, caseName: true }
-  });
-
-  for (const search of artefactSearches) {
-    if (search.caseNumber) {
-      const subs = await findActiveSubscriptionsByCaseNumber(search.caseNumber);
-      const caseValue = formatCaseValue(search.caseNumber, search.caseName);
-      for (const sub of subs) {
-        const existing = subscriberMap.get(sub.userId);
-        if (existing) {
-          existing.caseValue ??= caseValue;
-        } else {
-          subscriberMap.set(sub.userId, { subscriber: sub, caseValue });
-        }
-      }
-    }
-
-    if (search.caseName) {
-      const subs = await findActiveSubscriptionsByCaseName(search.caseName);
-      const caseValue = formatCaseValue(search.caseNumber, search.caseName);
-      for (const sub of subs) {
-        const existing = subscriberMap.get(sub.userId);
-        if (existing) {
-          existing.caseValue ??= caseValue;
-        } else {
-          subscriberMap.set(sub.userId, { subscriber: sub, caseValue });
-        }
-      }
-    }
-  }
+  const listTypeName = await findListTypeName(event.listTypeId);
+  const subscriberMap = await collectLocationSubscribers(locationIdNum);
+  await addCaseSubscribers(subscriberMap, artefactId);
 
   if (subscriberMap.size === 0) {
     return { totalSubscriptions: 0, sent: 0, failed: 0, skipped: 0, errors: [], notifiedUserIds: [] };
@@ -863,4 +813,58 @@ export async function sendLocationAndCaseSubscriptionNotifications(artefactId: s
   );
 
   return { ...aggregateResults(results, subscriberMap.size), notifiedUserIds };
+}
+
+async function findListTypeName(listTypeId: number | undefined): Promise<string | undefined> {
+  if (!listTypeId) {
+    return undefined;
+  }
+  const listType = await prisma.listType.findUnique({ where: { id: listTypeId }, select: { name: true } }).catch(() => null);
+  return listType?.name;
+}
+
+async function collectLocationSubscribers(locationId: number): Promise<Map<string, CombinedSubscriberEntry>> {
+  const locationSubs = await findActiveSubscriptionsByLocation(locationId);
+  if (locationSubs.length === 0) {
+    return new Map();
+  }
+
+  // Location subscribers are enriched with their own case subscription value
+  const caseValues = await buildCaseValueMapFromSubscriptions(locationSubs.map((s) => s.userId));
+  const subscriberMap = new Map<string, CombinedSubscriberEntry>();
+  for (const sub of locationSubs) {
+    subscriberMap.set(sub.userId, { subscriber: sub });
+  }
+  for (const [userId, entry] of subscriberMap) {
+    entry.caseValue ??= caseValues.get(userId);
+  }
+  return subscriberMap;
+}
+
+async function addCaseSubscribers(subscriberMap: Map<string, CombinedSubscriberEntry>, artefactId: string) {
+  const artefactSearches = await prisma.artefactSearch.findMany({
+    where: { artefactId },
+    select: { caseNumber: true, caseName: true }
+  });
+
+  for (const search of artefactSearches) {
+    const caseValue = formatCaseValue(search.caseNumber, search.caseName);
+    if (search.caseNumber) {
+      mergeCaseMatches(subscriberMap, await findActiveSubscriptionsByCaseNumber(search.caseNumber), caseValue);
+    }
+    if (search.caseName) {
+      mergeCaseMatches(subscriberMap, await findActiveSubscriptionsByCaseName(search.caseName), caseValue);
+    }
+  }
+}
+
+function mergeCaseMatches(subscriberMap: Map<string, CombinedSubscriberEntry>, subs: CaseSubscriberWithUser[], caseValue: string) {
+  for (const sub of subs) {
+    const existing = subscriberMap.get(sub.userId);
+    if (existing) {
+      existing.caseValue ??= caseValue;
+    } else {
+      subscriberMap.set(sub.userId, { subscriber: sub, caseValue });
+    }
+  }
 }

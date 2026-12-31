@@ -34,50 +34,15 @@ export function planReverseUser(user: AiUser, index: OgCathIndex, reference: Rev
   if (identity.kind === "skip") return { kind: "skip", reason: identity.reason, sourceId, subscriptionCount };
   if (identity.kind === "fail") return userFailure(sourceId, subscriptionCount, identity.reason, identity.detail);
 
-  const matches = findOgUsers(index, identity.userProvenance, identity.provenanceUserId);
-  // PIP's lookup by identity is an Optional, so with two rows its PUT fails with a 500, and which row a subscription
-  // belongs to is a guess (pi_user has no unique constraint on the identity)
-  if (matches.length > 1) {
-    return userFailure(sourceId, subscriptionCount, REVERSE_FAILURE_REASON.OG_ACCOUNT_DUPLICATED, `${matches.length} OG CaTH accounts`);
-  }
-  const match = matches[0];
-  if (match && !match.userId) {
-    return userFailure(sourceId, subscriptionCount, REVERSE_FAILURE_REASON.WRITE_FAILED, "OG CaTH account has no user ID");
-  }
+  const matched = findSingleOgMatch(index, identity.userProvenance, identity.provenanceUserId);
+  if (matched.kind === "fail") return userFailure(sourceId, subscriptionCount, matched.reason, matched.detail);
+  const match = matched.match;
 
   const create = match ? undefined : toPiUserCreate(user, identity);
   if (create?.kind === "fail") return userFailure(sourceId, subscriptionCount, create.reason, create.detail);
 
-  const knownKeys = match?.subscriptionKeys ?? new Set<string>();
-  const subscriptions: MappedSubscription[] = [];
-  const subscriptionFailures: NewFailure[] = [];
-  let alreadyInOgCath = 0;
-  for (const subscription of user.subscriptions) {
-    const mapped = toPipSubscription(subscription, reference);
-    if (mapped.kind === "fail") {
-      subscriptionFailures.push({ recordType: RECORD_TYPE.SUBSCRIPTION, sourceId: mapped.sourceId, parentSourceId: sourceId, reason: mapped.reason });
-    } else if (knownKeys.has(subscriptionKey(mapped.subscription))) {
-      alreadyInOgCath++;
-    } else {
-      subscriptions.push(mapped.subscription);
-    }
-  }
-
-  const mappedListTypes = toPipListTypes(user.subscriptionListTypes[0], reference);
-  const listTypeFailures: NewFailure[] = mappedListTypes.failures.map(({ value, reason }) => ({
-    recordType: RECORD_TYPE.LIST_TYPE,
-    sourceId: value,
-    parentSourceId: sourceId,
-    reason
-  }));
-  const existingListTypes = { listType: match?.listType ?? [], listLanguage: match?.listLanguage ?? [] };
-  const listLanguage = mappedListTypes.listLanguage.length > 0 ? mappedListTypes.listLanguage : existingListTypes.listLanguage;
-  const addedListTypes = {
-    listType: without(mappedListTypes.listType, existingListTypes.listType),
-    listLanguage: without(listLanguage, existingListTypes.listLanguage)
-  };
-  const removedListLanguages = without(existingListTypes.listLanguage, listLanguage);
-  const listTypes = toListTypesToSend(existingListTypes, addedListTypes, listLanguage, removedListLanguages);
+  const { subscriptions, subscriptionFailures, alreadyInOgCath } = planSubscriptions(user, match, reference);
+  const { listTypes, addedListTypes, removedListLanguages, listTypeFailures } = planListTypes(user, match, reference);
   const dates = toDatesToSend(user, match);
 
   const shared: PlannedRecords = {
@@ -101,6 +66,57 @@ export function planReverseUser(user: AiUser, index: OgCathIndex, reference: Rev
     subscriptions,
     ...(listTypes ? { listTypes, addedListTypes, removedListLanguages } : {})
   };
+}
+
+function findSingleOgMatch(index: OgCathIndex, userProvenance: string, provenanceUserId: string): OgMatch {
+  const matches = findOgUsers(index, userProvenance, provenanceUserId);
+  // PIP's lookup by identity is an Optional, so with two rows its PUT fails with a 500, and which row a subscription
+  // belongs to is a guess (pi_user has no unique constraint on the identity)
+  if (matches.length > 1) {
+    return { kind: "fail", reason: REVERSE_FAILURE_REASON.OG_ACCOUNT_DUPLICATED, detail: `${matches.length} OG CaTH accounts` };
+  }
+  const match = matches[0];
+  if (match && !match.userId) {
+    return { kind: "fail", reason: REVERSE_FAILURE_REASON.WRITE_FAILED, detail: "OG CaTH account has no user ID" };
+  }
+  return { kind: "found", match };
+}
+
+function planSubscriptions(user: AiUser, match: OgIndexEntry | undefined, reference: ReverseReferenceData) {
+  const knownKeys = match?.subscriptionKeys ?? new Set<string>();
+  const subscriptions: MappedSubscription[] = [];
+  const subscriptionFailures: NewFailure[] = [];
+  let alreadyInOgCath = 0;
+  for (const subscription of user.subscriptions) {
+    const mapped = toPipSubscription(subscription, reference);
+    if (mapped.kind === "fail") {
+      subscriptionFailures.push({ recordType: RECORD_TYPE.SUBSCRIPTION, sourceId: mapped.sourceId, parentSourceId: user.userId, reason: mapped.reason });
+    } else if (knownKeys.has(subscriptionKey(mapped.subscription))) {
+      alreadyInOgCath++;
+    } else {
+      subscriptions.push(mapped.subscription);
+    }
+  }
+  return { subscriptions, subscriptionFailures, alreadyInOgCath };
+}
+
+function planListTypes(user: AiUser, match: OgIndexEntry | undefined, reference: ReverseReferenceData) {
+  const mappedListTypes = toPipListTypes(user.subscriptionListTypes[0], reference);
+  const listTypeFailures: NewFailure[] = mappedListTypes.failures.map(({ value, reason }) => ({
+    recordType: RECORD_TYPE.LIST_TYPE,
+    sourceId: value,
+    parentSourceId: user.userId,
+    reason
+  }));
+  const existingListTypes = { listType: match?.listType ?? [], listLanguage: match?.listLanguage ?? [] };
+  const listLanguage = mappedListTypes.listLanguage.length > 0 ? mappedListTypes.listLanguage : existingListTypes.listLanguage;
+  const addedListTypes = {
+    listType: without(mappedListTypes.listType, existingListTypes.listType),
+    listLanguage: without(listLanguage, existingListTypes.listLanguage)
+  };
+  const removedListLanguages = without(existingListTypes.listLanguage, listLanguage);
+  const listTypes = toListTypesToSend(existingListTypes, addedListTypes, listLanguage, removedListLanguages);
+  return { listTypes, addedListTypes, removedListLanguages, listTypeFailures };
 }
 
 // A PI_AAD create is the only write that needs the running admin as requester
@@ -201,3 +217,5 @@ export type ReversePlan =
 export interface PlanCounts extends UserCounts {
   failures: NewFailure[];
 }
+
+type OgMatch = { kind: "found"; match: OgIndexEntry | undefined } | { kind: "fail"; reason: string; detail: string };

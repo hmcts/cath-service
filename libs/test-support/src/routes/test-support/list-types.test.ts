@@ -291,3 +291,111 @@ describe("list-types routes", () => {
     });
   });
 });
+
+describe("list-types POST characterisation", () => {
+  const buildResponse = () => ({ json: vi.fn().mockReturnThis(), status: vi.fn().mockReturnThis() }) as unknown as Response;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(prisma.listType.create).mockImplementation((args: unknown) => Promise.resolve((args as { data: object }).data) as never);
+    vi.mocked(prisma.listType.update).mockImplementation(
+      (args: unknown) => Promise.resolve({ updatedId: (args as { where: { id: number } }).where.id }) as never
+    );
+  });
+
+  it("should look up by id then name, apply defaults and keep the requested id when creating", async () => {
+    // Arrange
+    vi.mocked(prisma.listType.findUnique).mockResolvedValue(null);
+    const req = { body: { listTypes: [{ id: 42, name: "E2E_LIST", provenance: "SNL" }] } } as Request;
+    const res = buildResponse();
+
+    // Act
+    await POST(req, res);
+
+    // Assert
+    expect(vi.mocked(prisma.listType.findUnique).mock.calls).toEqual([[{ where: { id: 42 } }], [{ where: { name: "E2E_LIST" } }]]);
+    expect(prisma.listType.create).toHaveBeenCalledWith({
+      data: {
+        id: 42,
+        name: "E2E_LIST",
+        friendlyName: "E2E_LIST",
+        welshFriendlyName: "E2E_LIST",
+        shortenedFriendlyName: "E2E_LIST",
+        url: "",
+        defaultSensitivity: "Public",
+        allowedProvenance: ["SNL"],
+        isNonStrategic: false
+      }
+    });
+    expect(res.status).toHaveBeenCalledWith(201);
+  });
+
+  it("should update the row found by id without a name lookup and pass provenance arrays and friendly name fallbacks through", async () => {
+    // Arrange
+    vi.mocked(prisma.listType.findUnique).mockResolvedValueOnce({ id: 7 } as never);
+    const req = {
+      body: {
+        listTypes: [
+          { id: 7, name: "E2E_LIST", friendlyName: "Friendly", provenance: ["SNL", "PDDA"], url: "/x", defaultSensitivity: "Private", isNonStrategic: true }
+        ]
+      }
+    } as Request;
+    const res = buildResponse();
+
+    // Act
+    await POST(req, res);
+
+    // Assert
+    expect(prisma.listType.findUnique).toHaveBeenCalledTimes(1);
+    expect(prisma.listType.update).toHaveBeenCalledWith({
+      where: { id: 7 },
+      data: {
+        name: "E2E_LIST",
+        friendlyName: "Friendly",
+        welshFriendlyName: "Friendly",
+        shortenedFriendlyName: "Friendly",
+        url: "/x",
+        defaultSensitivity: "Private",
+        allowedProvenance: ["SNL", "PDDA"],
+        isNonStrategic: true
+      }
+    });
+    expect(res.json).toHaveBeenCalledWith({ seeded: 1, listTypes: [{ updatedId: 7 }] });
+  });
+
+  it("should keep earlier writes and stop with 400 when a later list type has no name", async () => {
+    // Arrange
+    vi.mocked(prisma.listType.findUnique).mockResolvedValue(null);
+    const req = { body: { listTypes: [{ name: "E2E_FIRST" }, { friendlyName: "No name" }, { name: "E2E_THIRD" }] } } as Request;
+    const res = buildResponse();
+
+    // Act
+    await POST(req, res);
+
+    // Assert
+    expect(prisma.listType.create).toHaveBeenCalledTimes(1);
+    expect(prisma.listType.create).toHaveBeenCalledWith({ data: expect.objectContaining({ name: "E2E_FIRST", allowedProvenance: ["CFT_IDAM"] }) });
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: "Each listType must have a name" });
+  });
+
+  it("should link sub-jurisdictions only on create and not on update", async () => {
+    // Arrange
+    vi.mocked(prisma.subJurisdiction.findMany).mockResolvedValue([{ subJurisdictionId: 1 }, { subJurisdictionId: 2 }] as never);
+    vi.mocked(prisma.listType.findUnique)
+      .mockResolvedValueOnce({ id: 3 } as never)
+      .mockResolvedValueOnce(null);
+    const req = { body: { linkAllSubJurisdictions: true, listTypes: [{ name: "E2E_EXISTING" }, { name: "E2E_NEW" }] } } as Request;
+    const res = buildResponse();
+
+    // Act
+    await POST(req, res);
+
+    // Assert
+    expect(prisma.listType.update).toHaveBeenCalledWith({ where: { id: 3 }, data: expect.not.objectContaining({ subJurisdictions: expect.anything() }) });
+    expect(prisma.listType.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ name: "E2E_NEW", subJurisdictions: { create: [{ subJurisdictionId: 1 }, { subJurisdictionId: 2 }] } })
+    });
+    expect(res.json).toHaveBeenCalledWith({ seeded: 2, listTypes: [{ updatedId: 3 }, expect.objectContaining({ name: "E2E_NEW" })] });
+  });
+});

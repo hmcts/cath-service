@@ -1,6 +1,103 @@
 import type { MulterError } from "multer";
 import type { ValidationError } from "./media-application/repository/model.js";
 
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const FULL_NAME_REGEX = /^[a-zA-Z\s\-',.]+$/;
+const ALLOWED_FILE_EXTENSIONS = [".jpg", ".jpeg", ".pdf", ".png"];
+const MAX_FILE_SIZE = 2 * 1024 * 1024;
+const MAX_FULL_NAME_LENGTH = 100;
+const MAX_EMPLOYER_LENGTH = 120;
+
+export function validateForm(
+  fullName: string | undefined,
+  email: string | undefined,
+  employer: string | undefined,
+  termsAccepted: string | undefined,
+  file: Express.Multer.File | undefined,
+  fileUploadError: MulterError | Error | undefined,
+  content: MediaAccountContent
+): ValidationError[] {
+  const fullNameError = validateFullName(fullName, content);
+  const emailError = validateEmail(email, content);
+  const employerError = validateEmployer(employer, content);
+
+  return [
+    ...(fullNameError ? [{ text: fullNameError, href: "#fullName" }] : []),
+    ...(emailError ? [{ text: emailError, href: "#email" }] : []),
+    ...(employerError ? [{ text: employerError, href: "#employer" }] : []),
+    ...validateFile(file, fileUploadError, content).map((text) => ({ text, href: "#idProof" })),
+    ...(termsAccepted === "on" ? [] : [{ text: content.errorTermsRequired, href: "#termsAccepted" }])
+  ];
+}
+
+function validateFullName(fullName: string | undefined, content: MediaAccountContent): string | undefined {
+  const trimmed = fullName?.trim() ?? "";
+  if (!fullName || trimmed.length === 0) {
+    return content.errorFullNameBlank;
+  }
+  if (startsWithWhiteSpace(fullName)) {
+    return content.errorFullNameWhiteSpace;
+  }
+  if (hasDoubleWhiteSpace(fullName)) {
+    return content.errorFullNameDoubleWhiteSpace;
+  }
+  if (!trimmed.includes(" ")) {
+    return content.errorFullNameWithoutWhiteSpace;
+  }
+  // Over-long names and disallowed characters share the blank-name message
+  return trimmed.length > MAX_FULL_NAME_LENGTH || !FULL_NAME_REGEX.test(trimmed) ? content.errorFullNameBlank : undefined;
+}
+
+function validateEmail(email: string | undefined, content: MediaAccountContent): string | undefined {
+  if (!email || email.trim().length === 0) {
+    return content.errorEmailBlank;
+  }
+  if (startsWithWhiteSpace(email)) {
+    return content.errorEmailStartWithWhiteSpace;
+  }
+  if (hasDoubleWhiteSpace(email)) {
+    return content.errorEmailDoubleWhiteSpace;
+  }
+  return EMAIL_REGEX.test(email.trim()) ? undefined : content.errorEmailInvalid;
+}
+
+function validateEmployer(employer: string | undefined, content: MediaAccountContent): string | undefined {
+  if (!employer || employer.trim().length === 0) {
+    return content.errorEmployerBlank;
+  }
+  if (startsWithWhiteSpace(employer)) {
+    return content.errorEmployerWhiteSpace;
+  }
+  if (hasDoubleWhiteSpace(employer)) {
+    return content.errorEmployerDoubleWhiteSpace;
+  }
+  // Over-long employers share the blank-employer message
+  return employer.trim().length > MAX_EMPLOYER_LENGTH ? content.errorEmployerBlank : undefined;
+}
+
+function startsWithWhiteSpace(value: string): boolean {
+  return /^\s/.test(value);
+}
+
+function hasDoubleWhiteSpace(value: string): boolean {
+  return /\s{2,}/.test(value);
+}
+
+function validateFile(file: Express.Multer.File | undefined, fileUploadError: MulterError | Error | undefined, content: MediaAccountContent): string[] {
+  if (isMulterError(fileUploadError) && fileUploadError.code === "LIMIT_FILE_SIZE") {
+    return [content.errorFileSize];
+  }
+  if (!file) {
+    return [content.errorFileBlank];
+  }
+  const fileExtension = file.originalname.substring(file.originalname.lastIndexOf(".")).toLowerCase();
+  return [...(ALLOWED_FILE_EXTENSIONS.includes(fileExtension) ? [] : [content.errorFileType]), ...(file.size > MAX_FILE_SIZE ? [content.errorFileSize] : [])];
+}
+
+function isMulterError(error: unknown): error is MulterError {
+  return typeof error === "object" && error !== null && "code" in error;
+}
+
 interface MediaAccountContent {
   errorSummaryTitle: string;
   errorFullNameBlank: string;
@@ -18,144 +115,4 @@ interface MediaAccountContent {
   errorFileBlank: string;
   errorFileType: string;
   errorFileSize: string;
-}
-
-const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-const FULL_NAME_REGEX = /^[a-zA-Z\s\-',.]+$/;
-const ALLOWED_FILE_EXTENSIONS = [".jpg", ".jpeg", ".pdf", ".png"];
-const MAX_FILE_SIZE = 2 * 1024 * 1024;
-
-function isMulterError(error: unknown): error is MulterError {
-  return typeof error === "object" && error !== null && "code" in error;
-}
-
-function hasDoubleWhiteSpace(value: string): boolean {
-  return /\s{2,}/.test(value);
-}
-
-function startsWithWhiteSpace(value: string): boolean {
-  return /^\s/.test(value);
-}
-
-export function validateForm(
-  fullName: string | undefined,
-  email: string | undefined,
-  employer: string | undefined,
-  termsAccepted: string | undefined,
-  file: Express.Multer.File | undefined,
-  fileUploadError: MulterError | Error | undefined,
-  content: MediaAccountContent
-): ValidationError[] {
-  const errors: ValidationError[] = [];
-
-  // Full name validation
-  if (!fullName || fullName.trim().length === 0) {
-    errors.push({
-      text: content.errorFullNameBlank,
-      href: "#fullName"
-    });
-  } else if (startsWithWhiteSpace(fullName)) {
-    errors.push({
-      text: content.errorFullNameWhiteSpace,
-      href: "#fullName"
-    });
-  } else if (hasDoubleWhiteSpace(fullName)) {
-    errors.push({
-      text: content.errorFullNameDoubleWhiteSpace,
-      href: "#fullName"
-    });
-  } else if (!fullName.trim().includes(" ")) {
-    errors.push({
-      text: content.errorFullNameWithoutWhiteSpace,
-      href: "#fullName"
-    });
-  } else if (fullName.trim().length > 100 || !FULL_NAME_REGEX.test(fullName.trim())) {
-    errors.push({
-      text: content.errorFullNameBlank,
-      href: "#fullName"
-    });
-  }
-
-  // Email validation
-  if (!email || email.trim().length === 0) {
-    errors.push({
-      text: content.errorEmailBlank,
-      href: "#email"
-    });
-  } else if (startsWithWhiteSpace(email)) {
-    errors.push({
-      text: content.errorEmailStartWithWhiteSpace,
-      href: "#email"
-    });
-  } else if (hasDoubleWhiteSpace(email)) {
-    errors.push({
-      text: content.errorEmailDoubleWhiteSpace,
-      href: "#email"
-    });
-  } else if (!EMAIL_REGEX.test(email.trim())) {
-    errors.push({
-      text: content.errorEmailInvalid,
-      href: "#email"
-    });
-  }
-
-  // Employer validation
-  if (!employer || employer.trim().length === 0) {
-    errors.push({
-      text: content.errorEmployerBlank,
-      href: "#employer"
-    });
-  } else if (startsWithWhiteSpace(employer)) {
-    errors.push({
-      text: content.errorEmployerWhiteSpace,
-      href: "#employer"
-    });
-  } else if (hasDoubleWhiteSpace(employer)) {
-    errors.push({
-      text: content.errorEmployerDoubleWhiteSpace,
-      href: "#employer"
-    });
-  } else if (employer.trim().length > 120) {
-    errors.push({
-      text: content.errorEmployerBlank,
-      href: "#employer"
-    });
-  }
-
-  // File validation
-  if (fileUploadError && isMulterError(fileUploadError) && fileUploadError.code === "LIMIT_FILE_SIZE") {
-    errors.push({
-      text: content.errorFileSize,
-      href: "#idProof"
-    });
-  } else if (!file) {
-    errors.push({
-      text: content.errorFileBlank,
-      href: "#idProof"
-    });
-  } else {
-    const fileExtension = file.originalname.substring(file.originalname.lastIndexOf(".")).toLowerCase();
-    if (!ALLOWED_FILE_EXTENSIONS.includes(fileExtension)) {
-      errors.push({
-        text: content.errorFileType,
-        href: "#idProof"
-      });
-    }
-    if (file.size > MAX_FILE_SIZE) {
-      errors.push({
-        text: content.errorFileSize,
-        href: "#idProof"
-      });
-    }
-  }
-
-  // Terms validation
-  if (!termsAccepted || termsAccepted !== "on") {
-    errors.push({
-      text: content.errorTermsRequired,
-      href: "#termsAccepted"
-    });
-  }
-
-  return errors;
 }
