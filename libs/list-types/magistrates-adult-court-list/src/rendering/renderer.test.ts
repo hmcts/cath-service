@@ -151,6 +151,16 @@ describe("renderMagistratesAdultCourtList", () => {
       expect(result.listData.sessions[0].sessionStart).toBe("2pm");
     });
 
+    it.each([
+      { sstart: "00:30", expected: "12:30am" },
+      { sstart: "12:00", expected: "12pm" },
+      { sstart: "13:15", expected: "1:15pm" }
+    ])("should format sessionStart $sstart as $expected", async ({ sstart, expected }) => {
+      const input = buildInputWithSession({ court: "Test Court", lja: "Test LJA", room: 1, sstart, blocks: { block: [] } });
+      const result = await renderMagistratesAdultCourtList(input, baseOptions);
+      expect(result.listData.sessions[0].sessionStart).toBe(expected);
+    });
+
     it("should format sessionStart with minutes when non-zero", async () => {
       const input = buildInputWithSession({ court: "Test Court", lja: "Test LJA", room: 1, sstart: "09:05", blocks: { block: [] } });
       const result = await renderMagistratesAdultCourtList(input, baseOptions);

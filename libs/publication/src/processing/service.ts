@@ -212,7 +212,8 @@ const sscsGeneratorForListType =
   (listTypeName: string): PdfGenerator =>
   (p) => {
     const names = SSCS_FRIENDLY_NAMES[listTypeName];
-    const friendlyName = names ? (p.locale === "cy" ? names.cy : names.en) : listTypeName;
+    const localisedName = p.locale === "cy" ? names?.cy : names?.en;
+    const friendlyName = localisedName ?? listTypeName;
     return generateSscsDailyHearingListPdf({
       ...p,
       jsonData: p.jsonData as SscsDailyHearingList,

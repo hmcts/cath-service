@@ -88,8 +88,8 @@
 - [x] Replace the 17 nested ternaries in `apps/web` with `if`/early returns or lookup maps, adding branch tests where uncovered
 
 ### PR 15: `S3358` in libs and `S4624`
-- [ ] Replace the 10 nested ternaries in libs (migration, magistrates-adult-court-list, web-core, test-support, publication, excel-generation, admin-pages)
-- [ ] Extract the 9 nested template literals (`S4624`) into named variables
+- [x] Replace the 10 nested ternaries in libs (migration, magistrates-adult-court-list, web-core, test-support, publication, excel-generation, admin-pages)
+- [x] Extract the 9 nested template literals (`S4624`) into named variables
 
 ### PR 16: `S5976` parameterised tests
 - [ ] Record the test count per package before the change

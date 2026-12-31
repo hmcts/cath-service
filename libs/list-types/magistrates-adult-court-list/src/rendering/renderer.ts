@@ -118,9 +118,14 @@ function formatStartTime(hhmm: string): string {
   const minutes = minutesStr ?? "00";
   if (Number.isNaN(hours)) return hhmm;
   const suffix = hours < 12 ? "am" : "pm";
-  const hours12 = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+  const hours12 = toTwelveHour(hours);
   if (minutes === "00") return `${hours12}${suffix}`;
   return `${hours12}:${minutes}${suffix}`;
+}
+
+function toTwelveHour(hours: number): number {
+  if (hours === 0) return 12;
+  return hours > 12 ? hours - 12 : hours;
 }
 
 function formatPublishedTime(hhmmss: string | undefined): string {

@@ -161,7 +161,7 @@ export async function findLatestRun(
       area,
       mode: { in: filter.modes },
       ...(filter.status ? { status: { in: filter.status } } : {}),
-      ...(filter.options !== undefined ? { options: { equals: filter.options } } : filter.scope ? { options: { path: ["scope"], equals: filter.scope } } : {}),
+      ...buildOptionsFilter(filter),
       ...(filter.hasSourceTotals ? { tallies: { some: { sourceTotal: { not: null } } } } : {})
     },
     orderBy: { startedAt: "desc" },
@@ -204,6 +204,11 @@ export async function findRunUsers(runId: string, filter: { outcome?: string } =
     select: RUN_USER_SELECT,
     orderBy: [{ createdAt: "asc" }, { ogUserId: "asc" }]
   });
+}
+
+function buildOptionsFilter(filter: { scope?: string; options?: Prisma.InputJsonValue }): Prisma.MigrationRunWhereInput {
+  if (filter.options !== undefined) return { options: { equals: filter.options } };
+  return filter.scope ? { options: { path: ["scope"], equals: filter.scope } } : {};
 }
 
 export interface RunActor {

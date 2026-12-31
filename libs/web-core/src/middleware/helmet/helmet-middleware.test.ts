@@ -130,6 +130,33 @@ describe("helmet-middleware", () => {
       });
     });
 
+    describe("B2C form action", () => {
+      it.each([
+        {
+          name: "the custom domain over the tenant",
+          options: { b2cCustomDomain: "login.example.com", b2cTenantName: "tenant" },
+          expected: "https://login.example.com"
+        },
+        { name: "the tenant's b2clogin.com host", options: { b2cTenantName: "tenant" }, expected: "https://tenant.b2clogin.com" }
+      ])("should allow $name", ({ options, expected }) => {
+        configureHelmet(options);
+
+        const helmetCall = vi.mocked(helmet).mock.calls[0][0];
+        const directives = (helmetCall?.contentSecurityPolicy as any)?.directives;
+
+        expect(directives?.formAction).toEqual(["'self'", expected]);
+      });
+
+      it("should allow only self when no B2C host is configured", () => {
+        configureHelmet({});
+
+        const helmetCall = vi.mocked(helmet).mock.calls[0][0];
+        const directives = (helmetCall?.contentSecurityPolicy as any)?.directives;
+
+        expect(directives?.formAction).toEqual(["'self'"]);
+      });
+    });
+
     describe("Google Tag Manager configuration", () => {
       it("should include GTM sources when enabled", () => {
         configureHelmet({ enableGoogleTagManager: true });
