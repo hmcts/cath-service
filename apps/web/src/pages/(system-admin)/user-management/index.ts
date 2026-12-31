@@ -1,5 +1,6 @@
 import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { searchUsers, validateSearchFilters } from "@hmcts/system-admin-pages";
+import { toArray } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
@@ -191,8 +192,8 @@ const postHandler = async (req: Request, res: Response) => {
     email: req.body.email?.trim() || undefined,
     userId: req.body.userId?.trim() || undefined,
     userProvenanceId: req.body.userProvenanceId?.trim() || undefined,
-    roles: Array.isArray(req.body.roles) ? req.body.roles : req.body.roles ? [req.body.roles] : undefined,
-    provenances: Array.isArray(req.body.provenances) ? req.body.provenances : req.body.provenances ? [req.body.provenances] : undefined
+    roles: req.body.roles ? toArray(req.body.roles) : undefined,
+    provenances: req.body.provenances ? toArray(req.body.provenances) : undefined
   };
 
   const validationErrors = validateSearchFilters(filters);

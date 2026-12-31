@@ -11,6 +11,7 @@ import {
   type Location
 } from "@hmcts/location";
 import { savePendingSubscriptions } from "@hmcts/subscriptions";
+import { toArray } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { cy } from "./cy.js";
 import { en } from "./en.js";
@@ -76,8 +77,7 @@ const getHandler = async (req: Request, res: Response) => {
 const postHandler = async (req: Request, res: Response) => {
   const locationIds = req.body.locationIds;
 
-  // Handle both single and multiple selections
-  const selectedLocationIds = Array.isArray(locationIds) ? locationIds : locationIds ? [locationIds] : [];
+  const selectedLocationIds = toArray(locationIds);
 
   if (!req.session.emailSubscriptions) {
     req.session.emailSubscriptions = {};
@@ -144,7 +144,7 @@ function buildRemoveUrl(filters: SelectedFilters, subJurisdictionToJurisdiction:
   for (const r of regions) params.append("region", r.toString());
 
   const queryString = params.toString();
-  return `/location-name-search${queryString ? `?${queryString}` : ""}`;
+  return queryString ? `/location-name-search?${queryString}` : "/location-name-search";
 }
 
 export const GET: RequestHandler[] = [requireAuth(), blockUserAccess(), getHandler];

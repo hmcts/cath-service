@@ -2,6 +2,7 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { PUBLISHER_PROVENANCES } from "@hmcts/list-types-common/list-type-provenance";
 import type { ListTypeFormData, ListTypeSession } from "@hmcts/system-admin-pages";
 import { findListTypeById, findListTypeByName, validateListTypeDetails } from "@hmcts/system-admin-pages";
+import { parseOptionalBoolean } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
@@ -70,7 +71,7 @@ const postHandler = async (req: Request, res: Response) => {
     allowedProvenance = [req.body.allowedProvenance];
   }
 
-  const isNonStrategic = req.body.isNonStrategic === "true" ? true : req.body.isNonStrategic === "false" ? false : null;
+  const isNonStrategic = parseOptionalBoolean(req.body.isNonStrategic);
 
   const formData: Partial<ListTypeFormData> = {
     name: req.body.name || "",

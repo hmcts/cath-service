@@ -3,7 +3,7 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import { getLocationById } from "@hmcts/location";
 import { getArtefactsByLocation } from "@hmcts/publication";
 import { findAllListTypes } from "@hmcts/system-admin-pages";
-import { saveSession } from "@hmcts/web-core";
+import { saveSession, toArray } from "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
@@ -112,7 +112,7 @@ const postHandler = async (req: Request, res: Response) => {
     return res.redirect("/remove-list-search");
   }
 
-  const selectedArtefacts = Array.isArray(req.body.artefacts) ? req.body.artefacts : req.body.artefacts ? [req.body.artefacts] : [];
+  const selectedArtefacts = toArray(req.body.artefacts);
 
   if (selectedArtefacts.length === 0) {
     const { sortBy, order } = parseSortQuery(req.query);

@@ -85,7 +85,7 @@
 - [ ] Mark Accepted with reasons: `S7787` side-effect imports, intentional `S6571`, `S7785` Node entry points that cannot use top-level await
 
 ### PR 14: `S3358` in apps/web
-- [ ] Replace the 17 nested ternaries in `apps/web` with `if`/early returns or lookup maps, adding branch tests where uncovered
+- [x] Replace the 17 nested ternaries in `apps/web` with `if`/early returns or lookup maps, adding branch tests where uncovered
 
 ### PR 15: `S3358` in libs and `S4624`
 - [ ] Replace the 10 nested ternaries in libs (migration, magistrates-adult-court-list, web-core, test-support, publication, excel-generation, admin-pages)
