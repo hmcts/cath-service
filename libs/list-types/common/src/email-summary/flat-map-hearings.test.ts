@@ -46,14 +46,12 @@ describe("flatMapHearings", () => {
     expect(result).toEqual(["a", "b", "c"]);
   });
 
-  it("should return an empty array when court lists are undefined or empty", () => {
+  it("should return an empty array when there are no court lists", () => {
     // Act
-    const fromUndefined = flatMapHearings<TestHearing, string>(undefined, (hearing) => [hearing.id]);
-    const fromEmpty = flatMapHearings<TestHearing, string>([], (hearing) => [hearing.id]);
+    const result = flatMapHearings<TestHearing, string>([], (hearing) => [hearing.id]);
 
     // Assert
-    expect(fromUndefined).toEqual([]);
-    expect(fromEmpty).toEqual([]);
+    expect(result).toEqual([]);
   });
 
   it.each([
@@ -61,11 +59,14 @@ describe("flatMapHearings", () => {
     { level: "session", courtList: { courtHouse: { courtRoom: [{}] } } },
     { level: "sittings", courtList: { courtHouse: { courtRoom: [{ session: [{}] }] } } },
     { level: "hearing", courtList: { courtHouse: { courtRoom: [{ session: [{ sittings: [{}] }] }] } } }
-  ])("should tolerate a missing $level array", ({ courtList }) => {
+  ])("should throw when the $level array is missing, as the original loops did", ({ courtList }) => {
+    // Arrange
+    const courtLists = [courtList] as unknown as Parameters<typeof flatMapHearings<TestHearing, string>>[0];
+
     // Act
-    const result = flatMapHearings<TestHearing, string>([courtList, buildCourtList([[[{ id: "h1" }]]])], (hearing) => [hearing.id]);
+    const act = () => flatMapHearings<TestHearing, string>(courtLists, (hearing) => [hearing.id]);
 
     // Assert
-    expect(result).toEqual(["h1"]);
+    expect(act).toThrow(TypeError);
   });
 });
