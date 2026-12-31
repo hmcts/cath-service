@@ -9,7 +9,8 @@ import {
   isChangingAnswer,
   renderCourtNotFound,
   setJourneyState,
-  setSaveResult
+  setSaveResult,
+  takeFormErrors
 } from "./court-journey-session.js";
 
 describe("court journey session", () => {
@@ -40,6 +41,39 @@ describe("court journey session", () => {
     expect(getSaveResult(req, "add")).toBeUndefined();
     clearSaveResult(req, "update");
     expect(getSaveResult(req, "update")).toBeUndefined();
+  });
+
+  it.each([
+    { name: "no errors are saved", session: { courtFormData: { path: "/add-court", data: {} } } },
+    { name: "no form data is saved", session: { courtFormErrors: [{ text: "Enter a name", href: "#name" }] } },
+    {
+      name: "the saved form is for another page",
+      session: { courtFormErrors: [{ text: "Enter a name", href: "#name" }], courtFormData: { path: "/other", data: {} } }
+    }
+  ])("should take nothing and clear the saved form when $name", ({ session }) => {
+    // Arrange
+    const req = { session: { ...session } } as unknown as Request;
+
+    // Act
+    const result = takeFormErrors(req, "/add-court");
+
+    // Assert
+    expect(result).toBeUndefined();
+    expect(req.session).toEqual({});
+  });
+
+  it("should take the saved errors and form data once for the same page", () => {
+    // Arrange
+    const errors = [{ text: "Enter a name", href: "#name" }];
+    const req = { session: { courtFormErrors: errors, courtFormData: { path: "/add-court", data: { name: "" } } } } as unknown as Request;
+
+    // Act
+    const first = takeFormErrors(req, "/add-court");
+    const second = takeFormErrors(req, "/add-court");
+
+    // Assert
+    expect(first).toEqual({ data: { name: "" }, errors });
+    expect(second).toBeUndefined();
   });
 
   it("should detect a change from the query string or the hidden field", () => {

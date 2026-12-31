@@ -77,7 +77,7 @@
 - [x] Convert the 65 `export { ... }` re-exports to `export { ... } from` (`export type` for types), keeping local imports where the symbol is also used
 
 ### PR 12: mechanical rules
-- [ ] `S6594` (libs/auth, non-global regex only), `S3863` (2, apps/web), `S6582` (9), `S6606` (5, after confirming no falsy non-null values)
+- [x] `S6594` (libs/auth, non-global regex only), `S3863` (2, apps/web), `S6582` (9), `S6606` (5, after confirming no falsy non-null values)
 
 ### PR 13: remaining small rules
 - [ ] Fix `S7778`, `S7776` (membership-only arrays; leave ordered arrays such as `STEP_ORDER`), `S7780`, `S4165`, `S6564`, `S6644`, `S7755`, `S7770`, `S4138`, `S4323`, `S6353`, `S6660`, `S7744`, `S7754`, `S7786`, `S7747`, `css:S1874`

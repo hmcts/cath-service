@@ -29,7 +29,7 @@ export const getHandler = async (req: Request, res: Response) => {
   }
 
   const sessionConfig = (req.session as ThirdPartyOauthConfigSession).thirdPartyOauthConfig;
-  if (sessionConfig && sessionConfig.userId === id) {
+  if (sessionConfig?.userId === id) {
     return res.render("manage-third-party-subscriber-oauth-config/index", {
       ...en,
       userId: user.id,

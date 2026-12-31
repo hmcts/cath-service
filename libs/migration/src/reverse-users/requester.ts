@@ -9,7 +9,7 @@ const ADMIN_PROVENANCE = "SSO";
 // The x-requester-id for PI_AAD creates: the OG CaTH account of the admin who started the run, found in the run's one
 // OG CaTH read, so it costs no PIP call. admin is their AI CaTH sign-in identity, or null when AI CaTH no longer has it.
 export function resolveMediaCreateRequester(admin: AdminIdentity | null, index: OgCathIndex): MediaCreateRequester {
-  if (!admin || admin.userProvenance !== ADMIN_PROVENANCE || !admin.userProvenanceId) return { kind: "not-og-admin" };
+  if (admin?.userProvenance !== ADMIN_PROVENANCE || !admin.userProvenanceId) return { kind: "not-og-admin" };
 
   const ogAdmin = findOgUsers(index, ADMIN_PROVENANCE, admin.userProvenanceId).find(
     (entry) => entry.userId && entry.roles && MEDIA_CREATE_REQUESTER_ROLES.has(entry.roles)

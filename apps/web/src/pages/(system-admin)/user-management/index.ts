@@ -227,9 +227,7 @@ const postHandler = async (req: Request, res: Response) => {
   }
 
   const session = req.session as UserManagementSession;
-  if (!session.userManagement) {
-    session.userManagement = {};
-  }
+  session.userManagement ??= {};
 
   session.userManagement.filters = filters;
   session.userManagement.page = 1;

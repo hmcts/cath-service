@@ -26,7 +26,7 @@ export async function buildReverseUserMigrationWorkbook(runId: string, t: Migrat
 export async function findStartableReverseDryRunOptions(runId: string, now: Date): Promise<ReverseUserMigrationOptions | undefined> {
   if (!isOgCathTargetConfigured()) return undefined;
   const run = await findAreaRun(REVERSE_USERS_AREA, runId);
-  if (!run || run.mode !== RUN_MODE.DRY_RUN) return undefined;
+  if (run?.mode !== RUN_MODE.DRY_RUN) return undefined;
   const options = parseReverseUserMigrationOptions(run.options);
   if (!options) return undefined;
   const gate = await checkDryRunGate(options, now);

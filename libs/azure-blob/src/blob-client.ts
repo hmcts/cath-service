@@ -46,11 +46,9 @@ function logAuthMode(mode: AuthMode): void {
 // Not DefaultAzureCredential: its EnvironmentCredential step always fails in the pod
 // and is recorded as an exception on every token fetch.
 function getManagedIdentityCredential(): ManagedIdentityCredential {
-  if (!managedIdentityCredential) {
-    managedIdentityCredential = new ManagedIdentityCredential({
-      clientId: process.env.MANAGED_IDENTITY_CLIENT_ID || undefined
-    });
-  }
+  managedIdentityCredential ??= new ManagedIdentityCredential({
+    clientId: process.env.MANAGED_IDENTITY_CLIENT_ID || undefined
+  });
   return managedIdentityCredential;
 }
 

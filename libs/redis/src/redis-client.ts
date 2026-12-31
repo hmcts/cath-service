@@ -64,13 +64,11 @@ function withoutCredentials(url: string): string {
 // DefaultAzureCredential: the default chain tries EnvironmentCredential first, which
 // always fails in the pod and is recorded as an exception on every token fetch.
 function getEntraIdProvider(): EntraidCredentialsProvider {
-  if (!entraIdProvider) {
-    entraIdProvider = EntraIdCredentialsProviderFactory.createForDefaultAzureCredential({
-      credential: new ManagedIdentityCredential({ clientId: process.env.MANAGED_IDENTITY_CLIENT_ID }),
-      scopes: REDIS_SCOPE_DEFAULT,
-      tokenManagerConfig: { expirationRefreshRatio: TOKEN_EXPIRATION_REFRESH_RATIO },
-      onReAuthenticationError: (error) => console.error("Redis Entra ID re-authentication failed", error.message)
-    });
-  }
+  entraIdProvider ??= EntraIdCredentialsProviderFactory.createForDefaultAzureCredential({
+    credential: new ManagedIdentityCredential({ clientId: process.env.MANAGED_IDENTITY_CLIENT_ID }),
+    scopes: REDIS_SCOPE_DEFAULT,
+    tokenManagerConfig: { expirationRefreshRatio: TOKEN_EXPIRATION_REFRESH_RATIO },
+    onReAuthenticationError: (error) => console.error("Redis Entra ID re-authentication failed", error.message)
+  });
   return entraIdProvider;
 }
