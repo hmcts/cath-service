@@ -702,7 +702,7 @@ function logNotificationErrors(message: string, errors: unknown[]) {
   }
   const sanitizedErrors = errors.map((error) => {
     const errorStr = typeof error === "string" ? error : JSON.stringify(error);
-    return errorStr.replace(/\b[\w._%+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]");
+    return errorStr.replace(/\b[\w.%+-]+@[\w.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]");
   });
   console.error(message, { count: errors.length, errors: sanitizedErrors });
 }

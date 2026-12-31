@@ -97,6 +97,7 @@ describe("media-application approved confirmation page", () => {
 
     it("should render error page when database query fails", async () => {
       vi.mocked(getApplicationById).mockRejectedValue(new Error("Database error"));
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
       const handler = GET[1];
       await handler(mockRequest as Request, mockResponse as Response, vi.fn());
@@ -109,6 +110,8 @@ describe("media-application approved confirmation page", () => {
           application: null
         })
       );
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load media application for approval confirmation:", "Database error");
+      consoleErrorSpy.mockRestore();
     });
 
     it("should use requireRole middleware with INTERNAL_ADMIN_CTSC role", () => {

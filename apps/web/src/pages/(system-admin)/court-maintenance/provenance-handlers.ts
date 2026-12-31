@@ -22,6 +22,7 @@ import {
   parseProvenanceForm,
   saveStepAnswers,
   selectOwnReferenceIds,
+  toFormText,
   UPDATE_COURT_ADD_PROVENANCE_PATH,
   validateProvenanceStep
 } from "@hmcts/system-admin-pages";
@@ -206,11 +207,11 @@ export function createCourtProvenanceListHandlers(t: CourtStepPageContent) {
 
 // Only the court's own references can be removed, whatever ID is posted
 function removeExistingReference(state: CourtJourneyState, existingReferences: CourtExistingReference[], body: Record<string, unknown>): CourtJourneyState {
-  const removedIds = selectOwnReferenceIds([String(body.locationReferenceId ?? "").trim()], existingReferences);
+  const removedIds = selectOwnReferenceIds([toFormText(body.locationReferenceId).trim()], existingReferences);
   return { ...state, removeReferenceIds: [...new Set([...(state.removeReferenceIds ?? []), ...removedIds])] };
 }
 
 function removeNewReference(state: CourtJourneyState, body: Record<string, unknown>): CourtJourneyState {
-  const index = Number.parseInt(String(body.newReferenceIndex ?? ""), 10);
+  const index = Number.parseInt(toFormText(body.newReferenceIndex), 10);
   return { ...state, newReferences: (state.newReferences ?? []).filter((_, referenceIndex) => referenceIndex !== index) };
 }

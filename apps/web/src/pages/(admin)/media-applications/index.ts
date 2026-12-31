@@ -16,7 +16,8 @@ const getHandler = async (_req: Request, res: Response) => {
       noApplications: en.noApplications,
       applications
     });
-  } catch (_error) {
+  } catch (error) {
+    console.error("Failed to load pending media applications:", error instanceof Error ? error.message : "unknown error");
     res.render("media-applications/index", {
       pageTitle: en.pageTitle,
       error: en.errorMessages.loadFailed,

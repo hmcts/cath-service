@@ -268,12 +268,15 @@ describe("validateBlobRequest", () => {
     // Arrange
     const { validateListTypeJson } = await import("@hmcts/list-types-common");
     vi.mocked(validateListTypeJson).mockRejectedValue(new Error("schema unavailable"));
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     // Act
     const result = await validateBlobRequest(metadata(), PAYLOAD, 1000);
 
     // Assert
     expect(result.errors).toContainEqual({ field: "body", message: "Failed to validate the publication payload against the schema" });
+    expect(consoleErrorSpy).toHaveBeenCalledWith("Schema validation of the publication payload failed:", "schema unavailable");
+    consoleErrorSpy.mockRestore();
   });
 
   it("should skip schema validation when the metadata is already invalid", async () => {

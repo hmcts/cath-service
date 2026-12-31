@@ -71,7 +71,7 @@ function mapMultiSheetIssue(issue: ValidationIssue, sheets: SheetConfig[]): Exce
   const message = legacyMessage(issue);
 
   if (sheetKey === undefined) {
-    const missingKey = issue.keyword === "required" ? String(issue.params.missingProperty ?? "") : "";
+    const missingKey = readMissingProperty(issue);
     if (!missingKey) {
       return { reason: issue.message, message };
     }
@@ -86,6 +86,11 @@ function mapMultiSheetIssue(issue: ValidationIssue, sheets: SheetConfig[]): Exce
     reason: issue.message,
     message
   };
+}
+
+function readMissingProperty(issue: ValidationIssue): string {
+  const { missingProperty } = issue.params;
+  return issue.keyword === "required" && typeof missingProperty === "string" ? missingProperty : "";
 }
 
 function mapSingleSheetIssue(issue: ValidationIssue, fields: FieldConfig[]): ExcelValidationIssue {

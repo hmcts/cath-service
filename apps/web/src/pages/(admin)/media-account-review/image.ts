@@ -37,7 +37,8 @@ const getHandler = async (req: Request, res: Response) => {
     res.setHeader("Content-Disposition", `inline; filename="${blobKey}"`);
     res.setHeader("Content-Length", fileBuffer.length);
     res.send(fileBuffer);
-  } catch (_error) {
+  } catch (error) {
+    console.error("Failed to load media application proof of ID:", error instanceof Error ? error.message : "unknown error");
     res.status(500).send("Error loading file");
   }
 };

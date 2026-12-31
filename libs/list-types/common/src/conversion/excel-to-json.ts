@@ -37,8 +37,11 @@ export function readCellValue(value: unknown): string {
   if (value instanceof Date) {
     return formatDateValue(value);
   }
-  if (typeof value !== "object") {
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
     return String(value).trim();
+  }
+  if (typeof value !== "object") {
+    return "";
   }
   if ("richText" in value && Array.isArray(value.richText)) {
     return value.richText

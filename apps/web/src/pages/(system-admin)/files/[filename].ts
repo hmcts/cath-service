@@ -48,8 +48,9 @@ const getHandler = async (req: Request, res: Response) => {
     res.setHeader("Content-Type", contentType);
     res.setHeader("Content-Disposition", `${disposition}; filename="${filename}"`);
     res.send(fileContent);
-  } catch (_error) {
-    console.error("Error serving file");
+  } catch (error) {
+    // The filename is user-supplied, so only the error message is logged.
+    console.error("Error serving file:", error instanceof Error ? error.message : "unknown error");
     res.status(404).send("File not found");
   }
 };

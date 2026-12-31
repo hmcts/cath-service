@@ -68,10 +68,10 @@
 - [ ] Confirm no high-severity maintainability issues remain outside ui-baseline
 
 ### PR 10: issues that can hide bugs (`S2486`, `S6551`, `S5869`)
-- [ ] For each of the 12 `S2486` catches, log the error without sensitive data, or switch to `catch {` and Accept it. Keep status codes and fallback responses unchanged
-- [ ] Add tests for each changed catch: same response, and the log contains no token, applicant data or raw filename
-- [ ] Fix the 8 `S6551` stringifications (e.g. `provenance-handlers.ts:209`), with tests
-- [ ] Fix the 2 `S5869` duplicate character-class entries (e.g. `publication/processing/service.ts:713`), with regex input tests
+- [x] For each of the 12 `S2486` catches, log the error without sensitive data, or switch to `catch {` and Accept it. Keep status codes and fallback responses unchanged
+- [x] Add tests for each changed catch: same response, and the log contains no token, applicant data or raw filename
+- [x] Fix the 8 `S6551` stringifications (e.g. `provenance-handlers.ts:209`), with tests
+- [x] Fix the 2 `S5869` duplicate character-class entries (e.g. `publication/processing/service.ts:713`), with regex input tests
 
 ### PR 11: `S7763` re-exports
 - [ ] Convert the 65 `export { ... }` re-exports to `export { ... } from` (`export type` for types), keeping local imports where the symbol is also used

@@ -310,6 +310,30 @@ describe("migration-users-run page", () => {
     expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: "UNMAPPED_ROLE", page: 1 }, 50, migrationEn);
   });
 
+  it("should use the first page when the page parameter is repeated", async () => {
+    // Arrange
+    req.query = { reason: "UNMAPPED_ROLE", page: ["2", "3"] };
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: "UNMAPPED_ROLE", page: 2 }, 50, migrationEn);
+  });
+
+  it("should ask for page 1 when the page parameter is a nested object", async () => {
+    // Arrange
+    req.query = { reason: "UNMAPPED_ROLE", page: { value: "2" } };
+    vi.mocked(getUserMigrationRun).mockResolvedValue(buildReport() as never);
+
+    // Act
+    await getHandler(req as Request, res as Response, vi.fn());
+
+    // Assert
+    expect(getUserMigrationRun).toHaveBeenCalledWith(RUN_ID, { reason: "UNMAPPED_ROLE", page: 1 }, 50, migrationEn);
+  });
+
   it("should ignore a repeated reason parameter", async () => {
     // Arrange
     req.query = { reason: ["UNMAPPED_ROLE", "WRITE_FAILED"], page: "2" };

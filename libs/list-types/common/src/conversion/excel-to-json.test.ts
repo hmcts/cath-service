@@ -477,6 +477,14 @@ describe("excel-to-json", () => {
       expect(result).toBe("10.3");
     });
 
+    it("should stringify boolean values", () => {
+      // Act
+      const result = readCellValue(true);
+
+      // Assert
+      expect(result).toBe("true");
+    });
+
     it("should format Date values as dd/MM/yyyy", () => {
       // Act
       const result = readCellValue(new Date(2025, 0, 5));

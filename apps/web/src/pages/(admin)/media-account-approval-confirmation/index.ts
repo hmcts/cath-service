@@ -28,7 +28,8 @@ const getHandler = async (req: Request, res: Response) => {
       returnLink: en.returnLink,
       application
     });
-  } catch (_error) {
+  } catch (error) {
+    console.error("Failed to load media application for approval confirmation:", error instanceof Error ? error.message : "unknown error");
     res.render("media-account-approval-confirmation/index", {
       pageTitle: en.pageTitle,
       error: en.errorMessages.loadFailed,

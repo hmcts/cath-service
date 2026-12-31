@@ -129,6 +129,7 @@ describe("media-application reject page", () => {
 
     it("should render error page when database query fails", async () => {
       vi.mocked(getApplicationById).mockRejectedValue(new Error("Database error"));
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
       const handler = GET[1];
       await handler(mockRequest as Request, mockResponse as Response, vi.fn());
@@ -141,6 +142,8 @@ describe("media-application reject page", () => {
           application: null
         })
       );
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to load media application for rejection:", "Database error");
+      consoleErrorSpy.mockRestore();
     });
   });
 
@@ -289,6 +292,7 @@ describe("media-application reject page", () => {
 
     it("should render error page when database operation fails", async () => {
       vi.mocked(getApplicationById).mockRejectedValue(new Error("Database error"));
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       mockRequest.body = { confirm: "yes" };
 
       const handler = POST[1];
@@ -302,6 +306,8 @@ describe("media-application reject page", () => {
           application: null
         })
       );
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to reject media application:", "Database error");
+      consoleErrorSpy.mockRestore();
     });
   });
 

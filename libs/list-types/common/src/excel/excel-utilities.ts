@@ -26,7 +26,7 @@ export function autoFitColumns(worksheet: ExcelJS.Worksheet): void {
     let longest = 0;
 
     column.eachCell?.({ includeEmpty: false }, (cell) => {
-      const lines = String(cell.value ?? "").split("\n");
+      const lines = cellText(cell.value).split("\n");
       for (const line of lines) {
         if (line.length > longest) longest = line.length;
       }
@@ -53,4 +53,16 @@ export async function saveExcelToStorage(artefactId: string, buffer: Buffer): Pr
   const blobKey = `${artefactId}.xlsx`;
   await uploadBlob(blobKey, buffer, XLSX_CONTENT_TYPE, CONTAINER.PUBLICATIONS);
   return { excelPath: blobKey };
+}
+
+// Generators write strings, numbers and dates. Any other object (rich text, hyperlink) adds no width
+// rather than being measured as "[object Object]"
+function cellText(value: ExcelJS.CellValue): string {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean" || value instanceof Date) {
+    return value.toString();
+  }
+  return "";
 }

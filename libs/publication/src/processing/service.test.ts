@@ -3806,7 +3806,7 @@ describe("publication-processor", async () => {
         sent: 2,
         failed: 0,
         skipped: 0,
-        errors: [{ to: "amy@example.com" }]
+        errors: [{ to: "amy@example.com" }, "Failed for first_name.last%tag+alias@sub-domain.example.com"]
       } as never);
 
       // Act
@@ -3817,7 +3817,10 @@ describe("publication-processor", async () => {
         count: 2,
         errors: ["User u1: failed for [REDACTED_EMAIL]", '{"reason":"bounce","email":"[REDACTED_EMAIL]"}']
       });
-      expect(consoleErrorSpy).toHaveBeenCalledWith("[Test] List type notification errors:", { count: 1, errors: ['{"to":"[REDACTED_EMAIL]"}'] });
+      expect(consoleErrorSpy).toHaveBeenCalledWith("[Test] List type notification errors:", {
+        count: 2,
+        errors: ['{"to":"[REDACTED_EMAIL]"}', "Failed for [REDACTED_EMAIL]"]
+      });
       expect(sendListTypePublicationNotifications).toHaveBeenCalledWith(
         expect.objectContaining({ language: "ENGLISH", payloadSizeBytes: 77, hearingListName: "Civil And Family Daily Cause List" }),
         ["u1", "u2"]

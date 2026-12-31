@@ -47,8 +47,9 @@ export function authenticateApi(requiredRole: ApiRole = API_ROLE.PUBLISHER) {
       };
 
       next();
-    } catch (_error) {
-      console.error("API authentication error");
+    } catch (error) {
+      // The message names the failed check; it never contains the token or its claims.
+      console.error("API authentication error:", error instanceof Error ? error.message : "unknown error");
       return res.status(401).json(authError(401, OAUTH_FAILURE_MESSAGE));
     }
   };

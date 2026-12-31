@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normaliseText, parseCourtDetailsForm, parseProvenanceForm, selectOwnReferenceIds, toIdArray } from "./form-input.js";
+import { normaliseText, parseCourtDetailsForm, parseProvenanceForm, selectOwnReferenceIds, toFormText, toIdArray } from "./form-input.js";
 
 describe("court form input", () => {
   describe("normaliseText", () => {
@@ -12,6 +12,31 @@ describe("court form input", () => {
       // Act & Assert
       expect(normaliseText(undefined)).toBe("");
       expect(normaliseText(null)).toBe("");
+    });
+  });
+
+  describe("toFormText", () => {
+    it("should keep a posted string as it is", () => {
+      // Act & Assert
+      expect(toFormText(" ref-1 ")).toBe(" ref-1 ");
+    });
+
+    it("should join a repeated field with commas", () => {
+      // Act & Assert
+      expect(toFormText(["1", "2"])).toBe("1,2");
+    });
+
+    it("should stringify numbers and booleans", () => {
+      // Act & Assert
+      expect(toFormText(3)).toBe("3");
+      expect(toFormText(false)).toBe("false");
+    });
+
+    it("should treat a missing or nested object value as empty", () => {
+      // Act & Assert
+      expect(toFormText(undefined)).toBe("");
+      expect(toFormText(null)).toBe("");
+      expect(toFormText({ id: "1" })).toBe("");
     });
   });
 

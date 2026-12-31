@@ -64,7 +64,8 @@ export async function validateBlobRequest(metadata: PublicationMetadata, payload
           errors.push({ field: "body", message: formatSchemaError(error) });
         }
       }
-    } catch (_error) {
+    } catch (error) {
+      console.error("Schema validation of the publication payload failed:", error instanceof Error ? error.message : "unknown error");
       errors.push({
         field: "body",
         message: "Failed to validate the publication payload against the schema"

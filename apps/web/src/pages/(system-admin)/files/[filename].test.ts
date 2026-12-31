@@ -129,6 +129,20 @@ describe("files route", () => {
     expect(mockResponse.send).toHaveBeenCalledWith("File not found");
   });
 
+  it("should return 404 and log only the error message when retrieval fails", async () => {
+    mockDownloadBlob.mockRejectedValue(new Error("Storage unavailable"));
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const handler = GET[1];
+    await handler(mockRequest as Request, mockResponse as Response, vi.fn());
+
+    expect(mockResponse.status).toHaveBeenCalledWith(404);
+    expect(mockResponse.send).toHaveBeenCalledWith("File not found");
+    expect(consoleErrorSpy).toHaveBeenCalledWith("Error serving file:", "Storage unavailable");
+    expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain("test-artefact.pdf");
+    consoleErrorSpy.mockRestore();
+  });
+
   it("should use application/octet-stream for unknown file types", async () => {
     mockRequest.params = { filename: "file.xyz" };
     mockDownloadBlob.mockResolvedValue(Buffer.from("content"));
