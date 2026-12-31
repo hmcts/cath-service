@@ -41,7 +41,7 @@ const getHandler = async (req: Request, res: Response) => {
   }
 };
 
-const postHandler = async (req: Request, res: Response) => {
+const postHandler = (req: Request, res: Response) => {
   const id = typeof req.query.applicantId === "string" ? req.query.applicantId : undefined;
 
   if (!id) {

@@ -86,7 +86,7 @@ const getHandler = async (req: Request, res: Response) => {
   }
 };
 
-const postHandler = async (req: Request, res: Response) => {
+const postHandler = (req: Request, res: Response) => {
   const artefactId = req.body.artefactId as string;
   const queryParams = new URLSearchParams({ artefactId });
   appendArrayToParams(queryParams, "postcode", req.body.postcode, true);

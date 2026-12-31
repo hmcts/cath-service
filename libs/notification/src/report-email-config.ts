@@ -1,5 +1,7 @@
 const PI_TEAM_RECIPIENT_ENV = "PI_TEAM_EMAIL";
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Domain labels exclude "." so there is only one way to split the domain, which keeps matching linear
+// Keep in step with libs/list-types/common/src/conversion/validators.ts and libs/system-admin-pages/src/court-maintenance/validation.ts.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const ENV_DISPLAY_NAMES: Record<string, string> = {
   prod: "Production",
   aat: "AAT",

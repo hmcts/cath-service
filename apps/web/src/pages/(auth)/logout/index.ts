@@ -5,7 +5,7 @@ import type { Request, Response } from "express";
  * Destroys the session, then signs the user out of their identity provider (CFT IDAM, B2C or
  * Microsoft SSO; Crime IDAM is local only) before landing on /session-logged-out.
  */
-export const GET = async (req: Request, res: Response) => {
+export const GET = (req: Request, res: Response) => {
   const redirectUrl = buildSignOutRedirectUrl({
     provenance: req.user?.provenance,
     locale: res.locals.locale,

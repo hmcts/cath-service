@@ -22,7 +22,7 @@ export function createJsonValidator(schemaPath: string): (data: unknown) => Vali
     }
 
     const errors = validate.errors?.map((error: any) => {
-      const field = error.instancePath.replace(/\//g, ".").substring(1) || "root";
+      const field = error.instancePath.replaceAll("/", ".").substring(1) || "root";
       return `${field}: ${error.message}`;
     }) || ["Unknown validation error"];
 

@@ -31,7 +31,7 @@ export async function countSelection(options: ReverseUserMigrationOptions): Prom
 // Keyset paged on user_id, so users added or removed during the run never shift a page
 export async function findSelectionPage(options: ReverseUserMigrationOptions, afterUserId: string | undefined, take: number): Promise<AiUser[]> {
   const where = toWhere(options);
-  return prisma.user.findMany({
+  return await prisma.user.findMany({
     where: afterUserId ? { AND: [where, { userId: { gt: afterUserId } }] } : where,
     orderBy: { userId: "asc" },
     take,
@@ -43,7 +43,7 @@ export async function findSelectionPage(options: ReverseUserMigrationOptions, af
 // admin as requester, read before any write to decide whether the requester check applies
 export async function findMediaSelectionPage(options: ReverseUserMigrationOptions, afterUserId: string | undefined, take: number): Promise<AiUser[]> {
   const where: Prisma.UserWhereInput = { AND: [toWhere(options), { userProvenance: "PI_AAD", role: "VERIFIED" }] };
-  return prisma.user.findMany({
+  return await prisma.user.findMany({
     where: afterUserId ? { AND: [where, { userId: { gt: afterUserId } }] } : where,
     orderBy: { userId: "asc" },
     take,
@@ -53,12 +53,12 @@ export async function findMediaSelectionPage(options: ReverseUserMigrationOption
 
 // The sign-in identity of the admin who started the run (migration_run.started_by_user_id is their AI CaTH user ID)
 export async function findAdminIdentity(userId: string): Promise<AdminIdentity | null> {
-  return prisma.user.findUnique({ where: { userId }, select: { userProvenance: true, userProvenanceId: true } });
+  return await prisma.user.findUnique({ where: { userId }, select: { userProvenance: true, userProvenanceId: true } });
 }
 
 // Re-read just before writing, so a user deleted from AI CaTH mid-run is not recreated in OG CaTH
 export async function findUserForWrite(userId: string): Promise<AiUser | null> {
-  return prisma.user.findUnique({ where: { userId }, select: AI_USER_SELECT });
+  return await prisma.user.findUnique({ where: { userId }, select: AI_USER_SELECT });
 }
 
 function toWhere(options: ReverseUserMigrationOptions): Prisma.UserWhereInput {

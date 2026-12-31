@@ -7,7 +7,7 @@ const REDIRECT_MAP: Record<string, string> = {
   modify: "/region-data-list"
 };
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   res.render("region-data/index", {
     ...en,
     radioItems: en.options.map((option) => ({
@@ -19,7 +19,7 @@ const getHandler = async (_req: Request, res: Response) => {
   });
 };
 
-const postHandler = async (req: Request, res: Response) => {
+const postHandler = (req: Request, res: Response) => {
   const selected = req.body.action;
 
   if (!selected || !REDIRECT_MAP[selected]) {

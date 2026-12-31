@@ -419,6 +419,19 @@ describe("auditLogMiddleware", () => {
       );
     });
 
+    it("should replace inner slashes and hyphens with underscores on response", async () => {
+      // Arrange
+      mockRequest.path = "/court-maintenance/add-court/confirm";
+      const middleware = auditLogMiddleware();
+      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+      // Act
+      (mockResponse.json as any)({ success: true });
+
+      // Assert
+      expect(logAction).toHaveBeenCalledWith(expect.objectContaining({ action: "COURT_MAINTENANCE_ADD_COURT_CONFIRM" }));
+    });
+
     it("should handle paths with multiple segments on response", async () => {
       mockRequest.path = "/delete-court-reference-data-confirmation";
 
@@ -651,6 +664,63 @@ describe("auditLogMiddleware", () => {
       await middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
       expect(mockNext).toHaveBeenCalled();
+    });
+
+    describe("when logAction rejects", () => {
+      let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+      let unhandledRejections: unknown[];
+      const onUnhandledRejection = (reason: unknown) => unhandledRejections.push(reason);
+
+      beforeEach(() => {
+        consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        unhandledRejections = [];
+        process.on("unhandledRejection", onUnhandledRejection);
+      });
+
+      afterEach(() => {
+        process.off("unhandledRejection", onUnhandledRejection);
+        consoleErrorSpy.mockRestore();
+      });
+
+      it.each([
+        {
+          method: "json" as const,
+          trigger: (res: Partial<Response>) => (res.json as any)({ success: true }),
+          originalArgs: [{ success: true }]
+        },
+        {
+          method: "send" as const,
+          trigger: (res: Partial<Response>) => (res.send as any)("done"),
+          originalArgs: ["done"]
+        },
+        {
+          method: "render" as const,
+          trigger: (res: Partial<Response>) => (res.render as any)("add-jurisdiction/index", { errors: [{ text: "Enter a name" }] }),
+          originalArgs: ["add-jurisdiction/index", { errors: [{ text: "Enter a name" }] }]
+        },
+        {
+          method: "redirect" as const,
+          trigger: (res: Partial<Response>) => (res.redirect as any)("/add-jurisdiction-success"),
+          originalArgs: ["/add-jurisdiction-success"]
+        }
+      ])("should log the error and still call the original $method", async ({ method, trigger, originalArgs }) => {
+        // Arrange
+        const loggingError = new Error("Database error");
+        logAction.mockRejectedValueOnce(loggingError);
+        mockRequest.auditMetadata = method === "redirect" ? { shouldLog: true } : undefined;
+        const originalMethod = mockResponse[method];
+        const middleware = auditLogMiddleware();
+        middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+        // Act
+        trigger(mockResponse);
+        await new Promise((resolve) => setImmediate(resolve));
+
+        // Assert
+        expect(originalMethod).toHaveBeenCalledWith(...originalArgs);
+        expect(consoleErrorSpy).toHaveBeenCalledWith("Failed to create completion audit log entry:", loggingError);
+        expect(unhandledRejections).toEqual([]);
+      });
     });
   });
 });

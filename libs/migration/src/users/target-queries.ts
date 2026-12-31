@@ -62,7 +62,7 @@ export async function writeMigratedUser(plan: WritePlan): Promise<WriteOutcome> 
 }
 
 async function writeInTransaction(plan: WritePlan): Promise<WriteOutcome> {
-  return prisma.$transaction(async (tx) => {
+  return await prisma.$transaction(async (tx) => {
     const isUserCreated = !plan.existingUserId;
     const userId = plan.existingUserId ?? (await tx.user.create({ data: plan.user, select: { userId: true } })).userId;
     if (!isUserCreated) {

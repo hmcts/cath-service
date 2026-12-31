@@ -1,7 +1,7 @@
 import { prisma } from "@hmcts/postgres-prisma";
 
 export async function findExpiredArtefacts(now: Date, afterArtefactId: string | undefined, take: number): Promise<ExpiredArtefact[]> {
-  return prisma.artefact.findMany({
+  return await prisma.artefact.findMany({
     where: {
       displayTo: { lt: now },
       ...(afterArtefactId ? { artefactId: { gt: afterArtefactId } } : {})

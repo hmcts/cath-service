@@ -109,7 +109,7 @@ function generateSoftDeleteReconciliationSql(listTypes: ListTypeData[]): string 
 }
 
 function sqlStr(value: string): string {
-  return `'${value.replace(/'/g, "''")}'`;
+  return `'${value.replaceAll("'", "''")}'`;
 }
 
 function sqlStrArray(values: string[]): string {

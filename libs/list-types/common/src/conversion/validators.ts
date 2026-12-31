@@ -9,8 +9,10 @@ export const TIME_PATTERN = /^(\d{1,2})([:.]\d{2})?\s*[ap]m\s*$/i;
 // Matches dd/MM/yyyy date format
 export const DD_MM_YYYY_PATTERN = /^\d{2}\/\d{2}\/\d{4}$/;
 
-// Basic email format: non-space chars, single @, domain with a dot
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Basic email format: non-space chars, single @, then dot-separated non-empty domain labels.
+// Labels exclude "." so there is only one way to split the domain, which keeps matching linear.
+// Keep in step with libs/notification/src/report-email-config.ts and libs/system-admin-pages/src/court-maintenance/validation.ts.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 /**
  * Validates time format with hour validation (1-12)

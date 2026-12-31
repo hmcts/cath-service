@@ -145,6 +145,16 @@ describe("parseCsv", () => {
 
     expect(result.success).toBe(true);
     expect(result.data).toHaveLength(1);
+    expect(result.data[0].locationId).toBe(1);
+  });
+
+  it("should parse the first column when there is no BOM", () => {
+    const buffer = Buffer.from(`${VALID_HEADERS}\n${VALID_ROW}`);
+
+    const result = parseCsv(buffer);
+
+    expect(result.success).toBe(true);
+    expect(result.data[0].locationId).toBe(1);
   });
 
   it("should skip empty lines", () => {

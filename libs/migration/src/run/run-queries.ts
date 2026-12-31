@@ -121,7 +121,7 @@ export async function finishRun(runId: string, outcome: RunOutcome): Promise<boo
 }
 
 export async function findStaleRuns(heartbeatBefore: Date): Promise<StaleRun[]> {
-  return prisma.migrationRun.findMany({
+  return await prisma.migrationRun.findMany({
     where: { activeLock: { not: null }, heartbeatAt: { lt: heartbeatBefore } },
     select: { runId: true }
   });
@@ -137,18 +137,18 @@ export async function markRunInterrupted(runId: string, heartbeatBefore: Date): 
 }
 
 export async function findActiveRun(): Promise<ActiveRun | null> {
-  return prisma.migrationRun.findFirst({
+  return await prisma.migrationRun.findFirst({
     where: { activeLock: { not: null } },
     select: { runId: true, area: true, mode: true, startedByEmail: true, startedAt: true }
   });
 }
 
 export async function findRunById(runId: string): Promise<MigrationRunRecord | null> {
-  return prisma.migrationRun.findUnique({ where: { runId }, select: RUN_SELECT });
+  return await prisma.migrationRun.findUnique({ where: { runId }, select: RUN_SELECT });
 }
 
 export async function findRecentRuns(area: string, { modes, take }: { modes: string[]; take: number }): Promise<MigrationRunRecord[]> {
-  return prisma.migrationRun.findMany({ where: { area, mode: { in: modes } }, orderBy: { startedAt: "desc" }, take, select: RUN_SELECT });
+  return await prisma.migrationRun.findMany({ where: { area, mode: { in: modes } }, orderBy: { startedAt: "desc" }, take, select: RUN_SELECT });
 }
 
 // options is an exact match (jsonb equality, so key order does not matter); scope matches only options.scope
@@ -156,7 +156,7 @@ export async function findLatestRun(
   area: string,
   filter: { modes: string[]; status?: string[]; scope?: string; options?: Prisma.InputJsonValue; hasSourceTotals?: boolean }
 ): Promise<MigrationRunRecord | null> {
-  return prisma.migrationRun.findFirst({
+  return await prisma.migrationRun.findFirst({
     where: {
       area,
       mode: { in: filter.modes },
@@ -181,7 +181,7 @@ export async function countFailuresByReason(runId: string): Promise<FailureReaso
 }
 
 export async function findFailuresPageByReason(runId: string, reason: string, page: number, pageSize: number): Promise<FailureRecord[]> {
-  return prisma.migrationFailure.findMany({
+  return await prisma.migrationFailure.findMany({
     where: { runId, reason },
     orderBy: FAILURE_ORDER,
     skip: (page - 1) * pageSize,
@@ -191,15 +191,15 @@ export async function findFailuresPageByReason(runId: string, reason: string, pa
 }
 
 export async function findAllFailures(runId: string, reason?: string): Promise<FailureRecord[]> {
-  return prisma.migrationFailure.findMany({ where: { runId, ...(reason ? { reason } : {}) }, orderBy: FAILURE_ORDER, select: FAILURE_SELECT });
+  return await prisma.migrationFailure.findMany({ where: { runId, ...(reason ? { reason } : {}) }, orderBy: FAILURE_ORDER, select: FAILURE_SELECT });
 }
 
 export async function countRunUsers(runId: string): Promise<number> {
-  return prisma.migrationRunUser.count({ where: { runId } });
+  return await prisma.migrationRunUser.count({ where: { runId } });
 }
 
 export async function findRunUsers(runId: string, filter: { outcome?: string } = {}): Promise<RunUserRecord[]> {
-  return prisma.migrationRunUser.findMany({
+  return await prisma.migrationRunUser.findMany({
     where: { runId, ...(filter.outcome ? { outcome: filter.outcome } : {}) },
     select: RUN_USER_SELECT,
     orderBy: [{ createdAt: "asc" }, { ogUserId: "asc" }]

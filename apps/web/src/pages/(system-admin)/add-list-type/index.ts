@@ -9,7 +9,7 @@ function buildProvenanceOptions(selected: string[]) {
   return PUBLISHER_PROVENANCES.map((value) => ({ value, text: value, checked: selected.includes(value) }));
 }
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const session = req.session as ListTypeSession;
 
   delete session.configureListType;

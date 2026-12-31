@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { en } from "./en.js";
 
-export const GET = async (req: Request, res: Response) => {
+export const GET = (req: Request, res: Response) => {
   // Get the success flag from session
   const subJurisdictionSuccess = req.session.subJurisdictionSuccess;
 

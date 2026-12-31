@@ -10,7 +10,7 @@ interface DeleteCourtSession {
   };
 }
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const session = req.session as DeleteCourtSession;
 
   if (!session.deleteCourt) {

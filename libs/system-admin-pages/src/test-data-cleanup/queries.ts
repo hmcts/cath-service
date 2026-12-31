@@ -11,7 +11,7 @@ export async function insertRequestWithAudit(data: Prisma.TestDataCleanupRequest
 
 // The status filter makes the transition atomic: of two concurrent approvals only one matches, and the requester never matches
 export async function startRunWithAudit(id: string, decider: Decider, audit: AuditLogData): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+  return await prisma.$transaction(async (tx) => {
     const result = await tx.testDataCleanupRequest.updateMany({
       where: { id, status: PENDING_APPROVAL, requestedById: { not: decider.id } },
       data: { status: "RUNNING", decidedById: decider.id, decidedByEmail: decider.email, decidedAt: new Date() }
@@ -24,7 +24,7 @@ export async function startRunWithAudit(id: string, decider: Decider, audit: Aud
 
 // The requester may reject their own request, which is how they withdraw it
 export async function rejectWithAudit(id: string, decider: Decider, audit: AuditLogData): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+  return await prisma.$transaction(async (tx) => {
     const result = await tx.testDataCleanupRequest.updateMany({
       where: { id, status: PENDING_APPROVAL },
       data: { status: "REJECTED", decidedById: decider.id, decidedByEmail: decider.email, decidedAt: new Date() }
@@ -36,22 +36,22 @@ export async function rejectWithAudit(id: string, decider: Decider, audit: Audit
 }
 
 export async function recordCompletion(id: string, data: CompletionData): Promise<TestDataCleanupRequest> {
-  return prisma.testDataCleanupRequest.update({
+  return await prisma.testDataCleanupRequest.update({
     where: { id },
     data: { status: data.status, deletedCounts: data.deletedCounts, failures: data.failures, completedAt: new Date() }
   });
 }
 
 export async function findRequestById(id: string): Promise<TestDataCleanupRequest | null> {
-  return prisma.testDataCleanupRequest.findUnique({ where: { id } });
+  return await prisma.testDataCleanupRequest.findUnique({ where: { id } });
 }
 
 export async function findPendingRequests(): Promise<TestDataCleanupRequest[]> {
-  return prisma.testDataCleanupRequest.findMany({ where: { status: PENDING_APPROVAL }, orderBy: { requestedAt: "desc" } });
+  return await prisma.testDataCleanupRequest.findMany({ where: { status: PENDING_APPROVAL }, orderBy: { requestedAt: "desc" } });
 }
 
 export async function findDecidedRequests(limit: number): Promise<TestDataCleanupRequest[]> {
-  return prisma.testDataCleanupRequest.findMany({ where: { status: { not: PENDING_APPROVAL } }, orderBy: { requestedAt: "desc" }, take: limit });
+  return await prisma.testDataCleanupRequest.findMany({ where: { status: { not: PENDING_APPROVAL } }, orderBy: { requestedAt: "desc" }, take: limit });
 }
 
 interface Decider {

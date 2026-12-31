@@ -3,25 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./index.js";
 
 async function callHandler(handlers: RequestHandler | RequestHandler[], req: Request, res: Response) {
-  if (Array.isArray(handlers)) {
-    for (let i = 0; i < handlers.length; i++) {
-      await new Promise<void>((resolve, reject) => {
-        const handler = handlers[i];
-        const next = (err?: any) => {
-          if (err) reject(err);
-          else resolve();
-        };
-        const result = handler(req, res, next);
-        if (result instanceof Promise) {
-          result.then(() => resolve()).catch(reject);
-        }
-      });
-    }
-  } else {
-    const result = handlers(req, res, () => {});
-    if (result instanceof Promise) {
-      await result;
-    }
+  const chain = Array.isArray(handlers) ? handlers : [handlers];
+  for (const handler of chain) {
+    // Like Express, only move to the next handler when next() is called; a handler that
+    // returns without calling next() ends the chain.
+    const hasCalledNext = await new Promise<boolean>((resolve, reject) => {
+      const next = (err?: unknown) => (err ? reject(err) : resolve(true));
+      Promise.resolve(handler(req, res, next))
+        .then(() => resolve(false))
+        .catch(reject);
+    });
+    if (!hasCalledNext) return;
   }
 }
 

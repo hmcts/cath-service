@@ -1,7 +1,7 @@
 import { type CookiePreferences, cookiePreferencesCy, cookiePreferencesEn, parseCookiePolicy, setCookieBannerSeen, setCookiePolicy } from "@hmcts/web-core";
 import type { Request, Response } from "express";
 
-export const GET = async (req: Request, res: Response) => {
+export const GET = (req: Request, res: Response) => {
   const cookiePolicy = parseCookiePolicy(req.cookies?.cookie_policy);
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cookiePreferencesCy : cookiePreferencesEn;
@@ -16,7 +16,7 @@ export const GET = async (req: Request, res: Response) => {
   });
 };
 
-export const POST = async (req: Request, res: Response) => {
+export const POST = (req: Request, res: Response) => {
   const preferences: CookiePreferences = {};
   const categories = res.locals.cookieConfig?.categories || {};
 

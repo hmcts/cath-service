@@ -5,7 +5,7 @@ import { validateDeleteCourtRadioSelection as validateRadioSelection } from "@hm
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const session = req.session as LocationMetadataSession;
 
   if (!session.locationMetadata) {

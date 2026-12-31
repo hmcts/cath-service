@@ -16,7 +16,7 @@ export async function getListTypeIdsForLocation(locationId: number): Promise<num
 }
 
 export async function findSubscribableListTypesBySubJurisdictionIds(subJurisdictionIds: number[]) {
-  return prisma.listType.findMany({
+  return await prisma.listType.findMany({
     where: {
       deletedAt: null,
       isHidden: false,
@@ -45,13 +45,13 @@ export async function findHiddenListTypeIds(listTypeIds: number[]): Promise<numb
 }
 
 export async function findSubscriptionListTypeByUserId(userId: string) {
-  return prisma.subscriptionListType.findUnique({
+  return await prisma.subscriptionListType.findUnique({
     where: { userId }
   });
 }
 
 export async function upsertSubscriptionListType(userId: string, listTypeIds: number[], listLanguage: string[]) {
-  return prisma.subscriptionListType.upsert({
+  return await prisma.subscriptionListType.upsert({
     where: { userId },
     create: { userId, listTypeIds, listLanguage },
     update: { listTypeIds, listLanguage }

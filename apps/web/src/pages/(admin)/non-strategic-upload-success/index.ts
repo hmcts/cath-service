@@ -2,7 +2,7 @@ import { requireRole, USER_ROLES } from "@hmcts/auth";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   // Validation: require upload confirmation in session
   if (!req.session?.nonStrategicUploadConfirmed) {
     return res.redirect("/non-strategic-upload");

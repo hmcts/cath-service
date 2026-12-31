@@ -4,7 +4,7 @@ import "@hmcts/web-core";
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const action = parseResendAction(req.query.action);
   if (!action) {
     return res.redirect("/blob-view-locations");

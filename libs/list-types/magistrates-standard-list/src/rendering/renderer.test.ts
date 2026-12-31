@@ -675,6 +675,40 @@ describe("renderMagistratesStandardListData", () => {
     expect(result.listData[0].sittings[0].sittingHeading).toMatch(/^10am$/);
   });
 
+  it.each([
+    { zone: "GMT", sittingStart: "2025-01-13T10:00:00.000Z", expected: "10am" },
+    { zone: "GMT", sittingStart: "2025-01-13T09:30:00.000Z", expected: "9:30am" },
+    { zone: "GMT", sittingStart: "2025-01-13T12:00:00.000Z", expected: "12pm" },
+    { zone: "BST", sittingStart: "2025-07-14T09:00:00.000Z", expected: "10am" },
+    { zone: "BST", sittingStart: "2025-07-14T13:45:00.000Z", expected: "2:45pm" }
+  ])("should render the sitting heading as $expected for $sittingStart ($zone)", async ({ sittingStart, expected }) => {
+    // Arrange
+    const json: MagistratesStandardList = structuredClone(FULL_JSON);
+    json.courtLists[0].courtHouse.courtRoom[0].session[0].sittings[0].sittingStart = sittingStart;
+
+    // Act
+    const result = await renderMagistratesStandardListData(json, {
+      locale: "en",
+      locationId: "123",
+      contentDate: new Date("2025-01-13T00:00:00.000Z")
+    });
+
+    // Assert
+    expect(result.listData[0].sittings[0].sittingHeading).toBe(expected);
+  });
+
+  it("should render publishedTime in compact am/pm form", async () => {
+    // Act
+    const result = await renderMagistratesStandardListData(MINIMAL_JSON, {
+      locale: "en",
+      locationId: "123",
+      contentDate: new Date("2025-01-13T00:00:00.000Z")
+    });
+
+    // Assert
+    expect(result.header.publishedTime).toBe("9:30am");
+  });
+
   it("should format single-digit day without leading zero for content and published dates", async () => {
     const result = await renderMagistratesStandardListData(MINIMAL_JSON, {
       locale: "en",

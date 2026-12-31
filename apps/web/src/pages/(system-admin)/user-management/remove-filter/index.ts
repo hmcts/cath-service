@@ -14,7 +14,7 @@ interface UserManagementSession {
   };
 }
 
-const getHandler = async (req: Request, res: Response) => {
+const getHandler = (req: Request, res: Response) => {
   const session = req.session as UserManagementSession;
   const filterToRemove = req.query.filter as string;
   const filterValue = req.query.value as string;

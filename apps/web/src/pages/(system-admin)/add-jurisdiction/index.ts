@@ -3,7 +3,7 @@ import { AuditLogAction, createJurisdiction, validateJurisdictionData } from "@h
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   res.render("add-jurisdiction/index", {
     ...en,
     data: {

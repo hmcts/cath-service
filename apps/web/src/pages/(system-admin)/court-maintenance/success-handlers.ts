@@ -8,7 +8,7 @@ const TEMPLATE = "add-court-success/index";
 
 // The result stays in the session after it is read, so a refresh shows the same panel without saving again
 export function createCourtSuccessHandlers(mode: CourtJourneyMode, t: CourtSuccessPageContent) {
-  const getHandler = async (req: Request, res: Response) => {
+  const getHandler = (req: Request, res: Response) => {
     const result = getSaveResult(req, mode);
     if (!result) {
       return res.redirect(REFERENCE_DATA_PATH);

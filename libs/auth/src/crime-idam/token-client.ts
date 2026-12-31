@@ -48,11 +48,11 @@ function parseJwt(token: string): any {
     if (!base64Url) {
       throw new Error("Invalid JWT format");
     }
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const base64 = base64Url.replaceAll("-", "+").replaceAll("_", "/");
     const jsonPayload = decodeURIComponent(
       atob(base64)
         .split("")
-        .map((c) => `%${`00${c.charCodeAt(0).toString(16)}`.slice(-2)}`)
+        .map((c) => `%${`00${(c.codePointAt(0) ?? 0).toString(16)}`.slice(-2)}`)
         .join("")
     );
     return JSON.parse(jsonPayload);

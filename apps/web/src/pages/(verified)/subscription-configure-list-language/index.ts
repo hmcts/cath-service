@@ -46,7 +46,7 @@ const getHandler = async (req: Request, res: Response) => {
   });
 };
 
-const postHandler = async (req: Request, res: Response) => {
+const postHandler = (req: Request, res: Response) => {
   const locale = res.locals.locale || "en";
   const t = locale === "cy" ? cy : en;
 

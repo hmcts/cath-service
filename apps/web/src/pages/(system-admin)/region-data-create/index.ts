@@ -3,7 +3,7 @@ import { createJurisdictionData, type JurisdictionDataSession } from "@hmcts/sys
 import type { Request, RequestHandler, Response } from "express";
 import { en } from "./en.js";
 
-const getHandler = async (_req: Request, res: Response) => {
+const getHandler = (_req: Request, res: Response) => {
   res.render("region-data-create/index", {
     ...en,
     data: { name: "", welshName: "" },

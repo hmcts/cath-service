@@ -15,7 +15,7 @@ declare module "express-serve-static-core" {
 }
 
 export function auditLogMiddleware() {
-  return async (req: Request, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     // Only log POST, PUT, PATCH, DELETE requests (not GET requests for viewing)
     const methodsToLog = ["POST", "PUT", "PATCH", "DELETE"];
 
@@ -79,7 +79,7 @@ export function auditLogMiddleware() {
       const shouldLog = explicitlyRequested || outcome === "validation_error" || outcome === "cancelled";
 
       if (shouldLog) {
-        logCompletionEntry(outcome === "validation_error" || outcome === "cancelled" ? outcome : "success", redirectUrl);
+        void logCompletionEntry(outcome === "validation_error" || outcome === "cancelled" ? outcome : "success", redirectUrl);
       }
 
       if (typeof urlOrStatus === "number") {
@@ -92,7 +92,7 @@ export function auditLogMiddleware() {
       // Only log validation errors (render with errors), not successful renders
       const hasErrors = options && typeof options === "object" && "errors" in options && options.errors;
       if (hasErrors) {
-        logCompletionEntry("validation_error", options);
+        void logCompletionEntry("validation_error", options);
       }
 
       if (callback) {
@@ -105,12 +105,12 @@ export function auditLogMiddleware() {
     }) as typeof res.render;
 
     res.json = ((body?: unknown) => {
-      logCompletionEntry("success", body);
+      void logCompletionEntry("success", body);
       return originalJson(body);
     }) as typeof res.json;
 
     res.send = ((body?: unknown) => {
-      logCompletionEntry("success", body);
+      void logCompletionEntry("success", body);
       return originalSend(body);
     }) as typeof res.send;
 
@@ -168,8 +168,8 @@ function generateActionName(req: Request): string {
   // e.g., POST /add-jurisdiction -> ADD_JURISDICTION
   const pathPart = path
     .replace(/^\//, "") // Remove leading slash
-    .replace(/\//g, "_") // Replace slashes with underscores
-    .replace(/-/g, "_") // Replace hyphens with underscores
+    .replaceAll("/", "_") // Replace slashes with underscores
+    .replaceAll("-", "_") // Replace hyphens with underscores
     .toUpperCase();
 
   // For POST requests, use the path directly

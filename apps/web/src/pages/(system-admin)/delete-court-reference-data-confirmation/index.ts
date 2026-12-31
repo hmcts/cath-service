@@ -67,7 +67,7 @@ async function handleRadioValidationError(res: Response, session: DeleteCourtSes
   renderConfirmationPage(res, location, [{ ...validationError, text: en.noRadioSelected }]);
 }
 
-async function handleLocationValidationError(res: Response, session: DeleteCourtSession, validationResult: ValidationResult): Promise<void> {
+function handleLocationValidationError(res: Response, session: DeleteCourtSession, validationResult: ValidationResult): void {
   const location = validationResult.location;
   if (!location) {
     delete session.deleteCourt;
@@ -118,7 +118,7 @@ const postHandler = async (req: Request, res: Response) => {
   const validationResult = await validateLocationForDeletion(session.deleteCourt.locationId);
 
   if (!validationResult.isValid) {
-    return await handleLocationValidationError(res, session, validationResult);
+    return handleLocationValidationError(res, session, validationResult);
   }
 
   await performLocationDeletion(session.deleteCourt.locationId, session.deleteCourt.name, req.user?.email ?? "unknown");
