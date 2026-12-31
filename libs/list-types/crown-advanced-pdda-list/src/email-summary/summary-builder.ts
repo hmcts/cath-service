@@ -1,8 +1,8 @@
-import { type CaseSummary, formatCaseSummaryForEmail, formatPddaDefendantName, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
+import { type CaseSummary, formatPddaDefendantName } from "@hmcts/list-types-common";
 import { formatShortDate } from "../date-formatting.js";
 import type { CrownAdvanceListData, PddaCase, PddaCourtListEntry } from "../models/types.js";
 
-export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING };
+export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
 
 export function extractCaseSummary(jsonData: CrownAdvanceListData): CaseSummary[] {
   return jsonData.WarnedList.CourtLists.flatMap((courtList) => [

@@ -1,7 +1,7 @@
-import { type CaseSummary, flatMapHearings, formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
+import { type CaseSummary, flatMapHearings } from "@hmcts/list-types-common";
 import type { CauseListData, Hearing } from "../models/types.js";
 
-export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING };
+export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
 
 /**
  * Builds an ungrouped list of case summaries for the COP Daily Cause List email.

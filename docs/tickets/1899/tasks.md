@@ -74,7 +74,7 @@
 - [x] Fix the 2 `S5869` duplicate character-class entries (e.g. `publication/processing/service.ts:713`), with regex input tests
 
 ### PR 11: `S7763` re-exports
-- [ ] Convert the 65 `export { ... }` re-exports to `export { ... } from` (`export type` for types), keeping local imports where the symbol is also used
+- [x] Convert the 65 `export { ... }` re-exports to `export { ... } from` (`export type` for types), keeping local imports where the symbol is also used
 
 ### PR 12: mechanical rules
 - [ ] `S6594` (libs/auth, non-global regex only), `S3863` (2, apps/web), `S6582` (9), `S6606` (5, after confirming no falsy non-null values)

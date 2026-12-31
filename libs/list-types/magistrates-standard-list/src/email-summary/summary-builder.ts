@@ -1,7 +1,7 @@
-import { type CaseSummary, flatMapHearings, formatCaseSummaryForEmail } from "@hmcts/list-types-common";
+import { type CaseSummary, flatMapHearings } from "@hmcts/list-types-common";
 import type { Hearing, MagistratesStandardList, Party } from "../models/types.js";
 
-export { formatCaseSummaryForEmail };
+export { formatCaseSummaryForEmail } from "@hmcts/list-types-common";
 
 export function extractCaseSummary(jsonData: MagistratesStandardList): CaseSummary[] {
   return flatMapHearings(jsonData.courtLists, buildHearingSummaries);

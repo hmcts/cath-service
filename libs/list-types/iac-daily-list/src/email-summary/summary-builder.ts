@@ -1,8 +1,8 @@
-import { type CaseSummary, flatMapHearings, formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
+import { type CaseSummary, flatMapHearings } from "@hmcts/list-types-common";
 import type { IacDailyList, IacHearing } from "../models/types.js";
 import { extractCaseParties } from "../rendering/renderer.js";
 
-export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING };
+export { formatCaseSummaryForEmail, SPECIAL_CATEGORY_DATA_WARNING } from "@hmcts/list-types-common";
 
 // Mirrors pip-data-management's IacDailyListSummaryData: one entry per case with the
 // Appellant/Applicant (claimant), Prosecuting authority, and Case reference fields.

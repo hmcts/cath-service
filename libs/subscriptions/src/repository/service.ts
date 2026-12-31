@@ -15,14 +15,12 @@ import {
   findSubscriptionsByLocationId,
   findSubscriptionsByUserId,
   findSubscriptionsWithLocationByIds,
-  findSubscriptionsWithLocationByUserId,
-  searchByCaseName,
-  searchByCaseNumber
+  findSubscriptionsWithLocationByUserId
 } from "./queries.js";
 
-export { searchByCaseName, searchByCaseNumber };
-
 import { pruneStaleListTypesForUser } from "./subscription-list-type-service.js";
+
+export { searchByCaseName, searchByCaseNumber } from "./queries.js";
 
 const MAX_SUBSCRIPTIONS = 50;
 
